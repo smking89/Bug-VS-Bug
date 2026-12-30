@@ -6,13 +6,15 @@ import { sfx } from '../../assets/sfx';
 
 // Sounds live in assets/sfx. Replace a file of the same name to change a sound.
 // Numbered takes (hit_chitin_1, hit_chitin_2, ...) are picked at random when the game
-// asks for the plain name (hit_chitin).
+// asks for the plain name (hit_chitin), never the same one twice in a row.
 const SFX: Record<string, { source: AudioSource; volume: number; loop: boolean }> = sfx;
 
 const VOICES = 3; // copies of one sound that may overlap
+const HURT_GAP_MS = 400; // fast bites on one bug should not pile up its cries
 const MIN_GAP_MS = 70; // stops a crowd of bugs from stacking the same sound
 const pools: Record<string, { players: AudioPlayer[]; next: number }> = {};
 const lastPlayed: Record<string, number> = {};
+const lastTake: Record<string, string> = {};
 let muted = false;
 let modeSet = false;
 
@@ -58,27 +60,41 @@ for (const key of Object.keys(SFX)) (takes[key.replace(/_\d+$/, '')] ??= []).pus
 
 /** The one way to make a sound. Unknown names are silent, so files can arrive in any order. */
 export function playSfx(name: string) {
-  const options = SFX[name] ? [name] : takes[name];
+  const options = takes[name] ?? (SFX[name] && [name]);
   if (muted || !options) return;
   const now = Date.now();
-  if (now - (lastPlayed[name] ?? 0) < MIN_GAP_MS) return;
+  if (now - (lastPlayed[name] ?? 0) < (name.endsWith('_hurt') ? HURT_GAP_MS : MIN_GAP_MS)) return;
   lastPlayed[name] = now;
-  const key = options[Math.floor(Math.random() * options.length)];
+  const fresh = options.length > 1 ? options.filter((o) => o !== lastTake[name]) : options;
+  const key = fresh[Math.floor(Math.random() * fresh.length)];
+  lastTake[name] = key;
   try {
     prepare();
     const pool = (pools[key] ??= { players: [], next: 0 });
     let player = pool.players[pool.next];
-    if (!player) {
-      player = createAudioPlayer(SFX[key].source);
-      player.volume = SFX[key].volume;
-      pool.players[pool.next] = player;
-    } else {
-      player.seekTo(0);
-    }
+    if (player) player.seekTo(0);
+    else player = pool.players[pool.next] = voice(key);
     pool.next = (pool.next + 1) % VOICES;
     player.play();
   } catch {
     // A sound that fails must never stop the battle.
+  }
+}
+
+function voice(key: string) {
+  const player = createAudioPlayer(SFX[key].source);
+  player.volume = SFX[key].volume;
+  return player;
+}
+
+/** Loads a sound before it is needed, so its first play is on time. */
+export function warmSfx(name: string) {
+  if (muted) return;
+  try {
+    prepare();
+    for (const key of takes[name] ?? []) (pools[key] ??= { players: [voice(key)], next: 0 });
+  } catch {
+    // It will load when first played.
   }
 }
 
@@ -88,25 +104,39 @@ const ATTACK: Partial<Record<BugId, string>> = {
   'venom-tanker': 'attack_glow_scorpion', 'twin-bombard': 'attack_thorn_cannon',
 };
 
-/** Which sound each battle event makes. */
-export function soundFor(e: GameEvent): string | null {
+const own = (id: BugId, what: string) => `${id.replaceAll('-', '_')}_${what}`;
+export const attackSound = (id: BugId) => ATTACK[id] ?? `attack_${id.replaceAll('-', '_')}`;
+/** These recordings include the wind-up, so they start with the attack. The rest start as the strike lands. */
+const WITH_WINDUP = ['attack_glow_scorpion'];
+
+/** Which sounds each battle event makes. */
+export function soundFor(e: GameEvent): string[] {
+  if (e.type === 'attack' || e.type === 'strike') {
+    const name = attackSound(e.unit);
+    return WITH_WINDUP.includes(name) === (e.type === 'attack') ? [name] : [];
+  }
+  // A bug with its own cries uses them.
+  if (e.type === 'enemy-bite') return ['enemy_bite', own(e.prey, 'hurt')];
+  if (e.type === 'unit-death') return [takes[own(e.unit, 'death')] ? own(e.unit, 'death') : 'bug_lost'];
+  const name = oneSound(e);
+  return name ? [name] : [];
+}
+
+function oneSound(e: GameEvent): string | null {
   switch (e.type) {
     case 'place': return 'place_bug';
     case 'recall': return 'remove_bug';
-    case 'attack': return null; // the sound belongs to the strike, not the wind-up
-    case 'strike': return ATTACK[e.unit] ?? `attack_${e.unit.replaceAll('-', '_')}`;
     case 'merge': return e.isNew ? 'merge_discovery' : isHybrid(e.result) ? 'merge_success' : 'evolve';
     case 'auto-merge': return e.on ? 'powerup_auto_merge' : 'powerup_expire';
     case 'weather': return 'weather_change';
-    case 'hit': return e.matchup > 1 ? 'hit_super' : e.matchup < 1 ? 'hit_weak' : e.metal ? 'hit_metal' : 'hit_chitin';
-    case 'enemy-bite': return 'enemy_bite';
+    case 'hit': return e.shot === 'venom' ? 'hit_toxic' : e.matchup > 1 ? 'hit_super' : e.matchup < 1 ? 'hit_weak' : e.metal ? 'hit_metal' : 'hit_chitin';
     case 'enemy-death': return 'enemy_death';
-    case 'unit-death': return 'bug_lost';
     case 'nectar': return 'nectar_collect';
     case 'wave-start': return e.final ? 'wave_final' : 'wave_start';
     case 'guardian': return 'guardian_activate';
     case 'won': return 'victory';
     case 'lost': return 'defeat';
     case 'wave-clear': return 'wave_clear';
+    default: return null;
   }
 }

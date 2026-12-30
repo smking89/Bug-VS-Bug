@@ -1,7 +1,7 @@
 // The battle rules. No React, no images, no clock: call step(dt) and read the state.
 import {
   AUTO_MERGE, BugDef, BugId, CAMPAIGN_WAVES, COLS, ENEMIES, EnemyId, GUARDIANS, GUARDIAN_SPEED, formOf, GuardianId, isHybrid,
-  LANES, maxStage, NECTAR, RECIPES, REFUND, REST_BETWEEN_WAVES, SHOT_SPEED, ShotId, UNITS, UNIT_ORDER, UnitId, WINDUP,
+  LANES, maxStage, NECTAR, RECIPES, REFUND, REST_BETWEEN_WAVES, SHOT_SPEED, ShotId, UNITS, UNIT_ORDER, UnitId, windupOf,
 } from './data';
 import { matchup, Weather, WEATHERS, weatherBoost } from './types';
 
@@ -31,7 +31,7 @@ export type GameEvent =
   | { type: 'auto-merge'; on: boolean }
   | { type: 'weather'; weather: Weather }
   | { type: 'hit'; lane: number; x: number; metal: boolean; matchup: number; shot?: ShotId }
-  | { type: 'enemy-bite'; lane: number; x: number }
+  | { type: 'enemy-bite'; prey: BugId; lane: number; x: number }
   | { type: 'enemy-death'; enemy: EnemyId; lane: number; x: number; bounty: number; trampled: boolean }
   | { type: 'unit-death'; unit: BugId; level: number; lane: number; x: number }
   | { type: 'nectar' }
@@ -263,7 +263,7 @@ export class Battle {
         if (!targets.length) { u.cooldown = 0; continue; }
         u.cooldown = def.every;
         u.attackAt = this.time;
-        u.strikeAt = this.time + Math.min(WINDUP, def.every / 2);
+        u.strikeAt = this.time + windupOf(def);
         this.events.push({ type: 'attack', unit: u.id });
         continue;
       }
@@ -321,7 +321,7 @@ export class Battle {
       const mood = weatherBoost(this.weather, def.types);
       const pace = (e.slowUntil > this.time ? e.slowFactor : 1) * (1 + (mood - 1) / 2);
       e.cooldown -= dt * pace;
-      const prey = this.units.find((u) => u.lane === e.lane && u.hp > 0 && e.x >= u.x - 0.2 && e.x - u.x <= REACH);
+      const prey = e.x > COLS + 0.1 ? undefined : this.units.find((u) => u.lane === e.lane && u.hp > 0 && e.x >= u.x - 0.2 && e.x - u.x <= REACH);
       e.biting = !!prey;
       if (prey) {
         if (e.cooldown <= 0) {
@@ -329,7 +329,7 @@ export class Battle {
           e.attackAt = this.time;
           prey.hp -= def.bite * mood * matchup(def.types, formOf(prey.id, prey.level).types);
           prey.hitAt = this.time;
-          this.events.push({ type: 'enemy-bite', lane: prey.lane, x: prey.x });
+          this.events.push({ type: 'enemy-bite', prey: prey.id, lane: prey.lane, x: prey.x });
         }
         continue;
       }

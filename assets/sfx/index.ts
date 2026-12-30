@@ -2,6 +2,17 @@
 // Use with expo-audio: createAudioPlayer(sfx.place_bug.source), set volume and loop from here,
 // and replay with player.seekTo(0) then player.play().
 export const sfx = {
+  attack_glow_scorpion: { source: require('./attack_glow_scorpion.mp3'), volume: 0.7, loop: false }, // Glow Scorpion whips its tail and fires venom
+  attack_glow_scorpion_2: { source: require('./attack_glow_scorpion_2.mp3'), volume: 0.7, loop: false }, // Glow Scorpion whips its tail and fires venom, version 2
+  attack_glow_scorpion_3: { source: require('./attack_glow_scorpion_3.mp3'), volume: 0.7, loop: false }, // Glow Scorpion whips its tail and fires venom, version 3
+  hit_toxic: { source: require('./hit_toxic.mp3'), volume: 0.65, loop: false }, // Venom splats and sizzles on the target
+  hit_toxic_2: { source: require('./hit_toxic_2.mp3'), volume: 0.65, loop: false }, // Venom splats and sizzles on the target, version 2
+  hit_toxic_3: { source: require('./hit_toxic_3.mp3'), volume: 0.65, loop: false }, // Venom splats and sizzles on the target, version 3
+  glow_scorpion_hurt: { source: require('./glow_scorpion_hurt.mp3'), volume: 0.6, loop: false }, // Glow Scorpion takes a hit
+  glow_scorpion_hurt_2: { source: require('./glow_scorpion_hurt_2.mp3'), volume: 0.6, loop: false }, // Glow Scorpion takes a hit, version 2
+  glow_scorpion_hurt_3: { source: require('./glow_scorpion_hurt_3.mp3'), volume: 0.6, loop: false }, // Glow Scorpion takes a hit, version 3
+  glow_scorpion_death: { source: require('./glow_scorpion_death.mp3'), volume: 0.75, loop: false }, // Glow Scorpion dies
+  glow_scorpion_death_2: { source: require('./glow_scorpion_death_2.mp3'), volume: 0.75, loop: false }, // Glow Scorpion dies, version 2
   card_select: { source: require('./card_select.mp3'), volume: 0.6, loop: false }, // Tap a bug card in the tray
   card_ready: { source: require('./card_ready.mp3'), volume: 0.45, loop: false }, // A bug card finishes its cooldown
   place_bug: { source: require('./place_bug.mp3'), volume: 0.8, loop: false }, // Place a bug on the lawn
@@ -12,7 +23,6 @@ export const sfx = {
   attack_spitter: { source: require('./attack_spitter.mp3'), volume: 0.6, loop: false }, // Spitter fires its burning stinger
   attack_ant_swarm: { source: require('./attack_ant_swarm.mp3'), volume: 0.55, loop: false }, // Ant Swarm stabs with spears
   attack_web_weaver: { source: require('./attack_web_weaver.mp3'), volume: 0.6, loop: false }, // Web Weaver shoots needles on silk
-  attack_glow_scorpion: { source: require('./attack_glow_scorpion.mp3'), volume: 0.6, loop: false }, // Glow Scorpion lashes its venom tail
   attack_thorn_cannon: { source: require('./attack_thorn_cannon.mp3'), volume: 0.75, loop: false }, // Thorn Cannon fires
   attack_rhino_beetle: { source: require('./attack_rhino_beetle.mp3'), volume: 0.75, loop: false }, // Rhinoceros Beetle rams with its horn
   attack_slash: { source: require('./attack_slash.mp3'), volume: 0.5, loop: false }, // Any melee bug swings a blade
@@ -27,7 +37,6 @@ export const sfx = {
   hit_water: { source: require('./hit_water.mp3'), volume: 0.55, loop: false }, // Water hit
   hit_electric: { source: require('./hit_electric.mp3'), volume: 0.5, loop: false }, // Electric hit
   hit_ice: { source: require('./hit_ice.mp3'), volume: 0.55, loop: false }, // Snow or ice hit
-  hit_toxic: { source: require('./hit_toxic.mp3'), volume: 0.55, loop: false }, // Toxic or Swamp hit
   hit_earth: { source: require('./hit_earth.mp3'), volume: 0.6, loop: false }, // Earth or Desert hit
   hit_wind: { source: require('./hit_wind.mp3'), volume: 0.5, loop: false }, // Wind hit
   hit_super: { source: require('./hit_super.mp3'), volume: 0.65, loop: false }, // Extra-damage type matchup

@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { AppState, Image, ImageSourcePropType, Pressable, View } from 'react-native';
 import { artOf, AUTO_MERGE_ICON, BurstId, SKIN, TYPE_ICON, UI_ART, WEATHER_ICON, WordId } from '../art';
-import { playSfx, setAmbience, soundFor } from '../audio/sfx';
+import { attackSound, playSfx, setAmbience, soundFor, warmSfx } from '../audio/sfx';
 import { type BugDef, CAMPAIGN_WAVES, COLS, formOf, LANES, ShotId, UNITS, UNIT_ORDER, UnitId } from '../game/data';
 import { Battle, GameEvent, Mode } from '../game/engine';
 import { type Habitat, WEATHER } from '../game/types';
@@ -32,8 +32,9 @@ export function BattleScreen({ mode, muted, onMute, onRestart, onQuit }: {
   const shake = useRef({ until: 0, size: 0 });
 
   const react = useCallback((e: GameEvent) => {
-    const sound = soundFor(e);
-    if (sound) playSfx(sound);
+    soundFor(e).forEach(playSfx);
+    if (e.type === 'place') warmSfx(attackSound(e.unit));
+    if (e.type === 'merge') warmSfx(attackSound(e.result));
     const at = battle.time;
     const add = (f: Fx) => { if (fx.current.length < 70) fx.current.push(f); };
     const jolt = (size: number, seconds: number, hold = 0) => {

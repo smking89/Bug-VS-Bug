@@ -30,6 +30,8 @@ export interface BugDef {
   slow?: { factor: number; seconds: number };
   poison?: { perSecond: number; seconds: number };
   splash?: number;
+  /** Seconds from starting an attack to the strike landing, when it isn't the usual. */
+  windup?: number;
   /** Share of full health healed per second. */
   regen?: number;
 }
@@ -55,7 +57,7 @@ export const UNITS: Record<UnitId, UnitDef> = {
   },
   'glow-scorpion': {
     name: 'Glow Scorpion', types: ['toxic', 'desert'], role: 'Poison', blurb: 'Venom keeps burning after it lands. Range: 5 tiles.',
-    cost: 150, recharge: 8, hp: 420, damage: 25, every: 2, range: 5, shot: 'venom',
+    cost: 150, recharge: 8, hp: 420, damage: 25, every: 2, range: 5, shot: 'venom', windup: 0.29,
     poison: { perSecond: 24, seconds: 4 },
   },
   'thorn-cannon': {
@@ -69,7 +71,7 @@ export const UNIT_ORDER = Object.keys(UNITS) as UnitId[];
 export const HYBRIDS: Record<HybridId, BugDef> = {
   scorpwasp: {
     name: 'Scorpwasp', types: ['volcanic', 'toxic'], role: 'Hybrid shooter', blurb: 'Rapid burning venom down the whole lane.',
-    hp: 900, damage: 44, every: 1.1, range: 20, shot: 'venom', poison: { perSecond: 34, seconds: 4 },
+    hp: 900, damage: 44, every: 1.1, range: 20, shot: 'venom', windup: 0.29, poison: { perSecond: 34, seconds: 4 },
   },
   voltwasp: {
     name: 'Voltwasp', types: ['electric', 'wind'], role: 'Hybrid shooter', blurb: 'Lightning that jumps to nearby enemies and slows them.',
@@ -97,7 +99,7 @@ export const HYBRIDS: Record<HybridId, BugDef> = {
   },
   'venom-tanker': {
     name: 'Venom Tanker', types: ['toxic', 'swamp'], role: 'Hybrid artillery', blurb: 'Bursting venom that soaks whole groups.',
-    hp: 950, damage: 100, every: 1.9, range: 20, shot: 'venom', splash: 1.2, poison: { perSecond: 40, seconds: 4 },
+    hp: 950, damage: 100, every: 1.9, range: 20, shot: 'venom', windup: 0.29, splash: 1.2, poison: { perSecond: 40, seconds: 4 },
   },
   'twin-bombard': {
     name: 'Twin Bombard', types: ['metal', 'volcanic'], role: 'Hybrid artillery', blurb: 'Armored cannons with a wide blast.',
@@ -174,4 +176,5 @@ export const REFUND = 0.5;
 export const SHOT_SPEED = 7;
 /** Seconds between a bug starting its attack and the strike landing. Matches the attack animations. */
 export const WINDUP = 0.22;
+export const windupOf = (def: BugDef) => Math.min(def.windup ?? WINDUP, def.every / 2);
 export const GUARDIAN_SPEED = 7;

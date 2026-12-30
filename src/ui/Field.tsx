@@ -2,7 +2,7 @@
 import { memo } from 'react';
 import { Image, Pressable, View } from 'react-native';
 import { artOf, ENEMY_ART, GUARDIAN_ART, SHOT_ART, SKIN, SKY, TYPE_ICON } from '../art';
-import { BugId, COLS, ENEMIES, EnemyId, formOf, isHybrid, LANES, ShotId, WINDUP } from '../game/data';
+import { BugId, COLS, ENEMIES, EnemyId, formOf, isHybrid, LANES, ShotId, windupOf } from '../game/data';
 import { Battle } from '../game/engine';
 import type { Weather } from '../game/types';
 import { GOLD, STEEL, T } from './kit';
@@ -115,7 +115,7 @@ export function Actors({ battle, fx, selected }: { battle: Battle; fx: Fx[]; sel
     const size = Math.round(base * stageScale(b.id, b.level));
     const attack = now - b.attackAt;
     const ranged = !!def.shot;
-    const windup = Math.min(WINDUP, def.every / 2);
+    const windup = windupOf(def);
     // Lean back, snap forward as the strike lands, then settle.
     const lean = attack < windup ? -Math.sin((attack / windup) * Math.PI * 0.5) : pulse(attack - windup, 0.2);
     const kick = art.attack?.hit ? 0 : attack < 0.6 ? lean * (ranged ? 9 : 22) * u : 0;
