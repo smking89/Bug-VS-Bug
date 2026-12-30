@@ -176,5 +176,6 @@ export const REFUND = 0.5;
 export const SHOT_SPEED = 7;
 /** Seconds between a bug starting its attack and the strike landing. Matches the attack animations. */
 export const WINDUP = 0.22;
+export const ENEMY_WINDUP = 0.21;
 export const windupOf = (def: BugDef) => Math.min(def.windup ?? WINDUP, def.every / 2);
 export const GUARDIAN_SPEED = 7;

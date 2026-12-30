@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { AppState, Image, ImageSourcePropType, Pressable, View } from 'react-native';
+import { musicFor, pauseMusic, setMusic } from '../../assets/music';
 import { artOf, AUTO_MERGE_ICON, BurstId, SKIN, TYPE_ICON, UI_ART, WEATHER_ICON, WordId } from '../art';
 import { attackSound, playSfx, setAmbience, soundFor, warmSfx } from '../audio/sfx';
 import { type BugDef, CAMPAIGN_WAVES, COLS, formOf, LANES, ShotId, UNITS, UNIT_ORDER, UnitId } from '../game/data';
@@ -21,6 +22,7 @@ export function BattleScreen({ mode, muted, onMute, onRestart, onQuit }: {
   const [battle] = useState(() => new Battle(mode));
   const [, redraw] = useState(0);
   const [paused, setPaused] = useState(false);
+  const [away, setAway] = useState(false);
   const [card, setCard] = useState<UnitId | null>(null);
   const [picked, setPicked] = useState<number | null>(null);
   const fx = useRef<Fx[]>([]);
@@ -51,8 +53,8 @@ export function BattleScreen({ mode, muted, onMute, onRestart, onQuit }: {
       case 'strike': {
         const def = formOf(e.unit, e.level);
         if (!def.shot) break;
-        add({ kind: 'ring', at, lane: e.lane, x: e.x + 0.5, color: SHOT_GLOW[def.shot], size: 0.4 });
-        if (def.shot === 'venom') add({ kind: 'bits', at, lane: e.lane, x: e.x + 0.4, seed, n: 4, color: '#b6ff3c', round: true, power: 0.5 });
+        add({ kind: 'ring', at, lane: e.lane, x: e.x, color: SHOT_GLOW[def.shot], size: 0.4, muzzle: { id: e.unit, level: e.level } });
+        if (def.shot === 'venom') add({ kind: 'bits', at, lane: e.lane, x: e.x, seed, n: 4, color: '#b6ff3c', round: true, power: 0.5, muzzle: { id: e.unit, level: e.level } });
         break;
       }
       case 'hit': {
@@ -132,12 +134,16 @@ export function BattleScreen({ mode, muted, onMute, onRestart, onQuit }: {
   }, [battle, paused, react]);
 
   useEffect(() => {
-    const sub = AppState.addEventListener('change', (s) => { if (s !== 'active' && battle.wave > 0) setPaused(true); });
+    const sub = AppState.addEventListener('change', (s) => { setAway(s !== 'active'); if (s !== 'active' && battle.wave > 0) setPaused(true); });
     return () => sub.remove();
   }, [battle]);
 
   const weather = battle.weather;
-  const quiet = paused || battle.over;
+  const track = musicFor({ phase: battle.phase, wave: battle.wave, lastWave: mode === 'campaign' ? CAMPAIGN_WAVES : undefined });
+  useEffect(() => setMusic(track), [track]);
+  useEffect(() => pauseMusic(paused || away), [paused, away]);
+  useEffect(() => () => { pauseMusic(false); setMusic(null); }, []);
+  const quiet = paused || away || battle.over;
   useEffect(() => {
     setAmbience(quiet ? null : weather);
     return () => setAmbience(null);
@@ -189,7 +195,7 @@ export function BattleScreen({ mode, muted, onMute, onRestart, onQuit }: {
   return (
     <View style={{ position: 'absolute', left: 0, top: 0, right: 0, bottom: 0 }}>
       <View style={{ position: 'absolute', left: 0, top: 0, right: 0, bottom: 0, transform: [{ translateX: Math.sin(now * 95) * quake }, { translateY: Math.cos(now * 71) * quake * 0.7 }] }}>
-        <Warm forms={battle.formsInReach()} />
+        <Warm forms={battle.formsInReach(card)} />
         <Lawn />
         <Plinths spent={battle.guardians.map((g) => (g.state === 'ready' ? '0' : '1')).join('')} />
         <Tiles placing={card} taken={taken} onTile={onTile} />

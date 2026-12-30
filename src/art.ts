@@ -17,6 +17,8 @@ export interface Strip {
   hit?: number;
   /** Attacks: where the shot leaves the bug, from 0 to 1 across and down the frame. */
   muzzle?: [number, number];
+  /** How large the bug is drawn inside the frame when it needed extra room around it (below 1). */
+  scale?: number;
 }
 export type Art = {
   still: ImageSourcePropType;
@@ -38,12 +40,12 @@ export const UI_ART = {
 /** Is this stage painted, rather than borrowing the one before? */
 export const isPainted = (id: BugId, stage: number) => stage <= BUG_ART[id].length;
 
-// Hybrids and evolved forms are left out: there are too many to hold in a phone's memory at once,
-// so the battle loads each one when two bugs that could make it are on the lawn (see Warm).
+// Movement sheets are left out, apart from the Guardians': there are too many to hold in a phone's
+// memory at once, so the battle loads each bug's just before it is needed (see Warm).
 const bodies: Art[] = [...UNIT_ORDER.map((id) => BUG_ART[id][0]), ...Object.values(ENEMY_ART), ...Object.values(GUARDIAN_ART)];
 const isStrip = (v: unknown): v is Strip => !!v && typeof v === 'object' && 'sheet' in v;
 export const stripsOf = (art: Art) => Object.values(art).filter(isStrip);
-export const STRIPS = [...bodies.flatMap(stripsOf), ...Object.values(BURST_ART)];
+export const STRIPS = [...Object.values(GUARDIAN_ART).flatMap(stripsOf), ...Object.values(BURST_ART)];
 /** What the title screen needs. The rest loads behind it, so the game opens quickly. */
 export const PRELOAD = [SKIN.background, SKIN['plaque-title'], WORDS.battle?.image, WORDS['infinite-war']?.image, UI_ART.logo].filter(Boolean) as number[];
 export const LATER = [

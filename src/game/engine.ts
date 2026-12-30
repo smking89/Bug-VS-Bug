@@ -1,7 +1,7 @@
 // The battle rules. No React, no images, no clock: call step(dt) and read the state.
 import {
   AUTO_MERGE, BugDef, BugId, CAMPAIGN_WAVES, COLS, ENEMIES, EnemyId, GUARDIANS, GUARDIAN_SPEED, formOf, GuardianId, isHybrid,
-  LANES, maxStage, NECTAR, RECIPES, REFUND, REST_BETWEEN_WAVES, SHOT_SPEED, ShotId, UNITS, UNIT_ORDER, UnitId, windupOf,
+  LANES, maxStage, NECTAR, RECIPES, REFUND, REST_BETWEEN_WAVES, SHOT_SPEED, ShotId, UNITS, UNIT_ORDER, UnitId, ENEMY_WINDUP, windupOf,
 } from './data';
 import { matchup, Weather, WEATHERS, weatherBoost } from './types';
 
@@ -18,6 +18,8 @@ export interface Enemy {
   key: number; id: EnemyId; lane: number; x: number; hp: number; maxHp: number; cooldown: number;
   slowUntil: number; slowFactor: number; poisonUntil: number; poisonRate: number;
   bornAt: number; attackAt: number; hitAt: number; biting: boolean;
+  /** When the bite now being swung lands. */
+  biteAt: number | null;
 }
 export interface Shot { key: number; id: ShotId; from: BugId; level: number; boost: number; lane: number; x: number; firedAt: number }
 export interface Guardian { id: GuardianId; lane: number; x: number; state: 'ready' | 'charging' | 'spent'; startedAt: number }
@@ -145,11 +147,12 @@ export class Battle {
     return recipe ? { id: recipe[2], level: Math.min(a.level, b.level, maxStage(recipe[2])) } : null;
   }
 
-  /** Every evolved or hybrid form on the lawn or one merge away, for loading its art early. */
-  formsInReach(): string {
-    const forms = new Set<string>();
+  /** Every bug on the lawn, one merge away or coming this wave, for loading its movement early. */
+  formsInReach(card?: UnitId | null): string {
+    const forms = new Set<string>([...this.enemies, ...this.spawns].map((e) => e.id));
+    if (card) forms.add(`${card}:1`);
     this.units.forEach((a, i) => {
-      if (a.level > 1 || isHybrid(a.id)) forms.add(`${a.id}:${a.level}`);
+      forms.add(`${a.id}:${a.level}`);
       for (const b of this.units.slice(i + 1)) { const r = this.mergeResult(a, b); if (r) forms.add(`${r.id}:${r.level}`); }
     });
     return [...forms].sort().join(',');
@@ -254,7 +257,7 @@ export class Battle {
       this.enemies.push({
         key: this.nextKey++, id: s.id, lane: s.lane, x: SPAWN_X, hp, maxHp: hp, cooldown: 0.3,
         slowUntil: 0, slowFactor: 1, poisonUntil: 0, poisonRate: 0,
-        bornAt: this.time, attackAt: -9, hitAt: -9, biting: false,
+        bornAt: this.time, attackAt: -9, hitAt: -9, biting: false, biteAt: null,
       });
     }
   }
@@ -337,12 +340,17 @@ export class Battle {
         if (e.cooldown <= 0) {
           e.cooldown = def.every;
           e.attackAt = this.time;
+          e.biteAt = this.time + ENEMY_WINDUP;
+        }
+        if (e.biteAt !== null && this.time >= e.biteAt) {
+          e.biteAt = null;
           prey.hp -= def.bite * mood * matchup(def.types, formOf(prey.id, prey.level).types);
           prey.hitAt = this.time;
           this.events.push({ type: 'enemy-bite', prey: prey.id, lane: prey.lane, x: prey.x });
         }
         continue;
       }
+      e.biteAt = null;
       e.x -= def.speed * pace * dt;
       const g = this.guardians[e.lane];
       if (e.x <= BREACH_X && g.state === 'ready') {

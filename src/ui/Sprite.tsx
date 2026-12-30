@@ -1,8 +1,21 @@
 import { Fragment, memo } from 'react';
 import { Image, View } from 'react-native';
-import { Art, artOf, LATER, Pose, Strip, STRIPS, stripsOf } from '../art';
+import { Art, artOf, ENEMY_ART, LATER, Pose, Strip, STRIPS, stripsOf } from '../art';
 
-import type { BugId } from '../game/data';
+import type { BugId, EnemyId } from '../game/data';
+/** How far down its frame a bug's feet are. */
+const GROUND = 0.94;
+/** Sheets that have finished loading. Until then the bug shows its still picture instead of a gap. */
+const ready = new Set<Strip['sheet']>();
+
+/** Where shots leave a bug drawn at this size: sideways from its middle, and up from the ground. */
+export function muzzleOf(art: Art, size: number) {
+  const s = art.attack;
+  if (!s?.muzzle) return null;
+  const d = size / (s.scale ?? 1);
+  return { dx: (s.muzzle[0] - 0.5) * d, up: (GROUND - s.muzzle[1]) * d };
+}
+
 export const hasStrip = (art: Art, pose: Pose) => !!art[pose];
 
 export function StripView({ strip, clock, size, once, tint }: { strip: Strip; clock: number; size: number; once?: boolean; tint?: string }) {
@@ -32,8 +45,10 @@ export function StripView({ strip, clock, size, once, tint }: { strip: Strip; cl
 export function Sprite({ art, pose, clock, size, once, flash }: { art: Art; pose: Pose; clock: number; size: number; once?: boolean; flash?: boolean }) {
   const strip = art[pose];
   const still = pose === 'charge' && art.running ? art.running : art.still;
-  const draw = (tint?: string) => strip
-    ? <StripView strip={strip} clock={clock} size={size} once={once} tint={tint} />
+  // Frames with extra room around the bug are drawn larger, with the feet kept on the ground line.
+  const d = Math.round(size / (strip?.scale ?? 1));
+  const draw = (tint?: string) => strip && ready.has(strip.sheet)
+    ? <View style={{ width: size, height: size }}><View style={{ position: 'absolute', left: (size - d) / 2, top: (size - d) * GROUND }}><StripView strip={strip} clock={clock} size={d} once={once} tint={tint} /></View></View>
     : <Image source={still} style={{ width: size, height: size, tintColor: tint }} resizeMode="contain" fadeDuration={0} />;
   if (!flash) return draw();
   return <View>{draw()}<View style={{ position: 'absolute', left: 0, top: 0, opacity: 0.75 }}>{draw('#fff')}</View></View>;
@@ -57,16 +72,16 @@ export const Prewarm = memo(function Prewarm() {
 });
 
 const tiny = (s: Strip, i: number) => (
-  <Image key={i} source={s.sheet} resizeMethod="scale" fadeDuration={0} style={{ position: 'absolute', width: s.cols ?? s.frames, height: Math.ceil(s.frames / (s.cols ?? s.frames)) }} />
+  <Image key={i} source={s.sheet} onLoad={() => ready.add(s.sheet)} resizeMethod="scale" fadeDuration={0} style={{ position: 'absolute', width: s.cols ?? s.frames, height: Math.ceil(s.frames / (s.cols ?? s.frames)) }} />
 );
 
-/** Loads the forms the bugs on the lawn are, or could merge into. `forms` looks like "spitter:2,scorpwasp:1". */
+/** Loads the movement of every bug on the lawn or about to be. `forms` looks like "spitter:2,scorpwasp:1,fly". */
 export const Warm = memo(function Warm({ forms }: { forms: string }) {
   return (
     <View pointerEvents="none" style={{ position: 'absolute', width: 1, height: 1, overflow: 'hidden', opacity: 0.01 }}>
       {forms.split(',').filter(Boolean).map((f) => {
         const [id, level] = f.split(':');
-        return <Fragment key={f}>{stripsOf(artOf(id as BugId, Number(level))).map(tiny)}</Fragment>;
+        return <Fragment key={f}>{stripsOf(level ? artOf(id as BugId, Number(level)) : ENEMY_ART[id as EnemyId]).map(tiny)}</Fragment>;
       })}
     </View>
   );

@@ -2,12 +2,12 @@
 import { memo } from 'react';
 import { Image, Pressable, View } from 'react-native';
 import { artOf, ENEMY_ART, GUARDIAN_ART, isPainted, SHOT_ART, SKIN, SKY, TYPE_ICON } from '../art';
-import { BugId, COLS, ENEMIES, EnemyId, formOf, isHybrid, LANES, ShotId, windupOf } from '../game/data';
+import { BugId, COLS, ENEMIES, ENEMY_WINDUP, EnemyId, formOf, isHybrid, LANES, ShotId, windupOf } from '../game/data';
 import { Battle } from '../game/engine';
 import type { Weather } from '../game/types';
 import { GOLD, STEEL, T } from './kit';
 import { Fx, FxView, UNDERFOOT } from './fx';
-import { attackClock, hasStrip, Sprite } from './Sprite';
+import { attackClock, hasStrip, muzzleOf, Sprite } from './Sprite';
 import { Stage, useStage } from './stage';
 
 export const SHOT_GLOW: Record<ShotId, string> = { spit: '#ff9a2e', web: '#e8eef5', venom: '#7dff2a', thorn: '#a9773f', ice: '#8fdcff', lightning: '#7fc4ff' };
@@ -156,11 +156,12 @@ export function Actors({ battle, fx, selected }: { battle: Battle; fx: Fx[]; sel
     const es = size * ENEMY_SCALE[e.id];
     const p = spot(s, e.lane, e.x);
     const attack = now - e.attackAt;
-    const lunge = -pulse(attack, 0.28) * 20 * u;
+    const swing = ENEMY_ART[e.id].attack;
+    const lunge = swing?.hit ? 0 : -pulse(attack - ENEMY_WINDUP, 0.28) * 20 * u;
     const flinch = pulse(now - e.hitAt, 0.13);
     const slowed = e.slowUntil > now, sick = e.poisonUntil > now;
     const step = e.biting || hasStrip(ENEMY_ART[e.id], 'walk') ? 0 : Math.abs(Math.sin((now - e.bornAt) * (slowed ? 4 : 8)));
-    const biting = e.biting && attack < 0.6;
+    const biting = e.biting && attack < (swing ? swing.frames / swing.fps : 0.6);
     layers.push({
       z: e.lane + 0.5,
       node: (
@@ -183,15 +184,15 @@ export function Actors({ battle, fx, selected }: { battle: Battle; fx: Fx[]; sel
     const p = spot(s, shot.lane, shot.x);
     const ss = (shot.id === 'thorn' ? 78 : 64) * (1 + (shot.level - 1) * 0.15) * u;
     // Leaves from the stinger or barrel, then settles to the lane's height.
-    const muzzle = artOf(shot.from, shot.level).attack?.muzzle;
     const settle = Math.max(0, 1 - (now - shot.firedAt) / 0.25);
-    const from = muzzle ? base * stageScale(shot.from, shot.level) * (0.94 - muzzle[1]) : size * 0.42;
-    const y = p.ground - size * 0.42 + (size * 0.42 - from) * settle;
+    const muzzle = muzzleOf(artOf(shot.from, shot.level), base * stageScale(shot.from, shot.level));
+    const y = p.ground - size * 0.42 + (muzzle ? size * 0.42 - muzzle.up : 0) * settle;
+    const x = p.left + (muzzle ? muzzle.dx - 0.35 * s.lawn.cell * u : 0) * settle;
     const throb = 1 + Math.sin(now * 45 + shot.key) * 0.08;
     layers.push({
       z: shot.lane + 0.7,
       node: (
-        <View key={shot.key} pointerEvents="none" style={{ position: 'absolute', left: p.left, top: y }}>
+        <View key={shot.key} pointerEvents="none" style={{ position: 'absolute', left: x, top: y }}>
           {[0.5, 0.28, 0.12].map((o, i) => (
             <View key={i} style={{ position: 'absolute', left: -(i + 1) * 20 * u - 12 * u, top: (-7 + i * 2) * u, width: 26 * u, height: (14 - i * 4) * u, borderRadius: 9 * u, backgroundColor: SHOT_GLOW[shot.id], opacity: o }} />
           ))}

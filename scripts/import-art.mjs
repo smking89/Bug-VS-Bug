@@ -53,24 +53,36 @@ const lookup = (node, name) => {
 for (const d of ['units', 'enemies', 'guardians', 'fx', 'board', 'ui-art', 'hybrids', 'icons', 'weather-fx', 'cards']) rmSync(join(dest, d), { recursive: true, force: true });
 const missing = [];
 const waiting = [];
-async function take(file, { width, to = file, jpg } = {}) {
+async function take(file, { width, to = file, jpg, sheet } = {}) {
   const from = join(src, file);
   if (!existsSync(from)) { missing.push(file); return null; }
   const out = join(dest, to);
   mkdirSync(dirname(out), { recursive: true });
   if (jpg) await sharp(from).flatten({ background: '#6b4526' }).jpeg({ quality: 86 }).toFile(out);
+  else if (sheet) await shrink(from, sheet, out);
   else if (to.endsWith('.webp')) await sharp(from).resize(width).webp({ quality: 82 }).toFile(out);
   else if (width) await sharp(from).resize(width).png({ palette: true, quality: 95 }).toFile(out);
   else copyFileSync(from, out);
   return `require('../assets/art/${to}')`;
+}
+/** Resizes each frame by itself, so neighbors never bleed into each other. */
+async function shrink(from, { frameWidth: f, cols, frames }, out) {
+  const cells = await Promise.all(Array.from({ length: frames }, async (_, i) => ({
+    input: await sharp(from).extract({ left: (i % cols) * f, top: Math.floor(i / cols) * f, width: f, height: f }).resize(256).png().toBuffer(),
+    left: (i % cols) * 256, top: Math.floor(i / cols) * 256,
+  })));
+  const sheet = await sharp({ create: { width: cols * 256, height: Math.ceil(frames / cols) * 256, channels: 4, background: '#0000' } }).composite(cells).png().toBuffer();
+  await sharp(sheet).png({ palette: true, quality: 95 }).toFile(out);
 }
 async function strip(file, pose) {
   if (!existsSync(join(src, file))) return null;
   const { width, height } = await sharp(join(src, file)).metadata();
   const info = lookup(manifest, basename(file, '.png'));
   const frames = info?.frames ?? Math.round(width / height);
-  const extra = ['cols', 'hit', 'muzzle'].filter((k) => info?.[k] !== undefined).map((k) => `, ${k}: ${JSON.stringify(info[k])}`).join('');
-  return `{ sheet: ${await take(file)}, frames: ${frames}, fps: ${info?.fps ?? FPS[pose]}${extra} }`;
+  const extra = ['cols', 'hit', 'muzzle', 'scale'].filter((k) => info?.[k] !== undefined && !(k === 'scale' && info[k] === 1)).map((k) => `, ${k}: ${JSON.stringify(info[k])}`).join('');
+  // Big frames are cut to 256 px, sharper than any phone shows them, to save memory.
+  const big = info?.frameWidth > 256 && width === info.frameWidth * info.cols;
+  return `{ sheet: ${await take(file, big ? { sheet: info } : {})}, frames: ${frames}, fps: ${info?.fps ?? FPS[pose]}${extra} }`;
 }
 async function body(dir, name, poses, extra = {}) {
   const parts = [`still: ${await take(`${dir}/${name}.png`)}`];

@@ -4,9 +4,13 @@ import { Image, View } from 'react-native';
 import { Art, artOf, BURST_ART, BurstId, ENEMY_ART, SKIN } from '../art';
 import type { BugId, EnemyId } from '../game/data';
 import { T } from './kit';
-import { Sprite, StripView } from './Sprite';
+import { muzzleOf, Sprite, StripView } from './Sprite';
 
-interface At { at: number; lane: number; x: number }
+interface At {
+  at: number; lane: number; x: number;
+  /** Happens where this bug's shots leave it, instead of at its middle. */
+  muzzle?: { id: BugId; level: number };
+}
 export type Fx = At & (
   | { kind: 'burst'; art: BurstId; scale?: number }
   | { kind: 'text'; text: string; color: string }
@@ -20,7 +24,7 @@ export type Fx = At & (
   | { kind: 'unit-corpse'; id: BugId; level: number }
 );
 export const FX_LIFE: Record<Fx['kind'], number> = {
-  burst: 0.4, text: 0.9, bits: 0.75, ring: 0.35, splat: 2.2, flyer: 0.22, coin: 0.7, 'enemy-corpse': 0.75, 'unit-corpse': 0.6,
+  burst: 0.4, text: 0.9, bits: 0.75, ring: 0.35, splat: 2.2, flyer: 0.22, coin: 0.7, 'enemy-corpse': 0.9, 'unit-corpse': 0.9,
 };
 /** Drawn on the ground, under every bug. */
 export const UNDERFOOT: Fx['kind'][] = ['splat'];
@@ -36,8 +40,10 @@ export function FxView({ f, now, size, u, spot, enemyScale }: {
   enemyScale: Record<EnemyId, number>;
 }) {
   const t = Math.min(1, Math.max(0, (now - f.at) / FX_LIFE[f.kind]));
-  const p = spot(f.lane, f.x);
-  const mid = p.ground - size * 0.4;
+  const out = f.muzzle && muzzleOf(artOf(f.muzzle.id, f.muzzle.level), size);
+  const base = spot(f.lane, f.x);
+  const p = out ? { ...base, left: base.left + out.dx } : f.muzzle ? { ...base, left: base.left + size * 0.4 } : base;
+  const mid = p.ground - (out ? out.up : size * 0.4);
   const disc = (d: number, y: number, style: object) => (
     <View pointerEvents="none" style={{ position: 'absolute', left: p.left - d / 2, top: y - d / 2, width: d, height: d, borderRadius: d, ...style }} />
   );

@@ -2,6 +2,7 @@ import { AudioPlayer, AudioSource, createAudioPlayer, setAudioModeAsync } from '
 import { BugId, isHybrid } from '../game/data';
 import type { GameEvent } from '../game/engine';
 import type { Weather } from '../game/types';
+import { setMusicMuted } from '../../assets/music';
 import { sfx } from '../../assets/sfx';
 
 // Sounds live in assets/sfx. Replace a file of the same name to change a sound.
@@ -27,6 +28,7 @@ let loopWanted: Weather | null = null;
 
 export function setMuted(value: boolean) {
   muted = value;
+  setMusicMuted(value);
   setAmbience(loopWanted);
 }
 
