@@ -3,6 +3,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useSyncExternalStore } from 'react';
 import { LESSONS } from './game/lessons';
 import { type BoardId, BOARDS, type CoatId, COATS, type EffectId, EFFECTS, EFFECTS_ON_SALE, type SkinId, SKINS, START_COINS } from './game/shop';
+import { addGear, affordable, freshName, type Gear, isGear, type Layout, LAYOUTS_MAX, mergeGear, type Outfit, type Owned, refit, STARTER_GEAR } from './game/gear';
 import { GUARDIAN_IDS, type GuardianId, type Power, isSolo, POWER_SLOTS, POWERS, STARTER_GUARD, STARTER_TEAM, TEAM_SIZE, type UnitId, UNITS } from './game/data';
 
 export interface Settings {
@@ -34,21 +35,29 @@ export interface Save {
   /** Boards and effects owned, and the one in use, if any. */
   boards: BoardId[]; board: BoardId | null;
   effects: EffectId[]; effect: EffectId | null;
+  /** Weapons and armor owned, worn ones included. */
+  gear: Owned;
+  /** Saved teams. `layout` is the one in use; team, guard and outfit are always what it holds. */
+  layouts: Layout<GuardianId>[]; layout: number;
+  outfit: Outfit;
 }
+export const LAYOUT_NAME_MAX = 16;
 export const NAME_MAX = 14;
 /** Letters of any alphabet, digits, spaces and a few marks. */
-export const cleanName = (raw: unknown) => (typeof raw === 'string' ? raw.replace(/[^\p{L}\p{N} ._-]/gu, '').replace(/\s+/g, ' ').trimStart().slice(0, NAME_MAX) : '');
+export const cleanName = (raw: unknown, most = NAME_MAX) => (typeof raw === 'string' ? raw.replace(/[^\p{L}\p{N} ._-]/gu, '').replace(/\s+/g, ' ').trimStart().slice(0, most) : '');
 const KEY = 'bug-vs-bug-save';
-let save: Save = { settings: SETTINGS, team: STARTER_TEAM, name: '', lessons: 0, guard: STARTER_GUARD, coins: START_COINS, powers: [], skins: [], wearing: {}, coats: [], coat: null, boards: [], board: null, effects: [], effect: null };
+let save: Save = { settings: SETTINGS, team: STARTER_TEAM, name: '', lessons: 0, guard: STARTER_GUARD, coins: START_COINS, powers: [], skins: [], wearing: {}, coats: [], coat: null, boards: [], board: null, effects: [], effect: null, gear: STARTER_GEAR, outfit: {}, layout: 0, layouts: [{ name: 'Layout 1', team: STARTER_TEAM, guard: STARTER_GUARD, outfit: {} }] };
 const listeners = new Set<() => void>();
 
 /** Drops anything a different version saved that no longer makes sense. */
 export function clean(raw: unknown): Save {
   const from = (raw && typeof raw === 'object' ? raw : {}) as Partial<Save>;
-  const team = [...new Set((Array.isArray(from.team) ? from.team : []).filter((id): id is UnitId => typeof id === 'string' && id in UNITS))].slice(0, TEAM_SIZE);
-  for (const id of STARTER_TEAM) if (team.length < TEAM_SIZE && !team.includes(id)) team.push(id);
-  const guard = [...new Set((Array.isArray(from.guard) ? from.guard : []).filter((id) => GUARDIAN_IDS.includes(id)))].slice(0, STARTER_GUARD.length);
-  for (const id of STARTER_GUARD) if (guard.length < STARTER_GUARD.length && !guard.includes(id)) guard.push(id);
+  const gear: Owned = from.gear && typeof from.gear === 'object' ? Object.fromEntries(Object.entries(from.gear).filter(([g, n]) => isGear(g) && Number.isInteger(n) && n > 0).map(([g, n]) => [g, Math.min(n, 999)])) : STARTER_GEAR;
+  // Saves from before layouts have one team, which becomes the first.
+  const kept = (Array.isArray(from.layouts) && from.layouts.length ? from.layouts : [{ name: '', team: from.team, guard: from.guard, outfit: {} }]).slice(0, LAYOUTS_MAX);
+  const layouts: Layout<GuardianId>[] = [];
+  for (const l of kept) layouts.push({ name: cleanName(l?.name, LAYOUT_NAME_MAX).trim() || freshName(layouts.map((x) => x.name)), team: sixOf(l?.team), guard: fiveOf(l?.guard), outfit: affordable(Object.fromEntries(Object.entries(l?.outfit && typeof l.outfit === 'object' ? l.outfit : {}).filter(([b]) => b in UNITS)), gear) });
+  const layout = Number.isInteger(from.layout) && layouts[from.layout!] ? from.layout! : 0, { team, guard, outfit } = layouts[layout];
   const lessons = Number.isInteger(from.lessons) ? Math.max(0, Math.min(LESSONS.length, from.lessons!)) : 0;
   const coins = typeof from.coins === 'number' && from.coins >= 0 ? Math.floor(Math.min(from.coins, 1e9)) : START_COINS;
   const powers = (Array.isArray(from.powers) ? from.powers : []).filter((p) => p && p.id in POWERS && [1, 2, 3].includes(p.tier)).slice(0, POWER_SLOTS).map(({ id, tier, with: other }) => ({ id, tier: isSolo(id) ? 1 as const : tier, ...(other && other in POWERS && other !== id && other !== 'nuke' && id !== 'nuke' ? { with: other } : null), bought: true }));
@@ -63,7 +72,17 @@ export function clean(raw: unknown): Save {
     music: part(s.music), effects: part(s.effects), quality: ['auto', 'high', 'medium', 'low'].includes(s.quality) ? s.quality : 'auto', reached: ['high', 'medium', 'low'].includes(s.reached) ? s.reached : 'high',
     hand: s.hand === 'left' ? 'left' : 'right', drag: s.drag !== false, vibration: s.vibration !== false,
   };
-  return { settings, team, name: cleanName(from.name).trim(), lessons, guard, coins: coins + refund, powers, skins, wearing, coats, coat, boards, board, effects, effect };
+  return { settings, team, name: cleanName(from.name).trim(), lessons, guard, coins: coins + refund, powers, skins, wearing, coats, coat, boards, board, effects, effect, gear, layouts, layout, outfit };
+}
+function sixOf(raw: unknown) {
+  const team = [...new Set((Array.isArray(raw) ? raw : []).filter((id): id is UnitId => typeof id === 'string' && id in UNITS))].slice(0, TEAM_SIZE);
+  for (const id of STARTER_TEAM) if (team.length < TEAM_SIZE && !team.includes(id)) team.push(id);
+  return team;
+}
+function fiveOf(raw: unknown) {
+  const guard = [...new Set((Array.isArray(raw) ? raw : []).filter((id): id is GuardianId => GUARDIAN_IDS.includes(id)))].slice(0, STARTER_GUARD.length);
+  for (const id of STARTER_GUARD) if (guard.length < STARTER_GUARD.length && !guard.includes(id)) guard.push(id);
+  return guard;
 }
 
 export async function loadSave() {
@@ -76,8 +95,37 @@ export async function loadSave() {
 }
 export function updateSave(change: Partial<Save>) {
   save = { ...save, ...change };
+  // Whatever changes about the team is kept in the layout in use.
+  if (change.team || change.guard || change.outfit) save.layouts = save.layouts.map((l, i) => (i === save.layout ? { ...l, team: save.team, guard: save.guard, outfit: save.outfit } : l));
   listeners.forEach((l) => l());
   try { AsyncStorage.setItem(KEY, JSON.stringify(save)).catch(() => {}); } catch { /* Kept for this visit only. */ }
+}
+const use = (layouts: Save['layouts'], layout: number) => { const { team, guard, outfit } = layouts[layout]; updateSave({ layouts, layout, team, guard, outfit }); };
+export const pickLayout = (i: number) => { if (save.layouts[i]) use(save.layouts, i); };
+/** A new layout, or a copy of one, goes to the end and into use. */
+export function addLayout(copyOf?: number) {
+  if (save.layouts.length >= LAYOUTS_MAX) return false;
+  const names = save.layouts.map((l) => l.name), from = copyOf === undefined ? null : save.layouts[copyOf];
+  use([...save.layouts, from ? { ...from, name: freshName(names, from.name.replace(/ \d+$/, '').slice(0, LAYOUT_NAME_MAX - 3)) } : { name: freshName(names), team: STARTER_TEAM, guard: STARTER_GUARD, outfit: {} }], save.layouts.length);
+  return true;
+}
+export function removeLayout(i: number) {
+  if (save.layouts.length < 2) return false;
+  use(save.layouts.filter((_, k) => k !== i), Math.min(save.layout > i ? save.layout - 1 : save.layout, save.layouts.length - 2));
+  return true;
+}
+export function renameLayout(i: number, name: string) {
+  const clean = cleanName(name, LAYOUT_NAME_MAX).trim();
+  if (clean) updateSave({ layouts: save.layouts.map((l, k) => (k === i ? { ...l, name: clean } : l)) });
+}
+export const gainGear = (g: Gear) => updateSave({ gear: addGear(save.gear, g) });
+/** Two alike become one, in every layout at once. */
+export function mergeOwned(g: Gear) {
+  const gear = mergeGear(save.gear, g);
+  if (!gear) return false;
+  const layouts = save.layouts.map((l) => ({ ...l, outfit: refit(l.outfit, gear, g) }));
+  updateSave({ gear, layouts, outfit: layouts[save.layout].outfit });
+  return true;
 }
 export const addCoins = (n: number) => updateSave({ coins: Math.max(0, save.coins + n) });
 export const getSave = () => save;

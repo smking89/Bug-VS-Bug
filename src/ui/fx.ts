@@ -1,6 +1,7 @@
 // Everything that flashes, flies or splashes. Each effect is a record of what happened and
 // when; its picture is worked out from the battle clock, so nothing here keeps state.
 // paint.ts draws them.
+import type { Worn } from '../game/gear';
 import { BURST_ART, type BurstId, type DEBRIS } from '../art';
 import type { BugId, Build, EnemyId } from '../game/data';
 
@@ -28,7 +29,7 @@ export type Fx = At & (
   /** The nuke: falling, going off, and the burnt grass that grows back. */
   | { kind: 'bomb' } | { kind: 'mushroom' } | { kind: 'scorch' }
   | { kind: 'enemy-corpse'; id: EnemyId; trampled: boolean; risen?: boolean; was?: { id: BugId; level: number }; build?: Build }
-  | { kind: 'unit-corpse'; id: BugId; level: number; /** Longer for glass and jelly, which break apart. */ life?: number }
+  | { kind: 'unit-corpse'; id: BugId; level: number; gear?: Worn; /** Longer for glass and jelly, which break apart. */ life?: number }
 );
 export const FX_LIFE: Record<Fx['kind'], number> = {
   burst: 0.4, text: 0.9, bits: 0.85, flyer: 0.22, coin: 0.7, chips: 0.42, crack: 1.5, gale: 0.8, bomb: 1.3, mushroom: 1.34, dusk: 1.1, scorch: 9, 'enemy-corpse': 0.9, 'unit-corpse': 0.9,

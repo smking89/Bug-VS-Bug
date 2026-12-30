@@ -7,13 +7,19 @@ import { playSfx } from '../audio/sfx';
 import { type GuardianId, GUARDIANS, LANES, TEAM_SIZE, type UnitId, UNITS } from '../game/data';
 import { updateSave, useSave } from '../save';
 import { Button, GOLD, SHAPE, Skin, STEEL, T, Word } from './kit';
+import { GearTab, WornBadge } from './GearTab';
+import { LayoutsTab } from './LayoutsTab';
 import { useStage } from './stage';
 
 const OWNED = CARDS.filter((c) => c.kind === 'bug' && c.stage === 1 && c.id in UNITS);
 const GUARD = CARDS.filter((c) => c.kind === 'guardian' && c.stage === 1 && c.id in GUARDIANS);
 const RATIO = 720 / 1020;
 
-export function BagScreen({ team, onSwap, onClose, onBattle, during }: {
+type Tab = 'bugs' | 'gear' | 'guard' | 'layouts';
+const TABS: [Tab, string][] = [['bugs', 'Bugs'], ['gear', 'Gear'], ['guard', 'Guardians'], ['layouts', 'Layouts']];
+
+export function BagScreen({ team, onSwap, onClose, onBattle, during, onGear }: {
+  /** The bugs' weapons or armor changed. */ onGear?: () => void;
   team: UnitId[]; onSwap: (slot: number, id: UnitId) => void; onClose: () => void; onBattle?: () => void;
   /** A battle is waiting underneath. */
   during?: boolean;
@@ -29,9 +35,10 @@ export function BagScreen({ team, onSwap, onClose, onBattle, during }: {
     onSwap(slot, id);
     setSlot((slot + 1) % TEAM_SIZE);
   }, [team, slot, onSwap]);
+  const [tab, setTab] = useState<Tab>('bugs');
   /** Choosing the Guardian of each lane instead of the bugs. */
-  const [guarding, setGuarding] = useState(false);
-  const { guard } = useSave();
+  const guarding = tab === 'guard';
+  const { guard, outfit } = useSave();
   const [lane, setLane] = useState(0);
   const post = useCallback((id: GuardianId) => {
     const at = guard.indexOf(id);
@@ -49,18 +56,18 @@ export function BagScreen({ team, onSwap, onClose, onBattle, during }: {
     <View accessibilityViewIsModal style={{ position: 'absolute', left: 0, top: 0, right: 0, bottom: 0 }}>
       <View style={{ position: 'absolute', left: -600 * u, right: -600 * u, top: -300 * u, bottom: -300 * u, backgroundColor: during ? '#050604ee' : '#050604c8' }} />
       <View style={{ height: 96 * u, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 12 * u }}>
-        <View style={{ width: 250 * u }}>{during ? null : <Button label="Back" onPress={onClose} w={200} size={27} art={SKIN['btn-wide-red']} />}</View>
-        {during ? <Word word="team" text="Team" h={74} maxW={300} /> : (
-          <View style={{ flexDirection: 'row' }}>
-            {([[false, 'Bugs'], [true, 'Guardians']] as const).map(([on, label]) => (
-              <Button key={label} label={label} onPress={() => { playSfx('ui_confirm'); setGuarding(on); }} w={250} size={28} art={SKIN[guarding === on ? 'btn-wide-green' : 'btn-wide-blue']} style={{ opacity: guarding === on ? 1 : 0.75 }} />
-            ))}
-          </View>
-        )}
-        <View style={{ width: 250 * u, alignItems: 'flex-end' }}>
-          {onBattle ? <Button label="Battle!" onPress={onBattle} w={246} size={32} /> : <Button label={during ? 'Fight on' : 'Done'} onPress={onClose} w={230} size={29} />}
+        <View style={{ width: 210 * u }}>{during ? null : <Button label="Back" onPress={onClose} w={200} size={27} art={SKIN['btn-wide-red']} />}</View>
+        <View style={{ flexDirection: 'row', alignItems: 'center' }}>
+          {during ? <Word word="team" text="Team" h={66} maxW={220} /> : null}
+          {TABS.filter(([id]) => !during || id === 'bugs' || id === 'gear').map(([id, label]) => (
+            <Button key={id} label={label} onPress={() => { playSfx('ui_confirm'); setTab(id); }} w={196} size={24} art={SKIN[tab === id ? 'btn-wide-green' : 'btn-wide-blue']} style={{ opacity: tab === id ? 1 : 0.75 }} />
+          ))}
+        </View>
+        <View style={{ width: 230 * u, alignItems: 'flex-end' }}>
+          {onBattle ? <Button label="Battle!" onPress={onBattle} w={230} size={30} /> : <Button label={during ? 'Fight on' : 'Done'} onPress={onClose} w={230} size={29} />}
         </View>
       </View>
+      {tab === 'layouts' ? <LayoutsTab top={104} foot={foot} /> : <>
       <View style={{ position: 'absolute', left: 0, right: 0, top: 100 * u, flexDirection: 'row', justifyContent: 'center', gap: 8 * u }}>
         {guarding ? guard.map((id, i) => (
           <Pressable
@@ -88,10 +95,12 @@ export function BagScreen({ team, onSwap, onClose, onBattle, during }: {
               <View style={{ position: 'absolute', left: 16 * u, top: 14 * u, flexDirection: 'row', alignItems: 'center' }}>
                 <Image source={SKIN.nectar} style={{ width: 24 * u, height: 24 * u }} /><T size={24} color={GOLD} shade>{UNITS[id].cost}</T>
               </View>
+              <WornBadge worn={outfit[id]} w={slotW} />
             </Skin>
           </Pressable>
         ))}
       </View>
+      {tab === 'gear' ? <GearTab bug={team[slot]} top={top} foot={foot} onChange={onGear} /> : <>
       <FlatList
         key={`${cols}${guarding}`} data={guarding ? GUARD : OWNED} numColumns={cols} keyExtractor={(c) => c.id} extraData={guarding ? guard : team} initialNumToRender={cols * 3} showsVerticalScrollIndicator={false}
         style={{ position: 'absolute', left: 0, right: 0, top: top * u, height: (h - top - foot) * u }}
@@ -107,6 +116,8 @@ export function BagScreen({ team, onSwap, onClose, onBattle, during }: {
           <T size={20} bold={false} color={STEEL} lines={1}>{guarding ? 'Pick a lane, then the Guardian that stands in front of it.' : during ? 'Pick a slot, then a bug. A bug you swap in has to recharge first.' : 'Pick a slot, then the bug you want in it.'}</T>
         </View>
       </View>
+      </>}
+      </>}
     </View>
   );
 }

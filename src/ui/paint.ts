@@ -1,12 +1,14 @@
 // Draws everything that moves on the lawn, straight from the battle's state, once per frame.
-import { type Art, BOULDER, cracksOf, GLASS_CHIP, madeOf, BURST_ART, DEBRIS, foeArt, GRAVE, GROUND_CRACK, GALE_WIND, GUARDIAN_ART, isPainted, MUTINY_MARK, NUKE_ART, type Pose, shotOf, SKIN, type Strip, wornArt } from '../art';
+import { type Art, BOULDER, formName, cracksOf, GLASS_CHIP, madeOf, BURST_ART, DEBRIS, foeArt, GRAVE, GROUND_CRACK, GALE_WIND, GUARDIAN_ART, isPainted, MUTINY_MARK, NUKE_ART, type Pose, shotOf, SKIN, type Strip, wornArt } from '../art';
 import { type Build, BUILDS, type BugId, ENEMY_WINDUP, type EnemyId, formOf, isHybrid, windupOf, ZOMBIES } from '../game/data';
 import type { Battle } from '../game/engine';
+import { fitted, type Worn } from '../game/gear';
 import { crackStage } from './cracks';
 import { type Fx, FX_LIFE, GROUNDED, lifeOf, noise } from './fx';
 import type { Pen, Place } from './pen';
 import { attackClock, frameOf, GROUND, hasStrip, muzzleOf } from './Sprite';
 import type { Stage } from './stage';
+import { wornGear } from './worn';
 
 /** How large each shot is drawn. */
 const SHOT_SIZE: Partial<Record<BugId, number>> = {
@@ -105,7 +107,7 @@ export function paintField(pen: Pen, battle: Battle, fx: readonly Fx[], selected
   for (const b of battle.units) layers.push({ z: drag?.key === b.key ? 8 : b.lane + 0.2, draw: () => {
     const p = drag?.key === b.key ? spot(s, drag.lane, drag.x) : spot(s, b.lane, b.x);
     const art = wornArt(b.id, b.level);
-    const def = formOf(b.id, b.level);
+    const def = fitted(b.id, b.level, b.gear);
     const size = Math.round(base * stageScale(b.id, b.level));
     const attack = now - b.attackAt;
     const windup = windupOf(def);
@@ -129,6 +131,7 @@ export function paintField(pen: Pen, battle: Battle, fx: readonly Fx[], selected
     const place: Place = { x: p.left + kick - hurt * 7 * u, y: top + size - fall * fall * 90 * u, rot: rock, sx: ((1 + land * 0.18 + hurt * 0.05) / breathe) * (1 + jelly), sy: (1 - land * 0.22 - hurt * 0.05) * breathe * (1 - jelly) };
     bug(pen, art, attacking ? 'attack' : 'idle', attacking ? attackClock(strike, attack, windup) : now + b.key * 0.37, size, place, -size / 2, -size,
       { flash: now - b.hitAt < 0.05 || (b.level > 1 && age < 0.12), glow: selected === b.key ? '#fff3c4' : partners.has(b.key) ? '#8dff4a' : undefined, glowAlpha: selected === b.key ? 1 : 0.6 + Math.sin(now * 5) * 0.3 });
+    wornGear(pen, formName(b.id, b.level), art, attacking ? 'attack' : 'idle', attacking ? attackClock(strike, attack, windup) : now + b.key * 0.37, size, place, -size, b.gear);
     if (madeOf(b.id, b.level) === 'glass') crackLines(pen, art, attacking ? 'attack' : 'idle', attacking ? attackClock(strike, attack, windup) : now + b.key * 0.37, size, place, cracksOf(b.id, b.level), crackStage(b));
     health(pen, left, top, size, b.hp / b.maxHp, '#5fd04a', u);
   } });
@@ -162,9 +165,11 @@ export function paintField(pen: Pen, battle: Battle, fx: readonly Fx[], selected
     const left = p.left - es / 2, top = p.ground - es * GROUND;
     pen.key(`e${e.key}`);
     shadow(pen, left, top, es);
-    bug(pen, art, biting ? 'attack' : hasStrip(art, 'walk') ? 'walk' : 'idle', biting ? attack : e.biting || stunned ? 0 : now - e.bornAt, es,
-      { x: p.left + lunge + flinch * 9 * u + (stunned ? Math.sin(now * 60) * 2 * u : 0), y: top + es - step * 5 * u, rot: ((step * 3 + flinch * 5) * Math.PI) / 180 + (out < 1 ? Math.sin(now * 22) * 0.09 : 0), sx: !!e.turned === !!flip ? 1 : -1, sy: (1 - flinch * 0.07) * (0.08 + 0.92 * out) }, -es / 2, -es,
+    const pose: Pose = biting ? 'attack' : hasStrip(art, 'walk') ? 'walk' : 'idle', clock = biting ? attack : e.biting || stunned ? 0 : now - e.bornAt;
+    const at: Place = { x: p.left + lunge + flinch * 9 * u + (stunned ? Math.sin(now * 60) * 2 * u : 0), y: top + es - step * 5 * u, rot: ((step * 3 + flinch * 5) * Math.PI) / 180 + (out < 1 ? Math.sin(now * 22) * 0.09 : 0), sx: !!e.turned === !!flip ? 1 : -1, sy: (1 - flinch * 0.07) * (0.08 + 0.92 * out) };
+    bug(pen, art, pose, clock, es, at, -es / 2, -es,
       { flash: now - e.hitAt < 0.05, wash: mad ? '#b34dff' : green ? '#3fae2a' : sick ? '#7dff2a' : slowed ? '#9fd8ff' : undefined, washAlpha: green ? 0.45 : undefined, glow: e.build === 'alpha' ? '#ff4a1c' : undefined, glowAlpha: 0.6 + Math.sin(now * 4 + e.key) * 0.3 });
+    if (e.gear && !e.risen) wornGear(pen, e.id, art, pose, clock, es, at, -es, e.gear, true);
     if (mad) pen.image(MUTINY_MARK, { x: left + es * 0.32, y: top + es * 0.02 + Math.sin(now * 5 + e.key) * 3 * u }, 0, 0, es * 0.36, es * 0.36);
     if (out === 1) health(pen, left, top, es, e.hp / e.maxHp, '#e8382a', u);
   } });
@@ -283,13 +288,15 @@ function effect(pen: Pen, f: Fx, now: number, size: number, s: Stage) {
       return;
     }
     case 'enemy-corpse': { const { art, flip } = foeArt(f); corpse(pen, art, 1, f.trampled, t, Math.round(size * foeScale(f)), x, ground, u, flip); return; }
-    case 'unit-corpse': corpse(pen, wornArt(f.id, f.level), -1, false, t, size, x, ground, u, false, lifeOf(f));
+    case 'unit-corpse': corpse(pen, wornArt(f.id, f.level), -1, false, t, size, x, ground, u, false, lifeOf(f), formName(f.id, f.level), f.gear);
   }
 }
 
-function corpse(pen: Pen, art: Art, side: 1 | -1, thrown: boolean, t: number, size: number, x: number, ground: number, u: number, flip?: boolean, life = 0) {
+function corpse(pen: Pen, art: Art, side: 1 | -1, thrown: boolean, t: number, size: number, x: number, ground: number, u: number, flip?: boolean, life = 0, form = '', gear?: Worn) {
   const s = t * (thrown || !art.death ? FX_LIFE['enemy-corpse'] : Math.max(FX_LIFE['enemy-corpse'], life));
   const played = !!art.death && !thrown;
   const turn = thrown ? s * 900 : played ? 0 : side * t * 80;
-  bug(pen, art, thrown ? 'idle' : 'death', s, size, { x: x + side * (thrown ? 420 : 40) * s * u, y: ground - size * (GROUND - 0.5) + (thrown ? (-620 * s + 900 * s * s) * u : 0), rot: (turn * Math.PI) / 180, sx: flip ? -1 : 1, alpha: played ? 1 : 1 - t ** 3 }, -size / 2, -size / 2, { once: true, flash: s < 0.06 });
+  const at: Place = { x: x + side * (thrown ? 420 : 40) * s * u, y: ground - size * (GROUND - 0.5) + (thrown ? (-620 * s + 900 * s * s) * u : 0), rot: (turn * Math.PI) / 180, sx: flip ? -1 : 1, alpha: played ? 1 : 1 - t ** 3 };
+  bug(pen, art, thrown ? 'idle' : 'death', s, size, at, -size / 2, -size / 2, { once: true, flash: s < 0.06 });
+  if (played && gear) wornGear(pen, form, art, 'death', s, size, { ...at, alpha: Math.max(0, 1 - t * 1.3) }, -size / 2, gear, false, true);
 }

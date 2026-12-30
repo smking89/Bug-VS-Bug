@@ -1,3 +1,4 @@
+import { equip, fitted, mergeGear, refit } from '../src/game/gear';
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { BugId, BUGS, COLS, formOf, GUARDIAN_IDS, type GuardianId, GUARDIANS, HYBRIDS, isHybrid, LANES, LEVEL_POWER, NECTAR, type Power, RECIPES, TEAM_SIZE, UNIT_ORDER, UNITS, type EnemyId, UnitId } from '../src/game/data';
@@ -591,4 +592,52 @@ test('two different power-ups of one tier merge into one that does both', () => 
   assert.ok(b.usePower(1));
   assert.ok(b.powerOn('mutiny') === 3 && b.enemies.every((e) => e.stunUntil! > b.time || e.hp <= 0));
   assert.deepEqual(clean({ powers: [{ id: 'mutiny', tier: 2, with: 'nuke' }, { id: 'mutiny', tier: 2, with: 'earthquake' }] }).powers.map((p) => p.with), [undefined, 'earthquake']);
+});
+
+test('weapons and armor change what a bug can do, on the lawn too', () => {
+  assert.ok(fitted('spitter', 1, { weapon: 'dagger-3' }).every < formOf('spitter', 1).every);
+  assert.equal(fitted('rhino-beetle', 1, { armor: 'shell-5' }).hp, formOf('rhino-beetle', 1).hp * 2);
+  const b = new Battle('campaign', 6, undefined, undefined, undefined, undefined, { 'rhino-beetle': { armor: 'shield-1' } });
+  b.nectar = 900;
+  b.place('rhino-beetle', 1, 3); b.place('spitter', 1, 1);
+  const [rhino, spitter] = b.units;
+  b.startWave(); b.spawns = [{ at: 0, id: 'armored-rhino', lane: 1 }, { at: 1e9, id: 'fly', lane: 0 }];
+  b.step(DT); b.enemies[0].x = rhino.x + 0.4; b.enemies[0].hp = b.enemies[0].maxHp = 1e6;
+  const seen: string[] = [];
+  while (rhino.hp === rhino.maxHp && b.time < 60) { b.step(DT); seen.push(...b.drainEvents().map((e) => e.type)); }
+  assert.equal(seen.filter((t) => t === 'blocked').length, 2, 'two bites stopped, the third gets through');
+  const before = spitter.maxHp;
+  spitter.hp = before / 2;
+  b.wear({ spitter: { armor: 'shell-2' } });
+  assert.ok(Math.abs(spitter.hp / spitter.maxHp - 0.5) < 0.01 && spitter.maxHp > before);
+});
+test('a cannon also hurts the enemy beside the one it hits', () => {
+  const b = new Battle('campaign', 6, undefined, undefined, undefined, undefined, { spitter: { weapon: 'cannon-3' } });
+  b.nectar = 900; b.place('spitter', 0, 1);
+  b.startWave(); b.spawns = [{ at: 0, id: 'armored-rhino', lane: 0 }, { at: 0, id: 'armored-rhino', lane: 0 }, { at: 1e9, id: 'fly', lane: 1 }];
+  b.step(DT); b.enemies[0].x = 5; b.enemies[1].x = 5.5;
+  while (b.enemies[0].hp === b.enemies[0].maxHp && b.time < 20) b.step(DT);
+  const [front, back] = b.enemies.map((e) => e.maxHp - e.hp);
+  assert.ok(Math.abs(back / front - 0.4) < 0.02, `${front} ${back}`);
+});
+test('gear is owned once, moves between bugs and merges in every layout', () => {
+  let out = equip({}, { 'lance-1': 1 }, 'spitter', 'lance-1');
+  out = equip(out, { 'lance-1': 1 }, 'ant-swarm', 'lance-1');
+  assert.equal(out.spitter?.weapon, undefined);
+  assert.equal(out['ant-swarm']?.weapon, 'lance-1');
+  const owned = mergeGear({ 'lance-1': 2 }, 'lance-1')!;
+  assert.deepEqual(owned, { 'lance-1': 0, 'lance-2': 1 });
+  assert.equal(refit({ spitter: { weapon: 'lance-1' }, 'ant-swarm': { weapon: 'lance-1' } }, owned, 'lance-1').spitter?.weapon, 'lance-2');
+  assert.equal(mergeGear({ 'lance-5': 2 }, 'lance-5'), null);
+});
+test('an old save keeps its team as the first layout', () => {
+  const s = clean({ team: ['thorn-cannon', 'spitter'], coins: 5 });
+  assert.equal(s.layouts.length, 1);
+  assert.equal(s.layouts[0].name, 'Layout 1');
+  assert.equal(s.team[0], 'thorn-cannon');
+  const t = clean({ gear: { 'helmet-2': 1, junk: 4 }, layout: 1, layouts: [{ name: 'A' }, { name: 'Rain!!', team: ['tide-strider'], outfit: { spitter: { armor: 'helmet-2' }, 'ant-swarm': { armor: 'helmet-2' } } }] });
+  assert.deepEqual(t.gear, { 'helmet-2': 1 });
+  assert.equal(t.layouts[1].name, 'Rain');
+  assert.equal(t.team[0], 'tide-strider');
+  assert.deepEqual(t.outfit, { spitter: { armor: 'helmet-2' } });
 });

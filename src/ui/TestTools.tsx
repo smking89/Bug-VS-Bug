@@ -8,6 +8,7 @@ import { beatWave, evolveBugs, fillNectar, healBugs, hurtBugs, jumpToWave, loseN
 import { ENEMIES, type EnemyId, isBoss } from '../game/data';
 import type { Battle } from '../game/engine';
 import { LESSONS } from '../game/lessons';
+import { ALL_GEAR, STARTER_GEAR } from '../game/gear';
 import { BOARD_IDS, COAT_IDS, POWER_STOCK, SKIN_IDS } from '../game/shop';
 import { WEATHER, WEATHERS } from '../game/types';
 import { addCoins, updateSave, useSave } from '../save';
@@ -41,6 +42,8 @@ export function TestTools({ battle, onClose }: { battle?: Battle; onClose: () =>
           <B label="No coins" does={() => updateSave({ coins: 0 })} />
           <B label="Own everything" on={save.skins.length === SKIN_IDS.length} does={() => updateSave(all)} />
           <B label="Own nothing" does={() => updateSave({ skins: [], wearing: {}, boards: [], board: null, coats: [], coat: null, powers: [] })} />
+          <B label="All gear, 4 each" does={() => { updateSave({ gear: Object.fromEntries(ALL_GEAR.map((g) => [g, 4])) }); }} />
+          <B label="Starter gear" does={() => { updateSave({ gear: STARTER_GEAR, outfit: {} }); battle?.wear({}); }} />
           {battle ? null : <B label="Tutorial again" does={() => updateSave({ lessons: 0 })} />}
           {battle ? null : <B label="Skip tutorial" does={() => updateSave({ lessons: LESSONS.length })} />}
         </Part>

@@ -66,7 +66,7 @@
   "use": "Thorn Cannon blasts out thorns",
   "volume": 0.75,
   "loop": false,
-  "seconds": 0.43,
+  "seconds": 0.42,
   "recorded": true
  },
  {
@@ -86,7 +86,7 @@
   "use": "Thorn Cannon blasts out thorns, version 3",
   "volume": 0.75,
   "loop": false,
-  "seconds": 0.4,
+  "seconds": 0.41,
   "recorded": true
  },
  {
@@ -216,7 +216,7 @@
   "use": "Twin Bombard fires both barrels",
   "volume": 0.8,
   "loop": false,
-  "seconds": 0.54,
+  "seconds": 0.53,
   "recorded": true
  },
  {
@@ -296,7 +296,7 @@
   "use": "Rhinoceros Beetle swings its horn, version 3",
   "volume": 0.65,
   "loop": false,
-  "seconds": 0.35,
+  "seconds": 0.34,
   "recorded": true
  },
  {
@@ -336,7 +336,7 @@
   "use": "The burning stinger lands",
   "volume": 0.55,
   "loop": false,
-  "seconds": 0.4,
+  "seconds": 0.47,
   "recorded": true
  },
  {
@@ -346,7 +346,7 @@
   "use": "The burning stinger lands, version 2",
   "volume": 0.55,
   "loop": false,
-  "seconds": 0.44,
+  "seconds": 0.46,
   "recorded": true
  },
  {
@@ -356,7 +356,7 @@
   "use": "The burning stinger lands, version 3",
   "volume": 0.55,
   "loop": false,
-  "seconds": 0.36,
+  "seconds": 0.47,
   "recorded": true
  },
  {
@@ -366,7 +366,7 @@
   "use": "The web wraps its target",
   "volume": 0.5,
   "loop": false,
-  "seconds": 0.34,
+  "seconds": 0.33,
   "recorded": true
  },
  {
@@ -396,7 +396,7 @@
   "use": "Thorns burst across the group",
   "volume": 0.65,
   "loop": false,
-  "seconds": 0.35,
+  "seconds": 0.36,
   "recorded": true
  },
  {
@@ -426,7 +426,7 @@
   "use": "The venom sting lands",
   "volume": 0.6,
   "loop": false,
-  "seconds": 0.39,
+  "seconds": 0.38,
   "recorded": true
  },
  {
@@ -456,7 +456,7 @@
   "use": "Lightning strikes a bug",
   "volume": 0.6,
   "loop": false,
-  "seconds": 0.44,
+  "seconds": 0.47,
   "recorded": true
  },
  {
@@ -466,7 +466,7 @@
   "use": "Lightning strikes a bug, version 2",
   "volume": 0.6,
   "loop": false,
-  "seconds": 0.39,
+  "seconds": 0.46,
   "recorded": true
  },
  {
@@ -476,7 +476,7 @@
   "use": "Lightning strikes a bug, version 3",
   "volume": 0.6,
   "loop": false,
-  "seconds": 0.41,
+  "seconds": 0.47,
   "recorded": true
  },
  {
@@ -486,7 +486,7 @@
   "use": "Ice shatters on a bug",
   "volume": 0.6,
   "loop": false,
-  "seconds": 0.42,
+  "seconds": 0.46,
   "recorded": true
  },
  {
@@ -496,7 +496,7 @@
   "use": "Ice shatters on a bug, version 2",
   "volume": 0.6,
   "loop": false,
-  "seconds": 0.43,
+  "seconds": 0.46,
   "recorded": true
  },
  {
@@ -506,7 +506,7 @@
   "use": "Ice shatters on a bug, version 3",
   "volume": 0.6,
   "loop": false,
-  "seconds": 0.41,
+  "seconds": 0.47,
   "recorded": true
  },
  {
@@ -626,7 +626,7 @@
   "use": "The horn slams home, version 3",
   "volume": 0.7,
   "loop": false,
-  "seconds": 0.3,
+  "seconds": 0.31,
   "recorded": true
  },
  {
@@ -676,7 +676,7 @@
   "use": "A big explosion, version 2",
   "volume": 0.9,
   "loop": false,
-  "seconds": 1.43,
+  "seconds": 1.44,
   "recorded": true
  },
  {
@@ -726,7 +726,7 @@
   "use": "A close lightning strike",
   "volume": 0.85,
   "loop": false,
-  "seconds": 3.0,
+  "seconds": 2.98,
   "recorded": true
  },
  {
@@ -746,7 +746,7 @@
   "use": "A close lightning strike, version 3",
   "volume": 0.85,
   "loop": false,
-  "seconds": 2.96,
+  "seconds": 2.97,
   "recorded": true
  },
  {
@@ -766,7 +766,7 @@
   "use": "Night falls: crickets and a low swell",
   "volume": 0.55,
   "loop": false,
-  "seconds": 2.36,
+  "seconds": 2.13,
   "recorded": true
  },
  {
@@ -786,7 +786,7 @@
   "use": "A zombie bug groans",
   "volume": 0.55,
   "loop": false,
-  "seconds": 1.19,
+  "seconds": 1.13,
   "recorded": true
  },
  {
@@ -796,7 +796,7 @@
   "use": "A zombie bug groans, version 2",
   "volume": 0.55,
   "loop": false,
-  "seconds": 1.19,
+  "seconds": 1.17,
   "recorded": true
  },
  {
@@ -806,7 +806,7 @@
   "use": "A zombie bug groans, version 3",
   "volume": 0.55,
   "loop": false,
-  "seconds": 1.16,
+  "seconds": 1.11,
   "recorded": true
  },
  {
@@ -866,7 +866,7 @@
   "use": "Enemies turn on each other",
   "volume": 0.7,
   "loop": false,
-  "seconds": 1.53,
+  "seconds": 1.29,
   "recorded": true
  },
  {
@@ -956,7 +956,7 @@
   "use": "A defeated bug bursts, version 3",
   "volume": 0.6,
   "loop": false,
-  "seconds": 0.39,
+  "seconds": 0.38,
   "recorded": true
  },
  {
@@ -1206,7 +1206,7 @@
   "use": "Stick Sniper fires one heavy shot",
   "volume": 0.8,
   "loop": false,
-  "seconds": 1.14,
+  "seconds": 1.13,
   "recorded": true
  },
  {
@@ -1236,7 +1236,7 @@
   "use": "The heavy shot punches through",
   "volume": 0.7,
   "loop": false,
-  "seconds": 0.3,
+  "seconds": 0.61,
   "recorded": true
  },
  {
@@ -1246,7 +1246,7 @@
   "use": "The heavy shot punches through, version 2",
   "volume": 0.7,
   "loop": false,
-  "seconds": 0.3,
+  "seconds": 0.61,
   "recorded": true
  },
  {
@@ -1256,7 +1256,7 @@
   "use": "The heavy shot punches through, version 3",
   "volume": 0.7,
   "loop": false,
-  "seconds": 0.3,
+  "seconds": 0.61,
   "recorded": true
  },
  {
@@ -1266,7 +1266,7 @@
   "use": "Boulder Beetle heaves its rock",
   "volume": 0.65,
   "loop": false,
-  "seconds": 0.37,
+  "seconds": 0.38,
   "recorded": true
  },
  {
@@ -1276,7 +1276,7 @@
   "use": "Boulder Beetle heaves its rock, version 2",
   "volume": 0.65,
   "loop": false,
-  "seconds": 0.37,
+  "seconds": 0.38,
   "recorded": true
  },
  {
@@ -1306,7 +1306,7 @@
   "use": "The rock bursts, version 2",
   "volume": 0.75,
   "loop": false,
-  "seconds": 0.54,
+  "seconds": 0.53,
   "recorded": true
  },
  {
@@ -1326,7 +1326,7 @@
   "use": "Tide Strider blasts a jet of water",
   "volume": 0.6,
   "loop": false,
-  "seconds": 0.38,
+  "seconds": 0.37,
   "recorded": true
  },
  {
@@ -1416,7 +1416,7 @@
   "use": "The burning ram lands",
   "volume": 0.7,
   "loop": false,
-  "seconds": 0.39,
+  "seconds": 0.47,
   "recorded": true
  },
  {
@@ -1426,7 +1426,7 @@
   "use": "The burning ram lands, version 2",
   "volume": 0.7,
   "loop": false,
-  "seconds": 0.46,
+  "seconds": 0.47,
   "recorded": true
  },
  {
@@ -1436,7 +1436,7 @@
   "use": "The burning ram lands, version 3",
   "volume": 0.7,
   "loop": false,
-  "seconds": 0.43,
+  "seconds": 0.47,
   "recorded": true
  },
  {
@@ -1476,7 +1476,7 @@
   "use": "Steel jaws crunch shut",
   "volume": 0.7,
   "loop": false,
-  "seconds": 0.3,
+  "seconds": 0.44,
   "recorded": true
  },
  {
@@ -1486,7 +1486,7 @@
   "use": "Steel jaws crunch shut, version 2",
   "volume": 0.7,
   "loop": false,
-  "seconds": 0.31,
+  "seconds": 0.43,
   "recorded": true
  },
  {
@@ -1496,7 +1496,7 @@
   "use": "Steel jaws crunch shut, version 3",
   "volume": 0.7,
   "loop": false,
-  "seconds": 0.3,
+  "seconds": 0.43,
   "recorded": true
  },
  {
@@ -1536,7 +1536,7 @@
   "use": "The scythe cuts deep",
   "volume": 0.65,
   "loop": false,
-  "seconds": 0.3,
+  "seconds": 0.32,
   "recorded": true
  },
  {
@@ -1546,7 +1546,7 @@
   "use": "The scythe cuts deep, version 2",
   "volume": 0.65,
   "loop": false,
-  "seconds": 0.3,
+  "seconds": 0.32,
   "recorded": true
  },
  {
@@ -1656,7 +1656,7 @@
   "use": "Giant jaws bite down",
   "volume": 0.7,
   "loop": false,
-  "seconds": 0.37,
+  "seconds": 0.51,
   "recorded": true
  },
  {
@@ -1666,7 +1666,7 @@
   "use": "Giant jaws bite down, version 2",
   "volume": 0.7,
   "loop": false,
-  "seconds": 0.42,
+  "seconds": 0.53,
   "recorded": true
  },
  {
@@ -1676,7 +1676,7 @@
   "use": "Giant jaws bite down, version 3",
   "volume": 0.7,
   "loop": false,
-  "seconds": 0.4,
+  "seconds": 0.51,
   "recorded": true
  },
  {
@@ -1716,7 +1716,7 @@
   "use": "The kick thumps home",
   "volume": 0.6,
   "loop": false,
-  "seconds": 0.3,
+  "seconds": 0.46,
   "recorded": true
  },
  {
@@ -1726,7 +1726,7 @@
   "use": "The kick thumps home, version 2",
   "volume": 0.6,
   "loop": false,
-  "seconds": 0.3,
+  "seconds": 0.47,
   "recorded": true
  },
  {
@@ -1736,7 +1736,7 @@
   "use": "The kick thumps home, version 3",
   "volume": 0.6,
   "loop": false,
-  "seconds": 0.3,
+  "seconds": 0.48,
   "recorded": true
  },
  {
@@ -1746,7 +1746,7 @@
   "use": "Bombardier blasts a jet of flame",
   "volume": 0.7,
   "loop": false,
-  "seconds": 0.56,
+  "seconds": 0.57,
   "recorded": true
  },
  {
@@ -1776,7 +1776,7 @@
   "use": "Flames wash over the group",
   "volume": 0.55,
   "loop": false,
-  "seconds": 0.48,
+  "seconds": 0.5,
   "recorded": true
  },
  {
@@ -1786,7 +1786,7 @@
   "use": "Flames wash over the group, version 2",
   "volume": 0.55,
   "loop": false,
-  "seconds": 0.43,
+  "seconds": 0.49,
   "recorded": true
  },
  {
@@ -1796,7 +1796,7 @@
   "use": "Flames wash over the group, version 3",
   "volume": 0.55,
   "loop": false,
-  "seconds": 0.45,
+  "seconds": 0.51,
   "recorded": true
  },
  {
@@ -1836,7 +1836,7 @@
   "use": "The sound wave slams in",
   "volume": 0.5,
   "loop": false,
-  "seconds": 0.34,
+  "seconds": 0.48,
   "recorded": true
  },
  {
@@ -1846,7 +1846,7 @@
   "use": "The sound wave slams in, version 2",
   "volume": 0.5,
   "loop": false,
-  "seconds": 0.34,
+  "seconds": 0.48,
   "recorded": true
  },
  {
@@ -1856,7 +1856,7 @@
   "use": "The sound wave slams in, version 3",
   "volume": 0.5,
   "loop": false,
-  "seconds": 0.33,
+  "seconds": 0.49,
   "recorded": true
  },
  {
@@ -1986,7 +1986,7 @@
   "use": "Burning spears pierce",
   "volume": 0.55,
   "loop": false,
-  "seconds": 0.3,
+  "seconds": 0.31,
   "recorded": true
  },
  {
@@ -1996,7 +1996,7 @@
   "use": "Burning spears pierce, version 2",
   "volume": 0.55,
   "loop": false,
-  "seconds": 0.3,
+  "seconds": 0.31,
   "recorded": true
  },
  {
@@ -2046,7 +2046,7 @@
   "use": "Steel coils and jaws clamp",
   "volume": 0.65,
   "loop": false,
-  "seconds": 0.3,
+  "seconds": 0.31,
   "recorded": true
  },
  {
@@ -2066,7 +2066,7 @@
   "use": "Steel coils and jaws clamp, version 3",
   "volume": 0.65,
   "loop": false,
-  "seconds": 0.3,
+  "seconds": 0.31,
   "recorded": true
  },
  {
@@ -2076,7 +2076,7 @@
   "use": "Magmafrost Beetle charges in fire and ice",
   "volume": 0.7,
   "loop": false,
-  "seconds": 0.44,
+  "seconds": 0.43,
   "recorded": true
  },
  {
@@ -2096,7 +2096,7 @@
   "use": "Magmafrost Beetle charges in fire and ice, version 3",
   "volume": 0.7,
   "loop": false,
-  "seconds": 0.44,
+  "seconds": 0.43,
   "recorded": true
  },
  {
@@ -2106,7 +2106,7 @@
   "use": "Fire and ice collide",
   "volume": 0.7,
   "loop": false,
-  "seconds": 0.46,
+  "seconds": 0.47,
   "recorded": true
  },
  {
@@ -2116,7 +2116,7 @@
   "use": "Fire and ice collide, version 2",
   "volume": 0.7,
   "loop": false,
-  "seconds": 0.46,
+  "seconds": 0.47,
   "recorded": true
  },
  {
@@ -2126,7 +2126,7 @@
   "use": "Fire and ice collide, version 3",
   "volume": 0.7,
   "loop": false,
-  "seconds": 0.46,
+  "seconds": 0.47,
   "recorded": true
  },
  {
@@ -2136,7 +2136,7 @@
   "use": "Dragon Emperor roars green fire",
   "volume": 0.8,
   "loop": false,
-  "seconds": 0.76,
+  "seconds": 0.78,
   "recorded": true
  },
  {
@@ -2166,7 +2166,7 @@
   "use": "Dragon fire crashes down",
   "volume": 0.8,
   "loop": false,
-  "seconds": 0.6,
+  "seconds": 0.61,
   "recorded": true
  },
  {
@@ -2176,7 +2176,7 @@
   "use": "Dragon fire crashes down, version 2",
   "volume": 0.8,
   "loop": false,
-  "seconds": 0.59,
+  "seconds": 0.61,
   "recorded": true
  },
  {
@@ -2186,7 +2186,7 @@
   "use": "Dragon fire crashes down, version 3",
   "volume": 0.8,
   "loop": false,
-  "seconds": 0.6,
+  "seconds": 0.62,
   "recorded": true
  },
  {
@@ -2390,6 +2390,1856 @@
   "recorded": true
  },
  {
+  "name": "glass_hit",
+  "file": "glass_hit.mp3",
+  "category": "features",
+  "use": "Glass skin: a light hit, no new crack",
+  "volume": 0.28,
+  "loop": false,
+  "seconds": 0.3,
+  "recorded": true
+ },
+ {
+  "name": "glass_hit_2",
+  "file": "glass_hit_2.mp3",
+  "category": "features",
+  "use": "Glass skin: a light hit, no new crack, version 2",
+  "volume": 0.28,
+  "loop": false,
+  "seconds": 0.3,
+  "recorded": true
+ },
+ {
+  "name": "glass_hit_3",
+  "file": "glass_hit_3.mp3",
+  "category": "features",
+  "use": "Glass skin: a light hit, no new crack, version 3",
+  "volume": 0.28,
+  "loop": false,
+  "seconds": 0.3,
+  "recorded": true
+ },
+ {
+  "name": "glass_crack_small",
+  "file": "glass_crack_small.mp3",
+  "category": "features",
+  "use": "Glass skin: first hairline crack",
+  "volume": 0.38,
+  "loop": false,
+  "seconds": 0.3,
+  "recorded": true
+ },
+ {
+  "name": "glass_crack_small_2",
+  "file": "glass_crack_small_2.mp3",
+  "category": "features",
+  "use": "Glass skin: first hairline crack, version 2",
+  "volume": 0.38,
+  "loop": false,
+  "seconds": 0.3,
+  "recorded": true
+ },
+ {
+  "name": "glass_crack_small_3",
+  "file": "glass_crack_small_3.mp3",
+  "category": "features",
+  "use": "Glass skin: first hairline crack, version 3",
+  "volume": 0.38,
+  "loop": false,
+  "seconds": 0.3,
+  "recorded": true
+ },
+ {
+  "name": "glass_crack_medium",
+  "file": "glass_crack_medium.mp3",
+  "category": "features",
+  "use": "Glass skin: the cracks spread",
+  "volume": 0.48,
+  "loop": false,
+  "seconds": 0.3,
+  "recorded": true
+ },
+ {
+  "name": "glass_crack_medium_2",
+  "file": "glass_crack_medium_2.mp3",
+  "category": "features",
+  "use": "Glass skin: the cracks spread, version 2",
+  "volume": 0.48,
+  "loop": false,
+  "seconds": 0.3,
+  "recorded": true
+ },
+ {
+  "name": "glass_crack_medium_3",
+  "file": "glass_crack_medium_3.mp3",
+  "category": "features",
+  "use": "Glass skin: the cracks spread, version 3",
+  "volume": 0.48,
+  "loop": false,
+  "seconds": 0.33,
+  "recorded": true
+ },
+ {
+  "name": "glass_crack_large",
+  "file": "glass_crack_large.mp3",
+  "category": "features",
+  "use": "Glass skin: badly cracked, close to breaking",
+  "volume": 0.58,
+  "loop": false,
+  "seconds": 0.35,
+  "recorded": true
+ },
+ {
+  "name": "glass_crack_large_2",
+  "file": "glass_crack_large_2.mp3",
+  "category": "features",
+  "use": "Glass skin: badly cracked, close to breaking, version 2",
+  "volume": 0.58,
+  "loop": false,
+  "seconds": 0.37,
+  "recorded": true
+ },
+ {
+  "name": "glass_crack_large_3",
+  "file": "glass_crack_large_3.mp3",
+  "category": "features",
+  "use": "Glass skin: badly cracked, close to breaking, version 3",
+  "volume": 0.58,
+  "loop": false,
+  "seconds": 0.4,
+  "recorded": true
+ },
+ {
+  "name": "glass_shatter",
+  "file": "glass_shatter.mp3",
+  "category": "features",
+  "use": "Glass skin: the bug shatters",
+  "volume": 0.75,
+  "loop": false,
+  "seconds": 0.85,
+  "recorded": true
+ },
+ {
+  "name": "glass_shatter_2",
+  "file": "glass_shatter_2.mp3",
+  "category": "features",
+  "use": "Glass skin: the bug shatters, version 2",
+  "volume": 0.75,
+  "loop": false,
+  "seconds": 0.84,
+  "recorded": true
+ },
+ {
+  "name": "glass_shatter_3",
+  "file": "glass_shatter_3.mp3",
+  "category": "features",
+  "use": "Glass skin: the bug shatters, version 3",
+  "volume": 0.75,
+  "loop": false,
+  "seconds": 0.83,
+  "recorded": true
+ },
+ {
+  "name": "jelly_hit",
+  "file": "jelly_hit.mp3",
+  "category": "features",
+  "use": "Jelly skin: a wobbly squish",
+  "volume": 0.4,
+  "loop": false,
+  "seconds": 0.33,
+  "recorded": true
+ },
+ {
+  "name": "jelly_hit_2",
+  "file": "jelly_hit_2.mp3",
+  "category": "features",
+  "use": "Jelly skin: a wobbly squish, version 2",
+  "volume": 0.4,
+  "loop": false,
+  "seconds": 0.36,
+  "recorded": true
+ },
+ {
+  "name": "jelly_hit_3",
+  "file": "jelly_hit_3.mp3",
+  "category": "features",
+  "use": "Jelly skin: a wobbly squish, version 3",
+  "volume": 0.4,
+  "loop": false,
+  "seconds": 0.34,
+  "recorded": true
+ },
+ {
+  "name": "jelly_splat",
+  "file": "jelly_splat.mp3",
+  "category": "features",
+  "use": "Jelly skin: the bug splats",
+  "volume": 0.62,
+  "loop": false,
+  "seconds": 0.56,
+  "recorded": true
+ },
+ {
+  "name": "jelly_splat_2",
+  "file": "jelly_splat_2.mp3",
+  "category": "features",
+  "use": "Jelly skin: the bug splats, version 2",
+  "volume": 0.62,
+  "loop": false,
+  "seconds": 0.57,
+  "recorded": true
+ },
+ {
+  "name": "jelly_splat_3",
+  "file": "jelly_splat_3.mp3",
+  "category": "features",
+  "use": "Jelly skin: the bug splats, version 3",
+  "volume": 0.62,
+  "loop": false,
+  "seconds": 0.6,
+  "recorded": true
+ },
+ {
+  "name": "voice_beetle_small_hurt",
+  "file": "voice_beetle_small_hurt.mp3",
+  "category": "voices",
+  "use": "A small beetle is hurt",
+  "volume": 0.5,
+  "loop": false,
+  "seconds": 0.3,
+  "recorded": true
+ },
+ {
+  "name": "voice_beetle_small_hurt_2",
+  "file": "voice_beetle_small_hurt_2.mp3",
+  "category": "voices",
+  "use": "A small beetle is hurt, version 2",
+  "volume": 0.5,
+  "loop": false,
+  "seconds": 0.3,
+  "recorded": true
+ },
+ {
+  "name": "voice_beetle_small_hurt_3",
+  "file": "voice_beetle_small_hurt_3.mp3",
+  "category": "voices",
+  "use": "A small beetle is hurt, version 3",
+  "volume": 0.5,
+  "loop": false,
+  "seconds": 0.3,
+  "recorded": true
+ },
+ {
+  "name": "voice_beetle_small_death",
+  "file": "voice_beetle_small_death.mp3",
+  "category": "voices",
+  "use": "A small beetle dies",
+  "volume": 0.68,
+  "loop": false,
+  "seconds": 0.7,
+  "recorded": true
+ },
+ {
+  "name": "voice_beetle_small_death_2",
+  "file": "voice_beetle_small_death_2.mp3",
+  "category": "voices",
+  "use": "A small beetle dies, version 2",
+  "volume": 0.68,
+  "loop": false,
+  "seconds": 0.75,
+  "recorded": true
+ },
+ {
+  "name": "voice_beetle_big_hurt",
+  "file": "voice_beetle_big_hurt.mp3",
+  "category": "voices",
+  "use": "A big beetle is hurt",
+  "volume": 0.5,
+  "loop": false,
+  "seconds": 0.3,
+  "recorded": true
+ },
+ {
+  "name": "voice_beetle_big_hurt_2",
+  "file": "voice_beetle_big_hurt_2.mp3",
+  "category": "voices",
+  "use": "A big beetle is hurt, version 2",
+  "volume": 0.5,
+  "loop": false,
+  "seconds": 0.3,
+  "recorded": true
+ },
+ {
+  "name": "voice_beetle_big_hurt_3",
+  "file": "voice_beetle_big_hurt_3.mp3",
+  "category": "voices",
+  "use": "A big beetle is hurt, version 3",
+  "volume": 0.5,
+  "loop": false,
+  "seconds": 0.3,
+  "recorded": true
+ },
+ {
+  "name": "voice_beetle_big_death",
+  "file": "voice_beetle_big_death.mp3",
+  "category": "voices",
+  "use": "A big beetle dies",
+  "volume": 0.68,
+  "loop": false,
+  "seconds": 0.81,
+  "recorded": true
+ },
+ {
+  "name": "voice_beetle_big_death_2",
+  "file": "voice_beetle_big_death_2.mp3",
+  "category": "voices",
+  "use": "A big beetle dies, version 2",
+  "volume": 0.68,
+  "loop": false,
+  "seconds": 0.85,
+  "recorded": true
+ },
+ {
+  "name": "voice_beetle_huge_hurt",
+  "file": "voice_beetle_huge_hurt.mp3",
+  "category": "voices",
+  "use": "A giant beetle is hurt",
+  "volume": 0.5,
+  "loop": false,
+  "seconds": 0.32,
+  "recorded": true
+ },
+ {
+  "name": "voice_beetle_huge_hurt_2",
+  "file": "voice_beetle_huge_hurt_2.mp3",
+  "category": "voices",
+  "use": "A giant beetle is hurt, version 2",
+  "volume": 0.5,
+  "loop": false,
+  "seconds": 0.35,
+  "recorded": true
+ },
+ {
+  "name": "voice_beetle_huge_hurt_3",
+  "file": "voice_beetle_huge_hurt_3.mp3",
+  "category": "voices",
+  "use": "A giant beetle is hurt, version 3",
+  "volume": 0.5,
+  "loop": false,
+  "seconds": 0.34,
+  "recorded": true
+ },
+ {
+  "name": "voice_beetle_huge_death",
+  "file": "voice_beetle_huge_death.mp3",
+  "category": "voices",
+  "use": "A giant beetle dies",
+  "volume": 0.68,
+  "loop": false,
+  "seconds": 0.95,
+  "recorded": true
+ },
+ {
+  "name": "voice_beetle_huge_death_2",
+  "file": "voice_beetle_huge_death_2.mp3",
+  "category": "voices",
+  "use": "A giant beetle dies, version 2",
+  "volume": 0.68,
+  "loop": false,
+  "seconds": 0.95,
+  "recorded": true
+ },
+ {
+  "name": "voice_flyer_small_hurt",
+  "file": "voice_flyer_small_hurt.mp3",
+  "category": "voices",
+  "use": "A small flying bug is hurt",
+  "volume": 0.5,
+  "loop": false,
+  "seconds": 0.3,
+  "recorded": true
+ },
+ {
+  "name": "voice_flyer_small_hurt_2",
+  "file": "voice_flyer_small_hurt_2.mp3",
+  "category": "voices",
+  "use": "A small flying bug is hurt, version 2",
+  "volume": 0.5,
+  "loop": false,
+  "seconds": 0.3,
+  "recorded": true
+ },
+ {
+  "name": "voice_flyer_small_hurt_3",
+  "file": "voice_flyer_small_hurt_3.mp3",
+  "category": "voices",
+  "use": "A small flying bug is hurt, version 3",
+  "volume": 0.5,
+  "loop": false,
+  "seconds": 0.3,
+  "recorded": true
+ },
+ {
+  "name": "voice_flyer_small_death",
+  "file": "voice_flyer_small_death.mp3",
+  "category": "voices",
+  "use": "A small flying bug dies",
+  "volume": 0.68,
+  "loop": false,
+  "seconds": 0.81,
+  "recorded": true
+ },
+ {
+  "name": "voice_flyer_small_death_2",
+  "file": "voice_flyer_small_death_2.mp3",
+  "category": "voices",
+  "use": "A small flying bug dies, version 2",
+  "volume": 0.68,
+  "loop": false,
+  "seconds": 0.81,
+  "recorded": true
+ },
+ {
+  "name": "voice_flyer_big_hurt",
+  "file": "voice_flyer_big_hurt.mp3",
+  "category": "voices",
+  "use": "A big flying bug is hurt",
+  "volume": 0.5,
+  "loop": false,
+  "seconds": 0.3,
+  "recorded": true
+ },
+ {
+  "name": "voice_flyer_big_hurt_2",
+  "file": "voice_flyer_big_hurt_2.mp3",
+  "category": "voices",
+  "use": "A big flying bug is hurt, version 2",
+  "volume": 0.5,
+  "loop": false,
+  "seconds": 0.3,
+  "recorded": true
+ },
+ {
+  "name": "voice_flyer_big_hurt_3",
+  "file": "voice_flyer_big_hurt_3.mp3",
+  "category": "voices",
+  "use": "A big flying bug is hurt, version 3",
+  "volume": 0.5,
+  "loop": false,
+  "seconds": 0.3,
+  "recorded": true
+ },
+ {
+  "name": "voice_flyer_big_death",
+  "file": "voice_flyer_big_death.mp3",
+  "category": "voices",
+  "use": "A big flying bug dies",
+  "volume": 0.68,
+  "loop": false,
+  "seconds": 0.82,
+  "recorded": true
+ },
+ {
+  "name": "voice_flyer_big_death_2",
+  "file": "voice_flyer_big_death_2.mp3",
+  "category": "voices",
+  "use": "A big flying bug dies, version 2",
+  "volume": 0.68,
+  "loop": false,
+  "seconds": 0.8,
+  "recorded": true
+ },
+ {
+  "name": "voice_spider_hurt",
+  "file": "voice_spider_hurt.mp3",
+  "category": "voices",
+  "use": "A spider or scorpion is hurt",
+  "volume": 0.5,
+  "loop": false,
+  "seconds": 0.3,
+  "recorded": true
+ },
+ {
+  "name": "voice_spider_hurt_2",
+  "file": "voice_spider_hurt_2.mp3",
+  "category": "voices",
+  "use": "A spider or scorpion is hurt, version 2",
+  "volume": 0.5,
+  "loop": false,
+  "seconds": 0.31,
+  "recorded": true
+ },
+ {
+  "name": "voice_spider_hurt_3",
+  "file": "voice_spider_hurt_3.mp3",
+  "category": "voices",
+  "use": "A spider or scorpion is hurt, version 3",
+  "volume": 0.5,
+  "loop": false,
+  "seconds": 0.3,
+  "recorded": true
+ },
+ {
+  "name": "voice_spider_death",
+  "file": "voice_spider_death.mp3",
+  "category": "voices",
+  "use": "A spider or scorpion dies",
+  "volume": 0.68,
+  "loop": false,
+  "seconds": 0.86,
+  "recorded": true
+ },
+ {
+  "name": "voice_spider_death_2",
+  "file": "voice_spider_death_2.mp3",
+  "category": "voices",
+  "use": "A spider or scorpion dies, version 2",
+  "volume": 0.68,
+  "loop": false,
+  "seconds": 0.86,
+  "recorded": true
+ },
+ {
+  "name": "voice_crawler_hurt",
+  "file": "voice_crawler_hurt.mp3",
+  "category": "voices",
+  "use": "A caterpillar or centipede is hurt",
+  "volume": 0.5,
+  "loop": false,
+  "seconds": 0.3,
+  "recorded": true
+ },
+ {
+  "name": "voice_crawler_hurt_2",
+  "file": "voice_crawler_hurt_2.mp3",
+  "category": "voices",
+  "use": "A caterpillar or centipede is hurt, version 2",
+  "volume": 0.5,
+  "loop": false,
+  "seconds": 0.34,
+  "recorded": true
+ },
+ {
+  "name": "voice_crawler_hurt_3",
+  "file": "voice_crawler_hurt_3.mp3",
+  "category": "voices",
+  "use": "A caterpillar or centipede is hurt, version 3",
+  "volume": 0.5,
+  "loop": false,
+  "seconds": 0.33,
+  "recorded": true
+ },
+ {
+  "name": "voice_crawler_death",
+  "file": "voice_crawler_death.mp3",
+  "category": "voices",
+  "use": "A caterpillar or centipede dies",
+  "volume": 0.68,
+  "loop": false,
+  "seconds": 0.98,
+  "recorded": true
+ },
+ {
+  "name": "voice_crawler_death_2",
+  "file": "voice_crawler_death_2.mp3",
+  "category": "voices",
+  "use": "A caterpillar or centipede dies, version 2",
+  "volume": 0.68,
+  "loop": false,
+  "seconds": 0.97,
+  "recorded": true
+ },
+ {
+  "name": "voice_hopper_hurt",
+  "file": "voice_hopper_hurt.mp3",
+  "category": "voices",
+  "use": "A cricket, ant or mantis is hurt",
+  "volume": 0.5,
+  "loop": false,
+  "seconds": 0.3,
+  "recorded": true
+ },
+ {
+  "name": "voice_hopper_hurt_2",
+  "file": "voice_hopper_hurt_2.mp3",
+  "category": "voices",
+  "use": "A cricket, ant or mantis is hurt, version 2",
+  "volume": 0.5,
+  "loop": false,
+  "seconds": 0.3,
+  "recorded": true
+ },
+ {
+  "name": "voice_hopper_hurt_3",
+  "file": "voice_hopper_hurt_3.mp3",
+  "category": "voices",
+  "use": "A cricket, ant or mantis is hurt, version 3",
+  "volume": 0.5,
+  "loop": false,
+  "seconds": 0.3,
+  "recorded": true
+ },
+ {
+  "name": "voice_hopper_death",
+  "file": "voice_hopper_death.mp3",
+  "category": "voices",
+  "use": "A cricket, ant or mantis dies",
+  "volume": 0.68,
+  "loop": false,
+  "seconds": 0.6,
+  "recorded": true
+ },
+ {
+  "name": "voice_hopper_death_2",
+  "file": "voice_hopper_death_2.mp3",
+  "category": "voices",
+  "use": "A cricket, ant or mantis dies, version 2",
+  "volume": 0.68,
+  "loop": false,
+  "seconds": 0.61,
+  "recorded": true
+ },
+ {
+  "name": "enemy_bite_1",
+  "file": "enemy_bite_1.mp3",
+  "category": "battle",
+  "use": "Enemy chews on a bug, version 1 of 4",
+  "volume": 0.45,
+  "loop": false,
+  "seconds": 0.3,
+  "recorded": true
+ },
+ {
+  "name": "enemy_bite_2",
+  "file": "enemy_bite_2.mp3",
+  "category": "battle",
+  "use": "Enemy chews on a bug, version 2 of 4",
+  "volume": 0.45,
+  "loop": false,
+  "seconds": 0.3,
+  "recorded": true
+ },
+ {
+  "name": "enemy_bite_3",
+  "file": "enemy_bite_3.mp3",
+  "category": "battle",
+  "use": "Enemy chews on a bug, version 3 of 4",
+  "volume": 0.45,
+  "loop": false,
+  "seconds": 0.3,
+  "recorded": true
+ },
+ {
+  "name": "enemy_bite_4",
+  "file": "enemy_bite_4.mp3",
+  "category": "battle",
+  "use": "Enemy chews on a bug, version 4 of 4",
+  "volume": 0.45,
+  "loop": false,
+  "seconds": 0.3,
+  "recorded": true
+ },
+ {
+  "name": "enemy_death_1",
+  "file": "enemy_death_1.mp3",
+  "category": "battle",
+  "use": "Enemy defeated, version 1 of 3",
+  "volume": 0.6,
+  "loop": false,
+  "seconds": 0.37,
+  "recorded": true
+ },
+ {
+  "name": "enemy_death_2",
+  "file": "enemy_death_2.mp3",
+  "category": "battle",
+  "use": "Enemy defeated, version 2 of 3",
+  "volume": 0.6,
+  "loop": false,
+  "seconds": 0.34,
+  "recorded": true
+ },
+ {
+  "name": "enemy_death_3",
+  "file": "enemy_death_3.mp3",
+  "category": "battle",
+  "use": "Enemy defeated, version 3 of 3",
+  "volume": 0.6,
+  "loop": false,
+  "seconds": 0.36,
+  "recorded": true
+ },
+ {
+  "name": "bug_lost",
+  "file": "bug_lost.mp3",
+  "category": "battle",
+  "use": "One of your bugs is lost",
+  "volume": 0.65,
+  "loop": false,
+  "seconds": 0.69,
+  "recorded": true
+ },
+ {
+  "name": "merge_n",
+  "file": "merge_n.mp3",
+  "category": "merging",
+  "use": "Merge into an N bug: a quick snap",
+  "volume": 0.6,
+  "loop": false,
+  "seconds": 0.37,
+  "recorded": true
+ },
+ {
+  "name": "merge_r",
+  "file": "merge_r.mp3",
+  "category": "merging",
+  "use": "Merge into an R bug: a snap and a bright pair of notes",
+  "volume": 0.68,
+  "loop": false,
+  "seconds": 0.71,
+  "recorded": true
+ },
+ {
+  "name": "merge_sr",
+  "file": "merge_sr.mp3",
+  "category": "merging",
+  "use": "Merge into an SR bug: shells lock, then a rising chord",
+  "volume": 0.76,
+  "loop": false,
+  "seconds": 1.06,
+  "recorded": true
+ },
+ {
+  "name": "merge_ssr",
+  "file": "merge_ssr.mp3",
+  "category": "merging",
+  "use": "Merge into an SSR bug: a growl, drums and a brass chord",
+  "volume": 0.86,
+  "loop": false,
+  "seconds": 1.76,
+  "recorded": true
+ },
+ {
+  "name": "merge_ur",
+  "file": "merge_ur.mp3",
+  "category": "merging",
+  "use": "Merge into a UR bug: a full roar and a huge musical hit",
+  "volume": 1.0,
+  "loop": false,
+  "seconds": 2.95,
+  "recorded": true
+ },
+ {
+  "name": "merge_ready",
+  "file": "merge_ready.mp3",
+  "category": "merging",
+  "use": "Drag one bug onto another",
+  "volume": 0.5,
+  "loop": false,
+  "seconds": 0.3,
+  "recorded": true
+ },
+ {
+  "name": "merge_start",
+  "file": "merge_start.mp3",
+  "category": "merging",
+  "use": "Two bugs start to merge",
+  "volume": 0.7,
+  "loop": false,
+  "seconds": 0.74,
+  "recorded": true
+ },
+ {
+  "name": "merge_success",
+  "file": "merge_success.mp3",
+  "category": "merging",
+  "use": "Merge succeeds",
+  "volume": 0.8,
+  "loop": false,
+  "seconds": 0.71,
+  "recorded": true
+ },
+ {
+  "name": "merge_fail",
+  "file": "merge_fail.mp3",
+  "category": "merging",
+  "use": "Merge fails or bugs do not match",
+  "volume": 0.6,
+  "loop": false,
+  "seconds": 0.36,
+  "recorded": true
+ },
+ {
+  "name": "merge_discovery",
+  "file": "merge_discovery.mp3",
+  "category": "merging",
+  "use": "A new hybrid is discovered",
+  "volume": 0.9,
+  "loop": false,
+  "seconds": 1.92,
+  "recorded": true
+ },
+ {
+  "name": "evolve",
+  "file": "evolve.mp3",
+  "category": "merging",
+  "use": "A bug evolves",
+  "volume": 0.85,
+  "loop": false,
+  "seconds": 1.96,
+  "recorded": true
+ },
+ {
+  "name": "powerup_merge_t2",
+  "file": "powerup_merge_t2.mp3",
+  "category": "powerups",
+  "use": "Two power-ups fuse into tier 2",
+  "volume": 0.75,
+  "loop": false,
+  "seconds": 1.01,
+  "recorded": true
+ },
+ {
+  "name": "powerup_merge_t3",
+  "file": "powerup_merge_t3.mp3",
+  "category": "powerups",
+  "use": "Two power-ups fuse into tier 3",
+  "volume": 0.88,
+  "loop": false,
+  "seconds": 1.54,
+  "recorded": true
+ },
+ {
+  "name": "wizard_arrive",
+  "file": "wizard_arrive.mp3",
+  "category": "powerups",
+  "use": "Wizard: flies down onto the board",
+  "volume": 0.85,
+  "loop": false,
+  "seconds": 1.47,
+  "recorded": true
+ },
+ {
+  "name": "wizard_smash",
+  "file": "wizard_smash.mp3",
+  "category": "powerups",
+  "use": "Wizard: the staff smashes the ground and wipes out every enemy",
+  "volume": 1.0,
+  "loop": false,
+  "seconds": 2.45,
+  "recorded": true
+ },
+ {
+  "name": "wizard_leave",
+  "file": "wizard_leave.mp3",
+  "category": "powerups",
+  "use": "Wizard: flies away in a sparkle",
+  "volume": 0.65,
+  "loop": false,
+  "seconds": 1.02,
+  "recorded": true
+ },
+ {
+  "name": "card_select",
+  "file": "card_select.mp3",
+  "category": "battle",
+  "use": "Tap a bug card in the tray",
+  "volume": 0.5,
+  "loop": false,
+  "seconds": 0.3,
+  "recorded": true
+ },
+ {
+  "name": "card_select_2",
+  "file": "card_select_2.mp3",
+  "category": "features",
+  "use": "Tap a bug card in the tray, version 2",
+  "volume": 0.5,
+  "loop": false,
+  "seconds": 0.3,
+  "recorded": true
+ },
+ {
+  "name": "card_select_3",
+  "file": "card_select_3.mp3",
+  "category": "features",
+  "use": "Tap a bug card in the tray, version 3",
+  "volume": 0.5,
+  "loop": false,
+  "seconds": 0.3,
+  "recorded": true
+ },
+ {
+  "name": "card_ready",
+  "file": "card_ready.mp3",
+  "category": "battle",
+  "use": "A bug card finishes its cooldown",
+  "volume": 0.4,
+  "loop": false,
+  "seconds": 0.46,
+  "recorded": true
+ },
+ {
+  "name": "place_bug",
+  "file": "place_bug.mp3",
+  "category": "battle",
+  "use": "Place a bug on the lawn",
+  "volume": 0.75,
+  "loop": false,
+  "seconds": 0.3,
+  "recorded": true
+ },
+ {
+  "name": "place_bug_2",
+  "file": "place_bug_2.mp3",
+  "category": "features",
+  "use": "Place a bug on the lawn, version 2",
+  "volume": 0.75,
+  "loop": false,
+  "seconds": 0.3,
+  "recorded": true
+ },
+ {
+  "name": "place_bug_3",
+  "file": "place_bug_3.mp3",
+  "category": "features",
+  "use": "Place a bug on the lawn, version 3",
+  "volume": 0.75,
+  "loop": false,
+  "seconds": 0.3,
+  "recorded": true
+ },
+ {
+  "name": "place_denied",
+  "file": "place_denied.mp3",
+  "category": "battle",
+  "use": "Not enough Nectar or the tile is taken",
+  "volume": 0.5,
+  "loop": false,
+  "seconds": 0.33,
+  "recorded": true
+ },
+ {
+  "name": "remove_bug",
+  "file": "remove_bug.mp3",
+  "category": "battle",
+  "use": "Dig up and remove a placed bug",
+  "volume": 0.65,
+  "loop": false,
+  "seconds": 0.4,
+  "recorded": true
+ },
+ {
+  "name": "nectar_spawn",
+  "file": "nectar_spawn.mp3",
+  "category": "battle",
+  "use": "A Nectar drop appears",
+  "volume": 0.35,
+  "loop": false,
+  "seconds": 0.32,
+  "recorded": true
+ },
+ {
+  "name": "nectar_collect",
+  "file": "nectar_collect.mp3",
+  "category": "battle",
+  "use": "Collect Nectar",
+  "volume": 0.5,
+  "loop": false,
+  "seconds": 0.47,
+  "recorded": true
+ },
+ {
+  "name": "nectar_collect_2",
+  "file": "nectar_collect_2.mp3",
+  "category": "features",
+  "use": "Collect Nectar, version 2",
+  "volume": 0.5,
+  "loop": false,
+  "seconds": 0.44,
+  "recorded": true
+ },
+ {
+  "name": "nectar_collect_3",
+  "file": "nectar_collect_3.mp3",
+  "category": "features",
+  "use": "Collect Nectar, version 3",
+  "volume": 0.5,
+  "loop": false,
+  "seconds": 0.45,
+  "recorded": true
+ },
+ {
+  "name": "hit_chitin_1",
+  "file": "hit_chitin_1.mp3",
+  "category": "hits",
+  "use": "Hit on bare shell, version 1 of 3",
+  "volume": 0.5,
+  "loop": false,
+  "seconds": 0.3,
+  "recorded": true
+ },
+ {
+  "name": "hit_chitin_2",
+  "file": "hit_chitin_2.mp3",
+  "category": "hits",
+  "use": "Hit on bare shell, version 2 of 3",
+  "volume": 0.5,
+  "loop": false,
+  "seconds": 0.3,
+  "recorded": true
+ },
+ {
+  "name": "hit_chitin_3",
+  "file": "hit_chitin_3.mp3",
+  "category": "hits",
+  "use": "Hit on bare shell, version 3 of 3",
+  "volume": 0.5,
+  "loop": false,
+  "seconds": 0.3,
+  "recorded": true
+ },
+ {
+  "name": "hit_metal_1",
+  "file": "hit_metal_1.mp3",
+  "category": "hits",
+  "use": "Hit on metal armor, version 1 of 3",
+  "volume": 0.5,
+  "loop": false,
+  "seconds": 0.3,
+  "recorded": true
+ },
+ {
+  "name": "hit_metal_2",
+  "file": "hit_metal_2.mp3",
+  "category": "hits",
+  "use": "Hit on metal armor, version 2 of 3",
+  "volume": 0.5,
+  "loop": false,
+  "seconds": 0.3,
+  "recorded": true
+ },
+ {
+  "name": "hit_metal_3",
+  "file": "hit_metal_3.mp3",
+  "category": "hits",
+  "use": "Hit on metal armor, version 3 of 3",
+  "volume": 0.5,
+  "loop": false,
+  "seconds": 0.3,
+  "recorded": true
+ },
+ {
+  "name": "hit_wood",
+  "file": "hit_wood.mp3",
+  "category": "hits",
+  "use": "Hit on wood or bone armor",
+  "volume": 0.5,
+  "loop": false,
+  "seconds": 0.3,
+  "recorded": true
+ },
+ {
+  "name": "hit_crystal",
+  "file": "hit_crystal.mp3",
+  "category": "hits",
+  "use": "Hit on crystal or diamond armor",
+  "volume": 0.5,
+  "loop": false,
+  "seconds": 0.3,
+  "recorded": true
+ },
+ {
+  "name": "hit_fire",
+  "file": "hit_fire.mp3",
+  "category": "hits",
+  "use": "Fire or Volcanic hit",
+  "volume": 0.55,
+  "loop": false,
+  "seconds": 0.37,
+  "recorded": true
+ },
+ {
+  "name": "hit_water",
+  "file": "hit_water.mp3",
+  "category": "hits",
+  "use": "Water hit",
+  "volume": 0.55,
+  "loop": false,
+  "seconds": 0.37,
+  "recorded": true
+ },
+ {
+  "name": "hit_earth",
+  "file": "hit_earth.mp3",
+  "category": "hits",
+  "use": "Earth or Desert hit",
+  "volume": 0.6,
+  "loop": false,
+  "seconds": 0.3,
+  "recorded": true
+ },
+ {
+  "name": "hit_wind",
+  "file": "hit_wind.mp3",
+  "category": "hits",
+  "use": "Wind hit",
+  "volume": 0.5,
+  "loop": false,
+  "seconds": 0.37,
+  "recorded": true
+ },
+ {
+  "name": "hit_super",
+  "file": "hit_super.mp3",
+  "category": "hits",
+  "use": "Extra-damage type matchup",
+  "volume": 0.68,
+  "loop": false,
+  "seconds": 0.41,
+  "recorded": true
+ },
+ {
+  "name": "hit_weak",
+  "file": "hit_weak.mp3",
+  "category": "hits",
+  "use": "Resisted type matchup",
+  "volume": 0.35,
+  "loop": false,
+  "seconds": 0.3,
+  "recorded": true
+ },
+ {
+  "name": "hit_crit",
+  "file": "hit_crit.mp3",
+  "category": "hits",
+  "use": "Critical hit",
+  "volume": 0.7,
+  "loop": false,
+  "seconds": 0.35,
+  "recorded": true
+ },
+ {
+  "name": "armor_block",
+  "file": "armor_block.mp3",
+  "category": "hits",
+  "use": "Armor blocks the damage",
+  "volume": 0.5,
+  "loop": false,
+  "seconds": 0.3,
+  "recorded": true
+ },
+ {
+  "name": "armor_break",
+  "file": "armor_break.mp3",
+  "category": "hits",
+  "use": "Armor breaks off",
+  "volume": 0.68,
+  "loop": false,
+  "seconds": 0.44,
+  "recorded": true
+ },
+ {
+  "name": "status_poison",
+  "file": "status_poison.mp3",
+  "category": "hits",
+  "use": "Bug is poisoned",
+  "volume": 0.45,
+  "loop": false,
+  "seconds": 0.44,
+  "recorded": true
+ },
+ {
+  "name": "status_freeze",
+  "file": "status_freeze.mp3",
+  "category": "hits",
+  "use": "Bug is frozen",
+  "volume": 0.5,
+  "loop": false,
+  "seconds": 0.68,
+  "recorded": true
+ },
+ {
+  "name": "status_burn",
+  "file": "status_burn.mp3",
+  "category": "hits",
+  "use": "Bug is burning",
+  "volume": 0.45,
+  "loop": false,
+  "seconds": 0.55,
+  "recorded": true
+ },
+ {
+  "name": "status_stun",
+  "file": "status_stun.mp3",
+  "category": "hits",
+  "use": "Bug is stunned",
+  "volume": 0.45,
+  "loop": false,
+  "seconds": 0.48,
+  "recorded": true
+ },
+ {
+  "name": "status_heal",
+  "file": "status_heal.mp3",
+  "category": "hits",
+  "use": "Bug is healed",
+  "volume": 0.45,
+  "loop": false,
+  "seconds": 0.65,
+  "recorded": true
+ },
+ {
+  "name": "enemy_spawn",
+  "file": "enemy_spawn.mp3",
+  "category": "battle",
+  "use": "Enemy bug walks onto the lawn",
+  "volume": 0.42,
+  "loop": false,
+  "seconds": 0.38,
+  "recorded": true
+ },
+ {
+  "name": "enemy_buzz",
+  "file": "enemy_buzz.mp3",
+  "category": "battle",
+  "use": "Flying enemy passes",
+  "volume": 0.4,
+  "loop": false,
+  "seconds": 0.83,
+  "recorded": true
+ },
+ {
+  "name": "enemy_buzz_2",
+  "file": "enemy_buzz_2.mp3",
+  "category": "battle",
+  "use": "Flying enemy passes, version 2",
+  "volume": 0.4,
+  "loop": false,
+  "seconds": 0.78,
+  "recorded": true
+ },
+ {
+  "name": "enemy_buzz_3",
+  "file": "enemy_buzz_3.mp3",
+  "category": "battle",
+  "use": "Flying enemy passes, version 3",
+  "volume": 0.4,
+  "loop": false,
+  "seconds": 0.81,
+  "recorded": true
+ },
+ {
+  "name": "boss_arrive",
+  "file": "boss_arrive.mp3",
+  "category": "battle",
+  "use": "Big boss bug arrives",
+  "volume": 0.95,
+  "loop": false,
+  "seconds": 2.18,
+  "recorded": true
+ },
+ {
+  "name": "lane_alert",
+  "file": "lane_alert.mp3",
+  "category": "battle",
+  "use": "An enemy is near the end of a lane",
+  "volume": 0.6,
+  "loop": false,
+  "seconds": 0.69,
+  "recorded": true
+ },
+ {
+  "name": "guardian_activate",
+  "file": "guardian_activate.mp3",
+  "category": "battle",
+  "use": "Apex Guardian wakes up",
+  "volume": 0.92,
+  "loop": false,
+  "seconds": 1.83,
+  "recorded": true
+ },
+ {
+  "name": "guardian_charge",
+  "file": "guardian_charge.mp3",
+  "category": "battle",
+  "use": "Apex Guardian charges down the lane",
+  "volume": 0.9,
+  "loop": false,
+  "seconds": 1.54,
+  "recorded": true
+ },
+ {
+  "name": "guardian_spent",
+  "file": "guardian_spent.mp3",
+  "category": "battle",
+  "use": "Apex Guardian is used up",
+  "volume": 0.6,
+  "loop": false,
+  "seconds": 0.94,
+  "recorded": true
+ },
+ {
+  "name": "countdown_tick",
+  "file": "countdown_tick.mp3",
+  "category": "waves",
+  "use": "Countdown 3, 2, 1",
+  "volume": 0.6,
+  "loop": false,
+  "seconds": 0.3,
+  "recorded": true
+ },
+ {
+  "name": "countdown_go",
+  "file": "countdown_go.mp3",
+  "category": "waves",
+  "use": "Countdown reaches Go",
+  "volume": 0.75,
+  "loop": false,
+  "seconds": 0.57,
+  "recorded": true
+ },
+ {
+  "name": "wave_start",
+  "file": "wave_start.mp3",
+  "category": "waves",
+  "use": "A new wave starts",
+  "volume": 0.8,
+  "loop": false,
+  "seconds": 1.2,
+  "recorded": true
+ },
+ {
+  "name": "wave_final",
+  "file": "wave_final.mp3",
+  "category": "waves",
+  "use": "The final wave starts",
+  "volume": 0.95,
+  "loop": false,
+  "seconds": 2.45,
+  "recorded": true
+ },
+ {
+  "name": "wave_clear",
+  "file": "wave_clear.mp3",
+  "category": "waves",
+  "use": "A wave is cleared",
+  "volume": 0.7,
+  "loop": false,
+  "seconds": 0.92,
+  "recorded": true
+ },
+ {
+  "name": "victory",
+  "file": "victory.mp3",
+  "category": "waves",
+  "use": "You win the match",
+  "volume": 0.92,
+  "loop": false,
+  "seconds": 3.09,
+  "recorded": true
+ },
+ {
+  "name": "defeat",
+  "file": "defeat.mp3",
+  "category": "waves",
+  "use": "You lose the match",
+  "volume": 0.85,
+  "loop": false,
+  "seconds": 3.0,
+  "recorded": true
+ },
+ {
+  "name": "lawn_turn_blue",
+  "file": "lawn_turn_blue.mp3",
+  "category": "waves",
+  "use": "The lawn shifts toward the Blue side",
+  "volume": 0.55,
+  "loop": false,
+  "seconds": 0.78,
+  "recorded": true
+ },
+ {
+  "name": "lawn_turn_red",
+  "file": "lawn_turn_red.mp3",
+  "category": "waves",
+  "use": "The lawn shifts toward the Red side",
+  "volume": 0.55,
+  "loop": false,
+  "seconds": 0.78,
+  "recorded": true
+ },
+ {
+  "name": "powerup_activate",
+  "file": "powerup_activate.mp3",
+  "category": "powerups",
+  "use": "Use any power-up",
+  "volume": 0.7,
+  "loop": false,
+  "seconds": 0.59,
+  "recorded": true
+ },
+ {
+  "name": "powerup_auto_merge",
+  "file": "powerup_auto_merge.mp3",
+  "category": "powerups",
+  "use": "Auto-Merge starts",
+  "volume": 0.7,
+  "loop": false,
+  "seconds": 1.1,
+  "recorded": true
+ },
+ {
+  "name": "powerup_expire",
+  "file": "powerup_expire.mp3",
+  "category": "powerups",
+  "use": "A power-up is about to run out",
+  "volume": 0.45,
+  "loop": false,
+  "seconds": 0.54,
+  "recorded": true
+ },
+ {
+  "name": "bomb_drop",
+  "file": "bomb_drop.mp3",
+  "category": "powerups",
+  "use": "Lane-clear bomb falls",
+  "volume": 0.5,
+  "loop": false,
+  "seconds": 0.7,
+  "recorded": true
+ },
+ {
+  "name": "buff_up",
+  "file": "buff_up.mp3",
+  "category": "powerups",
+  "use": "Temporary buff applied",
+  "volume": 0.55,
+  "loop": false,
+  "seconds": 0.48,
+  "recorded": true
+ },
+ {
+  "name": "debuff_down",
+  "file": "debuff_down.mp3",
+  "category": "powerups",
+  "use": "Debuff applied",
+  "volume": 0.55,
+  "loop": false,
+  "seconds": 0.42,
+  "recorded": true
+ },
+ {
+  "name": "nectar_surge",
+  "file": "nectar_surge.mp3",
+  "category": "powerups",
+  "use": "Nectar surge",
+  "volume": 0.65,
+  "loop": false,
+  "seconds": 0.81,
+  "recorded": true
+ },
+ {
+  "name": "weather_change",
+  "file": "weather_change.mp3",
+  "category": "weather",
+  "use": "The weather changes between waves",
+  "volume": 0.55,
+  "loop": false,
+  "seconds": 1.37,
+  "recorded": true
+ },
+ {
+  "name": "weather_rain_loop",
+  "file": "weather_rain_loop.wav",
+  "category": "weather",
+  "use": "Rain, loops",
+  "volume": 0.35,
+  "loop": true,
+  "seconds": 8.0,
+  "recorded": true
+ },
+ {
+  "name": "weather_sandstorm_loop",
+  "file": "weather_sandstorm_loop.wav",
+  "category": "weather",
+  "use": "Sandstorm, loops",
+  "volume": 0.35,
+  "loop": true,
+  "seconds": 8.0,
+  "recorded": true
+ },
+ {
+  "name": "weather_blizzard_loop",
+  "file": "weather_blizzard_loop.wav",
+  "category": "weather",
+  "use": "Blizzard, loops",
+  "volume": 0.35,
+  "loop": true,
+  "seconds": 8.0,
+  "recorded": true
+ },
+ {
+  "name": "weather_heatwave_loop",
+  "file": "weather_heatwave_loop.wav",
+  "category": "weather",
+  "use": "Heatwave, loops: cicadas and shimmer",
+  "volume": 0.28,
+  "loop": true,
+  "seconds": 8.0,
+  "recorded": true
+ },
+ {
+  "name": "ambience_garden_loop",
+  "file": "ambience_garden_loop.wav",
+  "category": "weather",
+  "use": "Clear-day garden, loops: breeze and birds",
+  "volume": 0.3,
+  "loop": true,
+  "seconds": 8.0,
+  "recorded": true
+ },
+ {
+  "name": "ui_tap",
+  "file": "ui_tap.mp3",
+  "category": "menus",
+  "use": "Any button",
+  "volume": 0.4,
+  "loop": false,
+  "seconds": 0.3,
+  "recorded": true
+ },
+ {
+  "name": "ui_tap_2",
+  "file": "ui_tap_2.mp3",
+  "category": "features",
+  "use": "Any button, version 2",
+  "volume": 0.4,
+  "loop": false,
+  "seconds": 0.3,
+  "recorded": true
+ },
+ {
+  "name": "ui_tap_3",
+  "file": "ui_tap_3.mp3",
+  "category": "features",
+  "use": "Any button, version 3",
+  "volume": 0.4,
+  "loop": false,
+  "seconds": 0.3,
+  "recorded": true
+ },
+ {
+  "name": "ui_confirm",
+  "file": "ui_confirm.mp3",
+  "category": "menus",
+  "use": "Main action buttons such as Ready",
+  "volume": 0.6,
+  "loop": false,
+  "seconds": 0.46,
+  "recorded": true
+ },
+ {
+  "name": "ui_back",
+  "file": "ui_back.mp3",
+  "category": "menus",
+  "use": "Back or cancel",
+  "volume": 0.42,
+  "loop": false,
+  "seconds": 0.32,
+  "recorded": true
+ },
+ {
+  "name": "ui_tab",
+  "file": "ui_tab.mp3",
+  "category": "menus",
+  "use": "Switch tabs",
+  "volume": 0.4,
+  "loop": false,
+  "seconds": 0.3,
+  "recorded": true
+ },
+ {
+  "name": "ui_toggle",
+  "file": "ui_toggle.mp3",
+  "category": "menus",
+  "use": "Toggle a setting",
+  "volume": 0.4,
+  "loop": false,
+  "seconds": 0.3,
+  "recorded": true
+ },
+ {
+  "name": "ui_open",
+  "file": "ui_open.mp3",
+  "category": "menus",
+  "use": "A window opens",
+  "volume": 0.45,
+  "loop": false,
+  "seconds": 0.37,
+  "recorded": true
+ },
+ {
+  "name": "ui_close",
+  "file": "ui_close.mp3",
+  "category": "menus",
+  "use": "A window closes",
+  "volume": 0.42,
+  "loop": false,
+  "seconds": 0.3,
+  "recorded": true
+ },
+ {
+  "name": "ui_error",
+  "file": "ui_error.mp3",
+  "category": "menus",
+  "use": "Something went wrong or is not allowed",
+  "volume": 0.5,
+  "loop": false,
+  "seconds": 0.37,
+  "recorded": true
+ },
+ {
+  "name": "ui_notification",
+  "file": "ui_notification.mp3",
+  "category": "menus",
+  "use": "A notification arrives",
+  "volume": 0.5,
+  "loop": false,
+  "seconds": 0.52,
+  "recorded": true
+ },
+ {
+  "name": "chat_message",
+  "file": "chat_message.mp3",
+  "category": "menus",
+  "use": "A chat message arrives",
+  "volume": 0.36,
+  "loop": false,
+  "seconds": 0.3,
+  "recorded": true
+ },
+ {
+  "name": "diamond_gain",
+  "file": "diamond_gain.mp3",
+  "category": "rewards",
+  "use": "Gain Diamonds",
+  "volume": 0.55,
+  "loop": false,
+  "seconds": 0.61,
+  "recorded": true
+ },
+ {
+  "name": "token_gain",
+  "file": "token_gain.mp3",
+  "category": "rewards",
+  "use": "Gain Warfare Tokens",
+  "volume": 0.52,
+  "loop": false,
+  "seconds": 0.32,
+  "recorded": true
+ },
+ {
+  "name": "purchase",
+  "file": "purchase.mp3",
+  "category": "rewards",
+  "use": "Finish a purchase",
+  "volume": 0.62,
+  "loop": false,
+  "seconds": 0.71,
+  "recorded": true
+ },
+ {
+  "name": "summon_start",
+  "file": "summon_start.mp3",
+  "category": "rewards",
+  "use": "A summon begins",
+  "volume": 0.75,
+  "loop": false,
+  "seconds": 1.47,
+  "recorded": true
+ },
+ {
+  "name": "reveal_n",
+  "file": "reveal_n.mp3",
+  "category": "rewards",
+  "use": "Reveal an N bug",
+  "volume": 0.5,
+  "loop": false,
+  "seconds": 0.38,
+  "recorded": true
+ },
+ {
+  "name": "reveal_r",
+  "file": "reveal_r.mp3",
+  "category": "rewards",
+  "use": "Reveal an R bug",
+  "volume": 0.58,
+  "loop": false,
+  "seconds": 0.6,
+  "recorded": true
+ },
+ {
+  "name": "reveal_sr",
+  "file": "reveal_sr.mp3",
+  "category": "rewards",
+  "use": "Reveal an SR bug",
+  "volume": 0.7,
+  "loop": false,
+  "seconds": 0.85,
+  "recorded": true
+ },
+ {
+  "name": "reveal_ssr",
+  "file": "reveal_ssr.mp3",
+  "category": "rewards",
+  "use": "Reveal an SSR bug",
+  "volume": 0.82,
+  "loop": false,
+  "seconds": 1.55,
+  "recorded": true
+ },
+ {
+  "name": "reveal_ur",
+  "file": "reveal_ur.mp3",
+  "category": "rewards",
+  "use": "Reveal a UR bug",
+  "volume": 0.98,
+  "loop": false,
+  "seconds": 2.94,
+  "recorded": true
+ },
+ {
+  "name": "level_up",
+  "file": "level_up.mp3",
+  "category": "rewards",
+  "use": "A bug or Guardian levels up",
+  "volume": 0.65,
+  "loop": false,
+  "seconds": 0.69,
+  "recorded": true
+ },
+ {
+  "name": "equip_armor",
+  "file": "equip_armor.mp3",
+  "category": "rewards",
+  "use": "Equip armor",
+  "volume": 0.6,
+  "loop": false,
+  "seconds": 0.3,
+  "recorded": true
+ },
+ {
+  "name": "equip_weapon",
+  "file": "equip_weapon.mp3",
+  "category": "rewards",
+  "use": "Equip a weapon",
+  "volume": 0.6,
+  "loop": false,
+  "seconds": 0.46,
+  "recorded": true
+ },
+ {
+  "name": "upgrade_material",
+  "file": "upgrade_material.mp3",
+  "category": "rewards",
+  "use": "Upgrade to a better material",
+  "volume": 0.7,
+  "loop": false,
+  "seconds": 1.25,
+  "recorded": true
+ },
+ {
+  "name": "streak_win",
+  "file": "streak_win.mp3",
+  "category": "rewards",
+  "use": "Win streak grows",
+  "volume": 0.62,
+  "loop": false,
+  "seconds": 0.65,
+  "recorded": true
+ },
+ {
+  "name": "streak_break",
+  "file": "streak_break.mp3",
+  "category": "rewards",
+  "use": "Win streak ends",
+  "volume": 0.55,
+  "loop": false,
+  "seconds": 0.91,
+  "recorded": true
+ },
+ {
+  "name": "login_reward",
+  "file": "login_reward.mp3",
+  "category": "rewards",
+  "use": "Collect the daily login reward",
+  "volume": 0.62,
+  "loop": false,
+  "seconds": 1.12,
+  "recorded": true
+ },
+ {
+  "name": "tier_unlock",
+  "file": "tier_unlock.mp3",
+  "category": "rewards",
+  "use": "Unlock a Battle Pass tier or cosmetic",
+  "volume": 0.68,
+  "loop": false,
+  "seconds": 0.85,
+  "recorded": true
+ },
+ {
+  "name": "match_found",
+  "file": "match_found.mp3",
+  "category": "clans and ranked",
+  "use": "A ranked or co-op match is found",
+  "volume": 0.75,
+  "loop": false,
+  "seconds": 0.88,
+  "recorded": true
+ },
+ {
+  "name": "rank_up",
+  "file": "rank_up.mp3",
+  "category": "clans and ranked",
+  "use": "Rank goes up",
+  "volume": 0.82,
+  "loop": false,
+  "seconds": 1.33,
+  "recorded": true
+ },
+ {
+  "name": "rank_down",
+  "file": "rank_down.mp3",
+  "category": "clans and ranked",
+  "use": "Rank goes down",
+  "volume": 0.6,
+  "loop": false,
+  "seconds": 1.21,
+  "recorded": true
+ },
+ {
+  "name": "clan_join",
+  "file": "clan_join.mp3",
+  "category": "clans and ranked",
+  "use": "Join a clan",
+  "volume": 0.66,
+  "loop": false,
+  "seconds": 1.24,
+  "recorded": true
+ },
+ {
+  "name": "clan_promote",
+  "file": "clan_promote.mp3",
+  "category": "clans and ranked",
+  "use": "A clan member is promoted",
+  "volume": 0.6,
+  "loop": false,
+  "seconds": 0.69,
+  "recorded": true
+ },
+ {
   "name": "attack_glow_scorpion",
   "file": "attack_glow_scorpion.mp3",
   "category": "weapons",
@@ -2498,914 +4348,5 @@
   "loop": false,
   "seconds": 1.12,
   "recorded": true
- },
- {
-  "name": "card_select",
-  "file": "card_select.mp3",
-  "category": "battle",
-  "use": "Tap a bug card in the tray",
-  "volume": 0.6,
-  "loop": false,
-  "seconds": 0.3
- },
- {
-  "name": "card_ready",
-  "file": "card_ready.mp3",
-  "category": "battle",
-  "use": "A bug card finishes its cooldown",
-  "volume": 0.45,
-  "loop": false,
-  "seconds": 0.31
- },
- {
-  "name": "place_bug",
-  "file": "place_bug.mp3",
-  "category": "battle",
-  "use": "Place a bug on the lawn",
-  "volume": 0.8,
-  "loop": false,
-  "seconds": 0.3
- },
- {
-  "name": "place_denied",
-  "file": "place_denied.mp3",
-  "category": "battle",
-  "use": "Not enough Nectar or the tile is taken",
-  "volume": 0.6,
-  "loop": false,
-  "seconds": 0.3
- },
- {
-  "name": "remove_bug",
-  "file": "remove_bug.mp3",
-  "category": "battle",
-  "use": "Dig up and remove a placed bug",
-  "volume": 0.7,
-  "loop": false,
-  "seconds": 0.37
- },
- {
-  "name": "nectar_spawn",
-  "file": "nectar_spawn.mp3",
-  "category": "battle",
-  "use": "A Nectar drop appears",
-  "volume": 0.4,
-  "loop": false,
-  "seconds": 0.3
- },
- {
-  "name": "nectar_collect",
-  "file": "nectar_collect.mp3",
-  "category": "battle",
-  "use": "Collect Nectar",
-  "volume": 0.6,
-  "loop": false,
-  "seconds": 0.44
- },
- {
-  "name": "hit_chitin_1",
-  "file": "hit_chitin_1.mp3",
-  "category": "hits",
-  "use": "Hit on bare shell, version 1 of 3",
-  "volume": 0.5,
-  "loop": false,
-  "seconds": 0.3
- },
- {
-  "name": "hit_chitin_2",
-  "file": "hit_chitin_2.mp3",
-  "category": "hits",
-  "use": "Hit on bare shell, version 2 of 3",
-  "volume": 0.5,
-  "loop": false,
-  "seconds": 0.3
- },
- {
-  "name": "hit_chitin_3",
-  "file": "hit_chitin_3.mp3",
-  "category": "hits",
-  "use": "Hit on bare shell, version 3 of 3",
-  "volume": 0.5,
-  "loop": false,
-  "seconds": 0.3
- },
- {
-  "name": "hit_wood",
-  "file": "hit_wood.mp3",
-  "category": "hits",
-  "use": "Hit on wood or bone armor",
-  "volume": 0.5,
-  "loop": false,
-  "seconds": 0.3
- },
- {
-  "name": "hit_metal_1",
-  "file": "hit_metal_1.mp3",
-  "category": "hits",
-  "use": "Hit on metal armor, version 1 of 2",
-  "volume": 0.5,
-  "loop": false,
-  "seconds": 0.3
- },
- {
-  "name": "hit_metal_2",
-  "file": "hit_metal_2.mp3",
-  "category": "hits",
-  "use": "Hit on metal armor, version 2 of 2",
-  "volume": 0.5,
-  "loop": false,
-  "seconds": 0.3
- },
- {
-  "name": "hit_crystal",
-  "file": "hit_crystal.mp3",
-  "category": "hits",
-  "use": "Hit on crystal or diamond armor",
-  "volume": 0.5,
-  "loop": false,
-  "seconds": 0.3
- },
- {
-  "name": "hit_fire",
-  "file": "hit_fire.mp3",
-  "category": "hits",
-  "use": "Fire or Volcanic hit",
-  "volume": 0.55,
-  "loop": false,
-  "seconds": 0.3
- },
- {
-  "name": "hit_water",
-  "file": "hit_water.mp3",
-  "category": "hits",
-  "use": "Water hit",
-  "volume": 0.55,
-  "loop": false,
-  "seconds": 0.3
- },
- {
-  "name": "hit_earth",
-  "file": "hit_earth.mp3",
-  "category": "hits",
-  "use": "Earth or Desert hit",
-  "volume": 0.6,
-  "loop": false,
-  "seconds": 0.3
- },
- {
-  "name": "hit_wind",
-  "file": "hit_wind.mp3",
-  "category": "hits",
-  "use": "Wind hit",
-  "volume": 0.5,
-  "loop": false,
-  "seconds": 0.3
- },
- {
-  "name": "hit_super",
-  "file": "hit_super.mp3",
-  "category": "hits",
-  "use": "Extra-damage type matchup",
-  "volume": 0.65,
-  "loop": false,
-  "seconds": 0.3
- },
- {
-  "name": "hit_weak",
-  "file": "hit_weak.mp3",
-  "category": "hits",
-  "use": "Resisted type matchup",
-  "volume": 0.4,
-  "loop": false,
-  "seconds": 0.3
- },
- {
-  "name": "hit_crit",
-  "file": "hit_crit.mp3",
-  "category": "hits",
-  "use": "Critical hit",
-  "volume": 0.65,
-  "loop": false,
-  "seconds": 0.3
- },
- {
-  "name": "armor_block",
-  "file": "armor_block.mp3",
-  "category": "hits",
-  "use": "Armor blocks the damage",
-  "volume": 0.55,
-  "loop": false,
-  "seconds": 0.3
- },
- {
-  "name": "armor_break",
-  "file": "armor_break.mp3",
-  "category": "hits",
-  "use": "Armor breaks off",
-  "volume": 0.7,
-  "loop": false,
-  "seconds": 0.38
- },
- {
-  "name": "status_poison",
-  "file": "status_poison.mp3",
-  "category": "hits",
-  "use": "Bug is poisoned",
-  "volume": 0.5,
-  "loop": false,
-  "seconds": 0.39
- },
- {
-  "name": "status_freeze",
-  "file": "status_freeze.mp3",
-  "category": "hits",
-  "use": "Bug is frozen",
-  "volume": 0.55,
-  "loop": false,
-  "seconds": 0.57
- },
- {
-  "name": "status_burn",
-  "file": "status_burn.mp3",
-  "category": "hits",
-  "use": "Bug is burning",
-  "volume": 0.5,
-  "loop": false,
-  "seconds": 0.57
- },
- {
-  "name": "status_stun",
-  "file": "status_stun.mp3",
-  "category": "hits",
-  "use": "Bug is stunned",
-  "volume": 0.5,
-  "loop": false,
-  "seconds": 0.41
- },
- {
-  "name": "status_heal",
-  "file": "status_heal.mp3",
-  "category": "hits",
-  "use": "Bug is healed",
-  "volume": 0.5,
-  "loop": false,
-  "seconds": 0.57
- },
- {
-  "name": "enemy_spawn",
-  "file": "enemy_spawn.mp3",
-  "category": "battle",
-  "use": "Enemy bug walks onto the lawn",
-  "volume": 0.45,
-  "loop": false,
-  "seconds": 0.37
- },
- {
-  "name": "enemy_buzz",
-  "file": "enemy_buzz.mp3",
-  "category": "battle",
-  "use": "Flying enemy passes",
-  "volume": 0.4,
-  "loop": false,
-  "seconds": 0.7
- },
- {
-  "name": "enemy_bite_1",
-  "file": "enemy_bite_1.mp3",
-  "category": "battle",
-  "use": "Enemy chews on a bug, version 1 of 2",
-  "volume": 0.45,
-  "loop": false,
-  "seconds": 0.3
- },
- {
-  "name": "enemy_bite_2",
-  "file": "enemy_bite_2.mp3",
-  "category": "battle",
-  "use": "Enemy chews on a bug, version 2 of 2",
-  "volume": 0.45,
-  "loop": false,
-  "seconds": 0.3
- },
- {
-  "name": "enemy_death_1",
-  "file": "enemy_death_1.mp3",
-  "category": "battle",
-  "use": "Enemy defeated, version 1 of 3",
-  "volume": 0.6,
-  "loop": false,
-  "seconds": 0.3
- },
- {
-  "name": "enemy_death_2",
-  "file": "enemy_death_2.mp3",
-  "category": "battle",
-  "use": "Enemy defeated, version 2 of 3",
-  "volume": 0.6,
-  "loop": false,
-  "seconds": 0.3
- },
- {
-  "name": "enemy_death_3",
-  "file": "enemy_death_3.mp3",
-  "category": "battle",
-  "use": "Enemy defeated, version 3 of 3",
-  "volume": 0.6,
-  "loop": false,
-  "seconds": 0.3
- },
- {
-  "name": "bug_lost",
-  "file": "bug_lost.mp3",
-  "category": "battle",
-  "use": "One of your bugs is lost",
-  "volume": 0.65,
-  "loop": false,
-  "seconds": 0.5
- },
- {
-  "name": "boss_arrive",
-  "file": "boss_arrive.mp3",
-  "category": "battle",
-  "use": "Big boss bug arrives",
-  "volume": 0.9,
-  "loop": false,
-  "seconds": 1.26
- },
- {
-  "name": "lane_alert",
-  "file": "lane_alert.mp3",
-  "category": "battle",
-  "use": "An enemy is near the end of a lane",
-  "volume": 0.65,
-  "loop": false,
-  "seconds": 0.63
- },
- {
-  "name": "guardian_activate",
-  "file": "guardian_activate.mp3",
-  "category": "battle",
-  "use": "Apex Guardian wakes up",
-  "volume": 0.9,
-  "loop": false,
-  "seconds": 1.15
- },
- {
-  "name": "guardian_charge",
-  "file": "guardian_charge.mp3",
-  "category": "battle",
-  "use": "Apex Guardian charges down the lane",
-  "volume": 0.9,
-  "loop": false,
-  "seconds": 1.29
- },
- {
-  "name": "guardian_spent",
-  "file": "guardian_spent.mp3",
-  "category": "battle",
-  "use": "Apex Guardian is used up",
-  "volume": 0.65,
-  "loop": false,
-  "seconds": 0.9
- },
- {
-  "name": "countdown_tick",
-  "file": "countdown_tick.mp3",
-  "category": "waves",
-  "use": "Countdown 3, 2, 1",
-  "volume": 0.6,
-  "loop": false,
-  "seconds": 0.3
- },
- {
-  "name": "countdown_go",
-  "file": "countdown_go.mp3",
-  "category": "waves",
-  "use": "Countdown reaches Go",
-  "volume": 0.75,
-  "loop": false,
-  "seconds": 0.5
- },
- {
-  "name": "wave_start",
-  "file": "wave_start.mp3",
-  "category": "waves",
-  "use": "A new wave starts",
-  "volume": 0.8,
-  "loop": false,
-  "seconds": 1.12
- },
- {
-  "name": "wave_final",
-  "file": "wave_final.mp3",
-  "category": "waves",
-  "use": "The final wave starts",
-  "volume": 0.9,
-  "loop": false,
-  "seconds": 1.97
- },
- {
-  "name": "wave_clear",
-  "file": "wave_clear.mp3",
-  "category": "waves",
-  "use": "A wave is cleared",
-  "volume": 0.7,
-  "loop": false,
-  "seconds": 0.77
- },
- {
-  "name": "victory",
-  "file": "victory.mp3",
-  "category": "waves",
-  "use": "You win the match",
-  "volume": 0.9,
-  "loop": false,
-  "seconds": 2.59
- },
- {
-  "name": "defeat",
-  "file": "defeat.mp3",
-  "category": "waves",
-  "use": "You lose the match",
-  "volume": 0.85,
-  "loop": false,
-  "seconds": 2.48
- },
- {
-  "name": "lawn_turn_blue",
-  "file": "lawn_turn_blue.mp3",
-  "category": "waves",
-  "use": "The lawn shifts toward the Blue side",
-  "volume": 0.6,
-  "loop": false,
-  "seconds": 0.78
- },
- {
-  "name": "lawn_turn_red",
-  "file": "lawn_turn_red.mp3",
-  "category": "waves",
-  "use": "The lawn shifts toward the Red side",
-  "volume": 0.6,
-  "loop": false,
-  "seconds": 0.83
- },
- {
-  "name": "powerup_activate",
-  "file": "powerup_activate.mp3",
-  "category": "powerups",
-  "use": "Use any power-up",
-  "volume": 0.7,
-  "loop": false,
-  "seconds": 0.6
- },
- {
-  "name": "powerup_auto_merge",
-  "file": "powerup_auto_merge.mp3",
-  "category": "powerups",
-  "use": "Auto-Merge starts",
-  "volume": 0.7,
-  "loop": false,
-  "seconds": 1.0
- },
- {
-  "name": "powerup_expire",
-  "file": "powerup_expire.mp3",
-  "category": "powerups",
-  "use": "Auto-Merge is about to run out",
-  "volume": 0.5,
-  "loop": false,
-  "seconds": 0.44
- },
- {
-  "name": "bomb_drop",
-  "file": "bomb_drop.mp3",
-  "category": "powerups",
-  "use": "Lane-clear bomb falls",
-  "volume": 0.55,
-  "loop": false,
-  "seconds": 0.6
- },
- {
-  "name": "buff_up",
-  "file": "buff_up.mp3",
-  "category": "powerups",
-  "use": "Temporary buff applied",
-  "volume": 0.6,
-  "loop": false,
-  "seconds": 0.47
- },
- {
-  "name": "debuff_down",
-  "file": "debuff_down.mp3",
-  "category": "powerups",
-  "use": "Debuff applied",
-  "volume": 0.6,
-  "loop": false,
-  "seconds": 0.35
- },
- {
-  "name": "nectar_surge",
-  "file": "nectar_surge.mp3",
-  "category": "powerups",
-  "use": "Nectar surge",
-  "volume": 0.7,
-  "loop": false,
-  "seconds": 0.72
- },
- {
-  "name": "merge_ready",
-  "file": "merge_ready.mp3",
-  "category": "merging",
-  "use": "Drag one bug onto another",
-  "volume": 0.5,
-  "loop": false,
-  "seconds": 0.3
- },
- {
-  "name": "merge_start",
-  "file": "merge_start.mp3",
-  "category": "merging",
-  "use": "Two bugs start to merge",
-  "volume": 0.7,
-  "loop": false,
-  "seconds": 0.7
- },
- {
-  "name": "merge_success",
-  "file": "merge_success.mp3",
-  "category": "merging",
-  "use": "Merge succeeds",
-  "volume": 0.8,
-  "loop": false,
-  "seconds": 0.79
- },
- {
-  "name": "merge_fail",
-  "file": "merge_fail.mp3",
-  "category": "merging",
-  "use": "Merge fails or bugs do not match",
-  "volume": 0.6,
-  "loop": false,
-  "seconds": 0.35
- },
- {
-  "name": "merge_discovery",
-  "file": "merge_discovery.mp3",
-  "category": "merging",
-  "use": "A new hybrid is discovered",
-  "volume": 0.9,
-  "loop": false,
-  "seconds": 1.89
- },
- {
-  "name": "evolve",
-  "file": "evolve.mp3",
-  "category": "merging",
-  "use": "A bug evolves",
-  "volume": 0.85,
-  "loop": false,
-  "seconds": 2.1
- },
- {
-  "name": "weather_change",
-  "file": "weather_change.mp3",
-  "category": "weather",
-  "use": "The weather changes between waves",
-  "volume": 0.6,
-  "loop": false,
-  "seconds": 1.06
- },
- {
-  "name": "weather_rain_loop",
-  "file": "weather_rain_loop.wav",
-  "category": "weather",
-  "use": "Rain, loops",
-  "volume": 0.35,
-  "loop": true,
-  "seconds": 6.0
- },
- {
-  "name": "weather_sandstorm_loop",
-  "file": "weather_sandstorm_loop.wav",
-  "category": "weather",
-  "use": "Sandstorm, loops",
-  "volume": 0.35,
-  "loop": true,
-  "seconds": 6.0
- },
- {
-  "name": "weather_blizzard_loop",
-  "file": "weather_blizzard_loop.wav",
-  "category": "weather",
-  "use": "Blizzard, loops",
-  "volume": 0.35,
-  "loop": true,
-  "seconds": 6.0
- },
- {
-  "name": "weather_heatwave_loop",
-  "file": "weather_heatwave_loop.wav",
-  "category": "weather",
-  "use": "Heatwave, loops: cicadas and shimmer",
-  "volume": 0.28,
-  "loop": true,
-  "seconds": 6.0
- },
- {
-  "name": "ambience_garden_loop",
-  "file": "ambience_garden_loop.wav",
-  "category": "weather",
-  "use": "Clear-day garden, loops: breeze, crickets, birds",
-  "volume": 0.3,
-  "loop": true,
-  "seconds": 6.0
- },
- {
-  "name": "ui_tap",
-  "file": "ui_tap.mp3",
-  "category": "menus",
-  "use": "Any button",
-  "volume": 0.5,
-  "loop": false,
-  "seconds": 0.3
- },
- {
-  "name": "ui_confirm",
-  "file": "ui_confirm.mp3",
-  "category": "menus",
-  "use": "Main action buttons such as Ready",
-  "volume": 0.65,
-  "loop": false,
-  "seconds": 0.35
- },
- {
-  "name": "ui_back",
-  "file": "ui_back.mp3",
-  "category": "menus",
-  "use": "Back or cancel",
-  "volume": 0.5,
-  "loop": false,
-  "seconds": 0.3
- },
- {
-  "name": "ui_tab",
-  "file": "ui_tab.mp3",
-  "category": "menus",
-  "use": "Switch tabs",
-  "volume": 0.45,
-  "loop": false,
-  "seconds": 0.3
- },
- {
-  "name": "ui_toggle",
-  "file": "ui_toggle.mp3",
-  "category": "menus",
-  "use": "Toggle a setting",
-  "volume": 0.45,
-  "loop": false,
-  "seconds": 0.3
- },
- {
-  "name": "ui_open",
-  "file": "ui_open.mp3",
-  "category": "menus",
-  "use": "A window opens",
-  "volume": 0.5,
-  "loop": false,
-  "seconds": 0.3
- },
- {
-  "name": "ui_close",
-  "file": "ui_close.mp3",
-  "category": "menus",
-  "use": "A window closes",
-  "volume": 0.45,
-  "loop": false,
-  "seconds": 0.3
- },
- {
-  "name": "ui_error",
-  "file": "ui_error.mp3",
-  "category": "menus",
-  "use": "Something went wrong or is not allowed",
-  "volume": 0.55,
-  "loop": false,
-  "seconds": 0.34
- },
- {
-  "name": "ui_notification",
-  "file": "ui_notification.mp3",
-  "category": "menus",
-  "use": "A notification arrives",
-  "volume": 0.55,
-  "loop": false,
-  "seconds": 0.49
- },
- {
-  "name": "chat_message",
-  "file": "chat_message.mp3",
-  "category": "menus",
-  "use": "A chat message arrives",
-  "volume": 0.4,
-  "loop": false,
-  "seconds": 0.3
- },
- {
-  "name": "diamond_gain",
-  "file": "diamond_gain.mp3",
-  "category": "rewards",
-  "use": "Gain Diamonds",
-  "volume": 0.65,
-  "loop": false,
-  "seconds": 0.59
- },
- {
-  "name": "token_gain",
-  "file": "token_gain.mp3",
-  "category": "rewards",
-  "use": "Gain Warfare Tokens",
-  "volume": 0.6,
-  "loop": false,
-  "seconds": 0.35
- },
- {
-  "name": "purchase",
-  "file": "purchase.mp3",
-  "category": "rewards",
-  "use": "Finish a purchase",
-  "volume": 0.7,
-  "loop": false,
-  "seconds": 0.71
- },
- {
-  "name": "summon_start",
-  "file": "summon_start.mp3",
-  "category": "rewards",
-  "use": "A summon begins",
-  "volume": 0.8,
-  "loop": false,
-  "seconds": 1.33
- },
- {
-  "name": "reveal_n",
-  "file": "reveal_n.mp3",
-  "category": "rewards",
-  "use": "Reveal an N bug",
-  "volume": 0.55,
-  "loop": false,
-  "seconds": 0.32
- },
- {
-  "name": "reveal_r",
-  "file": "reveal_r.mp3",
-  "category": "rewards",
-  "use": "Reveal an R bug",
-  "volume": 0.65,
-  "loop": false,
-  "seconds": 0.64
- },
- {
-  "name": "reveal_sr",
-  "file": "reveal_sr.mp3",
-  "category": "rewards",
-  "use": "Reveal an SR bug",
-  "volume": 0.75,
-  "loop": false,
-  "seconds": 0.87
- },
- {
-  "name": "reveal_ssr",
-  "file": "reveal_ssr.mp3",
-  "category": "rewards",
-  "use": "Reveal an SSR bug",
-  "volume": 0.85,
-  "loop": false,
-  "seconds": 1.73
- },
- {
-  "name": "reveal_ur",
-  "file": "reveal_ur.mp3",
-  "category": "rewards",
-  "use": "Reveal a UR bug",
-  "volume": 0.95,
-  "loop": false,
-  "seconds": 3.1
- },
- {
-  "name": "level_up",
-  "file": "level_up.mp3",
-  "category": "rewards",
-  "use": "A bug or Guardian levels up",
-  "volume": 0.7,
-  "loop": false,
-  "seconds": 0.66
- },
- {
-  "name": "equip_armor",
-  "file": "equip_armor.mp3",
-  "category": "rewards",
-  "use": "Equip armor",
-  "volume": 0.65,
-  "loop": false,
-  "seconds": 0.3
- },
- {
-  "name": "equip_weapon",
-  "file": "equip_weapon.mp3",
-  "category": "rewards",
-  "use": "Equip a weapon",
-  "volume": 0.65,
-  "loop": false,
-  "seconds": 0.51
- },
- {
-  "name": "upgrade_material",
-  "file": "upgrade_material.mp3",
-  "category": "rewards",
-  "use": "Upgrade to a better material",
-  "volume": 0.75,
-  "loop": false,
-  "seconds": 1.01
- },
- {
-  "name": "streak_win",
-  "file": "streak_win.mp3",
-  "category": "rewards",
-  "use": "Win streak grows (raise the pitch with the streak)",
-  "volume": 0.7,
-  "loop": false,
-  "seconds": 0.75
- },
- {
-  "name": "streak_break",
-  "file": "streak_break.mp3",
-  "category": "rewards",
-  "use": "Win streak ends",
-  "volume": 0.6,
-  "loop": false,
-  "seconds": 0.75
- },
- {
-  "name": "login_reward",
-  "file": "login_reward.mp3",
-  "category": "rewards",
-  "use": "Collect the daily login reward",
-  "volume": 0.7,
-  "loop": false,
-  "seconds": 0.98
- },
- {
-  "name": "tier_unlock",
-  "file": "tier_unlock.mp3",
-  "category": "rewards",
-  "use": "Unlock a Battle Pass tier or cosmetic",
-  "volume": 0.75,
-  "loop": false,
-  "seconds": 0.83
- },
- {
-  "name": "match_found",
-  "file": "match_found.mp3",
-  "category": "clans and ranked",
-  "use": "A ranked or co-op match is found",
-  "volume": 0.8,
-  "loop": false,
-  "seconds": 0.84
- },
- {
-  "name": "rank_up",
-  "file": "rank_up.mp3",
-  "category": "clans and ranked",
-  "use": "Rank goes up",
-  "volume": 0.85,
-  "loop": false,
-  "seconds": 1.27
- },
- {
-  "name": "rank_down",
-  "file": "rank_down.mp3",
-  "category": "clans and ranked",
-  "use": "Rank goes down",
-  "volume": 0.65,
-  "loop": false,
-  "seconds": 0.96
- },
- {
-  "name": "clan_join",
-  "file": "clan_join.mp3",
-  "category": "clans and ranked",
-  "use": "Join a clan",
-  "volume": 0.7,
-  "loop": false,
-  "seconds": 1.18
- },
- {
-  "name": "clan_promote",
-  "file": "clan_promote.mp3",
-  "category": "clans and ranked",
-  "use": "A clan member is promoted",
-  "volume": 0.65,
-  "loop": false,
-  "seconds": 0.73
  }
 ]

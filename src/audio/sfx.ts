@@ -1,11 +1,13 @@
 import type { AudioSource } from 'expo-audio';
-import { BugId, isHybrid } from '../game/data';
+import type { BugId } from '../game/data';
 import { LOOK } from '../game/look';
 import type { GameEvent } from '../game/engine';
 import type { Weather } from '../game/types';
 import { MUSIC_TEST, setMusicMuted, setMusicVolume } from '../../assets/music';
 import { sfx } from '../../assets/sfx';
 import * as speakers from './speakers';
+import { VOICE } from './voices';
+import { rarityOf } from '../ui/merges';
 
 // Sounds live in assets/sfx. Replace a file of the same name to change a sound.
 // Numbered takes (hit_chitin_1, hit_chitin_2, ...) are picked at random when the game
@@ -87,6 +89,8 @@ export function warmSfx(name: string) {
   if (!muted) for (const key of takes[name] ?? []) speakers.warm(key, SFX[key]);
 }
 
+/** Its own cry, or that of its family. */
+const cry = (id: string, what: 'hurt' | 'death') => { const mine = `${id.replaceAll('-', '_')}_${what}`; return takes[mine] ? mine : takes[`voice_${VOICE[id]}_${what}`] ? `voice_${VOICE[id]}_${what}` : what === 'death' ? 'bug_lost' : ''; };
 const own = (id: BugId, what: string) => `${id.replaceAll('-', '_')}_${what}`;
 /** A bug's own sound of this kind, or the one it borrows. */
 const soundOf = (what: 'attack' | 'hit', id: BugId) => [id, LOOK[id]].map((n) => n && `${what}_${n.replaceAll('-', '_')}`).find((n) => n && takes[n]);
@@ -102,8 +106,10 @@ export function soundFor(e: GameEvent): string[] {
     return name && WITH_WINDUP.includes(name) === (e.type === 'attack') ? [name] : [];
   }
   // A bug with its own cries uses them.
-  if (e.type === 'enemy-bite') return ['enemy_bite', own(e.prey, 'hurt')];
-  if (e.type === 'unit-death') return [takes[own(e.unit, 'death')] ? own(e.unit, 'death') : 'bug_lost'];
+  if (e.type === 'enemy-bite') return ['enemy_bite', cry(e.prey, 'hurt')];
+  if (e.type === 'unit-death') return [cry(e.unit, 'death')];
+  if (e.type === 'enemy-death') return ['enemy_death', cry(e.enemy, 'death')];
+  if (e.type === 'merge') return [`merge_${rarityOf(e.result, e.level).toLowerCase()}`, ...(e.isNew ? ['merge_discovery'] : [])];
   const name = oneSound(e);
   return name ? [name] : [];
 }
@@ -118,12 +124,14 @@ function oneSound(e: GameEvent): string | null {
     case 'hop': return 'enemy_buzz';
     case 'place': return 'place_bug';
     case 'recall': return 'remove_bug';
-    case 'merge': return e.isNew ? 'merge_discovery' : isHybrid(e.result) ? 'merge_success' : 'evolve';
+    case 'blocked': return 'armor_block';
+    case 'gear-found': return 'reveal_r';
+    case 'wizard': return 'wizard_smash';
     case 'nuke': return 'nuke_blast';
-    case 'power': return e.power === 'earthquake' ? 'earthquake' : e.power === 'nuke' ? 'nuke_siren' : `powerup_${e.power.replace('-', '_')}`;
+    case 'power': return e.power === 'earthquake' ? 'earthquake' : e.power === 'nuke' ? 'nuke_siren' : e.power === 'wizard' ? 'wizard_arrive' : `powerup_${e.power.replace('-', '_')}`;
     case 'power-over': return 'powerup_expire';
     case 'power-earned': return 'powerup_earned';
-    case 'power-merged': return 'powerup_merge';
+    case 'power-merged': return `powerup_merge_t${Math.max(2, Math.min(3, e.tier))}`;
     case 'traitor-bite': return 'enemy_bite';
     case 'weather': return 'weather_change';
     // Every weapon lands with its own sound.

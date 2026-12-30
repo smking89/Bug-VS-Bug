@@ -5,19 +5,22 @@ import { BOARD_ART, COAT_ICON, COIN, EFFECT_ICON, POWER_ICON, SKIN, SKIN_ART } f
 import { playSfx } from '../audio/sfx';
 import { type Power, POWER_SLOTS, POWERS, UNITS } from '../game/data';
 import type { Battle } from '../game/engine';
+import { addGear, type Gear, GEAR_STOCK, gearName, gearNote, gearPrice } from '../game/gear';
+import { GEAR_ART } from '../gear.generated';
 import { BOARD_IDS, type BoardId, BOARDS, COAT_IDS, type CoatId, COATS, EFFECT_IDS, type EffectId, EFFECTS, EFFECTS_ON_SALE, priceOf, POWER_STOCK, type SkinId, SKIN_IDS, SKINS } from '../game/shop';
 import { getSave, updateSave, useSave } from '../save';
 import { iconOf, LiveIcon } from './Live';
 import { Button, GOLD, SHAPE, Skin, STEEL, T, Word } from './kit';
 import { useStage } from './stage';
 
-type Item = { key: string; name: string; note: string; price: number; image: number; power?: Power; skin?: SkinId; coat?: CoatId; board?: BoardId; effect?: EffectId };
-type Tab = 'power' | 'skin' | 'board' | 'effect';
+type Item = { key: string; name: string; note: string; price: number; image: number; power?: Power; skin?: SkinId; coat?: CoatId; board?: BoardId; effect?: EffectId; gear?: Gear };
+type Tab = 'power' | 'gear' | 'skin' | 'board' | 'effect';
 const ROMAN = ['I', 'II', 'III'];
 /** The preview page has room for some of the coats only. */
 const { LATER: here } = globalThis as { LATER?: Record<string, unknown> };
 const GOODS: Record<Tab, Item[]> = {
   power: POWER_STOCK.map((p) => ({ key: `${p.id}-${p.tier}`, name: p.id === 'nuke' ? 'Nuke' : `${POWERS[p.id].name} ${ROMAN[p.tier - 1]}`, note: POWERS[p.id].blurb[p.tier - 1], price: priceOf(p), image: POWER_ICON[p.id][p.tier - 1], power: p })),
+  gear: GEAR_STOCK.map((g) => ({ key: g, name: gearName(g), note: gearNote(g), price: gearPrice(g), image: GEAR_ART[g].image, gear: g })),
   skin: [...COAT_IDS.filter((id) => !here || here[id]).map((id): Item => ({ key: `coat-${id}`, ...COATS[id], image: COAT_ICON[id], coat: id })), ...SKIN_IDS.map((id) => ({ key: id, name: SKINS[id].name, note: `A new look for the first form of your ${UNITS[SKINS[id].bug].name}.`, price: SKINS[id].price, image: SKIN_ART[id].still as number, skin: id }))],
   board: BOARD_IDS.map((id) => ({ key: `board-${id}`, ...BOARDS[id], image: BOARD_ART[id].small, board: id })),
   effect: EFFECT_IDS.map((id) => ({ key: `effect-${id}`, ...EFFECTS[id], image: EFFECT_ICON[id], effect: id })),
@@ -48,8 +51,9 @@ export function ShopScreen({ battle, onClose }: { /** Set when the shop is opene
   const carried = battle ? battle.powers.filter(Boolean).length : powers.length;
   const status = useMemo(() => {
     if (seen.power) return room ? `Goes into your power-ups, kept until you use it. You carry ${carried} of ${POWER_SLOTS}.` : 'You carry five already. Use or merge one first.';
+    if (seen.gear) return `You have ${save.gear[seen.gear] ?? 0}. Two alike merge into a better one. Put it on in Team, under Gear.`;
     return owned ? (worn ? (seen.coat ? 'Your team is wearing it.' : seen.skin ? 'Your bug is wearing it.' : 'In use in every battle.') : `Yours. ${seen.skin || seen.coat ? 'Put it on' : 'Use it'} whenever you like.`) : 'Yours for good once you buy it.';
-  }, [seen, room, carried, owned, worn]);
+  }, [seen, room, carried, owned, worn, save.gear]);
 
   const buy = () => {
     if (short > 0 || !room) { playSfx('place_denied'); return; }
@@ -59,7 +63,8 @@ export function ShopScreen({ battle, onClose }: { /** Set when the shop is opene
       const p: Power = { ...seen.power, bought: true };
       if (battle) { battle.givePower(p); updateSave({ coins: now.coins - seen.price, powers: carriedOver(battle) }); }
       else updateSave({ coins: now.coins - seen.price, powers: [...now.powers, p] });
-    } else if (seen.skin) updateSave({ coins: now.coins - seen.price, skins: [...now.skins, seen.skin], wearing: { ...now.wearing, [SKINS[seen.skin].bug]: seen.skin } });
+    } else if (seen.gear) updateSave({ coins: now.coins - seen.price, gear: addGear(now.gear, seen.gear) });
+    else if (seen.skin) updateSave({ coins: now.coins - seen.price, skins: [...now.skins, seen.skin], wearing: { ...now.wearing, [SKINS[seen.skin].bug]: seen.skin } });
     else if (seen.coat) updateSave({ coins: now.coins - seen.price, coats: [...now.coats, seen.coat], coat: seen.coat });
     else if (seen.board) updateSave({ coins: now.coins - seen.price, boards: [...now.boards, seen.board], board: seen.board });
     else if (seen.effect) updateSave({ coins: now.coins - seen.price, effects: [...now.effects, seen.effect], effect: seen.effect });
@@ -81,8 +86,8 @@ export function ShopScreen({ battle, onClose }: { /** Set when the shop is opene
         <Button label={battle ? 'Fight on' : 'Back'} onPress={onClose} w={180} size={25} art={SKIN[battle ? 'btn-wide-green' : 'btn-wide-red']} />
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 * u }}>
           <Word word="shop" text="Shop" h={60} maxW={130} />
-          {([['power', 'Power-ups'], ['skin', 'Skins'], ['board', 'Boards'], ['effect', 'Effects']] as const).filter(([id]) => EFFECTS_ON_SALE || id !== 'effect').map(([id, label]) => (
-            <Button key={id} label={label} onPress={() => { playSfx('ui_confirm'); setTab(id); setSeen(GOODS[id][0]); }} w={172} size={22} art={SKIN[tab === id ? 'btn-wide-green' : 'btn-wide-blue']} style={{ opacity: tab === id ? 1 : 0.75 }} />
+          {([['power', 'Power-ups'], ['gear', 'Gear'], ['skin', 'Skins'], ['board', 'Boards'], ['effect', 'Effects']] as const).filter(([id]) => EFFECTS_ON_SALE || id !== 'effect').map(([id, label]) => (
+            <Button key={id} label={label} onPress={() => { playSfx('ui_confirm'); setTab(id); setSeen(GOODS[id][0]); }} w={156} size={20} art={SKIN[tab === id ? 'btn-wide-green' : 'btn-wide-blue']} style={{ opacity: tab === id ? 1 : 0.75 }} />
           ))}
         </View>
         <View style={{ minWidth: 150 * u, alignItems: 'flex-end' }}><Coins n={coins} size={32} /></View>

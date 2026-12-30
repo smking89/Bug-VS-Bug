@@ -3,6 +3,7 @@ import {
   ALPHAS_FROM, AUTO_MERGE_EVERY, Build, BUILDS, isTwin, kindsOf, mergedPower, GALE, isSolo, NUKE, WIZARD, POWER_GIFTS, GROWTH, RUNTS_FROM, BugDef, BugId, CAMPAIGN_WAVES, COLS, ENEMIES, EnemyId, BOSS_EVERY, BOSSES, GUARDIANS, GUARDIAN_SPEED, isBoss, MOVE, formOf, GuardianId, isHybrid,
   LANES, maxStage, NECTAR, Power, PowerId, POWER_FULL, POWER_IDS, POWER_SLOTS, POWERS, QUAKE_DAMAGE, RECIPES, REFUND, REST_BETWEEN_WAVES, ROLL_SPEED, SHOT_SPEED, ShotId, STARTER_GUARD, STARTER_TEAM, UNITS, UNIT_ORDER, UnitId, ENEMY_WINDUP, windupOf, EnemyDef, turned, ZOMBIES,
 } from './data';
+import { better, canWear, fitted, type Gear, type Outfit, type Worn, GEAR_KINDS, FIND_EVERY } from './gear';
 import type { Lesson } from './lessons';
 import { matchup, Weather, WEATHERS, weatherBoost } from './types';
 
@@ -16,6 +17,8 @@ export interface Unit {
   strikeAt: number | null;
   /** When it may be moved again. */
   moveAt?: number;
+  /** Weapon and armor, and how many bites the shield has stopped this wave. */
+  gear?: Worn; blocked?: number;
 }
 export interface Enemy {
   key: number; id: EnemyId; lane: number; x: number; hp: number; maxHp: number; cooldown: number;
@@ -41,10 +44,12 @@ export interface Enemy {
   build?: Build;
   /** Finished off by fire, so it stays down. */
   burnt?: boolean;
+  /** Alphas carry some, for the look of it. */
+  gear?: Worn;
 }
 /** Zombie mode: something lies here and will climb out. */
 export interface Grave { key: number; lane: number; x: number; at: number; id: EnemyId; hp: number; was?: { id: BugId; level: number }; build?: Build }
-export interface Shot { key: number; id: ShotId; from: BugId; level: number; boost: number; lane: number; x: number; firedAt: number;
+export interface Shot { key: number; id: ShotId; from: BugId; level: number; gear?: Worn; boost: number; lane: number; x: number; firedAt: number;
   /** Rolling shots: the enemies already run over. */
   crushed?: number[];
   /** Shots from All Directions fly across lanes: columns and lanes per second. */
@@ -80,7 +85,10 @@ export type GameEvent =
   | { type: 'enemy-bite'; prey: BugId; level: number; lane: number; x: number }
   | { type: 'enemy-death'; enemy: EnemyId; lane: number; x: number; bounty: number; trampled: boolean; risen?: boolean; was?: { id: BugId; level: number }; build?: Build }
   | { type: 'rise'; lane: number; x: number }
-  | { type: 'unit-death'; unit: BugId; level: number; lane: number; x: number }
+  | { type: 'unit-death'; unit: BugId; level: number; lane: number; x: number; gear?: Worn }
+  /** A shield stopped a bite. */
+  | { type: 'blocked'; lane: number; x: number }
+  | { type: 'gear-found'; gear: Gear }
   | { type: 'nectar' }
   | { type: 'mend'; unit: BugId; level: number; lane: number; x: number; healed: { lane: number; x: number }[] }
   | { type: 'nectar-made'; unit: BugId; level: number; lane: number; x: number; amount: number }
@@ -150,7 +158,8 @@ export class Battle {
   private nectarIn = NECTAR.tickEvery;
   private seed: number;
 
-  constructor(mode: Mode = 'campaign', seed = Date.now(), team: UnitId[] = STARTER_TEAM, private readonly lesson?: Lesson, powers: Power[] = [{ id: 'auto-merge', tier: 1 }], guard: GuardianId[] = STARTER_GUARD) {
+  constructor(mode: Mode = 'campaign', seed = Date.now(), team: UnitId[] = STARTER_TEAM, private readonly lesson?: Lesson, powers: Power[] = [{ id: 'auto-merge', tier: 1 }], guard: GuardianId[] = STARTER_GUARD, private outfit: Outfit = {}) {
+    if (lesson) this.outfit = {};
     this.guardians.forEach((g, i) => { g.id = guard[i] ?? g.id; g.charges = GUARDIANS[g.id].again ? 2 : 1; });
     this.team = [...(lesson?.team ?? team)];
     this.mode = mode;
@@ -201,15 +210,27 @@ export class Battle {
     if (this.unitAt(lane, col)) return 'taken';
     if (!this.canAfford(id)) return 'poor';
     if (this.time < this.readyAt[id]) return 'recharging';
-    const def = UNITS[id];
+    const def = UNITS[id], gear = this.outfit[id], hp = fitted(id, 1, gear).hp;
     this.nectar -= def.cost;
     this.readyAt[id] = this.time + def.recharge;
     this.units.push({
-      key: this.nextKey++, id, level: 1, lane, col, x: col + 0.5, spent: def.cost, hp: def.hp, maxHp: def.hp,
+      key: this.nextKey++, id, level: 1, lane, col, x: col + 0.5, spent: def.cost, hp, maxHp: hp, gear,
       cooldown: def.makes ? def.every / 2 : 0.5, bornAt: this.time, attackAt: -9, hitAt: -9, strikeAt: null,
     });
     this.events.push({ type: 'place', unit: id, lane, x: col + 0.5 });
     return 'ok';
+  }
+
+  /** New weapons and armor, also for the bugs already standing. */
+  wear(outfit: Outfit) {
+    if (this.lesson) return;
+    this.outfit = outfit;
+    for (const u of this.units) if (canWear(u.id)) {
+      const share = u.hp / u.maxHp;
+      u.gear = outfit[u.id];
+      u.maxHp = fitted(u.id, u.level, u.gear).hp;
+      u.hp = u.maxHp * share;
+    }
   }
 
   /** Puts another bug on the bar, even in the middle of a wave. It has to recharge first once the battle has started. */
@@ -292,13 +313,14 @@ export class Battle {
     const result = from && into && !this.over ? this.mergeResult(from, into) : null;
     if (!from || !into || !result) return false;
     const health = Math.max(from.hp / from.maxHp, into.hp / into.maxHp);
-    const maxHp = formOf(result.id, result.level).hp;
+    const gear = better(from.gear, into.gear);
+    const maxHp = fitted(result.id, result.level, gear).hp;
     const makes = formOf(result.id, result.level).makes;
     const isNew = isHybrid(result.id) && !this.discovered.includes(result.id);
     if (isNew) this.discovered.push(result.id);
     this.units = this.units.filter((u) => u !== from);
     Object.assign(into, {
-      ...result, key: this.nextKey++, spent: from.spent + into.spent, maxHp, hp: Math.ceil(maxHp * health),
+      ...result, gear, blocked: Math.min(from.blocked ?? 0, into.blocked ?? 0), key: this.nextKey++, spent: from.spent + into.spent, maxHp, hp: Math.ceil(maxHp * health),
       cooldown: makes ? Math.min(from.cooldown, into.cooldown) : 0.4, bornAt: this.time, attackAt: -9, hitAt: -9, strikeAt: null,
     });
     this.events.push({ type: 'merge', ...{ result: result.id, level: result.level }, lane: into.lane, x: into.x, isNew, from: { id: from.id, level: from.level, lane: from.lane, x: from.x } });
@@ -417,7 +439,7 @@ export class Battle {
     }
     for (const u of this.units) {
       this.nectar = Math.min(NECTAR.max, this.nectar + Math.round(u.spent * REFUND));
-      this.events.push({ type: 'unit-death', unit: u.id, level: u.level, lane: u.lane, x: u.x });
+      this.events.push({ type: 'unit-death', unit: u.id, level: u.level, lane: u.lane, x: u.x, gear: u.gear });
     }
     this.units = [];
     this.graves = [];
@@ -506,7 +528,7 @@ export class Battle {
 
   private stepUnits(dt: number) {
     for (const u of this.units) {
-      const def = formOf(u.id, u.level);
+      const def = fitted(u.id, u.level, u.gear);
       if (def.regen) u.hp = Math.min(u.maxHp, u.hp + u.maxHp * def.regen * dt);
       if (def.mends) for (const v of this.units) {
         if (v !== u && Math.abs(v.lane - u.lane) <= 1 && Math.abs(v.col - u.col) <= 1) v.hp = Math.min(v.maxHp, v.hp + v.maxHp * def.mends * dt);
@@ -532,12 +554,14 @@ export class Battle {
       this.events.push({ type: 'strike', unit: u.id, level: u.level, lane: u.lane, x: u.x });
       const boost = weatherBoost(this.weather, def.types) * (wide > 2 ? 2 : 1);
       if (def.shot) {
-        this.shots.push({ key: this.nextKey++, id: def.shot, from: u.id, level: u.level, boost, lane: u.lane, x: u.x + 0.35, firedAt: this.time, crushed: def.rolls ? [] : undefined });
+        this.shots.push({ key: this.nextKey++, id: def.shot, from: u.id, level: u.level, gear: u.gear, boost, lane: u.lane, x: u.x + 0.35, firedAt: this.time, crushed: def.rolls ? [] : undefined });
         for (const [dx, dy] of WAYS.slice(0, wide > 1 ? 7 : wide * 2)) {
-          this.shots.push({ key: this.nextKey++, id: def.shot, from: u.id, level: u.level, boost, lane: u.lane, x: u.x + dx * 0.35, firedAt: this.time, vx: dx * SHOT_SPEED, vy: dy * SHOT_SPEED });
+          this.shots.push({ key: this.nextKey++, id: def.shot, from: u.id, level: u.level, gear: u.gear, boost, lane: u.lane, x: u.x + dx * 0.35, firedAt: this.time, vx: dx * SHOT_SPEED, vy: dy * SHOT_SPEED });
         }
       } else {
         for (const e of targets) this.strike(e, u, def, boost, true);
+        // A bug with a cannon that bites also hurts the lanes beside it.
+        if (def.share) for (const e of this.enemies) if (Math.abs(e.lane - u.lane) === 1 && e.hp > 0 && !targets.includes(e) && e.x > u.x - 0.4 && e.x - u.x <= def.range) this.strike(e, u, def, boost * def.share, false);
       }
     }
   }
@@ -590,11 +614,11 @@ export class Battle {
         if (s.x < COLS + 0.6) live.push(s);
         continue;
       }
-      const def = formOf(s.from, s.level);
+      const def = fitted(s.from, s.level, s.gear);
       const hits = def.splash
         ? this.enemies.filter((e) => e.lane === s.lane && e.hp > 0 && Math.abs(e.x - target!.x) <= def.splash!)
         : [target];
-      for (const e of hits) this.strike(e, { id: s.from, level: s.level }, def, s.boost, e === target, s.id);
+      for (const e of hits) this.strike(e, { id: s.from, level: s.level }, def, s.boost * (e === target ? 1 : def.share ?? 1), e === target, s.id);
     }
     this.shots = live;
   }
@@ -604,13 +628,13 @@ export class Battle {
     s.x += s.vx! * dt;
     s.lane += s.vy! * dt;
     const target = this.enemies.find((e) => e.hp > 0 && Math.abs(e.lane - s.lane) < 0.4 && Math.abs(e.x - s.x) < 0.4);
-    if (target) this.strike(target, { id: s.from, level: s.level }, formOf(s.from, s.level), s.boost, true, s.id);
+    if (target) this.strike(target, { id: s.from, level: s.level }, fitted(s.from, s.level, s.gear), s.boost, true, s.id);
     return !target && s.x > -0.6 && s.x < COLS + 0.6 && s.lane > -0.6 && s.lane < LANES - 0.4;
   }
 
   /** Moves a boulder and hurts what it runs over. False once it has broken apart or left the lawn. */
   private rollOn(s: Shot, dt: number) {
-    const def = formOf(s.from, s.level);
+    const def = fitted(s.from, s.level, s.gear);
     const from = s.x;
     s.x += ROLL_SPEED * dt;
     const under = this.enemies.filter((e) => e.lane === s.lane && e.hp > 0 && !s.crushed!.includes(e.key) && e.x >= from - 0.45 && e.x <= s.x + 0.25);
@@ -655,10 +679,11 @@ export class Battle {
     }
   }
 
+  private get alphaTier() { return this.wave < 8 ? 3 as const : this.wave < 14 ? 4 as const : 5 as const; }
   private spawn(id: EnemyId, lane: number, build?: Build, x = SPAWN_X) {
     const hp = Math.round(ENEMIES[id].hp * this.toughness(this.wave) * (build ? BUILDS[build].health : 1));
     this.enemies.push({
-      key: this.nextKey++, id, build, lane, x, hp, maxHp: hp, cooldown: 0.3, slowUntil: 0, slowFactor: 1, poisonUntil: 0, poisonRate: 0,
+      key: this.nextKey++, id, build, gear: build === 'alpha' ? { weapon: `${isBoss(id) ? 'scythe' : (['cannon', 'dagger', 'lance', 'scythe'] as const)[lane % 4]}-${this.alphaTier}`, armor: `helmet-${this.alphaTier}` } : undefined, lane, x, hp, maxHp: hp, cooldown: 0.3, slowUntil: 0, slowFactor: 1, poisonUntil: 0, poisonRate: 0,
       bornAt: this.time, attackAt: -9, hitAt: -9, biting: false, biteAt: null, callAt: isBoss(id) ? this.time + 4 : undefined,
     });
     if (isBoss(id)) this.events.push({ type: 'boss', enemy: id, lane });
@@ -724,7 +749,13 @@ export class Battle {
         }
         if (e.biteAt !== null && this.time >= e.biteAt) {
           e.biteAt = null;
-          const bite = def.bite * this.fury(this.wave) * mood * matchup(def.types, formOf(prey.id, prey.level).types);
+          const armor = fitted(prey.id, prey.level, prey.gear);
+          if ((prey.blocked ?? 0) < (armor.blocks ?? 0)) {
+            prey.blocked = (prey.blocked ?? 0) + 1;
+            this.events.push({ type: 'blocked', lane: prey.lane, x: prey.x });
+            continue;
+          }
+          const bite = (1 - (armor.guard ?? 0)) * def.bite * this.fury(this.wave) * mood * matchup(def.types, formOf(prey.id, prey.level).types);
           prey.hp -= bite;
           if (def.drains) e.hp = Math.min(e.maxHp, e.hp + bite * def.drains);
           prey.hitAt = this.time;
@@ -822,7 +853,7 @@ export class Battle {
     }
     if (this.units.some((u) => u.hp <= 0)) {
       for (const u of this.units) if (u.hp <= 0) {
-        this.events.push({ type: 'unit-death', unit: u.id, level: u.level, lane: u.lane, x: u.x });
+        this.events.push({ type: 'unit-death', unit: u.id, level: u.level, lane: u.lane, x: u.x, gear: u.gear });
         const was = { id: u.id, level: u.level };
         if (this.mode === 'zombie' && this.phase === 'wave') this.digIn(u.lane, u.x, 'stag-beetle', turned(u.id, u.level).hp * this.toughness(this.wave), was);
       }
@@ -830,9 +861,20 @@ export class Battle {
     }
   }
 
+  /** Bosses always leave an item, better the later it is. Other waves do now and then. */
+  private findGear() {
+    if (this.lesson) return;
+    const boss = this.wave % (this.mode === 'zombie' ? ZOMBIES.bossEvery : BOSS_EVERY) === 0;
+    if (!boss && this.wave % FIND_EVERY) return;
+    const tier = Math.min(4, 1 + Math.floor(this.wave / 12) + (boss ? 1 : 0));
+    this.events.push({ type: 'gear-found', gear: `${GEAR_KINDS[Math.floor(this.random() * GEAR_KINDS.length)]}-${tier}` as Gear });
+  }
+
   private endWave() {
     if (this.phase !== 'wave') return;
     this.events.push({ type: 'wave-clear', wave: this.wave });
+    for (const u of this.units) u.blocked = 0;
+    this.findGear();
     if (this.lastWave && this.wave >= this.lastWave) {
       this.phase = 'won';
       this.events.push({ type: 'won' });

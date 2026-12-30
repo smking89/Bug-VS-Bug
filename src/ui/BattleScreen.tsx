@@ -9,7 +9,7 @@ import type { Lesson } from '../game/lessons';
 import { type Habitat, WEATHER } from '../game/types';
 import { coinsForWave, LESSON_COINS, WIN_COINS } from '../game/shop';
 import { EFFECTS } from '../game/shop';
-import { addCoins, getSave, updateSave, useSave } from '../save';
+import { addCoins, gainGear, getSave, updateSave, useSave } from '../save';
 import { BagScreen } from './BagScreen';
 import { Coach, type Spot } from './Guide';
 import { Sky, Tiles } from './Field';
@@ -22,6 +22,7 @@ import { SpeedLabel, TestTools } from './TestTools';
 import { quality, qualityOf } from '../quality';
 import { buzz } from './buzz';
 import { SettingsScreen } from './SettingsScreen';
+import { gearName } from '../game/gear';
 import { mergeShow, rarityOf } from './merges';
 import { crackStage } from './cracks';
 import { Button, GOLD, Panel, SHAPE, SILVER, Skin, STEEL, T, Word } from './kit';
@@ -62,7 +63,7 @@ export function BattleScreen({ mode, lesson, name, onNext, onSkip, team, onTeam,
 }) {
   const stage = useStage();
   const { u, w, h, lawn } = stage;
-  const [battle] = useState(() => new Battle(mode, undefined, team, lesson, [...getSave().powers, { id: 'auto-merge', tier: 1 }], getSave().guard));
+  const [battle] = useState(() => new Battle(mode, undefined, team, lesson, [...getSave().powers, { id: 'auto-merge', tier: 1 }], getSave().guard, getSave().outfit));
   // The speed check fills the lawn through this; nothing sets it in the game itself.
   useState(() => (globalThis as { benchBattle?: (b: Battle) => void }).benchBattle?.(battle));
   const [, redraw] = useState(0);
@@ -203,7 +204,7 @@ export function BattleScreen({ mode, lesson, name, onNext, onSkip, team, onTeam,
         setTimeout(() => playSfx('zombie_groan'), 700);
         break;
       case 'unit-death':
-        add({ kind: 'unit-corpse', at, lane: e.lane, x: e.x, id: e.unit, level: e.level, life: made ? 0.9 : undefined });
+        add({ kind: 'unit-corpse', at, lane: e.lane, x: e.x, id: e.unit, level: e.level, gear: e.gear, life: made ? 0.9 : undefined });
         if (made) playSfx(made === 'glass' ? 'glass_shatter' : 'jelly_splat');
         else burstApart('unit', e.lane, e.x, 'gold', 0.5);
         jolt(4, 0.25);
@@ -219,6 +220,14 @@ export function BattleScreen({ mode, lesson, name, onNext, onSkip, team, onTeam,
         jolt(Math.max(show.jolt, e.isNew ? 7 : 0), 0.35 + show.jolt * 0.02, show.hold);
         break;
       }
+      case 'blocked':
+        add({ kind: 'bits', at, lane: e.lane, x: e.x + 0.35, seed, n: 5, of: 'gold', power: 0.7 });
+        add({ kind: 'text', at, lane: e.lane, x: e.x, text: 'BLOCKED', color: SILVER });
+        break;
+      case 'gear-found':
+        gainGear(e.gear);
+        setTimeout(() => { banner.current = { text: `Found: ${gearName(e.gear)}`, until: battle.time + 2.2 }; }, 1900);
+        break;
       case 'power-merged': if (!lesson) updateSave({ powers: carriedOver(battle) }); break;
       case 'won': payOut(lesson ? LESSON_COINS : WIN_COINS); break;
       case 'power':
@@ -510,7 +519,7 @@ export function BattleScreen({ mode, lesson, name, onNext, onSkip, team, onTeam,
       {TEST_TOOLS ? <SpeedLabel /> : null}
       {tuning && !battle.over ? <SettingsScreen battle onClose={() => { playSfx('ui_close'); setTuning(false); }} /> : tools && !battle.over ? <TestTools battle={battle} onClose={() => { playSfx('ui_close'); setTools(false); setPaused(false); }} /> : shop && !battle.over ? <ShopScreen battle={battle} onClose={() => { playSfx('ui_close'); setShop(false); setPaused(false); }} /> : bag && !battle.over ? (
         <BagScreen
-          during team={battle.team}
+          during team={battle.team} onGear={() => { battle.wear(getSave().outfit); redraw((n) => n + 1); }}
           onSwap={(slot, id) => { if (battle.swap(slot, id)) { onTeam([...battle.team]); setCard(null); redraw((n) => n + 1); } }}
           onClose={() => { playSfx('ui_close'); setBag(false); setPaused(false); }}
         />

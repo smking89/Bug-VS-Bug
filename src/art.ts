@@ -54,7 +54,8 @@ function coatArt(coat: CoatId) {
   fetching.add(coat);
   loadPacks(coat).then(() => { coats[coat] = COAT_ART[coat](); updateSave({}); }).catch(() => {}).finally(() => fetching.delete(coat));
 }
-const formName = (id: BugId, stage: number) => { const n = Math.min(stage, BUG_ART[id].length); return n > 1 ? `${id}-${n}` : id; };
+/** The painted form a bug is drawn as, like "spitter-2". */
+export const formName = (id: BugId, stage: number) => { const n = Math.min(stage, BUG_ART[id].length); return n > 1 ? `${id}-${n}` : id; };
 /** What the coat makes of a bug: glass, jelly, or nothing if it wears a skin of its own or has no coat painted. */
 export const madeOf = (id: BugId, stage: number): 'glass' | 'jelly' | null => {
   const { coat, wearing } = getSave();
