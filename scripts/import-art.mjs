@@ -12,7 +12,11 @@ if (!src) throw new Error('Give the path of the art folder');
 const root = join(import.meta.dirname, '..');
 const dest = join(root, 'assets/art');
 
-const UNITS = ['nectar-firefly', 'rhino-beetle', 'spitter', 'ant-swarm', 'web-weaver', 'glow-scorpion', 'thorn-cannon'];
+const UNITS = [
+  'nectar-firefly', 'rhino-beetle', 'spitter', 'ant-swarm', 'web-weaver', 'glow-scorpion', 'thorn-cannon',
+  'digger-cricket', 'needle-mosquito', 'toxic-caterpillar', 'ladybug-medic', 'leaf-archer', 'boulder-dung', 'tide-strider', 'bombardier',
+  'stick-sniper', 'gale-cicada', 'frost-moth', 'volt-dragonfly', 'dune-antlion', 'blade-centipede', 'steel-stag', 'magma-beetle', 'blade-mantis',
+];
 const HYBRIDS = ['scorpwasp', 'voltwasp', 'crystal-scorpion', 'spider-commander', 'steel-centistag', 'magmafrost-beetle', 'dragon-emperor', 'venom-tanker', 'twin-bombard'];
 const ENEMIES = ['fly', 'crimson-hornet', 'stag-beetle', 'shield-termite', 'black-widow', 'armored-rhino'];
 const TYPES = ['grassland', 'desert', 'snow', 'forest', 'swamp', 'volcanic', 'water', 'electric', 'earth', 'metal', 'toxic', 'wind'];
@@ -24,23 +28,25 @@ const SKY = {
   thunderstorm: [['storm-dark', -0.05, 0, 0.55], ['rain', -0.4, 1.9, 0.8]], fog: [['fog', -0.04, 0, 0.5]], 'toxic-rain': [['toxic-rain', -0.15, 1.3, 0.9]],
 };
 const GUARDIANS = ['gold', 'frost', 'moss', 'violet', 'magma'];
-const SHOOTERS = ['spitter', 'web-weaver', 'glow-scorpion', 'thorn-cannon', 'scorpwasp', 'voltwasp', 'crystal-scorpion', 'venom-tanker', 'twin-bombard'];
+const SHOOTERS = ['spitter', 'web-weaver', 'glow-scorpion', 'thorn-cannon', 'scorpwasp', 'voltwasp', 'crystal-scorpion', 'venom-tanker', 'twin-bombard', 'leaf-archer', 'needle-mosquito', 'frost-moth', 'volt-dragonfly', 'stick-sniper', 'boulder-dung', 'tide-strider'];
+const HITTERS = ['rhino-beetle', 'ant-swarm', 'slash', 'magma-beetle', 'steel-stag', 'blade-mantis', 'blade-centipede', 'dune-antlion', 'digger-cricket', 'bombardier', 'gale-cicada', 'toxic-caterpillar', 'ladybug-medic'];
 const BURSTS = [
-  ...SHOOTERS.flatMap((id) => [`muzzle-${id}`, `impact-${id}`]), 'impact-rhino-beetle', 'impact-ant-swarm', 'impact-slash',
+  ...SHOOTERS.flatMap((id) => [`muzzle-${id}`, `impact-${id}`]), ...HITTERS.map((id) => `impact-${id}`),
   'explosion-small', 'explosion-big', 'death-enemy', 'death-unit', 'evolve', 'land', 'dust', 'merge-vortex',
-];
+].filter((n) => existsSync(join(process.argv[2] ?? '', `fx/${n}_play.png`)));
 // Each piece is painted to the shape it is shown at. The second name is used until the first exists.
 const UI = {
   nectar: 'nectar',
   'btn-wide-green': 'btn-green', 'btn-wide-red': 'btn-red', 'btn-wide-blue': 'btn-blue',
   'btn-ready-green': 'btn-green', 'btn-ready-red': 'btn-red', 'btn-small-red': 'btn-red',
-  'btn-pause': 'btn-pause', 'btn-sound-on': null, 'btn-sound-off': null,
+  'btn-pause': 'btn-pause', 'btn-bag': 'btn-pause', 'btn-shop': 'btn-pause', 'btn-team': 'btn-pause',
+  'team-slot': 'bug-card', 'team-slot-empty': 'bug-card', tab: 'btn-blue', 'tab-selected': 'btn-green', 'btn-sound-on': null, 'btn-sound-off': null,
   'panel-info': 'panel-info', 'panel-dialog': 'panel-dialog', 'panel-menu': 'panel-info',
   'plaque-title': 'plaque-title', 'pill-resource': 'pill-resource',
   'bug-card': 'panel-info', 'bug-card-selected': 'panel-info',
   'banner-victory': 'banner-victory', 'banner-defeat': 'banner-defeat',
 };
-const WORDS = ['battle', 'infinite-war', 'ready', 'fight', 'paused', 'victory', 'defeat', 'apex-guardian'];
+const WORDS = ['battle', 'infinite-war', 'ready', 'fight', 'paused', 'victory', 'defeat', 'apex-guardian', 'team', 'shop', 'inventory', 'zombie-mode', 'earthquake'];
 const FPS = { idle: 8, walk: 10, attack: 16, death: 14, charge: 14, play: 20 };
 
 let manifest = {};
@@ -145,7 +151,7 @@ ${await table(GUARDIANS, (n) => body('guardians', n, ['idle', 'charge'], { runni
 };
 /** Every shooter has its own shot. */
 export const SHOT_ART: Partial<Record<BugId, number>> = {
-${await table(SHOOTERS, async (n) => `  '${n}': ${await take(`fx/shot-${n}.png`, { width: 192 })},`)}
+${await table(SHOOTERS.filter((n) => existsSync(join(src, `fx/shot-${n}.png`))), async (n) => `  '${n}': ${await take(`fx/shot-${n}.png`, { width: 192 })},`)}
 };
 export const BURST_ART: Record<'${BURSTS.join("' | '")}', Strip> = {
 ${await table(BURSTS, async (n) => `  '${n}': ${await strip(`fx/${n}_play.png`, 'play')},`)}

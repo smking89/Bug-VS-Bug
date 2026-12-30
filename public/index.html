@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no" />
+    <title>%WEB_TITLE%</title>
+    <style id="expo-reset">
+      html, body { height: 100%; margin: 0; background: #0a0c08; }
+      body { overflow: hidden; }
+      #root { display: flex; height: 100%; flex: 1; }
+      /* Shown while the game's code downloads. The game draws the same picture over it and carries on. */
+      #boot { position: fixed; inset: 0; background: #0a0c08 url(/loading.jpg) center / cover; }
+      #boot i { position: absolute; left: 30%; right: 30%; bottom: 9%; height: 8px; background: #000a; overflow: hidden; }
+      #boot i::after { content: ''; position: absolute; inset: 0; width: 35%; background: #f0c763; animation: boot 1.1s ease-in-out infinite alternate; }
+      @keyframes boot { to { transform: translateX(186%); } }
+    </style>
+  </head>
+  <body>
+    <noscript>Turn on JavaScript to play.</noscript>
+    <div id="boot"><i></i></div>
+    <div id="root"></div>
+  </body>
+</html>

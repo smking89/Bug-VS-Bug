@@ -44,10 +44,19 @@ await Promise.all(Object.entries(sizes).map(async ([name, viewport]) => {
     await new Promise((r) => setTimeout(r, 80));
   };
   const nectar = () => page.$eval('[aria-label$=" Nectar"]:not([role])', (e) => +e.textContent);
-  await page.goto(url, { waitUntil: 'networkidle0' });
-  await page.waitForSelector('[aria-label="Battle"]');
+  await page.goto(url, { waitUntil: 'domcontentloaded' });
+  await page.waitForSelector('[aria-label="Loading"]', { timeout: 20000 });
+  await new Promise((r) => setTimeout(r, 700));
+  await page.screenshot({ path: `${out}/${name}-loading.png` });
+  await page.waitForSelector('[aria-label="Battle"]', { timeout: 20000 });
+  await new Promise((r) => setTimeout(r, 1200));
   await page.screenshot({ path: `${out}/${name}-title.png` });
   await hit('[aria-label="Battle"]');
+  await hit('[data-testid="slot-3"]');
+  await hit('[data-testid="owned-ant-swarm"]');
+  await new Promise((r) => setTimeout(r, 500));
+  await page.screenshot({ path: `${out}/${name}-team.png` });
+  await hit('[aria-label="Battle!"]');
   await hit('[data-testid="card-spitter"]');
   await page.screenshot({ path: `${out}/${name}-placing.png` });
   await hit('[data-testid="tile-2-1"]');
@@ -69,6 +78,13 @@ await Promise.all(Object.entries(sizes).map(async ([name, viewport]) => {
   await page.screenshot({ path: `${out}/${name}-wave.png` });
   await hit('[data-testid="tile-2-1"]');
   await page.screenshot({ path: `${out}/${name}-picked.png` });
+  await hit('[aria-label="Change team"]');
+  await hit('[data-testid="slot-4"]');
+  await hit('[data-testid="owned-needle-mosquito"]');
+  await new Promise((r) => setTimeout(r, 400));
+  await page.screenshot({ path: `${out}/${name}-swap.png` });
+  await hit('[aria-label="Fight on"]');
+  if (!(await page.$('[data-testid="card-needle-mosquito"]'))) { bad++; console.log(name, 'swap did not reach the bar'); }
   await hit('[aria-label="Pause"]');
   await page.screenshot({ path: `${out}/${name}-paused.png` });
   const before = await nectar(); await new Promise((r) => setTimeout(r, 6000));

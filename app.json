@@ -21,10 +21,17 @@
     },
     "plugins": [
       "expo-font",
-      "expo-splash-screen",
+      [
+        "expo-splash-screen",
+        {
+          "image": "./assets/brand/splash-logo.png",
+          "imageWidth": 300,
+          "backgroundColor": "#0a0c08"
+        }
+      ],
       "expo-asset",
       "expo-audio"
     ],
-    "backgroundColor": "#26380f"
+    "backgroundColor": "#0a0c08"
   }
 }

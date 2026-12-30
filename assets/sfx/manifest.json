@@ -960,6 +960,1236 @@
   "recorded": true
  },
  {
+  "name": "attack_leaf_archer",
+  "file": "attack_leaf_archer.mp3",
+  "category": "weapons",
+  "use": "Leaf Archer looses a leaf arrow",
+  "volume": 0.55,
+  "loop": false,
+  "seconds": 0.3,
+  "recorded": true
+ },
+ {
+  "name": "attack_leaf_archer_2",
+  "file": "attack_leaf_archer_2.mp3",
+  "category": "weapons",
+  "use": "Leaf Archer looses a leaf arrow, version 2",
+  "volume": 0.55,
+  "loop": false,
+  "seconds": 0.3,
+  "recorded": true
+ },
+ {
+  "name": "attack_leaf_archer_3",
+  "file": "attack_leaf_archer_3.mp3",
+  "category": "weapons",
+  "use": "Leaf Archer looses a leaf arrow, version 3",
+  "volume": 0.55,
+  "loop": false,
+  "seconds": 0.3,
+  "recorded": true
+ },
+ {
+  "name": "hit_leaf_archer",
+  "file": "hit_leaf_archer.mp3",
+  "category": "weapons",
+  "use": "A leaf arrow slices in",
+  "volume": 0.5,
+  "loop": false,
+  "seconds": 0.3,
+  "recorded": true
+ },
+ {
+  "name": "hit_leaf_archer_2",
+  "file": "hit_leaf_archer_2.mp3",
+  "category": "weapons",
+  "use": "A leaf arrow slices in, version 2",
+  "volume": 0.5,
+  "loop": false,
+  "seconds": 0.3,
+  "recorded": true
+ },
+ {
+  "name": "hit_leaf_archer_3",
+  "file": "hit_leaf_archer_3.mp3",
+  "category": "weapons",
+  "use": "A leaf arrow slices in, version 3",
+  "volume": 0.5,
+  "loop": false,
+  "seconds": 0.3,
+  "recorded": true
+ },
+ {
+  "name": "attack_needle_mosquito",
+  "file": "attack_needle_mosquito.mp3",
+  "category": "weapons",
+  "use": "Needle Mosquito zips a needle",
+  "volume": 0.32,
+  "loop": false,
+  "seconds": 0.3,
+  "recorded": true
+ },
+ {
+  "name": "attack_needle_mosquito_2",
+  "file": "attack_needle_mosquito_2.mp3",
+  "category": "weapons",
+  "use": "Needle Mosquito zips a needle, version 2",
+  "volume": 0.32,
+  "loop": false,
+  "seconds": 0.3,
+  "recorded": true
+ },
+ {
+  "name": "attack_needle_mosquito_3",
+  "file": "attack_needle_mosquito_3.mp3",
+  "category": "weapons",
+  "use": "Needle Mosquito zips a needle, version 3",
+  "volume": 0.32,
+  "loop": false,
+  "seconds": 0.3,
+  "recorded": true
+ },
+ {
+  "name": "hit_needle_mosquito",
+  "file": "hit_needle_mosquito.mp3",
+  "category": "weapons",
+  "use": "A needle pricks",
+  "volume": 0.32,
+  "loop": false,
+  "seconds": 0.3,
+  "recorded": true
+ },
+ {
+  "name": "hit_needle_mosquito_2",
+  "file": "hit_needle_mosquito_2.mp3",
+  "category": "weapons",
+  "use": "A needle pricks, version 2",
+  "volume": 0.32,
+  "loop": false,
+  "seconds": 0.3,
+  "recorded": true
+ },
+ {
+  "name": "hit_needle_mosquito_3",
+  "file": "hit_needle_mosquito_3.mp3",
+  "category": "weapons",
+  "use": "A needle pricks, version 3",
+  "volume": 0.32,
+  "loop": false,
+  "seconds": 0.3,
+  "recorded": true
+ },
+ {
+  "name": "attack_frost_moth",
+  "file": "attack_frost_moth.mp3",
+  "category": "weapons",
+  "use": "Frost Moth beats out a burst of ice",
+  "volume": 0.55,
+  "loop": false,
+  "seconds": 0.47,
+  "recorded": true
+ },
+ {
+  "name": "attack_frost_moth_2",
+  "file": "attack_frost_moth_2.mp3",
+  "category": "weapons",
+  "use": "Frost Moth beats out a burst of ice, version 2",
+  "volume": 0.55,
+  "loop": false,
+  "seconds": 0.47,
+  "recorded": true
+ },
+ {
+  "name": "attack_frost_moth_3",
+  "file": "attack_frost_moth_3.mp3",
+  "category": "weapons",
+  "use": "Frost Moth beats out a burst of ice, version 3",
+  "volume": 0.55,
+  "loop": false,
+  "seconds": 0.48,
+  "recorded": true
+ },
+ {
+  "name": "hit_frost_moth",
+  "file": "hit_frost_moth.mp3",
+  "category": "weapons",
+  "use": "Frost bites into a bug",
+  "volume": 0.55,
+  "loop": false,
+  "seconds": 0.3,
+  "recorded": true
+ },
+ {
+  "name": "hit_frost_moth_2",
+  "file": "hit_frost_moth_2.mp3",
+  "category": "weapons",
+  "use": "Frost bites into a bug, version 2",
+  "volume": 0.55,
+  "loop": false,
+  "seconds": 0.3,
+  "recorded": true
+ },
+ {
+  "name": "hit_frost_moth_3",
+  "file": "hit_frost_moth_3.mp3",
+  "category": "weapons",
+  "use": "Frost bites into a bug, version 3",
+  "volume": 0.55,
+  "loop": false,
+  "seconds": 0.35,
+  "recorded": true
+ },
+ {
+  "name": "attack_volt_dragonfly",
+  "file": "attack_volt_dragonfly.mp3",
+  "category": "weapons",
+  "use": "Volt Dragonfly throws chain lightning",
+  "volume": 0.55,
+  "loop": false,
+  "seconds": 0.36,
+  "recorded": true
+ },
+ {
+  "name": "attack_volt_dragonfly_2",
+  "file": "attack_volt_dragonfly_2.mp3",
+  "category": "weapons",
+  "use": "Volt Dragonfly throws chain lightning, version 2",
+  "volume": 0.55,
+  "loop": false,
+  "seconds": 0.36,
+  "recorded": true
+ },
+ {
+  "name": "attack_volt_dragonfly_3",
+  "file": "attack_volt_dragonfly_3.mp3",
+  "category": "weapons",
+  "use": "Volt Dragonfly throws chain lightning, version 3",
+  "volume": 0.55,
+  "loop": false,
+  "seconds": 0.4,
+  "recorded": true
+ },
+ {
+  "name": "hit_volt_dragonfly",
+  "file": "hit_volt_dragonfly.mp3",
+  "category": "weapons",
+  "use": "The current jumps between bugs",
+  "volume": 0.55,
+  "loop": false,
+  "seconds": 0.3,
+  "recorded": true
+ },
+ {
+  "name": "hit_volt_dragonfly_2",
+  "file": "hit_volt_dragonfly_2.mp3",
+  "category": "weapons",
+  "use": "The current jumps between bugs, version 2",
+  "volume": 0.55,
+  "loop": false,
+  "seconds": 0.3,
+  "recorded": true
+ },
+ {
+  "name": "hit_volt_dragonfly_3",
+  "file": "hit_volt_dragonfly_3.mp3",
+  "category": "weapons",
+  "use": "The current jumps between bugs, version 3",
+  "volume": 0.55,
+  "loop": false,
+  "seconds": 0.31,
+  "recorded": true
+ },
+ {
+  "name": "attack_stick_sniper",
+  "file": "attack_stick_sniper.mp3",
+  "category": "weapons",
+  "use": "Stick Sniper fires one heavy shot",
+  "volume": 0.8,
+  "loop": false,
+  "seconds": 1.14,
+  "recorded": true
+ },
+ {
+  "name": "attack_stick_sniper_2",
+  "file": "attack_stick_sniper_2.mp3",
+  "category": "weapons",
+  "use": "Stick Sniper fires one heavy shot, version 2",
+  "volume": 0.8,
+  "loop": false,
+  "seconds": 1.13,
+  "recorded": true
+ },
+ {
+  "name": "attack_stick_sniper_3",
+  "file": "attack_stick_sniper_3.mp3",
+  "category": "weapons",
+  "use": "Stick Sniper fires one heavy shot, version 3",
+  "volume": 0.8,
+  "loop": false,
+  "seconds": 1.14,
+  "recorded": true
+ },
+ {
+  "name": "hit_stick_sniper",
+  "file": "hit_stick_sniper.mp3",
+  "category": "weapons",
+  "use": "The heavy shot punches through",
+  "volume": 0.7,
+  "loop": false,
+  "seconds": 0.3,
+  "recorded": true
+ },
+ {
+  "name": "hit_stick_sniper_2",
+  "file": "hit_stick_sniper_2.mp3",
+  "category": "weapons",
+  "use": "The heavy shot punches through, version 2",
+  "volume": 0.7,
+  "loop": false,
+  "seconds": 0.3,
+  "recorded": true
+ },
+ {
+  "name": "hit_stick_sniper_3",
+  "file": "hit_stick_sniper_3.mp3",
+  "category": "weapons",
+  "use": "The heavy shot punches through, version 3",
+  "volume": 0.7,
+  "loop": false,
+  "seconds": 0.3,
+  "recorded": true
+ },
+ {
+  "name": "attack_boulder_dung",
+  "file": "attack_boulder_dung.mp3",
+  "category": "weapons",
+  "use": "Boulder Beetle heaves its rock",
+  "volume": 0.65,
+  "loop": false,
+  "seconds": 0.37,
+  "recorded": true
+ },
+ {
+  "name": "attack_boulder_dung_2",
+  "file": "attack_boulder_dung_2.mp3",
+  "category": "weapons",
+  "use": "Boulder Beetle heaves its rock, version 2",
+  "volume": 0.65,
+  "loop": false,
+  "seconds": 0.37,
+  "recorded": true
+ },
+ {
+  "name": "attack_boulder_dung_3",
+  "file": "attack_boulder_dung_3.mp3",
+  "category": "weapons",
+  "use": "Boulder Beetle heaves its rock, version 3",
+  "volume": 0.65,
+  "loop": false,
+  "seconds": 0.35,
+  "recorded": true
+ },
+ {
+  "name": "hit_boulder_dung",
+  "file": "hit_boulder_dung.mp3",
+  "category": "weapons",
+  "use": "The rock bursts",
+  "volume": 0.75,
+  "loop": false,
+  "seconds": 0.53,
+  "recorded": true
+ },
+ {
+  "name": "hit_boulder_dung_2",
+  "file": "hit_boulder_dung_2.mp3",
+  "category": "weapons",
+  "use": "The rock bursts, version 2",
+  "volume": 0.75,
+  "loop": false,
+  "seconds": 0.54,
+  "recorded": true
+ },
+ {
+  "name": "hit_boulder_dung_3",
+  "file": "hit_boulder_dung_3.mp3",
+  "category": "weapons",
+  "use": "The rock bursts, version 3",
+  "volume": 0.75,
+  "loop": false,
+  "seconds": 0.55,
+  "recorded": true
+ },
+ {
+  "name": "attack_tide_strider",
+  "file": "attack_tide_strider.mp3",
+  "category": "weapons",
+  "use": "Tide Strider blasts a jet of water",
+  "volume": 0.6,
+  "loop": false,
+  "seconds": 0.38,
+  "recorded": true
+ },
+ {
+  "name": "attack_tide_strider_2",
+  "file": "attack_tide_strider_2.mp3",
+  "category": "weapons",
+  "use": "Tide Strider blasts a jet of water, version 2",
+  "volume": 0.6,
+  "loop": false,
+  "seconds": 0.34,
+  "recorded": true
+ },
+ {
+  "name": "attack_tide_strider_3",
+  "file": "attack_tide_strider_3.mp3",
+  "category": "weapons",
+  "use": "Tide Strider blasts a jet of water, version 3",
+  "volume": 0.6,
+  "loop": false,
+  "seconds": 0.38,
+  "recorded": true
+ },
+ {
+  "name": "hit_tide_strider",
+  "file": "hit_tide_strider.mp3",
+  "category": "weapons",
+  "use": "Water crashes over a bug",
+  "volume": 0.6,
+  "loop": false,
+  "seconds": 0.49,
+  "recorded": true
+ },
+ {
+  "name": "hit_tide_strider_2",
+  "file": "hit_tide_strider_2.mp3",
+  "category": "weapons",
+  "use": "Water crashes over a bug, version 2",
+  "volume": 0.6,
+  "loop": false,
+  "seconds": 0.49,
+  "recorded": true
+ },
+ {
+  "name": "hit_tide_strider_3",
+  "file": "hit_tide_strider_3.mp3",
+  "category": "weapons",
+  "use": "Water crashes over a bug, version 3",
+  "volume": 0.6,
+  "loop": false,
+  "seconds": 0.49,
+  "recorded": true
+ },
+ {
+  "name": "attack_magma_beetle",
+  "file": "attack_magma_beetle.mp3",
+  "category": "weapons",
+  "use": "Magma Beetle rams with burning horns",
+  "volume": 0.7,
+  "loop": false,
+  "seconds": 0.42,
+  "recorded": true
+ },
+ {
+  "name": "attack_magma_beetle_2",
+  "file": "attack_magma_beetle_2.mp3",
+  "category": "weapons",
+  "use": "Magma Beetle rams with burning horns, version 2",
+  "volume": 0.7,
+  "loop": false,
+  "seconds": 0.41,
+  "recorded": true
+ },
+ {
+  "name": "attack_magma_beetle_3",
+  "file": "attack_magma_beetle_3.mp3",
+  "category": "weapons",
+  "use": "Magma Beetle rams with burning horns, version 3",
+  "volume": 0.7,
+  "loop": false,
+  "seconds": 0.47,
+  "recorded": true
+ },
+ {
+  "name": "hit_magma_beetle",
+  "file": "hit_magma_beetle.mp3",
+  "category": "weapons",
+  "use": "The burning ram lands",
+  "volume": 0.7,
+  "loop": false,
+  "seconds": 0.39,
+  "recorded": true
+ },
+ {
+  "name": "hit_magma_beetle_2",
+  "file": "hit_magma_beetle_2.mp3",
+  "category": "weapons",
+  "use": "The burning ram lands, version 2",
+  "volume": 0.7,
+  "loop": false,
+  "seconds": 0.46,
+  "recorded": true
+ },
+ {
+  "name": "hit_magma_beetle_3",
+  "file": "hit_magma_beetle_3.mp3",
+  "category": "weapons",
+  "use": "The burning ram lands, version 3",
+  "volume": 0.7,
+  "loop": false,
+  "seconds": 0.43,
+  "recorded": true
+ },
+ {
+  "name": "attack_steel_stag",
+  "file": "attack_steel_stag.mp3",
+  "category": "weapons",
+  "use": "Steel Stag swings its jaws open",
+  "volume": 0.6,
+  "loop": false,
+  "seconds": 0.3,
+  "recorded": true
+ },
+ {
+  "name": "attack_steel_stag_2",
+  "file": "attack_steel_stag_2.mp3",
+  "category": "weapons",
+  "use": "Steel Stag swings its jaws open, version 2",
+  "volume": 0.6,
+  "loop": false,
+  "seconds": 0.3,
+  "recorded": true
+ },
+ {
+  "name": "attack_steel_stag_3",
+  "file": "attack_steel_stag_3.mp3",
+  "category": "weapons",
+  "use": "Steel Stag swings its jaws open, version 3",
+  "volume": 0.6,
+  "loop": false,
+  "seconds": 0.3,
+  "recorded": true
+ },
+ {
+  "name": "hit_steel_stag",
+  "file": "hit_steel_stag.mp3",
+  "category": "weapons",
+  "use": "Steel jaws crunch shut",
+  "volume": 0.7,
+  "loop": false,
+  "seconds": 0.3,
+  "recorded": true
+ },
+ {
+  "name": "hit_steel_stag_2",
+  "file": "hit_steel_stag_2.mp3",
+  "category": "weapons",
+  "use": "Steel jaws crunch shut, version 2",
+  "volume": 0.7,
+  "loop": false,
+  "seconds": 0.31,
+  "recorded": true
+ },
+ {
+  "name": "hit_steel_stag_3",
+  "file": "hit_steel_stag_3.mp3",
+  "category": "weapons",
+  "use": "Steel jaws crunch shut, version 3",
+  "volume": 0.7,
+  "loop": false,
+  "seconds": 0.3,
+  "recorded": true
+ },
+ {
+  "name": "attack_blade_mantis",
+  "file": "attack_blade_mantis.mp3",
+  "category": "weapons",
+  "use": "Blade Mantis swings a heavy scythe",
+  "volume": 0.6,
+  "loop": false,
+  "seconds": 0.33,
+  "recorded": true
+ },
+ {
+  "name": "attack_blade_mantis_2",
+  "file": "attack_blade_mantis_2.mp3",
+  "category": "weapons",
+  "use": "Blade Mantis swings a heavy scythe, version 2",
+  "volume": 0.6,
+  "loop": false,
+  "seconds": 0.34,
+  "recorded": true
+ },
+ {
+  "name": "attack_blade_mantis_3",
+  "file": "attack_blade_mantis_3.mp3",
+  "category": "weapons",
+  "use": "Blade Mantis swings a heavy scythe, version 3",
+  "volume": 0.6,
+  "loop": false,
+  "seconds": 0.4,
+  "recorded": true
+ },
+ {
+  "name": "hit_blade_mantis",
+  "file": "hit_blade_mantis.mp3",
+  "category": "weapons",
+  "use": "The scythe cuts deep",
+  "volume": 0.65,
+  "loop": false,
+  "seconds": 0.3,
+  "recorded": true
+ },
+ {
+  "name": "hit_blade_mantis_2",
+  "file": "hit_blade_mantis_2.mp3",
+  "category": "weapons",
+  "use": "The scythe cuts deep, version 2",
+  "volume": 0.65,
+  "loop": false,
+  "seconds": 0.3,
+  "recorded": true
+ },
+ {
+  "name": "hit_blade_mantis_3",
+  "file": "hit_blade_mantis_3.mp3",
+  "category": "weapons",
+  "use": "The scythe cuts deep, version 3",
+  "volume": 0.65,
+  "loop": false,
+  "seconds": 0.3,
+  "recorded": true
+ },
+ {
+  "name": "attack_blade_centipede",
+  "file": "attack_blade_centipede.mp3",
+  "category": "weapons",
+  "use": "Blade Centipede slashes rapidly",
+  "volume": 0.36,
+  "loop": false,
+  "seconds": 0.3,
+  "recorded": true
+ },
+ {
+  "name": "attack_blade_centipede_2",
+  "file": "attack_blade_centipede_2.mp3",
+  "category": "weapons",
+  "use": "Blade Centipede slashes rapidly, version 2",
+  "volume": 0.36,
+  "loop": false,
+  "seconds": 0.3,
+  "recorded": true
+ },
+ {
+  "name": "attack_blade_centipede_3",
+  "file": "attack_blade_centipede_3.mp3",
+  "category": "weapons",
+  "use": "Blade Centipede slashes rapidly, version 3",
+  "volume": 0.36,
+  "loop": false,
+  "seconds": 0.3,
+  "recorded": true
+ },
+ {
+  "name": "hit_blade_centipede",
+  "file": "hit_blade_centipede.mp3",
+  "category": "weapons",
+  "use": "Light cuts land",
+  "volume": 0.36,
+  "loop": false,
+  "seconds": 0.3,
+  "recorded": true
+ },
+ {
+  "name": "hit_blade_centipede_2",
+  "file": "hit_blade_centipede_2.mp3",
+  "category": "weapons",
+  "use": "Light cuts land, version 2",
+  "volume": 0.36,
+  "loop": false,
+  "seconds": 0.3,
+  "recorded": true
+ },
+ {
+  "name": "hit_blade_centipede_3",
+  "file": "hit_blade_centipede_3.mp3",
+  "category": "weapons",
+  "use": "Light cuts land, version 3",
+  "volume": 0.36,
+  "loop": false,
+  "seconds": 0.3,
+  "recorded": true
+ },
+ {
+  "name": "attack_dune_antlion",
+  "file": "attack_dune_antlion.mp3",
+  "category": "weapons",
+  "use": "Dune Antlion erupts from the sand",
+  "volume": 0.65,
+  "loop": false,
+  "seconds": 0.39,
+  "recorded": true
+ },
+ {
+  "name": "attack_dune_antlion_2",
+  "file": "attack_dune_antlion_2.mp3",
+  "category": "weapons",
+  "use": "Dune Antlion erupts from the sand, version 2",
+  "volume": 0.65,
+  "loop": false,
+  "seconds": 0.44,
+  "recorded": true
+ },
+ {
+  "name": "attack_dune_antlion_3",
+  "file": "attack_dune_antlion_3.mp3",
+  "category": "weapons",
+  "use": "Dune Antlion erupts from the sand, version 3",
+  "volume": 0.65,
+  "loop": false,
+  "seconds": 0.44,
+  "recorded": true
+ },
+ {
+  "name": "hit_dune_antlion",
+  "file": "hit_dune_antlion.mp3",
+  "category": "weapons",
+  "use": "Giant jaws bite down",
+  "volume": 0.7,
+  "loop": false,
+  "seconds": 0.37,
+  "recorded": true
+ },
+ {
+  "name": "hit_dune_antlion_2",
+  "file": "hit_dune_antlion_2.mp3",
+  "category": "weapons",
+  "use": "Giant jaws bite down, version 2",
+  "volume": 0.7,
+  "loop": false,
+  "seconds": 0.42,
+  "recorded": true
+ },
+ {
+  "name": "hit_dune_antlion_3",
+  "file": "hit_dune_antlion_3.mp3",
+  "category": "weapons",
+  "use": "Giant jaws bite down, version 3",
+  "volume": 0.7,
+  "loop": false,
+  "seconds": 0.4,
+  "recorded": true
+ },
+ {
+  "name": "attack_digger_cricket",
+  "file": "attack_digger_cricket.mp3",
+  "category": "weapons",
+  "use": "Digger Cricket kicks",
+  "volume": 0.5,
+  "loop": false,
+  "seconds": 0.3,
+  "recorded": true
+ },
+ {
+  "name": "attack_digger_cricket_2",
+  "file": "attack_digger_cricket_2.mp3",
+  "category": "weapons",
+  "use": "Digger Cricket kicks, version 2",
+  "volume": 0.5,
+  "loop": false,
+  "seconds": 0.3,
+  "recorded": true
+ },
+ {
+  "name": "attack_digger_cricket_3",
+  "file": "attack_digger_cricket_3.mp3",
+  "category": "weapons",
+  "use": "Digger Cricket kicks, version 3",
+  "volume": 0.5,
+  "loop": false,
+  "seconds": 0.3,
+  "recorded": true
+ },
+ {
+  "name": "hit_digger_cricket",
+  "file": "hit_digger_cricket.mp3",
+  "category": "weapons",
+  "use": "The kick thumps home",
+  "volume": 0.6,
+  "loop": false,
+  "seconds": 0.3,
+  "recorded": true
+ },
+ {
+  "name": "hit_digger_cricket_2",
+  "file": "hit_digger_cricket_2.mp3",
+  "category": "weapons",
+  "use": "The kick thumps home, version 2",
+  "volume": 0.6,
+  "loop": false,
+  "seconds": 0.3,
+  "recorded": true
+ },
+ {
+  "name": "hit_digger_cricket_3",
+  "file": "hit_digger_cricket_3.mp3",
+  "category": "weapons",
+  "use": "The kick thumps home, version 3",
+  "volume": 0.6,
+  "loop": false,
+  "seconds": 0.3,
+  "recorded": true
+ },
+ {
+  "name": "attack_bombardier",
+  "file": "attack_bombardier.mp3",
+  "category": "weapons",
+  "use": "Bombardier blasts a jet of flame",
+  "volume": 0.7,
+  "loop": false,
+  "seconds": 0.56,
+  "recorded": true
+ },
+ {
+  "name": "attack_bombardier_2",
+  "file": "attack_bombardier_2.mp3",
+  "category": "weapons",
+  "use": "Bombardier blasts a jet of flame, version 2",
+  "volume": 0.7,
+  "loop": false,
+  "seconds": 0.57,
+  "recorded": true
+ },
+ {
+  "name": "attack_bombardier_3",
+  "file": "attack_bombardier_3.mp3",
+  "category": "weapons",
+  "use": "Bombardier blasts a jet of flame, version 3",
+  "volume": 0.7,
+  "loop": false,
+  "seconds": 0.55,
+  "recorded": true
+ },
+ {
+  "name": "hit_bombardier",
+  "file": "hit_bombardier.mp3",
+  "category": "weapons",
+  "use": "Flames wash over the group",
+  "volume": 0.55,
+  "loop": false,
+  "seconds": 0.48,
+  "recorded": true
+ },
+ {
+  "name": "hit_bombardier_2",
+  "file": "hit_bombardier_2.mp3",
+  "category": "weapons",
+  "use": "Flames wash over the group, version 2",
+  "volume": 0.55,
+  "loop": false,
+  "seconds": 0.43,
+  "recorded": true
+ },
+ {
+  "name": "hit_bombardier_3",
+  "file": "hit_bombardier_3.mp3",
+  "category": "weapons",
+  "use": "Flames wash over the group, version 3",
+  "volume": 0.55,
+  "loop": false,
+  "seconds": 0.45,
+  "recorded": true
+ },
+ {
+  "name": "attack_gale_cicada",
+  "file": "attack_gale_cicada.mp3",
+  "category": "weapons",
+  "use": "Gale Cicada sends out a wave of sound",
+  "volume": 0.6,
+  "loop": false,
+  "seconds": 0.61,
+  "recorded": true
+ },
+ {
+  "name": "attack_gale_cicada_2",
+  "file": "attack_gale_cicada_2.mp3",
+  "category": "weapons",
+  "use": "Gale Cicada sends out a wave of sound, version 2",
+  "volume": 0.6,
+  "loop": false,
+  "seconds": 0.62,
+  "recorded": true
+ },
+ {
+  "name": "attack_gale_cicada_3",
+  "file": "attack_gale_cicada_3.mp3",
+  "category": "weapons",
+  "use": "Gale Cicada sends out a wave of sound, version 3",
+  "volume": 0.6,
+  "loop": false,
+  "seconds": 0.63,
+  "recorded": true
+ },
+ {
+  "name": "hit_gale_cicada",
+  "file": "hit_gale_cicada.mp3",
+  "category": "weapons",
+  "use": "The sound wave slams in",
+  "volume": 0.5,
+  "loop": false,
+  "seconds": 0.34,
+  "recorded": true
+ },
+ {
+  "name": "hit_gale_cicada_2",
+  "file": "hit_gale_cicada_2.mp3",
+  "category": "weapons",
+  "use": "The sound wave slams in, version 2",
+  "volume": 0.5,
+  "loop": false,
+  "seconds": 0.34,
+  "recorded": true
+ },
+ {
+  "name": "hit_gale_cicada_3",
+  "file": "hit_gale_cicada_3.mp3",
+  "category": "weapons",
+  "use": "The sound wave slams in, version 3",
+  "volume": 0.5,
+  "loop": false,
+  "seconds": 0.33,
+  "recorded": true
+ },
+ {
+  "name": "attack_toxic_caterpillar",
+  "file": "attack_toxic_caterpillar.mp3",
+  "category": "weapons",
+  "use": "Toxic Caterpillar vents poison gas",
+  "volume": 0.55,
+  "loop": false,
+  "seconds": 0.7,
+  "recorded": true
+ },
+ {
+  "name": "attack_toxic_caterpillar_2",
+  "file": "attack_toxic_caterpillar_2.mp3",
+  "category": "weapons",
+  "use": "Toxic Caterpillar vents poison gas, version 2",
+  "volume": 0.55,
+  "loop": false,
+  "seconds": 0.71,
+  "recorded": true
+ },
+ {
+  "name": "attack_toxic_caterpillar_3",
+  "file": "attack_toxic_caterpillar_3.mp3",
+  "category": "weapons",
+  "use": "Toxic Caterpillar vents poison gas, version 3",
+  "volume": 0.55,
+  "loop": false,
+  "seconds": 0.53,
+  "recorded": true
+ },
+ {
+  "name": "hit_toxic_caterpillar",
+  "file": "hit_toxic_caterpillar.mp3",
+  "category": "weapons",
+  "use": "Poison gas eats at a bug",
+  "volume": 0.5,
+  "loop": false,
+  "seconds": 0.44,
+  "recorded": true
+ },
+ {
+  "name": "hit_toxic_caterpillar_2",
+  "file": "hit_toxic_caterpillar_2.mp3",
+  "category": "weapons",
+  "use": "Poison gas eats at a bug, version 2",
+  "volume": 0.5,
+  "loop": false,
+  "seconds": 0.44,
+  "recorded": true
+ },
+ {
+  "name": "hit_toxic_caterpillar_3",
+  "file": "hit_toxic_caterpillar_3.mp3",
+  "category": "weapons",
+  "use": "Poison gas eats at a bug, version 3",
+  "volume": 0.5,
+  "loop": false,
+  "seconds": 0.44,
+  "recorded": true
+ },
+ {
+  "name": "attack_ladybug_medic",
+  "file": "attack_ladybug_medic.mp3",
+  "category": "weapons",
+  "use": "Ladybug Medic sends out a healing pulse",
+  "volume": 0.45,
+  "loop": false,
+  "seconds": 0.83,
+  "recorded": true
+ },
+ {
+  "name": "attack_ladybug_medic_2",
+  "file": "attack_ladybug_medic_2.mp3",
+  "category": "weapons",
+  "use": "Ladybug Medic sends out a healing pulse, version 2",
+  "volume": 0.45,
+  "loop": false,
+  "seconds": 0.84,
+  "recorded": true
+ },
+ {
+  "name": "attack_ladybug_medic_3",
+  "file": "attack_ladybug_medic_3.mp3",
+  "category": "weapons",
+  "use": "Ladybug Medic sends out a healing pulse, version 3",
+  "volume": 0.45,
+  "loop": false,
+  "seconds": 0.8,
+  "recorded": true
+ },
+ {
+  "name": "attack_spider_commander",
+  "file": "attack_spider_commander.mp3",
+  "category": "weapons",
+  "use": "Spider Commander thrusts four spears",
+  "volume": 0.55,
+  "loop": false,
+  "seconds": 0.35,
+  "recorded": true
+ },
+ {
+  "name": "attack_spider_commander_2",
+  "file": "attack_spider_commander_2.mp3",
+  "category": "weapons",
+  "use": "Spider Commander thrusts four spears, version 2",
+  "volume": 0.55,
+  "loop": false,
+  "seconds": 0.36,
+  "recorded": true
+ },
+ {
+  "name": "attack_spider_commander_3",
+  "file": "attack_spider_commander_3.mp3",
+  "category": "weapons",
+  "use": "Spider Commander thrusts four spears, version 3",
+  "volume": 0.55,
+  "loop": false,
+  "seconds": 0.35,
+  "recorded": true
+ },
+ {
+  "name": "hit_spider_commander",
+  "file": "hit_spider_commander.mp3",
+  "category": "weapons",
+  "use": "Burning spears pierce",
+  "volume": 0.55,
+  "loop": false,
+  "seconds": 0.3,
+  "recorded": true
+ },
+ {
+  "name": "hit_spider_commander_2",
+  "file": "hit_spider_commander_2.mp3",
+  "category": "weapons",
+  "use": "Burning spears pierce, version 2",
+  "volume": 0.55,
+  "loop": false,
+  "seconds": 0.3,
+  "recorded": true
+ },
+ {
+  "name": "hit_spider_commander_3",
+  "file": "hit_spider_commander_3.mp3",
+  "category": "weapons",
+  "use": "Burning spears pierce, version 3",
+  "volume": 0.55,
+  "loop": false,
+  "seconds": 0.3,
+  "recorded": true
+ },
+ {
+  "name": "attack_steel_centistag",
+  "file": "attack_steel_centistag.mp3",
+  "category": "weapons",
+  "use": "Steel Centistag rattles its armored coils",
+  "volume": 0.6,
+  "loop": false,
+  "seconds": 0.33,
+  "recorded": true
+ },
+ {
+  "name": "attack_steel_centistag_2",
+  "file": "attack_steel_centistag_2.mp3",
+  "category": "weapons",
+  "use": "Steel Centistag rattles its armored coils, version 2",
+  "volume": 0.6,
+  "loop": false,
+  "seconds": 0.3,
+  "recorded": true
+ },
+ {
+  "name": "attack_steel_centistag_3",
+  "file": "attack_steel_centistag_3.mp3",
+  "category": "weapons",
+  "use": "Steel Centistag rattles its armored coils, version 3",
+  "volume": 0.6,
+  "loop": false,
+  "seconds": 0.34,
+  "recorded": true
+ },
+ {
+  "name": "hit_steel_centistag",
+  "file": "hit_steel_centistag.mp3",
+  "category": "weapons",
+  "use": "Steel coils and jaws clamp",
+  "volume": 0.65,
+  "loop": false,
+  "seconds": 0.3,
+  "recorded": true
+ },
+ {
+  "name": "hit_steel_centistag_2",
+  "file": "hit_steel_centistag_2.mp3",
+  "category": "weapons",
+  "use": "Steel coils and jaws clamp, version 2",
+  "volume": 0.65,
+  "loop": false,
+  "seconds": 0.3,
+  "recorded": true
+ },
+ {
+  "name": "hit_steel_centistag_3",
+  "file": "hit_steel_centistag_3.mp3",
+  "category": "weapons",
+  "use": "Steel coils and jaws clamp, version 3",
+  "volume": 0.65,
+  "loop": false,
+  "seconds": 0.3,
+  "recorded": true
+ },
+ {
+  "name": "attack_magmafrost_beetle",
+  "file": "attack_magmafrost_beetle.mp3",
+  "category": "weapons",
+  "use": "Magmafrost Beetle charges in fire and ice",
+  "volume": 0.7,
+  "loop": false,
+  "seconds": 0.44,
+  "recorded": true
+ },
+ {
+  "name": "attack_magmafrost_beetle_2",
+  "file": "attack_magmafrost_beetle_2.mp3",
+  "category": "weapons",
+  "use": "Magmafrost Beetle charges in fire and ice, version 2",
+  "volume": 0.7,
+  "loop": false,
+  "seconds": 0.43,
+  "recorded": true
+ },
+ {
+  "name": "attack_magmafrost_beetle_3",
+  "file": "attack_magmafrost_beetle_3.mp3",
+  "category": "weapons",
+  "use": "Magmafrost Beetle charges in fire and ice, version 3",
+  "volume": 0.7,
+  "loop": false,
+  "seconds": 0.44,
+  "recorded": true
+ },
+ {
+  "name": "hit_magmafrost_beetle",
+  "file": "hit_magmafrost_beetle.mp3",
+  "category": "weapons",
+  "use": "Fire and ice collide",
+  "volume": 0.7,
+  "loop": false,
+  "seconds": 0.46,
+  "recorded": true
+ },
+ {
+  "name": "hit_magmafrost_beetle_2",
+  "file": "hit_magmafrost_beetle_2.mp3",
+  "category": "weapons",
+  "use": "Fire and ice collide, version 2",
+  "volume": 0.7,
+  "loop": false,
+  "seconds": 0.46,
+  "recorded": true
+ },
+ {
+  "name": "hit_magmafrost_beetle_3",
+  "file": "hit_magmafrost_beetle_3.mp3",
+  "category": "weapons",
+  "use": "Fire and ice collide, version 3",
+  "volume": 0.7,
+  "loop": false,
+  "seconds": 0.46,
+  "recorded": true
+ },
+ {
+  "name": "attack_dragon_emperor",
+  "file": "attack_dragon_emperor.mp3",
+  "category": "weapons",
+  "use": "Dragon Emperor roars green fire",
+  "volume": 0.8,
+  "loop": false,
+  "seconds": 0.76,
+  "recorded": true
+ },
+ {
+  "name": "attack_dragon_emperor_2",
+  "file": "attack_dragon_emperor_2.mp3",
+  "category": "weapons",
+  "use": "Dragon Emperor roars green fire, version 2",
+  "volume": 0.8,
+  "loop": false,
+  "seconds": 0.7,
+  "recorded": true
+ },
+ {
+  "name": "attack_dragon_emperor_3",
+  "file": "attack_dragon_emperor_3.mp3",
+  "category": "weapons",
+  "use": "Dragon Emperor roars green fire, version 3",
+  "volume": 0.8,
+  "loop": false,
+  "seconds": 0.75,
+  "recorded": true
+ },
+ {
+  "name": "hit_dragon_emperor",
+  "file": "hit_dragon_emperor.mp3",
+  "category": "weapons",
+  "use": "Dragon fire crashes down",
+  "volume": 0.8,
+  "loop": false,
+  "seconds": 0.6,
+  "recorded": true
+ },
+ {
+  "name": "hit_dragon_emperor_2",
+  "file": "hit_dragon_emperor_2.mp3",
+  "category": "weapons",
+  "use": "Dragon fire crashes down, version 2",
+  "volume": 0.8,
+  "loop": false,
+  "seconds": 0.59,
+  "recorded": true
+ },
+ {
+  "name": "hit_dragon_emperor_3",
+  "file": "hit_dragon_emperor_3.mp3",
+  "category": "weapons",
+  "use": "Dragon fire crashes down, version 3",
+  "volume": 0.8,
+  "loop": false,
+  "seconds": 0.6,
+  "recorded": true
+ },
+ {
   "name": "attack_glow_scorpion",
   "file": "attack_glow_scorpion.mp3",
   "category": "weapons",

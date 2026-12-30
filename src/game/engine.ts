@@ -1,7 +1,7 @@
 // The battle rules. No React, no images, no clock: call step(dt) and read the state.
 import {
   AUTO_MERGE, BugDef, BugId, CAMPAIGN_WAVES, COLS, ENEMIES, EnemyId, GUARDIANS, GUARDIAN_SPEED, formOf, GuardianId, isHybrid,
-  LANES, maxStage, NECTAR, RECIPES, REFUND, REST_BETWEEN_WAVES, SHOT_SPEED, ShotId, UNITS, UNIT_ORDER, UnitId, ENEMY_WINDUP, windupOf,
+  LANES, maxStage, NECTAR, RECIPES, REFUND, REST_BETWEEN_WAVES, SHOT_SPEED, ShotId, STARTER_TEAM, UNITS, UNIT_ORDER, UnitId, ENEMY_WINDUP, windupOf,
 } from './data';
 import { matchup, Weather, WEATHERS, weatherBoost } from './types';
 
@@ -42,6 +42,7 @@ export type GameEvent =
   | { type: 'enemy-death'; enemy: EnemyId; lane: number; x: number; bounty: number; trampled: boolean }
   | { type: 'unit-death'; unit: BugId; level: number; lane: number; x: number }
   | { type: 'nectar' }
+  | { type: 'mend'; unit: BugId; level: number; lane: number; x: number; healed: { lane: number; x: number }[] }
   | { type: 'nectar-made'; unit: BugId; level: number; lane: number; x: number; amount: number }
   | { type: 'wave-start'; wave: number; final: boolean }
   | { type: 'wave-clear'; wave: number }
@@ -74,6 +75,8 @@ export class Battle {
   readyAt: Record<UnitId, number>;
   ground: Ground[] = Array.from({ length: LANES }, () => ({ front: COLS / 2, heat: 0, side: null }));
   spawns: { at: number; id: EnemyId; lane: number }[] = [];
+  /** The bugs on the bar. */
+  team: UnitId[];
   weather: Weather = 'clear';
   autoMerges = AUTO_MERGE.start;
   autoMergeUntil = -1;
@@ -87,7 +90,8 @@ export class Battle {
   private nectarIn = NECTAR.tickEvery;
   private seed: number;
 
-  constructor(mode: Mode = 'campaign', seed = Date.now()) {
+  constructor(mode: Mode = 'campaign', seed = Date.now(), team: UnitId[] = STARTER_TEAM) {
+    this.team = [...team];
     this.mode = mode;
     this.seed = seed >>> 0;
     this.readyAt = Object.fromEntries(UNIT_ORDER.map((id) => [id, 0])) as Record<UnitId, number>;
@@ -130,6 +134,16 @@ export class Battle {
     });
     this.events.push({ type: 'place', unit: id, lane, x: col + 0.5 });
     return 'ok';
+  }
+
+  /** Puts another bug on the bar, even in the middle of a wave. It has to recharge first once the battle has started. */
+  swap(slot: number, id: UnitId) {
+    if (this.over || slot < 0 || slot >= this.team.length || this.team[slot] === id) return false;
+    const other = this.team.indexOf(id);
+    if (other >= 0) this.team[other] = this.team[slot];
+    else if (this.wave > 0) this.readyAt[id] = Math.max(this.readyAt[id], this.time + UNITS[id].recharge);
+    this.team[slot] = id;
+    return true;
   }
 
   refundFor(unit: Unit) {
@@ -280,6 +294,7 @@ export class Battle {
         if (v !== u && Math.abs(v.lane - u.lane) <= 1 && Math.abs(v.col - u.col) <= 1) v.hp = Math.min(v.maxHp, v.hp + v.maxHp * def.mends * dt);
       }
       if (def.makes) { this.stepMaker(u, def, dt); continue; }
+      if (!def.damage) { this.stepHealer(u, def, dt); continue; }
       u.cooldown -= dt;
       if (u.strikeAt === null && u.cooldown > 0) continue;
       if (u.strikeAt !== null && this.time < u.strikeAt) continue;
@@ -302,6 +317,22 @@ export class Battle {
       } else {
         for (const e of targets) this.strike(e, u, def, boost, true);
       }
+    }
+  }
+
+  /** The healing itself never stops; this is the pulse that shows it. */
+  private stepHealer(u: Unit, def: BugDef, dt: number) {
+    u.cooldown -= dt;
+    if (u.strikeAt !== null) {
+      if (this.time < u.strikeAt) return;
+      u.strikeAt = null;
+      const healed = this.units.filter((v) => v !== u && Math.abs(v.lane - u.lane) <= 1 && Math.abs(v.col - u.col) <= 1 && v.hp < v.maxHp);
+      this.events.push({ type: 'mend', unit: u.id, level: u.level, lane: u.lane, x: u.x, healed: healed.map(({ lane, x }) => ({ lane, x })) });
+    } else if (u.cooldown <= 0 && this.units.some((v) => v !== u && Math.abs(v.lane - u.lane) <= 1 && Math.abs(v.col - u.col) <= 1 && v.hp < v.maxHp)) {
+      u.cooldown = def.every;
+      u.attackAt = this.time;
+      u.strikeAt = this.time + windupOf(def);
+      this.events.push({ type: 'attack', unit: u.id });
     }
   }
 
@@ -399,6 +430,8 @@ export class Battle {
     const m = matchup(def.types, ENEMIES[e.id].types);
     e.hp -= def.damage * boost * m;
     e.hitAt = this.time;
+    // Heavy enemies are harder to shove.
+    if (def.push) e.x = Math.min(COLS + 0.3, e.x + def.push * (ENEMIES[e.id].metal ? 0.5 : 1));
     if (def.slow) { e.slowUntil = this.time + def.slow.seconds; e.slowFactor = def.slow.factor; }
     if (def.poison) { e.poisonUntil = this.time + def.poison.seconds; e.poisonRate = def.poison.perSecond * boost * m; }
     this.events.push({ type: 'hit', by: by.id, level: by.level, main, lane: e.lane, x: e.x, metal: ENEMIES[e.id].metal, matchup: m, shot });

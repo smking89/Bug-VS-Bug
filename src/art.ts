@@ -4,6 +4,7 @@ import {
   AUTO_MERGE_ICON, BLADES, BUG_ART, BURST_ART, CARDS, DEBRIS, ENEMY_ART, GUARDIAN_ART, GUST, LAWN, SHOT_ART, SKIN, SKY, TYPE_ICON, WEATHER_ICON, WORDS,
 } from './art.generated';
 import { type BugId, UNIT_ORDER } from './game/data';
+import { LOOK } from './game/look';
 
 export { AUTO_MERGE_ICON, BLADES, BURST_ART, CARDS, DEBRIS, ENEMY_ART, GUARDIAN_ART, GUST, LAWN, SHOT_ART, SKIN, SKY, TYPE_ICON, WEATHER_ICON, WORDS };
 export type { CardArt } from './art.generated';
@@ -27,6 +28,12 @@ export type Art = {
 } & Partial<Record<Pose, Strip>>;
 export type WordId = keyof typeof WORDS;
 export type BurstId = keyof typeof BURST_ART;
+/** A bug's own muzzle blast or impact, or the one it borrows. */
+export const burstOf = (what: 'muzzle' | 'impact', id: BugId): BurstId => {
+  for (const name of [`${what}-${id}`, `${what}-${LOOK[id]}`]) if (name in BURST_ART) return name as BurstId;
+  return what === 'muzzle' ? 'muzzle-spitter' : 'impact-rhino-beetle';
+};
+export const shotOf = (id: BugId) => (SHOT_ART[id] ?? SHOT_ART[LOOK[id] as BugId] ?? SHOT_ART.spitter)!;
 
 /** The painting for a bug's stage. A stage that isn't painted yet reuses the one before. */
 export const artOf = (id: BugId, stage: number) => BUG_ART[id][Math.min(stage, BUG_ART[id].length) - 1];
@@ -46,8 +53,8 @@ const bodies: Art[] = [...UNIT_ORDER.map((id) => BUG_ART[id][0]), ...Object.valu
 const isStrip = (v: unknown): v is Strip => !!v && typeof v === 'object' && 'sheet' in v;
 export const stripsOf = (art: Art) => Object.values(art).filter(isStrip);
 export const STRIPS = [...Object.values(GUARDIAN_ART).flatMap(stripsOf), ...Object.values(BURST_ART)];
-/** What the title screen needs. The rest loads behind it, so the game opens quickly. */
-export const PRELOAD = [SKIN.background, SKIN['plaque-title'], WORDS.battle?.image, WORDS['infinite-war']?.image, UI_ART.logo].filter(Boolean) as number[];
+/** What the loading screen itself needs. */
+export const PRELOAD = [require('../assets/brand/loading.jpg'), UI_ART.logo].filter(Boolean) as number[];
 export const LATER = [
   ...bodies.flatMap((b) => [b.still, b.running]), ...Object.values(SHOT_ART), ...Object.values(TYPE_ICON), ...Object.values(WEATHER_ICON), AUTO_MERGE_ICON,
   ...Object.values(SKIN), ...Object.values(LAWN), ...Object.values(BLADES), GUST, ...Object.values(DEBRIS).map((d) => d.sheet), ...Object.values(WORDS).map((w) => w.image),

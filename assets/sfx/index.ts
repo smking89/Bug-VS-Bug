@@ -98,6 +98,129 @@ export const sfx = {
   bug_burst: { source: require('./bug_burst.mp3'), volume: 0.6, loop: false }, // A defeated bug bursts
   bug_burst_2: { source: require('./bug_burst_2.mp3'), volume: 0.6, loop: false }, // A defeated bug bursts, version 2
   bug_burst_3: { source: require('./bug_burst_3.mp3'), volume: 0.6, loop: false }, // A defeated bug bursts, version 3
+  attack_leaf_archer: { source: require('./attack_leaf_archer.mp3'), volume: 0.55, loop: false }, // Leaf Archer looses a leaf arrow
+  attack_leaf_archer_2: { source: require('./attack_leaf_archer_2.mp3'), volume: 0.55, loop: false }, // Leaf Archer looses a leaf arrow, version 2
+  attack_leaf_archer_3: { source: require('./attack_leaf_archer_3.mp3'), volume: 0.55, loop: false }, // Leaf Archer looses a leaf arrow, version 3
+  hit_leaf_archer: { source: require('./hit_leaf_archer.mp3'), volume: 0.5, loop: false }, // A leaf arrow slices in
+  hit_leaf_archer_2: { source: require('./hit_leaf_archer_2.mp3'), volume: 0.5, loop: false }, // A leaf arrow slices in, version 2
+  hit_leaf_archer_3: { source: require('./hit_leaf_archer_3.mp3'), volume: 0.5, loop: false }, // A leaf arrow slices in, version 3
+  attack_needle_mosquito: { source: require('./attack_needle_mosquito.mp3'), volume: 0.32, loop: false }, // Needle Mosquito zips a needle
+  attack_needle_mosquito_2: { source: require('./attack_needle_mosquito_2.mp3'), volume: 0.32, loop: false }, // Needle Mosquito zips a needle, version 2
+  attack_needle_mosquito_3: { source: require('./attack_needle_mosquito_3.mp3'), volume: 0.32, loop: false }, // Needle Mosquito zips a needle, version 3
+  hit_needle_mosquito: { source: require('./hit_needle_mosquito.mp3'), volume: 0.32, loop: false }, // A needle pricks
+  hit_needle_mosquito_2: { source: require('./hit_needle_mosquito_2.mp3'), volume: 0.32, loop: false }, // A needle pricks, version 2
+  hit_needle_mosquito_3: { source: require('./hit_needle_mosquito_3.mp3'), volume: 0.32, loop: false }, // A needle pricks, version 3
+  attack_frost_moth: { source: require('./attack_frost_moth.mp3'), volume: 0.55, loop: false }, // Frost Moth beats out a burst of ice
+  attack_frost_moth_2: { source: require('./attack_frost_moth_2.mp3'), volume: 0.55, loop: false }, // Frost Moth beats out a burst of ice, version 2
+  attack_frost_moth_3: { source: require('./attack_frost_moth_3.mp3'), volume: 0.55, loop: false }, // Frost Moth beats out a burst of ice, version 3
+  hit_frost_moth: { source: require('./hit_frost_moth.mp3'), volume: 0.55, loop: false }, // Frost bites into a bug
+  hit_frost_moth_2: { source: require('./hit_frost_moth_2.mp3'), volume: 0.55, loop: false }, // Frost bites into a bug, version 2
+  hit_frost_moth_3: { source: require('./hit_frost_moth_3.mp3'), volume: 0.55, loop: false }, // Frost bites into a bug, version 3
+  attack_volt_dragonfly: { source: require('./attack_volt_dragonfly.mp3'), volume: 0.55, loop: false }, // Volt Dragonfly throws chain lightning
+  attack_volt_dragonfly_2: { source: require('./attack_volt_dragonfly_2.mp3'), volume: 0.55, loop: false }, // Volt Dragonfly throws chain lightning, version 2
+  attack_volt_dragonfly_3: { source: require('./attack_volt_dragonfly_3.mp3'), volume: 0.55, loop: false }, // Volt Dragonfly throws chain lightning, version 3
+  hit_volt_dragonfly: { source: require('./hit_volt_dragonfly.mp3'), volume: 0.55, loop: false }, // The current jumps between bugs
+  hit_volt_dragonfly_2: { source: require('./hit_volt_dragonfly_2.mp3'), volume: 0.55, loop: false }, // The current jumps between bugs, version 2
+  hit_volt_dragonfly_3: { source: require('./hit_volt_dragonfly_3.mp3'), volume: 0.55, loop: false }, // The current jumps between bugs, version 3
+  attack_stick_sniper: { source: require('./attack_stick_sniper.mp3'), volume: 0.8, loop: false }, // Stick Sniper fires one heavy shot
+  attack_stick_sniper_2: { source: require('./attack_stick_sniper_2.mp3'), volume: 0.8, loop: false }, // Stick Sniper fires one heavy shot, version 2
+  attack_stick_sniper_3: { source: require('./attack_stick_sniper_3.mp3'), volume: 0.8, loop: false }, // Stick Sniper fires one heavy shot, version 3
+  hit_stick_sniper: { source: require('./hit_stick_sniper.mp3'), volume: 0.7, loop: false }, // The heavy shot punches through
+  hit_stick_sniper_2: { source: require('./hit_stick_sniper_2.mp3'), volume: 0.7, loop: false }, // The heavy shot punches through, version 2
+  hit_stick_sniper_3: { source: require('./hit_stick_sniper_3.mp3'), volume: 0.7, loop: false }, // The heavy shot punches through, version 3
+  attack_boulder_dung: { source: require('./attack_boulder_dung.mp3'), volume: 0.65, loop: false }, // Boulder Beetle heaves its rock
+  attack_boulder_dung_2: { source: require('./attack_boulder_dung_2.mp3'), volume: 0.65, loop: false }, // Boulder Beetle heaves its rock, version 2
+  attack_boulder_dung_3: { source: require('./attack_boulder_dung_3.mp3'), volume: 0.65, loop: false }, // Boulder Beetle heaves its rock, version 3
+  hit_boulder_dung: { source: require('./hit_boulder_dung.mp3'), volume: 0.75, loop: false }, // The rock bursts
+  hit_boulder_dung_2: { source: require('./hit_boulder_dung_2.mp3'), volume: 0.75, loop: false }, // The rock bursts, version 2
+  hit_boulder_dung_3: { source: require('./hit_boulder_dung_3.mp3'), volume: 0.75, loop: false }, // The rock bursts, version 3
+  attack_tide_strider: { source: require('./attack_tide_strider.mp3'), volume: 0.6, loop: false }, // Tide Strider blasts a jet of water
+  attack_tide_strider_2: { source: require('./attack_tide_strider_2.mp3'), volume: 0.6, loop: false }, // Tide Strider blasts a jet of water, version 2
+  attack_tide_strider_3: { source: require('./attack_tide_strider_3.mp3'), volume: 0.6, loop: false }, // Tide Strider blasts a jet of water, version 3
+  hit_tide_strider: { source: require('./hit_tide_strider.mp3'), volume: 0.6, loop: false }, // Water crashes over a bug
+  hit_tide_strider_2: { source: require('./hit_tide_strider_2.mp3'), volume: 0.6, loop: false }, // Water crashes over a bug, version 2
+  hit_tide_strider_3: { source: require('./hit_tide_strider_3.mp3'), volume: 0.6, loop: false }, // Water crashes over a bug, version 3
+  attack_magma_beetle: { source: require('./attack_magma_beetle.mp3'), volume: 0.7, loop: false }, // Magma Beetle rams with burning horns
+  attack_magma_beetle_2: { source: require('./attack_magma_beetle_2.mp3'), volume: 0.7, loop: false }, // Magma Beetle rams with burning horns, version 2
+  attack_magma_beetle_3: { source: require('./attack_magma_beetle_3.mp3'), volume: 0.7, loop: false }, // Magma Beetle rams with burning horns, version 3
+  hit_magma_beetle: { source: require('./hit_magma_beetle.mp3'), volume: 0.7, loop: false }, // The burning ram lands
+  hit_magma_beetle_2: { source: require('./hit_magma_beetle_2.mp3'), volume: 0.7, loop: false }, // The burning ram lands, version 2
+  hit_magma_beetle_3: { source: require('./hit_magma_beetle_3.mp3'), volume: 0.7, loop: false }, // The burning ram lands, version 3
+  attack_steel_stag: { source: require('./attack_steel_stag.mp3'), volume: 0.6, loop: false }, // Steel Stag swings its jaws open
+  attack_steel_stag_2: { source: require('./attack_steel_stag_2.mp3'), volume: 0.6, loop: false }, // Steel Stag swings its jaws open, version 2
+  attack_steel_stag_3: { source: require('./attack_steel_stag_3.mp3'), volume: 0.6, loop: false }, // Steel Stag swings its jaws open, version 3
+  hit_steel_stag: { source: require('./hit_steel_stag.mp3'), volume: 0.7, loop: false }, // Steel jaws crunch shut
+  hit_steel_stag_2: { source: require('./hit_steel_stag_2.mp3'), volume: 0.7, loop: false }, // Steel jaws crunch shut, version 2
+  hit_steel_stag_3: { source: require('./hit_steel_stag_3.mp3'), volume: 0.7, loop: false }, // Steel jaws crunch shut, version 3
+  attack_blade_mantis: { source: require('./attack_blade_mantis.mp3'), volume: 0.6, loop: false }, // Blade Mantis swings a heavy scythe
+  attack_blade_mantis_2: { source: require('./attack_blade_mantis_2.mp3'), volume: 0.6, loop: false }, // Blade Mantis swings a heavy scythe, version 2
+  attack_blade_mantis_3: { source: require('./attack_blade_mantis_3.mp3'), volume: 0.6, loop: false }, // Blade Mantis swings a heavy scythe, version 3
+  hit_blade_mantis: { source: require('./hit_blade_mantis.mp3'), volume: 0.65, loop: false }, // The scythe cuts deep
+  hit_blade_mantis_2: { source: require('./hit_blade_mantis_2.mp3'), volume: 0.65, loop: false }, // The scythe cuts deep, version 2
+  hit_blade_mantis_3: { source: require('./hit_blade_mantis_3.mp3'), volume: 0.65, loop: false }, // The scythe cuts deep, version 3
+  attack_blade_centipede: { source: require('./attack_blade_centipede.mp3'), volume: 0.36, loop: false }, // Blade Centipede slashes rapidly
+  attack_blade_centipede_2: { source: require('./attack_blade_centipede_2.mp3'), volume: 0.36, loop: false }, // Blade Centipede slashes rapidly, version 2
+  attack_blade_centipede_3: { source: require('./attack_blade_centipede_3.mp3'), volume: 0.36, loop: false }, // Blade Centipede slashes rapidly, version 3
+  hit_blade_centipede: { source: require('./hit_blade_centipede.mp3'), volume: 0.36, loop: false }, // Light cuts land
+  hit_blade_centipede_2: { source: require('./hit_blade_centipede_2.mp3'), volume: 0.36, loop: false }, // Light cuts land, version 2
+  hit_blade_centipede_3: { source: require('./hit_blade_centipede_3.mp3'), volume: 0.36, loop: false }, // Light cuts land, version 3
+  attack_dune_antlion: { source: require('./attack_dune_antlion.mp3'), volume: 0.65, loop: false }, // Dune Antlion erupts from the sand
+  attack_dune_antlion_2: { source: require('./attack_dune_antlion_2.mp3'), volume: 0.65, loop: false }, // Dune Antlion erupts from the sand, version 2
+  attack_dune_antlion_3: { source: require('./attack_dune_antlion_3.mp3'), volume: 0.65, loop: false }, // Dune Antlion erupts from the sand, version 3
+  hit_dune_antlion: { source: require('./hit_dune_antlion.mp3'), volume: 0.7, loop: false }, // Giant jaws bite down
+  hit_dune_antlion_2: { source: require('./hit_dune_antlion_2.mp3'), volume: 0.7, loop: false }, // Giant jaws bite down, version 2
+  hit_dune_antlion_3: { source: require('./hit_dune_antlion_3.mp3'), volume: 0.7, loop: false }, // Giant jaws bite down, version 3
+  attack_digger_cricket: { source: require('./attack_digger_cricket.mp3'), volume: 0.5, loop: false }, // Digger Cricket kicks
+  attack_digger_cricket_2: { source: require('./attack_digger_cricket_2.mp3'), volume: 0.5, loop: false }, // Digger Cricket kicks, version 2
+  attack_digger_cricket_3: { source: require('./attack_digger_cricket_3.mp3'), volume: 0.5, loop: false }, // Digger Cricket kicks, version 3
+  hit_digger_cricket: { source: require('./hit_digger_cricket.mp3'), volume: 0.6, loop: false }, // The kick thumps home
+  hit_digger_cricket_2: { source: require('./hit_digger_cricket_2.mp3'), volume: 0.6, loop: false }, // The kick thumps home, version 2
+  hit_digger_cricket_3: { source: require('./hit_digger_cricket_3.mp3'), volume: 0.6, loop: false }, // The kick thumps home, version 3
+  attack_bombardier: { source: require('./attack_bombardier.mp3'), volume: 0.7, loop: false }, // Bombardier blasts a jet of flame
+  attack_bombardier_2: { source: require('./attack_bombardier_2.mp3'), volume: 0.7, loop: false }, // Bombardier blasts a jet of flame, version 2
+  attack_bombardier_3: { source: require('./attack_bombardier_3.mp3'), volume: 0.7, loop: false }, // Bombardier blasts a jet of flame, version 3
+  hit_bombardier: { source: require('./hit_bombardier.mp3'), volume: 0.55, loop: false }, // Flames wash over the group
+  hit_bombardier_2: { source: require('./hit_bombardier_2.mp3'), volume: 0.55, loop: false }, // Flames wash over the group, version 2
+  hit_bombardier_3: { source: require('./hit_bombardier_3.mp3'), volume: 0.55, loop: false }, // Flames wash over the group, version 3
+  attack_gale_cicada: { source: require('./attack_gale_cicada.mp3'), volume: 0.6, loop: false }, // Gale Cicada sends out a wave of sound
+  attack_gale_cicada_2: { source: require('./attack_gale_cicada_2.mp3'), volume: 0.6, loop: false }, // Gale Cicada sends out a wave of sound, version 2
+  attack_gale_cicada_3: { source: require('./attack_gale_cicada_3.mp3'), volume: 0.6, loop: false }, // Gale Cicada sends out a wave of sound, version 3
+  hit_gale_cicada: { source: require('./hit_gale_cicada.mp3'), volume: 0.5, loop: false }, // The sound wave slams in
+  hit_gale_cicada_2: { source: require('./hit_gale_cicada_2.mp3'), volume: 0.5, loop: false }, // The sound wave slams in, version 2
+  hit_gale_cicada_3: { source: require('./hit_gale_cicada_3.mp3'), volume: 0.5, loop: false }, // The sound wave slams in, version 3
+  attack_toxic_caterpillar: { source: require('./attack_toxic_caterpillar.mp3'), volume: 0.55, loop: false }, // Toxic Caterpillar vents poison gas
+  attack_toxic_caterpillar_2: { source: require('./attack_toxic_caterpillar_2.mp3'), volume: 0.55, loop: false }, // Toxic Caterpillar vents poison gas, version 2
+  attack_toxic_caterpillar_3: { source: require('./attack_toxic_caterpillar_3.mp3'), volume: 0.55, loop: false }, // Toxic Caterpillar vents poison gas, version 3
+  hit_toxic_caterpillar: { source: require('./hit_toxic_caterpillar.mp3'), volume: 0.5, loop: false }, // Poison gas eats at a bug
+  hit_toxic_caterpillar_2: { source: require('./hit_toxic_caterpillar_2.mp3'), volume: 0.5, loop: false }, // Poison gas eats at a bug, version 2
+  hit_toxic_caterpillar_3: { source: require('./hit_toxic_caterpillar_3.mp3'), volume: 0.5, loop: false }, // Poison gas eats at a bug, version 3
+  attack_ladybug_medic: { source: require('./attack_ladybug_medic.mp3'), volume: 0.45, loop: false }, // Ladybug Medic sends out a healing pulse
+  attack_ladybug_medic_2: { source: require('./attack_ladybug_medic_2.mp3'), volume: 0.45, loop: false }, // Ladybug Medic sends out a healing pulse, version 2
+  attack_ladybug_medic_3: { source: require('./attack_ladybug_medic_3.mp3'), volume: 0.45, loop: false }, // Ladybug Medic sends out a healing pulse, version 3
+  attack_spider_commander: { source: require('./attack_spider_commander.mp3'), volume: 0.55, loop: false }, // Spider Commander thrusts four spears
+  attack_spider_commander_2: { source: require('./attack_spider_commander_2.mp3'), volume: 0.55, loop: false }, // Spider Commander thrusts four spears, version 2
+  attack_spider_commander_3: { source: require('./attack_spider_commander_3.mp3'), volume: 0.55, loop: false }, // Spider Commander thrusts four spears, version 3
+  hit_spider_commander: { source: require('./hit_spider_commander.mp3'), volume: 0.55, loop: false }, // Burning spears pierce
+  hit_spider_commander_2: { source: require('./hit_spider_commander_2.mp3'), volume: 0.55, loop: false }, // Burning spears pierce, version 2
+  hit_spider_commander_3: { source: require('./hit_spider_commander_3.mp3'), volume: 0.55, loop: false }, // Burning spears pierce, version 3
+  attack_steel_centistag: { source: require('./attack_steel_centistag.mp3'), volume: 0.6, loop: false }, // Steel Centistag rattles its armored coils
+  attack_steel_centistag_2: { source: require('./attack_steel_centistag_2.mp3'), volume: 0.6, loop: false }, // Steel Centistag rattles its armored coils, version 2
+  attack_steel_centistag_3: { source: require('./attack_steel_centistag_3.mp3'), volume: 0.6, loop: false }, // Steel Centistag rattles its armored coils, version 3
+  hit_steel_centistag: { source: require('./hit_steel_centistag.mp3'), volume: 0.65, loop: false }, // Steel coils and jaws clamp
+  hit_steel_centistag_2: { source: require('./hit_steel_centistag_2.mp3'), volume: 0.65, loop: false }, // Steel coils and jaws clamp, version 2
+  hit_steel_centistag_3: { source: require('./hit_steel_centistag_3.mp3'), volume: 0.65, loop: false }, // Steel coils and jaws clamp, version 3
+  attack_magmafrost_beetle: { source: require('./attack_magmafrost_beetle.mp3'), volume: 0.7, loop: false }, // Magmafrost Beetle charges in fire and ice
+  attack_magmafrost_beetle_2: { source: require('./attack_magmafrost_beetle_2.mp3'), volume: 0.7, loop: false }, // Magmafrost Beetle charges in fire and ice, version 2
+  attack_magmafrost_beetle_3: { source: require('./attack_magmafrost_beetle_3.mp3'), volume: 0.7, loop: false }, // Magmafrost Beetle charges in fire and ice, version 3
+  hit_magmafrost_beetle: { source: require('./hit_magmafrost_beetle.mp3'), volume: 0.7, loop: false }, // Fire and ice collide
+  hit_magmafrost_beetle_2: { source: require('./hit_magmafrost_beetle_2.mp3'), volume: 0.7, loop: false }, // Fire and ice collide, version 2
+  hit_magmafrost_beetle_3: { source: require('./hit_magmafrost_beetle_3.mp3'), volume: 0.7, loop: false }, // Fire and ice collide, version 3
+  attack_dragon_emperor: { source: require('./attack_dragon_emperor.mp3'), volume: 0.8, loop: false }, // Dragon Emperor roars green fire
+  attack_dragon_emperor_2: { source: require('./attack_dragon_emperor_2.mp3'), volume: 0.8, loop: false }, // Dragon Emperor roars green fire, version 2
+  attack_dragon_emperor_3: { source: require('./attack_dragon_emperor_3.mp3'), volume: 0.8, loop: false }, // Dragon Emperor roars green fire, version 3
+  hit_dragon_emperor: { source: require('./hit_dragon_emperor.mp3'), volume: 0.8, loop: false }, // Dragon fire crashes down
+  hit_dragon_emperor_2: { source: require('./hit_dragon_emperor_2.mp3'), volume: 0.8, loop: false }, // Dragon fire crashes down, version 2
+  hit_dragon_emperor_3: { source: require('./hit_dragon_emperor_3.mp3'), volume: 0.8, loop: false }, // Dragon fire crashes down, version 3
   attack_glow_scorpion: { source: require('./attack_glow_scorpion.mp3'), volume: 0.7, loop: false }, // Glow Scorpion whips its tail and fires venom
   attack_glow_scorpion_2: { source: require('./attack_glow_scorpion_2.mp3'), volume: 0.7, loop: false }, // Glow Scorpion whips its tail and fires venom, version 2
   attack_glow_scorpion_3: { source: require('./attack_glow_scorpion_3.mp3'), volume: 0.7, loop: false }, // Glow Scorpion whips its tail and fires venom, version 3

@@ -1,11 +1,12 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { AppState, Image, ImageSourcePropType, Pressable, View } from 'react-native';
 import { musicFor, pauseMusic, setMusic } from '../../assets/music';
-import { artOf, AUTO_MERGE_ICON, BurstId, SKIN, TYPE_ICON, UI_ART, WEATHER_ICON, WordId } from '../art';
+import { artOf, AUTO_MERGE_ICON, burstOf, SKIN, TYPE_ICON, UI_ART, WEATHER_ICON, WordId } from '../art';
 import { attackSound, playSfx, setAmbience, soundFor, warmSfx } from '../audio/sfx';
-import { type BugDef, type BugId, CAMPAIGN_WAVES, COLS, formOf, LANES, UNITS, UNIT_ORDER, UnitId } from '../game/data';
+import { type BugDef, type BugId, CAMPAIGN_WAVES, COLS, formOf, LANES, UNITS, UnitId } from '../game/data';
 import { Battle, GameEvent, Mode } from '../game/engine';
 import { type Habitat, WEATHER } from '../game/types';
+import { BagScreen } from './BagScreen';
 import { Actors, Sky, Tiles } from './Field';
 import { Fx, lifeOf, SHELL } from './fx';
 import { Button, GOLD, Panel, SHAPE, SILVER, Skin, STEEL, T, Word } from './kit';
@@ -14,22 +15,23 @@ import { groundKey, Lawn } from './Lawn';
 import { useStage } from './stage';
 
 const STEP = 1 / 60;
-/** The painted effect for each bug's hit, and how large it is. */
-const IMPACT: Partial<Record<BugId, [BurstId, number]>> = {
-  spitter: ['impact-spitter', 0.95], 'web-weaver': ['impact-web-weaver', 1.15], 'glow-scorpion': ['impact-glow-scorpion', 1.15], 'thorn-cannon': ['impact-thorn-cannon', 1.8],
-  scorpwasp: ['impact-scorpwasp', 1.2], voltwasp: ['impact-voltwasp', 1.5], 'crystal-scorpion': ['impact-crystal-scorpion', 1.35], 'venom-tanker': ['impact-venom-tanker', 2], 'twin-bombard': ['impact-twin-bombard', 2.1],
-  'rhino-beetle': ['impact-rhino-beetle', 0.9], 'ant-swarm': ['impact-ant-swarm', 0.7], 'spider-commander': ['impact-ant-swarm', 0.95], 'steel-centistag': ['impact-slash', 1],
-  'magmafrost-beetle': ['impact-spitter', 1.1], 'dragon-emperor': ['impact-scorpwasp', 1.4],
+/** How large each bug's hit is drawn, in tiles. */
+const IMPACT_SIZE: Partial<Record<BugId, number>> = {
+  spitter: 0.95, 'web-weaver': 1.15, 'glow-scorpion': 1.15, 'thorn-cannon': 1.8, scorpwasp: 1.2, voltwasp: 1.5, 'crystal-scorpion': 1.35, 'venom-tanker': 2, 'twin-bombard': 2.1,
+  'rhino-beetle': 0.9, 'ant-swarm': 0.7, 'spider-commander': 0.95, 'magmafrost-beetle': 1.1, 'dragon-emperor': 1.4,
+  'needle-mosquito': 0.6, 'leaf-archer': 1, 'boulder-dung': 1.4, 'tide-strider': 1.3, 'stick-sniper': 1.6, 'frost-moth': 1.4, 'volt-dragonfly': 1.4,
+  'digger-cricket': 0.8, 'toxic-caterpillar': 1.1, bombardier: 1.3, 'dune-antlion': 1.7, 'blade-centipede': 0.85, 'blade-mantis': 1.25, 'steel-stag': 1.2, 'magma-beetle': 1.3,
 };
-const HEAVY: BugId[] = ['thorn-cannon', 'venom-tanker', 'twin-bombard'];
+const HEAVY: BugId[] = ['thorn-cannon', 'boulder-dung', 'stick-sniper', 'dune-antlion', 'venom-tanker', 'twin-bombard'];
 
-export function BattleScreen({ mode, muted, onMute, onRestart, onQuit }: {
-  mode: Mode; muted: boolean; onMute: () => void; onRestart: () => void; onQuit: () => void;
+export function BattleScreen({ mode, team, onTeam, muted, onMute, onRestart, onQuit }: {
+  mode: Mode; team: UnitId[]; onTeam: (team: UnitId[]) => void; muted: boolean; onMute: () => void; onRestart: () => void; onQuit: () => void;
 }) {
   const { u, w, h, lawn } = useStage();
-  const [battle] = useState(() => new Battle(mode));
+  const [battle] = useState(() => new Battle(mode, undefined, team));
   const [, redraw] = useState(0);
   const [paused, setPaused] = useState(false);
+  const [bag, setBag] = useState(false);
   const [away, setAway] = useState(false);
   const [card, setCard] = useState<UnitId | null>(null);
   const [picked, setPicked] = useState<number | null>(null);
@@ -68,7 +70,7 @@ export function BattleScreen({ mode, muted, onMute, onRestart, onQuit }: {
       case 'strike': {
         if (!formOf(e.unit, e.level).shot) break;
         const big = HEAVY.includes(e.unit);
-        add({ kind: 'burst', at, lane: e.lane, x: e.x, art: `muzzle-${e.unit}` as BurstId, scale: (big ? 1.05 : 0.75) + e.level * 0.08, muzzle: { id: e.unit, level: e.level } });
+        add({ kind: 'burst', at, lane: e.lane, x: e.x, art: burstOf('muzzle', e.unit), scale: (big ? 1.05 : 0.75) + e.level * 0.08, muzzle: { id: e.unit, level: e.level } });
         if (big) jolt(1.5, 0.1);
         break;
       }
@@ -76,8 +78,7 @@ export function BattleScreen({ mode, muted, onMute, onRestart, onQuit }: {
         const x = e.x - 0.1;
         const def = formOf(e.by, e.level);
         if (e.main) {
-          const [art, size] = IMPACT[e.by] ?? ['impact-rhino-beetle', 0.8];
-          add({ kind: 'burst', at, lane: e.lane, x, art, scale: size * (0.9 + e.level * 0.12) });
+          add({ kind: 'burst', at, lane: e.lane, x, art: burstOf('impact', e.by), scale: (IMPACT_SIZE[e.by] ?? 1) * (0.9 + e.level * 0.12) });
           // The last stage of some bugs explodes on top of its usual hit.
           if (e.level === 3 && e.by === 'spitter') add({ kind: 'burst', at, lane: e.lane, x, art: 'explosion-small', scale: 1.5 });
           if (e.level === 3 && e.by === 'thorn-cannon') add({ kind: 'burst', at, lane: e.lane, x, art: 'explosion-big', scale: 1.9 });
@@ -90,6 +91,10 @@ export function BattleScreen({ mode, muted, onMute, onRestart, onQuit }: {
         }
         break;
       }
+      case 'mend':
+        for (const v of e.healed) add({ kind: 'text', at, lane: v.lane, x: v.x, text: '+', color: '#8dff4a' });
+        add({ kind: 'ring', at, lane: e.lane, x: e.x, color: '#8dff4a', size: 2.6 });
+        break;
       case 'nectar-made': {
         const muzzle = { id: e.unit, level: e.level };
         add({ kind: 'ring', at, lane: e.lane, x: e.x, color: GOLD, size: 0.8, muzzle });
@@ -209,9 +214,9 @@ export function BattleScreen({ mode, muted, onMute, onRestart, onQuit }: {
   const infoW = 272, infoH = infoW / SHAPE.info;
   const readyW = 236, readyH = readyW / SHAPE.ready;
   const cardsX = infoW + 14;
-  const cardW = Math.min(156, (w - cardsX - readyW - 14) / UNIT_ORDER.length);
+  const cardW = Math.min(156, (w - cardsX - readyW - 14) / battle.team.length);
   const cardH = (cardW - 4) / SHAPE.card;
-  const cardsLeft = cardsX + (w - readyW - 14 - cardsX - cardW * UNIT_ORDER.length) / 2;
+  const cardsLeft = cardsX + (w - readyW - 14 - cardsX - cardW * battle.team.length) / 2;
   const barY = h - 6 - cardH;
   const waveText = mode === 'campaign' ? `Wave ${Math.max(1, battle.wave)}/${CAMPAIGN_WAVES}` : `Wave ${Math.max(1, battle.wave)}`;
 
@@ -260,6 +265,7 @@ export function BattleScreen({ mode, muted, onMute, onRestart, onQuit }: {
         </View>
       </Panel>
       <Button label={muted ? 'Turn sound on' : 'Turn sound off'} onPress={onMute} w={78} h={78 / SHAPE.square} art={SKIN[muted ? 'btn-sound-off' : 'btn-sound-on']} style={{ position: 'absolute', left: (w - 162) * u, top: 8 * u }}><View /></Button>
+      <Button label="Change team" onPress={() => { playSfx('ui_open'); setPicked(null); setPaused(true); setBag(true); }} w={78} h={78 / SHAPE.square} art={SKIN['btn-bag']} style={{ position: 'absolute', left: (w - 478) * u, top: 8 * u }}><View /></Button>
       <Button label="Pause" onPress={() => { playSfx('ui_open'); setPaused(true); }} w={78} h={78 / SHAPE.square} art={SKIN['btn-pause']} style={{ position: 'absolute', left: (w - 82) * u, top: 8 * u }}><View /></Button>
 
       {/* Bottom bar */}
@@ -281,7 +287,7 @@ export function BattleScreen({ mode, muted, onMute, onRestart, onQuit }: {
           <T size={19} color={SILVER} bold={false}>{battle.units.length ? 'Two of a kind evolve. Some pairs make hybrids. Tap a bug to start.' : 'Pick a bug card, then tap a tile on the lawn.'}</T>
         )}
       </Panel>
-      {UNIT_ORDER.map((id, i) => (
+      {battle.team.map((id, i) => (
         <Card key={id} id={id} x={cardsLeft + i * cardW} y={barY} w={cardW - 4} h={cardH} selected={card === id} poor={!battle.canAfford(id)} wait={battle.rechargeLeft(id)} onPress={chooseCard} />
       ))}
       <Button
@@ -320,7 +326,13 @@ export function BattleScreen({ mode, muted, onMute, onRestart, onQuit }: {
         </View>
       ) : null}
 
-      {paused && !battle.over ? (
+      {bag && !battle.over ? (
+        <BagScreen
+          during team={battle.team}
+          onSwap={(slot, id) => { if (battle.swap(slot, id)) { onTeam([...battle.team]); setCard(null); redraw((n) => n + 1); } }}
+          onClose={() => { playSfx('ui_close'); setBag(false); setPaused(false); }}
+        />
+      ) : paused && !battle.over ? (
         <Overlay title="Paused" word="paused">
           <Button label="Resume" onPress={() => { playSfx('ui_close'); setPaused(false); }} w={270} />
           <View style={{ flexDirection: 'row' }}>

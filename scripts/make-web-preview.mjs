@@ -8,7 +8,7 @@ const out = process.argv[2] ?? join(root, 'web-preview');
 rmSync(out, { recursive: true, force: true });
 mkdirSync(join(out, 'a'), { recursive: true });
 
-const UNUSED = /^(ui_(?!open|close|confirm)|reveal|status|rank|powerup_(?!auto|expire)|merge_(?!disc|succ)|login|clan|chat|summon|token|tier|streak|purchase|match|level|equip|diamond|boss|bomb|buff|debuff|armor|hit_(?!chitin|metal|toxic|electric|ice|spitter|web_|thorn|scorpwasp|venom|twin|ant_|rhino)|explosion|zombie|night|earthquake|guardian_merge|upgrade|nectar_(?!collect|make)|lane_alert|enemy_(buzz|spawn)|guardian_spent|countdown_go|card_ready|weather_thunder)/;
+const UNUSED = /^(ui_(?!open|close|confirm)|reveal|status|rank|powerup_(?!auto|expire)|merge_(?!disc|succ)|login|clan|chat|summon|token|tier|streak|purchase|match|level|equip|diamond|boss|bomb|buff|debuff|armor|explosion|zombie|night|earthquake|guardian_merge|upgrade|nectar_(?!collect|make)|lane_alert|enemy_(buzz|spawn)|guardian_spent|countdown_go|card_ready|weather_thunder)/;
 const js = join(dist, '_expo/static/js/web');
 let code = readFileSync(join(js, readdirSync(js).find((f) => f.endsWith('.js'))), 'utf8');
 const taken = new Map();
@@ -23,8 +23,10 @@ code = code.replace(/"\/(assets\/[^"]+?)\.([0-9a-f]{32})\.(\w+)"/g, (_, path, ha
   return `"./a/${name}"`;
 });
 writeFileSync(join(out, 'game.js'), code);
+copyFileSync(join(dist, 'loading.jpg'), join(out, 'a/boot.jpg'));
 writeFileSync(join(out, 'index.html'), readFileSync(join(dist, 'index.html'), 'utf8')
   .replace(/<script src="[^"]+" defer>/, '<script src="./game.js" defer>')
+  .replace('url(/loading.jpg)', 'url(./a/boot.jpg)')
   .replace(/<link rel="icon"[^>]*>/, '')
   .replace(/<title>.*<\/title>/, `<title>Bug VS Bug battle</title>
 <meta name="claude:search" content="Playable lane tower defense game in the style of Plants vs. Zombies. The player places painted cartoon bugs on a five-lane lawn, spends Nectar, and holds off waves of flies and beetles, with Apex Guardians as the last defense. Has a 12-wave battle, an infinite mode, sound effects and animated enemies.">`));

@@ -1,5 +1,6 @@
 import { AudioPlayer, AudioSource, createAudioPlayer, setAudioModeAsync } from 'expo-audio';
 import { BugId, isHybrid } from '../game/data';
+import { LOOK } from '../game/look';
 import type { GameEvent } from '../game/engine';
 import type { Weather } from '../game/types';
 import { setMusicMuted } from '../../assets/music';
@@ -100,15 +101,12 @@ export function warmSfx(name: string) {
   }
 }
 
-const ATTACK: Partial<Record<BugId, string>> = {
-  'nectar-firefly': 'nectar_make',
-  'spider-commander': 'attack_ant_swarm',
-  'steel-centistag': 'attack_slash', 'magmafrost-beetle': 'attack_rhino_beetle', 'dragon-emperor': 'attack_rhino_beetle',
-};
 
-const IMPACT: Partial<Record<BugId, string>> = { 'glow-scorpion': 'hit_toxic', voltwasp: 'hit_electric', 'crystal-scorpion': 'hit_ice', 'spider-commander': 'hit_ant_swarm', 'magmafrost-beetle': 'hit_rhino_beetle', 'dragon-emperor': 'hit_rhino_beetle' };
 const own = (id: BugId, what: string) => `${id.replaceAll('-', '_')}_${what}`;
-export const attackSound = (id: BugId) => ATTACK[id] ?? `attack_${id.replaceAll('-', '_')}`;
+/** A bug's own sound of this kind, or the one it borrows. */
+const soundOf = (what: 'attack' | 'hit', id: BugId) => [id, LOOK[id]].map((n) => n && `${what}_${n.replaceAll('-', '_')}`).find((n) => n && takes[n]);
+const HIT: Partial<Record<BugId, string>> = { 'glow-scorpion': 'hit_toxic', 'toxic-caterpillar': 'hit_toxic', voltwasp: 'hit_electric', 'volt-dragonfly': 'hit_electric', 'crystal-scorpion': 'hit_ice', 'frost-moth': 'hit_ice' };
+export const attackSound = (id: BugId) => (id === 'nectar-firefly' ? 'nectar_make' : soundOf('attack', id) ?? '');
 /** These recordings include the wind-up, so they start with the attack. The rest start as the strike lands. */
 const WITH_WINDUP = ['attack_glow_scorpion', 'nectar_make'];
 
@@ -116,7 +114,7 @@ const WITH_WINDUP = ['attack_glow_scorpion', 'nectar_make'];
 export function soundFor(e: GameEvent): string[] {
   if (e.type === 'attack' || e.type === 'strike') {
     const name = attackSound(e.unit);
-    return WITH_WINDUP.includes(name) === (e.type === 'attack') ? [name] : [];
+    return name && WITH_WINDUP.includes(name) === (e.type === 'attack') ? [name] : [];
   }
   // A bug with its own cries uses them.
   if (e.type === 'enemy-bite') return ['enemy_bite', own(e.prey, 'hurt')];
@@ -133,7 +131,7 @@ function oneSound(e: GameEvent): string | null {
     case 'auto-merge': return e.on ? 'powerup_auto_merge' : 'powerup_expire';
     case 'weather': return 'weather_change';
     // Every weapon lands with its own sound.
-    case 'hit': return IMPACT[e.by] ?? (takes[`hit_${e.by.replaceAll('-', '_')}`] ? `hit_${e.by.replaceAll('-', '_')}` : e.metal ? 'hit_metal' : 'hit_chitin');
+    case 'hit': return (takes[`hit_${e.by.replaceAll('-', '_')}`] ? soundOf('hit', e.by) : HIT[e.by]) ?? soundOf('hit', e.by) ?? (e.metal ? 'hit_metal' : 'hit_chitin');
     case 'enemy-death': return 'enemy_death';
     case 'nectar': return 'nectar_collect';
     case 'wave-start': return e.final ? 'wave_final' : 'wave_start';

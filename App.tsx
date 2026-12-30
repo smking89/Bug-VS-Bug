@@ -4,14 +4,18 @@ import { useAssets } from 'expo-asset';
 import { useFonts } from 'expo-font';
 import * as ScreenOrientation from 'expo-screen-orientation';
 import { StatusBar } from 'expo-status-bar';
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { Image, Platform, View } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { PRELOAD, SKIN } from './src/art';
 import { playSfx, setMuted } from './src/audio/sfx';
 import type { Mode } from './src/game/engine';
+import type { UnitId } from './src/game/data';
+import { loadSave, updateSave, useSave } from './src/save';
+import { BagScreen } from './src/ui/BagScreen';
 import { BattleScreen } from './src/ui/BattleScreen';
 import { CardsScreen } from './src/ui/CardsScreen';
+import { LoadingScreen } from './src/ui/LoadingScreen';
 import { Prewarm } from './src/ui/Sprite';
 import { StageView } from './src/ui/stage';
 import { TitleScreen } from './src/ui/TitleScreen';
@@ -20,7 +24,13 @@ export default function App() {
   const [fonts, fontError] = useFonts({ SairaCondensed_600SemiBold, SairaCondensed_800ExtraBold });
   const [images, imageError] = useAssets(PRELOAD);
   const [game, setGame] = useState<{ mode: Mode; round: number } | null>(null);
+  const [ready, setReady] = useState(false);
   const [cards, setCards] = useState(false);
+  /** Open to pick bugs, and for which battle, if one was chosen. */
+  const [picking, setPicking] = useState<{ mode?: Mode } | null>(null);
+  const { team } = useSave();
+  const setTeam = useCallback((t: UnitId[]) => updateSave({ team: t }), []);
+  const loaded = useCallback(() => setReady(true), []);
   const [mute, setMute] = useState(false);
 
   useEffect(() => {
@@ -28,33 +38,50 @@ export default function App() {
     if (Platform.OS !== 'web') ScreenOrientation.lockAsync(ScreenOrientation.OrientationLock.LANDSCAPE).catch(() => {});
   }, []);
 
-  if (!(fonts || fontError) || !(images || imageError)) return <View style={{ flex: 1, backgroundColor: '#26380f' }} />;
+  useEffect(() => { loadSave(); }, []);
+  const shown = !!(fonts || fontError) && !!(images || imageError);
+  useEffect(() => {
+    // The page's own loading picture, in a browser, until the game has drawn its first screen.
+    if (shown && Platform.OS === 'web') requestAnimationFrame(() => document.getElementById('boot')?.remove());
+  }, [shown]);
+
+  if (!shown) return <View style={{ flex: 1, backgroundColor: Platform.OS === 'web' ? undefined : '#0a0c08' }} />;
 
   return (
     <SafeAreaProvider>
       <StatusBar hidden />
-      <Prewarm />
+      {ready ? <Prewarm /> : null}
       <StageView
         backdrop={({ w, h, u }) => {
           // Runs past the stage on both sides so notches and wide screens are covered.
           // Its fence ends just above the lawn.
           const bh = h * u * 1.08, bw = Math.max((bh * 1600) / 720, w * u * 1.2);
+          if (!ready) return <View style={{ position: 'absolute', left: -w * u, top: -h * u, width: w * u * 3, height: h * u * 3, backgroundColor: '#0a0c08' }} />;
           return <Image source={SKIN.background} resizeMode="stretch" style={{ position: 'absolute', height: bh, width: bw, left: (w * u - bw) / 2, top: -44 * u }} />;
         }}
       >
-        {game ? (
+        {!ready ? <LoadingScreen onDone={loaded} /> : game ? (
           <BattleScreen
             key={game.round}
             mode={game.mode}
+            team={team}
+            onTeam={setTeam}
             muted={mute}
             onMute={() => { setMuted(!mute); setMute(!mute); }}
             onRestart={() => setGame({ mode: game.mode, round: game.round + 1 })}
             onQuit={() => setGame(null)}
           />
+        ) : picking ? (
+          <BagScreen
+            team={team}
+            onSwap={(slot, id) => { const t = [...team]; const other = t.indexOf(id); if (other >= 0) t[other] = t[slot]; t[slot] = id; setTeam(t); }}
+            onClose={() => { playSfx('ui_close'); setPicking(null); }}
+            onBattle={picking.mode ? () => { playSfx('ui_confirm'); setGame({ mode: picking.mode!, round: 0 }); setPicking(null); } : undefined}
+          />
         ) : cards ? (
           <CardsScreen onBack={() => { playSfx('ui_close'); setCards(false); }} />
         ) : (
-          <TitleScreen onCards={() => { playSfx('ui_open'); setCards(true); }} onPlay={(mode) => { playSfx('ui_confirm'); setGame({ mode, round: 0 }); }} />
+          <TitleScreen onCards={() => { playSfx('ui_open'); setCards(true); }} onTeam={() => { playSfx('ui_open'); setPicking({}); }} onPlay={(mode) => { playSfx('ui_confirm'); setPicking({ mode }); }} />
         )}
       </StageView>
     </SafeAreaProvider>

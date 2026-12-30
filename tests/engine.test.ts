@@ -1,8 +1,9 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { AUTO_MERGE, BugId, BUGS, COLS, formOf, HYBRIDS, isHybrid, LANES, LEVEL_POWER, NECTAR, RECIPES, UNIT_ORDER, UNITS, UnitId } from '../src/game/data';
+import { AUTO_MERGE, BugId, BUGS, COLS, formOf, HYBRIDS, isHybrid, LANES, LEVEL_POWER, NECTAR, RECIPES, TEAM_SIZE, UNIT_ORDER, UNITS, UnitId } from '../src/game/data';
 import { matchup, STRONG_AGAINST, TYPES, WEATHERS, weatherBoost } from '../src/game/types';
 import { Battle } from '../src/game/engine';
+import { clean } from '../src/save';
 
 const DT = 1 / 30;
 function run(b: Battle, seconds: number, each?: () => void) {
@@ -233,7 +234,7 @@ test('balance: sensible play usually wins 12 waves; infinite mode always ends', 
 });
 
 test('a bug on the last tile can hit whatever is biting it', () => {
-  for (const id of UNIT_ORDER.filter((i) => !UNITS[i].makes)) {
+  for (const id of UNIT_ORDER.filter((i) => UNITS[i].damage)) {
     const b = new Battle('campaign', 3);
     b.nectar = 999;
     for (let l = 0; l < LANES; l++) { b.units.length = l; b.place(id, l, COLS - 1); b.step(60); }
@@ -285,4 +286,42 @@ test('the Queen of Light heals her neighbors only', () => {
   run(b, 2);
   assert.ok(b.unitAt(0, 1)!.hp > 100);
   assert.equal(b.unitAt(3, 1)!.hp, 100);
+});
+
+test('the team can be swapped mid-battle, and the newcomer recharges first', () => {
+  const b = new Battle('campaign', 1);
+  assert.equal(b.team.length, TEAM_SIZE);
+  assert.ok(b.swap(0, 'blade-mantis'));
+  assert.equal(b.rechargeLeft('blade-mantis'), 0, 'free before the battle starts');
+  b.startWave();
+  assert.ok(b.swap(1, 'leaf-archer'));
+  assert.equal(b.team[1], 'leaf-archer');
+  b.nectar = 999;
+  assert.equal(b.place('leaf-archer', 0, 0), 'recharging');
+  assert.ok(b.swap(0, 'leaf-archer'), 'a bug already in the team trades places');
+  assert.deepEqual(b.team.slice(0, 2), ['leaf-archer', 'blade-mantis']);
+  assert.equal(new Set(b.team).size, TEAM_SIZE);
+});
+
+test('waves shove enemies back, and the medic heals her neighbors without attacking', () => {
+  const b = new Battle('campaign', 3);
+  b.nectar = 999;
+  b.place('ladybug-medic', 0, 1); b.place('spitter', 0, 0); b.unitAt(0, 0)!.hp = 100;
+  for (let l = 0; l < LANES; l++) { b.readyAt['tide-strider'] = 0; b.nectar = 999; b.place('tide-strider', l, 2); }
+  b.startWave();
+  let back = false, mends = 0, last = new Map<number, number>();
+  for (let t = 0; t < 25; t += DT) {
+    b.step(DT);
+    for (const e of b.enemies) { if (e.x > (last.get(e.key) ?? 99) + 0.05) back = true; last.set(e.key, e.x); }
+    mends += b.drainEvents().filter((e) => e.type === 'mend').length;
+  }
+  assert.ok(back); assert.ok(mends > 0); assert.ok(b.unitAt(0, 0)!.hp > 100);
+});
+
+test('a damaged or old save still gives a full team', () => {
+  for (const raw of [null, 5, {}, { team: ['spitter', 'spitter', 'gone', 7] }, { team: 'x' }]) {
+    const { team } = clean(raw);
+    assert.equal(new Set(team).size, TEAM_SIZE);
+  }
+  assert.equal(clean({ team: ['blade-mantis'] }).team[0], 'blade-mantis');
 });

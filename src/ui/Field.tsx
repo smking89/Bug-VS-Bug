@@ -1,7 +1,7 @@
 // The lawn and everything that moves on it. Redrawn every frame from the battle state.
 import { memo } from 'react';
 import { Image, Pressable, View } from 'react-native';
-import { artOf, ENEMY_ART, GUARDIAN_ART, isPainted, SHOT_ART, SKIN, SKY } from '../art';
+import { artOf, ENEMY_ART, GUARDIAN_ART, isPainted, shotOf, SKIN, SKY } from '../art';
 import { BugId, COLS, ENEMIES, ENEMY_WINDUP, EnemyId, formOf, isHybrid, LANES, ShotId, windupOf } from '../game/data';
 import { Battle } from '../game/engine';
 import type { Weather } from '../game/types';
@@ -13,6 +13,7 @@ import { Stage, useStage } from './stage';
 /** How large each shot is drawn. */
 const SHOT_SIZE: Partial<Record<BugId, number>> = {
   spitter: 72, 'web-weaver': 76, 'glow-scorpion': 74, 'thorn-cannon': 84, scorpwasp: 84, voltwasp: 88, 'crystal-scorpion': 88, 'venom-tanker': 92, 'twin-bombard': 96,
+  'needle-mosquito': 50, 'leaf-archer': 60, 'boulder-dung': 88, 'stick-sniper': 104,
 };
 const ENEMY_SCALE: Record<EnemyId, number> = { fly: 0.95, 'crimson-hornet': 0.98, 'black-widow': 1.02, 'shield-termite': 1.05, 'stag-beetle': 1.08, 'armored-rhino': 1.22 };
 
@@ -158,7 +159,7 @@ export function Actors({ battle, fx, selected }: { battle: Battle; fx: Fx[]; sel
 
   for (const shot of battle.shots) {
     const p = spot(s, shot.lane, shot.x);
-    const ss = SHOT_SIZE[shot.from]! * (1 + (shot.level - 1) * 0.15) * u;
+    const ss = (SHOT_SIZE[shot.from] ?? 76) * (1 + (shot.level - 1) * 0.15) * u;
     // Leaves from the stinger or barrel, then settles to the lane's height.
     const settle = Math.max(0, 1 - (now - shot.firedAt) / 0.25);
     const muzzle = muzzleOf(artOf(shot.from, shot.level), base * stageScale(shot.from, shot.level));
@@ -171,7 +172,7 @@ export function Actors({ battle, fx, selected }: { battle: Battle; fx: Fx[]; sel
         <View key={shot.key} pointerEvents="none" style={{ position: 'absolute', left: x, top: y }}>
           {/* Two fading copies behind the shot make its trail. */}
           {[2, 1, 0].map((i) => (
-            <Image key={i} source={SHOT_ART[shot.from]} fadeDuration={0} style={{ position: 'absolute', left: -ss * (0.5 + i * 0.34), top: -ss / 2, width: ss, height: ss, opacity: [1, 0.35, 0.14][i], transform: [{ scaleX: (2 - throb) * (1 + i * 0.12) }, { scaleY: throb * (1 - i * 0.16) }] }} />
+            <Image key={i} source={shotOf(shot.from)} fadeDuration={0} style={{ position: 'absolute', left: -ss * (0.5 + i * 0.34), top: -ss / 2, width: ss, height: ss, opacity: [1, 0.35, 0.14][i], transform: [{ scaleX: (2 - throb) * (1 + i * 0.12) }, { scaleY: throb * (1 - i * 0.16) }] }} />
           ))}
         </View>
       ),

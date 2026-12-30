@@ -4,7 +4,7 @@ import type { Mode } from '../game/engine';
 import { Button, SHAPE, Skin, T, Word } from './kit';
 import { useStage } from './stage';
 
-export function TitleScreen({ onPlay, onCards }: { onPlay: (mode: Mode) => void; onCards: () => void }) {
+export function TitleScreen({ onPlay, onTeam, onCards }: { onPlay: (mode: Mode) => void; onTeam: () => void; onCards: () => void }) {
   const { u, h } = useStage();
   const logo = Math.min(690, h - 30) * u;
   return (
@@ -14,7 +14,10 @@ export function TitleScreen({ onPlay, onCards }: { onPlay: (mode: Mode) => void;
       <View style={{ gap: 4 * u, alignItems: 'center' }}>
         <Plate word="battle" label="Battle" note="Hold five lanes for 12 waves" onPress={() => onPlay('campaign')} />
         <Plate word="infinite-war" label="Infinite war" note="See how many waves you can last" onPress={() => onPlay('infinite')} />
-        <Button label="Cards" onPress={onCards} w={330} size={36} art={SKIN['btn-wide-blue']} />
+        <View style={{ flexDirection: 'row', gap: 6 * u }}>
+          <Button label="Team" onPress={onTeam} w={264} size={34} />
+          <Button label="Cards" onPress={onCards} w={264} size={34} art={SKIN['btn-wide-blue']} />
+        </View>
       </View>
     </View>
   );

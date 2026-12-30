@@ -16,6 +16,7 @@ def cut(i,at,d,pitch=1.,lo=None,hi=None,a=.002,r=None,snap=True,p=1.):
     USED.setdefault(NOW,set()).add(i);x=raw(i);s=n(at)
     if snap:
         w=np.abs(x[s:s+n(.35)]);k=np.convolve(w,np.ones(64)/64,'same');j=np.nonzero(k>.3*k.max())[0][0];s=max(0,s+j-n(.004))
+    if s>len(x)-n(d*pitch)*.3:print('late start',NOW,i,at,'clip is %.2fs'%(len(x)/SR));s=max(0,len(x)-n(d*pitch))
     y=x[s:s+n(d*pitch)].copy();y=soxr.resample(y,SR*pitch,SR) if pitch!=1 else y
     y=f(y,lo,hi);y/=np.abs(y).max()+1e-9;L=len(y);k=min(n(a),L//2);y[:k]*=np.linspace(0,1,k)
     q=min(n(r or d*.6),L);y[-q:]*=np.linspace(1,0,q)**p;return y

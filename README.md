@@ -16,6 +16,7 @@ project is incompatible, run `npx expo install expo@latest --fix`.
 - `src/game/types.ts`: the types, what beats what, and what each weather helps
 - `src/game/engine.ts`: battle rules, with no graphics in it; `npm test` covers it
 - `src/ui/`: battle screen, title screen, card collection, layout for every screen shape
+- `src/save.ts`: what is kept on the device (the team so far)
 - `src/audio/sfx.ts`: which event makes which sound; files are in `assets/sfx`
 
 ## Change the art
