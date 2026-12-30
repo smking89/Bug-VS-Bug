@@ -404,6 +404,13 @@ export const SKIN_ART: Record<SkinId, Art> = {
 };
 /** Buttons and banners put together from layers, some of them moving. Places are x, y, width, height in a picture of that size. */
 export const LIVE = {
+  'mode-campaign': { size: [1262,418], layers: [
+    { image: require('../assets/art/ui/live/mode-campaign-plate.webp'), r: [0,0,1262,418] },
+    { strip: { sheet: require('../assets/art/units/leaf-archer_idle.webp'), frames: 16, fps: 12, cols: 6, trim: [20,59,233,240,21,60,233,240,21,61,233,240,22,61,233,240,23,62,233,240,23,61,233,240,23,61,233,240,23,60,233,240,23,59,233,240,23,58,233,240,23,58,233,240,22,58,233,240,22,58,233,240,21,58,233,240,20,58,233,240,20,58,233,240] }, r: [124,44,317,317] },
+    { strip: { sheet: require('../assets/art/enemies/shield-termite_idle.webp'), frames: 16, fps: 12, cols: 6, trim: [22,86,234,240,22,86,233,240,22,87,233,240,22,88,233,240,22,87,232,240,22,87,232,240,22,86,232,240,23,86,232,240,23,85,232,240,23,84,232,240,23,83,232,240,23,83,232,239,23,83,233,239,23,83,233,239,22,84,233,239,22,85,234,240] }, r: [820,39,322,322] },
+    { image: require('../assets/art/ui/live/mode-front.webp'), r: [0,251,1262,167] },
+    { image: require('../assets/art/ui/live/mode-campaign-words.webp'), r: [357,149,563,153] },
+  ] },
   'mode-battle': { size: [1262,418], layers: [
     { image: require('../assets/art/ui/live/mode-battle-plate.webp'), r: [0,0,1262,418] },
     { strip: { sheet: require('../assets/art/units/rhino-beetle-2_idle.webp'), frames: 16, fps: 12, cols: 6, scale: 0.998, trim: [18,67,247,240,18,67,246,240,18,67,245,240,18,66,244,240,18,66,244,240,18,65,244,240,18,64,244,240,18,63,244,240,19,62,245,240,19,62,246,240,19,62,247,240,19,63,248,240,19,64,248,240,19,65,248,240,18,66,248,240,18,66,248,240] }, r: [125,59,301,301] },
@@ -493,6 +500,8 @@ export const ICON_LIVE = {
   'shockwave-3': { sheet: require('../assets/art/icons/live/powerups-shockwave-3_play.webp'), frames: 16, fps: 12, cols: 6, scale: 0.8194 },
   'nuke-1': { sheet: require('../assets/art/icons/live/powerups-nuke_play.webp'), frames: 16, fps: 12, cols: 6, scale: 0.8194 },
 };
+/** How well a campaign level went. */
+export const STAR = { full: require('../assets/art/ui-art/star-full.webp'), empty: require('../assets/art/ui-art/star-empty.webp') };
 export const COIN = require('../assets/art/icons/coin.webp');
 /** One icon per tier. */
 export const POWER_ICON: Record<PowerId, [number, number, number]> = {
@@ -581,6 +590,12 @@ export const ENEMY_ART: Record<EnemyId, Art> = {
     walk: { sheet: require('../assets/art/enemies/boss-tyrant_walk.webp'), frames: 8, fps: 12, cols: 4, trim: [18,68,229,240,16,63,229,239,16,66,230,238,17,70,232,239,18,68,235,240,19,63,233,238,20,66,232,237,19,70,231,239] },
     attack: { sheet: require('../assets/art/enemies/boss-tyrant_attack.webp'), frames: 8, fps: 14, cols: 4, trim: [22,68,233,240,36,77,237,240,53,85,242,240,4,68,230,240,3,77,230,240,0,73,229,240,16,63,231,240,22,68,233,240] },
     death: { sheet: require('../assets/art/enemies/boss-tyrant_death.webp'), frames: 8, fps: 12, cols: 4, trim: [21,70,233,242,27,43,224,237,24,13,192,227,48,25,197,217,20,80,232,230,36,93,218,241,37,93,218,241,37,93,218,241] },
+  },
+  'boss-goliath-stag': {
+    still: require('../assets/art/enemies/stag-beetle.webp'),
+    walk: { sheet: require('../assets/art/enemies/stag-beetle_walk.webp'), frames: 16, fps: 20, cols: 6, trim: [22,98,228,239,23,94,228,240,24,90,228,240,25,88,230,238,24,87,231,237,23,90,232,237,23,93,234,238,22,94,236,240,22,94,238,240,22,91,240,240,22,89,241,240,23,87,242,240,23,89,239,239,23,92,234,239,22,96,229,239,22,98,229,240] },
+    attack: { sheet: require('../assets/art/enemies/stag-beetle_attack.webp'), frames: 16, fps: 24, cols: 6, hit: 5, trim: [23,95,233,240,24,96,235,240,31,98,238,240,34,98,241,240,17,86,237,240,12,83,224,239,12,82,224,239,13,82,224,239,15,83,227,239,18,86,230,239,20,89,232,239,21,90,232,240,23,93,233,240,23,94,234,240,23,94,233,240,23,95,233,240] },
+    death: { sheet: require('../assets/art/enemies/stag-beetle_death.webp'), frames: 18, fps: 20, cols: 6, trim: [23,94,233,240,31,69,235,237,40,45,236,233,39,48,236,234,35,59,236,235,33,73,238,236,31,92,240,236,29,117,243,240,25,137,244,242,23,142,244,242,23,141,244,242,23,141,244,242,23,142,244,242,23,142,244,242,23,142,244,242,24,142,244,242,24,142,244,242,24,143,244,241] },
   },
 };
 /** Risen bugs, wild ones and the player's. All face left. */

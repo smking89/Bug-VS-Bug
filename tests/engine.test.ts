@@ -1,4 +1,4 @@
-import { equip, fitted, mergeGear, refit } from '../src/game/gear';
+import { better, equip, fitted, mergeGear, refit } from '../src/game/gear';
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { BugId, BUGS, COLS, formOf, GUARDIAN_IDS, type GuardianId, GUARDIANS, HYBRIDS, isHybrid, LANES, LEVEL_POWER, NECTAR, type Power, RECIPES, TEAM_SIZE, UNIT_ORDER, UNITS, type EnemyId, UnitId } from '../src/game/data';
@@ -640,4 +640,17 @@ test('an old save keeps its team as the first layout', () => {
   assert.equal(t.layouts[1].name, 'Rain');
   assert.equal(t.team[0], 'tide-strider');
   assert.deepEqual(t.outfit, { spitter: { armor: 'helmet-2' } });
+});
+
+test('three weapons and an armor: the extra ones count for half, and none is worn twice', () => {
+  const one = fitted('spitter', 1, { weapon: 'scythe-5' }), all = fitted('spitter', 1, { weapon: 'scythe-5', weapon2: 'scythe-5', weapon3: 'dagger-5', armor: 'shell-5' }), base = formOf('spitter', 1);
+  assert.ok(Math.abs(all.damage - one.damage * 1.275) < 1e-6);
+  assert.ok(Math.abs(all.every - base.every / 1.2) < 1e-6);
+  assert.equal(all.hp, base.hp * 2);
+  let out = equip({}, { 'lance-1': 1, 'shell-1': 1 }, 'spitter', 'lance-1', 'weapon3');
+  assert.deepEqual(out, { spitter: { weapon3: 'lance-1' } });
+  out = equip(out, { 'lance-1': 1 }, 'spitter', 'lance-1', 'weapon');
+  assert.deepEqual(out, { spitter: { weapon: 'lance-1' } });
+  assert.equal(equip(out, { 'lance-1': 1, 'shell-1': 1 }, 'spitter', 'shell-1', 'weapon2'), out);
+  assert.deepEqual(better({ weapon: 'lance-1', weapon2: 'dagger-3' }, { weapon: 'scythe-2', weapon2: 'cannon-1', armor: 'shell-1' }), { weapon: 'dagger-3', weapon2: 'scythe-2', weapon3: 'lance-1', armor: 'shell-1' });
 });

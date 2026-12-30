@@ -5,7 +5,7 @@
 import { copyFileSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { basename, dirname, join } from 'node:path';
 import sharp from 'sharp';
-import { blades, debris, fullestFrame, grave, gust, dryGrass, heldGround, logoGreen, plainLawn } from './stand-ins.mjs';
+import { star, blades, debris, fullestFrame, grave, gust, dryGrass, heldGround, logoGreen, plainLawn } from './stand-ins.mjs';
 
 const src = process.argv[2];
 if (!src) throw new Error('Give the path of the art folder');
@@ -18,7 +18,9 @@ const UNITS = [
   'stick-sniper', 'gale-cicada', 'frost-moth', 'volt-dragonfly', 'dune-antlion', 'blade-centipede', 'steel-stag', 'magma-beetle', 'blade-mantis',
 ];
 const HYBRIDS = ['scorpwasp', 'voltwasp', 'crystal-scorpion', 'spider-commander', 'steel-centistag', 'magmafrost-beetle', 'dragon-emperor', 'venom-tanker', 'twin-bombard', 'rhinomantis', 'radiant-moth', 'celestial-empress'];
-const ENEMIES = ['fly', 'crimson-hornet', 'stag-beetle', 'shield-termite', 'black-widow', 'armored-rhino', 'spring-flea', 'spike-locust', 'tin-roach', 'blood-tick', 'boss-hornet-queen', 'boss-tyrant'];
+const ENEMIES = ['fly', 'crimson-hornet', 'stag-beetle', 'shield-termite', 'black-widow', 'armored-rhino', 'spring-flea', 'spike-locust', 'tin-roach', 'blood-tick', 'boss-hornet-queen', 'boss-tyrant', 'boss-goliath-stag'];
+/** Enemies that wear another's pictures until their own are painted. */
+const BORROWED = { 'boss-goliath-stag': 'stag-beetle' };
 const TYPES = ['grassland', 'desert', 'snow', 'forest', 'swamp', 'volcanic', 'water', 'electric', 'earth', 'metal', 'toxic', 'wind'];
 const WEATHER = ['clear', 'rain', 'sandstorm', 'blizzard', 'heatwave', 'thunderstorm', 'fog', 'toxic-rain'];
 // Layers drawn over the lawn, as [file, sideways speed, falling speed, opacity]. Speeds are layers per second.
@@ -107,6 +109,13 @@ async function body(dir, name, poses, extra = {}) {
   for (const p of poses) { const s = await strip(`${dir}/${name}_${p}.png`, p); if (s) parts.push(`${p}: ${s}`); }
   return `  '${name}': {\n    ${parts.join(',\n    ')},\n  },`;
 }
+async function starArt(k) {
+  if (existsSync(join(src, `ui/star-${k}.png`))) return take(`ui/star-${k}.png`, { width: 192, to: `ui-art/star-${k}.webp` });
+  waiting.push(`star-${k}`);
+  mkdirSync(join(dest, 'ui-art'), { recursive: true });
+  await star(k, join(dest, `ui-art/star-${k}.webp`));
+  return `require('../assets/art/ui-art/star-${k}.webp')`;
+}
 async function stages(dir, name, count) {
   const forms = [];
   for (let i = 1; i <= count; i++) {
@@ -166,7 +175,7 @@ ${await table(['spitter-samurai', 'spitter-cyber', 'rhino-knight', 'rhino-pirate
 export const LIVE = {
 ${await (async () => {
   const { items } = JSON.parse(readFileSync(join(src, 'ui/live.json'), 'utf8'));
-  return table(['mode-battle', 'mode-infinite', 'mode-team-deathmatch', 'mode-zombie', 'scoreboard', 'team-banner-blue', 'team-banner-red', 'team-banner-blue-wins', 'team-banner-red-wins'], async (n) => {
+  return table(['mode-campaign', 'mode-battle', 'mode-infinite', 'mode-team-deathmatch', 'mode-zombie', 'scoreboard', 'team-banner-blue', 'team-banner-red', 'team-banner-blue-wins', 'team-banner-red-wins'], async (n) => {
     const layers = await Promise.all(items[n].layers.map(async (l) => (l.file ? `{ image: ${await share(l.file, { width: Math.round(l.rect[2] * 0.7) })}, r: [${l.rect}] }` : `{ strip: ${await strip(`${l.sheet}.png`, 'idle')}, r: [${l.rect}]${l.flip ? ', flip: true' : ''} }`)));
     return `  '${n}': { size: [${items[n].size}], layers: [\n    ${layers.join(',\n    ')},\n  ] },`;
   });
@@ -178,6 +187,8 @@ export const ICON_LIVE = {
 ${await table(WEATHER, async (n) => `  'weather-${n}': ${await strip(`icons/live/weather-${n}_play.png`, 'play')},`)}
 ${await table(['auto-merge', 'all-directions', 'earthquake', 'mutiny', 'nectar-rush', 'shockwave'].flatMap((n) => [1, 2, 3].map((t) => `${n}-${t}`)).concat('nuke-1'), async (n) => `  '${n}': ${await strip(`icons/live/powerups-${n === 'nuke-1' ? 'nuke' : n}_play.png`, 'play')},`)}
 };
+/** How well a campaign level went. */
+export const STAR = { full: ${await starArt('full')}, empty: ${await starArt('empty')} };
 export const COIN = ${await take('icons/coin.png', { width: 128 })};
 /** One icon per tier. */
 export const POWER_ICON: Record<PowerId, [number, number, number]> = {
@@ -188,7 +199,11 @@ export const NUKE_ART = { drop: ${await strip('fx/nuke-drop.png', 'play')}, blas
 export const MUTINY_MARK = ${await take('fx/mutiny-mark.png', { width: 128 })};
 export const GROUND_CRACK = ${await take('fx/ground-crack.png', { width: 1200 })};
 export const ENEMY_ART: Record<EnemyId, Art> = {
-${await table(ENEMIES, (n) => body('enemies', n, ['walk', 'attack', 'death']))}
+${await table(ENEMIES, async (n) => {
+  if (!BORROWED[n] || existsSync(join(src, `enemies/${n}.png`))) return body('enemies', n, ['walk', 'attack', 'death', 'charge']);
+  waiting.push(n);
+  return (await body('enemies', BORROWED[n], ['walk', 'attack', 'death'])).replace(`'${BORROWED[n]}'`, `'${n}'`);
+})}
 };
 /** Risen bugs, wild ones and the player's. All face left. */
 export const ZOMBIE_ART: Partial<Record<EnemyId | BugId, Art>> = {

@@ -10,6 +10,8 @@ rmSync(out, { recursive: true, force: true });
 mkdirSync(join(out, 'a'), { recursive: true });
 
 const UNUSED = /^(ui_(?!open|close|confirm)|reveal|status|rank|merge_(?!disc|succ)|login|clan|chat|summon|token|tier|streak|purchase|match|level|equip|diamond|bomb|buff|debuff|armor|explosion|guardian_merge|upgrade|nectar_(?!collect|make)|lane_alert|enemy_spawn|guardian_spent|countdown_go|card_ready|nest_|score_|weather_thunder)/;
+/** Exceptions: these are played. */
+const PLAYED = /^(merge_(n|r|sr|ssr|ur)|equip_(weapon|armor)|armor_block|reveal_r|upgrade_material)$/;
 const js = join(dist, '_expo/static/js/web');
 let code = readFileSync(join(js, readdirSync(js).find((f) => f.endsWith('.js'))), 'utf8');
 // The page may hold 512 files and the game has more, so the small ones travel together in a few
@@ -29,7 +31,7 @@ for (const [, path, hash] of code.matchAll(/"\/(assets\/[^"]+\/coats\/jelly\/[^"
 code = code.replace(/"\/(assets\/[^"]+?)\.([0-9a-f]{32})\.(\w+)"/g, (_, path, hash, ext) => {
   const file = `${path}.${hash}.${ext}`;
   const base = path.split('/').pop();
-  if (path.includes('/sfx/') && UNUSED.test(base)) return '""';
+  if (path.includes('/sfx/') && UNUSED.test(base) && !PLAYED.test(base)) return '""';
   let name = `${base}.${ext}`;
   if (taken.has(name) && taken.get(name) !== file) name = `${path.split('/').at(-2)}-${name}`;
   if (path.includes('/cards/')) name = `card-${path.split('/').at(-2)}-${base}.${ext}`;

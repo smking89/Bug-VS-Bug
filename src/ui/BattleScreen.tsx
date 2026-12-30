@@ -6,10 +6,12 @@ import { attackSound, playSfx, setAmbience, setRolling, soundFor, warmSfx } from
 import { type BugDef, type BugId, COLS, ENEMIES, formOf, kindsOf, LANES, POWER_IDS, POWERS, UNITS, UnitId } from '../game/data';
 import { Battle, GameEvent, Mode } from '../game/engine';
 import type { Lesson } from '../game/lessons';
+import { type Level, LEVELS, starsFor } from '../game/campaign';
+import { Stars } from './LevelScreen';
 import { type Habitat, WEATHER } from '../game/types';
 import { coinsForWave, LESSON_COINS, WIN_COINS } from '../game/shop';
 import { EFFECTS } from '../game/shop';
-import { addCoins, gainGear, getSave, updateSave, useSave } from '../save';
+import { addCoins, winLevel, gainGear, getSave, updateSave, useSave } from '../save';
 import { BagScreen } from './BagScreen';
 import { Coach, type Spot } from './Guide';
 import { Sky, Tiles } from './Field';
@@ -55,15 +57,17 @@ const barKey = (b: Battle) => [
 /** How fast time runs during a rare merge. */
 const SLOW = 0.4;
 const noDrag = () => {};
-export function BattleScreen({ mode, lesson, name, onNext, onSkip, team, onTeam, muted, onMute, onRestart, onQuit }: {
+export function BattleScreen({ mode, level, onLevels, lesson, name, onNext, onSkip, team, onTeam, muted, onMute, onRestart, onQuit }: {
   /** Set for one of the first battles, which the guide explains. */
   lesson?: Lesson; name: string; onNext: () => void;
   /** Ends the lessons for good. */ onSkip: () => void;
-  mode: Mode; team: UnitId[]; onTeam: (team: UnitId[]) => void; muted: boolean; onMute: () => void; onRestart: () => void; onQuit: () => void;
+  mode: Mode; /** Set for a level of the campaign. */ level?: Level; onLevels: () => void; team: UnitId[]; onTeam: (team: UnitId[]) => void; muted: boolean; onMute: () => void; onRestart: () => void; onQuit: () => void;
 }) {
   const stage = useStage();
   const { u, w, h, lawn } = stage;
-  const [battle] = useState(() => new Battle(mode, undefined, team, lesson, [...getSave().powers, { id: 'auto-merge', tier: 1 }], getSave().guard, getSave().outfit));
+  const [battle] = useState(() => new Battle(mode, undefined, team, lesson, [...getSave().powers, { id: 'auto-merge', tier: 1 }], getSave().guard, getSave().outfit, level));
+  const board = getSave().board ?? level?.board ?? null;
+  const [prize, setPrize] = useState<ReturnType<typeof winLevel> | null>(null);
   // The speed check fills the lawn through this; nothing sets it in the game itself.
   useState(() => (globalThis as { benchBattle?: (b: Battle) => void }).benchBattle?.(battle));
   const [, redraw] = useState(0);
@@ -229,7 +233,29 @@ export function BattleScreen({ mode, lesson, name, onNext, onSkip, team, onTeam,
         setTimeout(() => { banner.current = { text: `Found: ${gearName(e.gear)}`, until: battle.time + 2.2 }; }, 1900);
         break;
       case 'power-merged': if (!lesson) updateSave({ powers: carriedOver(battle) }); break;
-      case 'won': payOut(lesson ? LESSON_COINS : WIN_COINS); break;
+      case 'won': {
+        if (!level) { payOut(lesson ? LESSON_COINS : WIN_COINS); break; }
+        const prize = winLevel(level, starsFor(battle.guardians.filter((g) => g.state === 'ready').length));
+        won.current += prize.coins;
+        setPrize(prize);
+        for (let i = 0; i < prize.stars; i++) setTimeout(() => playSfx('reveal_r'), 500 + i * 350);
+        break;
+      }
+      case 'charge-ready':
+        banner.current = { text: 'Brace yourself!', until: at + 1.5, low: e.lane < 3 };
+        for (let i = 0; i < 3; i++) add({ kind: 'burst', at: at + i * 0.45, lane: e.lane, x: e.x + 0.7, art: 'dust', scale: 1.1 });
+        jolt(3, 1.5);
+        break;
+      case 'charge':
+        for (let i = 0; i < 6; i++) add({ kind: 'burst', at: at + i * 0.11, lane: e.lane, x: e.x + 0.8 - i * 0.48, art: 'dust', scale: 1.2 });
+        jolt(8, 0.7, 40);
+        break;
+      case 'charge-hit':
+        add({ kind: 'burst', at, lane: e.lane, x: e.x, art: 'impact-rhino-beetle', scale: 2 });
+        add({ kind: 'bits', at, lane: e.lane, x: e.x, seed, n: 7, of: 'gold', power: 1.3 });
+        jolt(10, 0.3, 70);
+        break;
+      case 'charge-stopped': add({ kind: 'text', at, lane: e.lane, x: e.x, text: 'CHARGE STOPPED', color: GOLD }); break;
       case 'power':
         if (!lesson) updateSave({ powers: carriedOver(battle) });
         // A mixed one says both names once.
@@ -278,7 +304,7 @@ export function BattleScreen({ mode, lesson, name, onNext, onSkip, team, onTeam,
         if (!lesson) { payOut(coinsForWave(e.wave)); playSfx('coin_gain'); }
         banner.current = { text: `Wave ${e.wave} cleared`, until: at + 1.8 }; break;
     }
-  }, [battle, lesson, payOut]);
+  }, [battle, lesson, level, payOut]);
 
   useEffect(() => {
     if (paused) return;
@@ -423,11 +449,11 @@ export function BattleScreen({ mode, lesson, name, onNext, onSkip, team, onTeam,
   return (
     <View style={{ position: 'absolute', left: 0, top: 0, right: 0, bottom: 0 }}>
       <Animated.View style={{ position: 'absolute', left: 0, top: 0, right: 0, bottom: 0, transform: sway.getTranslateTransform() }}>
-        {canvas ? null : <><Lawn ground={groundKey(battle.ground)} weather={weather} board={getSave().board} />
+        {canvas ? null : <><Lawn ground={groundKey(battle.ground)} weather={weather} board={board} />
         {night ? <View pointerEvents="none" style={{ position: 'absolute', left: lawn.x * u, top: lawn.y * u, width: lawn.w * u, height: lawn.h * u, borderRadius: 6 * u, backgroundColor: '#07143370' }} /> : null}
         <BareLanes open={battle.open} /></>}
         {canvas ? null : tiles}
-        <Surface scene={{ battle, night, board: getSave().board, quality: qualityOf(settings) }} onFail={() => setCanvas(false)} handle={surface} forms={battle.formsInReach(card)} paint={(pen) => paintField(pen, battle, fx.current, picked, pickedAt.current, stage, drag.current)} />
+        <Surface scene={{ battle, night, board, quality: qualityOf(settings) }} onFail={() => setCanvas(false)} handle={surface} forms={battle.formsInReach(card)} paint={(pen) => paintField(pen, battle, fx.current, picked, pickedAt.current, stage, drag.current)} />
         {canvas ? tiles : <Sky weather={weather} night={night} />}
         {rolled ? null : <RollOut open={battle.open} onDone={onRolled} />}
       </Animated.View>
@@ -538,14 +564,16 @@ export function BattleScreen({ mode, lesson, name, onNext, onSkip, team, onTeam,
       ) : null}
       {battle.over ? (
         <Overlay title={battle.phase === 'won' ? 'Victory' : 'Defeat'} word={battle.phase === 'won' ? 'victory' : 'defeat'} ribbon={SKIN[battle.phase === 'won' ? 'banner-victory' : 'banner-defeat']}>
+          {prize ? <Stars n={prize.stars} size={76} pop /> : null}
           <T size={30} bold={false} style={{ textAlign: 'center' }}>
-            {lesson ? battle.phase === 'won' ? `Well fought, ${name || 'friend'}! ${lesson.open < LANES ? 'The next lawn is wider.' : 'You are ready for real battles.'}` : 'They got through. Try again, you nearly had it.' : `${battle.phase === 'won' ? night ? 'The sun is up. You lasted all night' : 'You held all 12 waves' : `You reached wave ${battle.wave}`} and beat ${battle.kills} bugs.\nApex Guardians left: ${battle.guardians.filter((g) => g.state === 'ready').length} of ${LANES}`}
+            {level ? battle.phase === 'won' ? `${level.name} is yours!${prize?.gear ? ` You also won: ${gearName(prize.gear)}` : ''}` : `They got through in wave ${battle.wave} of ${battle.lastWave}.\n${level.tip}` : lesson ? battle.phase === 'won' ? `Well fought, ${name || 'friend'}! ${lesson.open < LANES ? 'The next lawn is wider.' : 'You are ready for real battles.'}` : 'They got through. Try again, you nearly had it.' : `${battle.phase === 'won' ? night ? 'The sun is up. You lasted all night' : 'You held all 12 waves' : `You reached wave ${battle.wave}`} and beat ${battle.kills} bugs.\nApex Guardians left: ${battle.guardians.filter((g) => g.state === 'ready').length} of ${LANES}`}
           </T>
           {won.current ? <Coins n={won.current} /> : null}
           <View style={{ flexDirection: 'row' }}>
             {lesson && battle.phase === 'won' ? <Button label={lesson.open < LANES ? 'Next lesson' : 'Finish'} onPress={onNext} w={280} size={28} />
+              : level && battle.phase === 'won' && level.n < LEVELS.length ? <Button label="Next level" onPress={onNext} w={280} size={28} />
               : <Button label="Play again" word="play-again" onPress={onRestart} w={280} size={28} />}
-            <Button label="Menu" word="menu" onPress={onQuit} w={280} size={28} art={SKIN['btn-wide-blue']} />
+            {level ? <Button label="Levels" onPress={onLevels} w={280} size={28} art={SKIN['btn-wide-blue']} /> : <Button label="Menu" word="menu" onPress={onQuit} w={280} size={28} art={SKIN['btn-wide-blue']} />}
           </View>
         </Overlay>
       ) : null}

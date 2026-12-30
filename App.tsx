@@ -19,6 +19,8 @@ import { BagScreen } from './src/ui/BagScreen';
 import { BattleScreen } from './src/ui/BattleScreen';
 import { CardsScreen } from './src/ui/CardsScreen';
 import { NameScreen } from './src/ui/Guide';
+import { LEVELS } from './src/game/campaign';
+import { LevelScreen } from './src/ui/LevelScreen';
 import { LoadingScreen } from './src/ui/LoadingScreen';
 import { SettingsScreen } from './src/ui/SettingsScreen';
 import { ShopScreen } from './src/ui/ShopScreen';
@@ -31,7 +33,7 @@ import { TitleScreen } from './src/ui/TitleScreen';
 export default function App() {
   const [fonts, fontError] = useFonts({ SairaCondensed_600SemiBold, SairaCondensed_800ExtraBold });
   const [images, imageError] = useAssets(PRELOAD);
-  const [game, setGame] = useState<{ mode: Mode; round: number; lesson?: number } | null>(null);
+  const [game, setGame] = useState<{ mode: Mode; round: number; lesson?: number; /** A campaign level, from 1. */ level?: number } | null>(null);
   const [tuning, setTuning] = useState(false);
   const [tools, setTools] = useState(false);
   const [shop, setShop] = useState(false);
@@ -40,7 +42,8 @@ export default function App() {
   const [ready, setReady] = useState(false);
   const [cards, setCards] = useState(false);
   /** Open to pick bugs, and for which battle, if one was chosen. */
-  const [picking, setPicking] = useState<{ mode?: Mode } | null>(null);
+  const [picking, setPicking] = useState<{ mode?: Mode; level?: number } | null>(null);
+  const [levels, setLevels] = useState(false);
   const { team, name, lessons, board, settings } = useSave();
   useEffect(() => setVolumes(settings.music, settings.effects), [settings.music, settings.effects]);
   const setTeam = useCallback((t: UnitId[]) => updateSave({ team: t }), []);
@@ -80,14 +83,17 @@ export default function App() {
           // Its fence ends just above the lawn.
           const bh = h * u * 1.08, bw = Math.max((bh * 1600) / 720, w * u * 1.2);
           if (!ready) return <View style={{ position: 'absolute', left: -w * u, top: -h * u, width: w * u * 3, height: h * u * 3, backgroundColor: '#0a0c08' }} />;
-          return <Image source={game?.mode === 'zombie' ? SKIN.night : (board && BOARD_ART[board].background) || SKIN.background} resizeMode="stretch" style={{ position: 'absolute', height: bh, width: bw, left: (w * u - bw) / 2, top: -44 * u }} />;
+          const ground = board ?? (game?.level || picking?.level || levels ? LEVELS[0].board : null);
+          return <Image source={game?.mode === 'zombie' ? SKIN.night : (ground && BOARD_ART[ground].background) || SKIN.background} resizeMode="stretch" style={{ position: 'absolute', height: bh, width: bw, left: (w * u - bw) / 2, top: -44 * u }} />;
         }}
       >
         {!ready || !saved ? <LoadingScreen onDone={loaded} /> : game ? (
           <BattleScreen
             lesson={game.lesson === undefined ? undefined : LESSONS[game.lesson]}
             name={name}
-            onNext={() => { playSfx('ui_confirm'); const done = game.lesson! + 1; updateSave({ lessons: Math.max(lessons, done) }); setGame(done < LESSONS.length ? { mode: 'lesson', round: game.round + 1, lesson: done } : null); }}
+            level={game.level === undefined ? undefined : LEVELS[game.level - 1]}
+            onLevels={() => { playSfx('ui_open'); setGame(null); setLevels(true); }}
+            onNext={() => { playSfx('ui_confirm'); if (game.level) { setGame(null); setPicking({ mode: 'campaign', level: game.level + 1 }); return; } const done = game.lesson! + 1; updateSave({ lessons: Math.max(lessons, done) }); setGame(done < LESSONS.length ? { mode: 'lesson', round: game.round + 1, lesson: done } : null); }}
             onSkip={() => { playSfx('ui_confirm'); updateSave({ lessons: LESSONS.length }); setGame(null); }}
             key={game.round}
             mode={game.mode}
@@ -109,8 +115,10 @@ export default function App() {
             team={team}
             onSwap={(slot, id) => { const t = [...team]; const other = t.indexOf(id); if (other >= 0) t[other] = t[slot]; t[slot] = id; setTeam(t); }}
             onClose={() => { playSfx('ui_close'); setPicking(null); }}
-            onBattle={picking.mode ? () => { playSfx('ui_confirm'); setGame({ mode: picking.mode!, round: 0 }); setPicking(null); } : undefined}
+            onBattle={picking.mode ? () => { playSfx('ui_confirm'); setGame({ mode: picking.mode!, level: picking.level, round: 0 }); setPicking(null); } : undefined}
           />
+        ) : levels ? (
+          <LevelScreen onBack={() => { playSfx('ui_close'); setLevels(false); }} onPlay={(level) => { playSfx('ui_confirm'); setPicking({ mode: 'campaign', level }); }} />
         ) : hearing ? (
           <SoundCheck muted={mute} onUnmute={() => { setMuted(false); setMute(false); }} onClose={() => { playSfx('ui_close'); setHearing(false); }} />
         ) : tuning ? (
@@ -123,6 +131,7 @@ export default function App() {
           <CardsScreen onBack={() => { playSfx('ui_close'); setCards(false); }} />
         ) : (
           <TitleScreen
+            onCampaign={() => { playSfx('ui_confirm'); setLevels(true); }}
             name={name} lesson={lessons < LESSONS.length ? lessons : undefined}
             onName={() => { playSfx('ui_open'); setNaming(true); }}
             onLesson={() => { playSfx('ui_confirm'); setGame({ mode: 'lesson', round: 0, lesson: lessons }); }}

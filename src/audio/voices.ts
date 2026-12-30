@@ -12,6 +12,6 @@ export const VOICE: Record<string, Voice> = {
   'toxic-caterpillar': 'crawler', 'blade-centipede': 'crawler', 'dune-antlion': 'crawler',
   'ant-swarm': 'hopper', 'digger-cricket': 'hopper', 'stick-sniper': 'hopper', 'leaf-archer': 'hopper', 'blade-mantis': 'hopper', rhinomantis: 'hopper',
   // enemies
-  fly: 'flyer_small', 'crimson-hornet': 'flyer_big', 'boss-hornet-queen': 'flyer_big', 'stag-beetle': 'beetle_big', 'armored-rhino': 'beetle_huge', 'boss-tyrant': 'beetle_huge',
+  fly: 'flyer_small', 'crimson-hornet': 'flyer_big', 'boss-hornet-queen': 'flyer_big', 'stag-beetle': 'beetle_big', 'armored-rhino': 'beetle_huge', 'boss-tyrant': 'beetle_huge', 'boss-goliath-stag': 'beetle_huge',
   'shield-termite': 'beetle_small', 'tin-roach': 'beetle_small', 'black-widow': 'spider', 'blood-tick': 'crawler', 'spring-flea': 'hopper', 'spike-locust': 'hopper',
 };

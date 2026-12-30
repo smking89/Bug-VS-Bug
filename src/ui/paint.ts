@@ -15,7 +15,7 @@ const SHOT_SIZE: Partial<Record<BugId, number>> = {
   spitter: 72, 'web-weaver': 76, 'glow-scorpion': 74, 'thorn-cannon': 84, scorpwasp: 84, voltwasp: 88, 'crystal-scorpion': 88, 'venom-tanker': 92, 'twin-bombard': 96,
   'needle-mosquito': 50, 'leaf-archer': 60, 'boulder-dung': 88, 'stick-sniper': 104,
 };
-const ENEMY_SCALE: Record<EnemyId, number> = { fly: 0.95, 'crimson-hornet': 0.98, 'black-widow': 1.02, 'shield-termite': 1.05, 'stag-beetle': 1.08, 'armored-rhino': 1.22, 'spring-flea': 0.95, 'spike-locust': 1.08, 'tin-roach': 1.08, 'blood-tick': 1.12, 'boss-hornet-queen': 1.75, 'boss-tyrant': 1.95 };
+const ENEMY_SCALE: Record<EnemyId, number> = { fly: 0.95, 'crimson-hornet': 0.98, 'black-widow': 1.02, 'shield-termite': 1.05, 'stag-beetle': 1.08, 'armored-rhino': 1.22, 'spring-flea': 0.95, 'spike-locust': 1.08, 'tin-roach': 1.08, 'blood-tick': 1.12, 'boss-hornet-queen': 1.75, 'boss-tyrant': 1.95, 'boss-goliath-stag': 1.95 };
 
 /** How large a bug is drawn, in pixels. */
 export const bodySize = (s: Stage) => Math.min(s.lawn.row * 1.62, s.lawn.cell * 1.32) * s.u;
@@ -129,6 +129,7 @@ export function paintField(pen: Pen, battle: Battle, fx: readonly Fx[], selected
     pen.key(`u${b.key}`);
     shadow(pen, left, top, size);
     const place: Place = { x: p.left + kick - hurt * 7 * u, y: top + size - fall * fall * 90 * u, rot: rock, sx: ((1 + land * 0.18 + hurt * 0.05) / breathe) * (1 + jelly), sy: (1 - land * 0.22 - hurt * 0.05) * breathe * (1 - jelly) };
+    wornGear(pen, formName(b.id, b.level), art, attacking ? 'attack' : 'idle', attacking ? attackClock(strike, attack, windup) : now + b.key * 0.37, size, place, -size, b.gear, false, false, true);
     bug(pen, art, attacking ? 'attack' : 'idle', attacking ? attackClock(strike, attack, windup) : now + b.key * 0.37, size, place, -size / 2, -size,
       { flash: now - b.hitAt < 0.05 || (b.level > 1 && age < 0.12), glow: selected === b.key ? '#fff3c4' : partners.has(b.key) ? '#8dff4a' : undefined, glowAlpha: selected === b.key ? 1 : 0.6 + Math.sin(now * 5) * 0.3 });
     wornGear(pen, formName(b.id, b.level), art, attacking ? 'attack' : 'idle', attacking ? attackClock(strike, attack, windup) : now + b.key * 0.37, size, place, -size, b.gear);
@@ -154,6 +155,8 @@ export function paintField(pen: Pen, battle: Battle, fx: readonly Fx[], selected
     const swing = art.attack;
     const lunge = swing?.hit ? 0 : -pulse(attack - ENEMY_WINDUP, 0.28) * 20 * u;
     const flinch = pulse(now - e.hitAt, 0.13);
+    // Goliath rears up and shakes, then runs with its head down.
+    const wind = e.windAt === undefined ? 0 : Math.min(1, (now - e.windAt) / 0.4), run = !!e.ram;
     const mad = (e.mutinyUntil ?? 0) > now, stunned = (e.stunUntil ?? 0) > now;
     const slowed = e.slowUntil > now, sick = e.poisonUntil > now;
     const step = e.biting || out < 1 || hasStrip(art, 'walk') ? 0 : Math.abs(Math.sin((now - e.bornAt) * (slowed ? 4 : 8)));
@@ -165,10 +168,10 @@ export function paintField(pen: Pen, battle: Battle, fx: readonly Fx[], selected
     const left = p.left - es / 2, top = p.ground - es * GROUND;
     pen.key(`e${e.key}`);
     shadow(pen, left, top, es);
-    const pose: Pose = biting ? 'attack' : hasStrip(art, 'walk') ? 'walk' : 'idle', clock = biting ? attack : e.biting || stunned ? 0 : now - e.bornAt;
-    const at: Place = { x: p.left + lunge + flinch * 9 * u + (stunned ? Math.sin(now * 60) * 2 * u : 0), y: top + es - step * 5 * u, rot: ((step * 3 + flinch * 5) * Math.PI) / 180 + (out < 1 ? Math.sin(now * 22) * 0.09 : 0), sx: !!e.turned === !!flip ? 1 : -1, sy: (1 - flinch * 0.07) * (0.08 + 0.92 * out) };
+    const pose: Pose = biting ? 'attack' : (wind || run) && art.charge ? 'charge' : hasStrip(art, 'walk') ? 'walk' : 'idle', clock = biting ? attack : e.biting || stunned || wind ? 0 : (now - e.bornAt) * (run ? 4 : 1);
+    const at: Place = { x: p.left + lunge + flinch * 9 * u + (stunned || wind ? Math.sin(now * 60) * (2 + wind) * u : 0) + wind * 14 * u, y: top + es - step * 5 * u, rot: ((step * 3 + flinch * 5) * Math.PI) / 180 + (out < 1 ? Math.sin(now * 22) * 0.09 : 0) + wind * 0.13 - (run ? 0.12 : 0), sx: !!e.turned === !!flip ? 1 : -1, sy: (1 - flinch * 0.07) * (0.08 + 0.92 * out) };
     bug(pen, art, pose, clock, es, at, -es / 2, -es,
-      { flash: now - e.hitAt < 0.05, wash: mad ? '#b34dff' : green ? '#3fae2a' : sick ? '#7dff2a' : slowed ? '#9fd8ff' : undefined, washAlpha: green ? 0.45 : undefined, glow: e.build === 'alpha' ? '#ff4a1c' : undefined, glowAlpha: 0.6 + Math.sin(now * 4 + e.key) * 0.3 });
+      { flash: now - e.hitAt < 0.05, wash: mad ? '#b34dff' : green ? '#3fae2a' : sick ? '#7dff2a' : slowed ? '#9fd8ff' : undefined, washAlpha: green ? 0.45 : undefined, glow: wind || run || e.build === 'alpha' ? '#ff4a1c' : undefined, glowAlpha: 0.6 + Math.sin(now * 4 + e.key) * 0.3 });
     if (e.gear && !e.risen) wornGear(pen, e.id, art, pose, clock, es, at, -es, e.gear, true);
     if (mad) pen.image(MUTINY_MARK, { x: left + es * 0.32, y: top + es * 0.02 + Math.sin(now * 5 + e.key) * 3 * u }, 0, 0, es * 0.36, es * 0.36);
     if (out === 1) health(pen, left, top, es, e.hp / e.maxHp, '#e8382a', u);
@@ -297,6 +300,7 @@ function corpse(pen: Pen, art: Art, side: 1 | -1, thrown: boolean, t: number, si
   const played = !!art.death && !thrown;
   const turn = thrown ? s * 900 : played ? 0 : side * t * 80;
   const at: Place = { x: x + side * (thrown ? 420 : 40) * s * u, y: ground - size * (GROUND - 0.5) + (thrown ? (-620 * s + 900 * s * s) * u : 0), rot: (turn * Math.PI) / 180, sx: flip ? -1 : 1, alpha: played ? 1 : 1 - t ** 3 };
+  if (played && gear) wornGear(pen, form, art, 'death', s, size, { ...at, alpha: Math.max(0, 1 - t * 1.3) }, -size / 2, gear, false, true, true);
   bug(pen, art, thrown ? 'idle' : 'death', s, size, at, -size / 2, -size / 2, { once: true, flash: s < 0.06 });
   if (played && gear) wornGear(pen, form, art, 'death', s, size, { ...at, alpha: Math.max(0, 1 - t * 1.3) }, -size / 2, gear, false, true);
 }

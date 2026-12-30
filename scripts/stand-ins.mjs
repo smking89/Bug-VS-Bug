@@ -141,3 +141,20 @@ async function recolor(from, width, paint) {
   for (let i = 0; i < data.length; i += info.channels) paint(data[i], data[i + 1], data[i + 2]).forEach((v, c) => { data[i + c] = Math.max(0, Math.min(255, v)); });
   return sharp(data, { raw: { width: info.width, height: info.height, channels: info.channels } });
 }
+
+/** A chiseled star: ten facets lit from the upper left, in a dark rim. */
+export async function star(kind, out) {
+  const at = (i, r) => { const a = (i / 10) * 2 * Math.PI - Math.PI / 2; return [100 + Math.cos(a) * r, 104 + Math.sin(a) * r]; };
+  const ring = (big) => Array.from({ length: 10 }, (_, i) => at(i, i % 2 ? big * 0.46 : big));
+  const shades = kind === 'full' ? ['#fff0a8', '#ffd24a', '#f0a81c', '#b86a0c', '#7a3c06'] : ['#4a4d4b', '#3a3d3b', '#2c2f2d', '#1f2220', '#141615'];
+  const rim = ring(96).map((p) => p.join()).join(' '), pts = ring(80);
+  let svg = `<polygon points="${rim}" fill="#0b0c0a" stroke="#0b0c0a" stroke-width="8" stroke-linejoin="round"/><polygon points="${ring(90).map((p) => p.join()).join(' ')}" fill="none" stroke="${kind === 'full' ? '#8a5a12' : '#565a57'}" stroke-width="3"/>`;
+  pts.forEach((p, i) => {
+    const q = pts[(i + 1) % 10], mid = Math.atan2((p[1] + q[1]) / 2 - 104, (p[0] + q[0]) / 2 - 100);
+    // Each arm has a lit and a shaded side.
+    const light = Math.cos(mid + (3 * Math.PI) / 4) * 0.9 + (i % 2 ? 0.55 : -0.55);
+    svg += `<polygon points="100,104 ${p} ${q}" fill="${shades[Math.max(0, Math.min(4, Math.round(2 - light * 1.7)))]}" stroke="#0004" stroke-width="1"/>`;
+  });
+  if (kind === 'full') svg += '<path d="M62 78 l16 9 l-4 14 l13 10" fill="none" stroke="#5a2c04" stroke-width="3"/><path d="M128 132 l-9 -12 l6 -10" fill="none" stroke="#5a2c04" stroke-width="3"/><polygon points="100,26 106,62 100,70 94,62" fill="#fffbe0" opacity=".8"/>';
+  await sharp(Buffer.from(`<svg xmlns="http://www.w3.org/2000/svg" width="200" height="200">${svg}</svg>`)).resize(192).webp({ quality: 92 }).toFile(out);
+}

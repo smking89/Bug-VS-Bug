@@ -5,6 +5,7 @@ import {
 } from './data';
 import { better, canWear, fitted, type Gear, type Outfit, type Worn, GEAR_KINDS, FIND_EVERY } from './gear';
 import type { Lesson } from './lessons';
+import type { Group, Level } from './campaign';
 import { matchup, Weather, WEATHERS, weatherBoost } from './types';
 
 export type Mode = 'campaign' | 'infinite' | 'zombie' | 'lesson';
@@ -38,6 +39,8 @@ export interface Enemy {
   hopped?: boolean; hopAt?: number;
   /** A boss calls its next followers then. */
   callAt?: number;
+  /** A charging boss lowers its head from `windAt`; `ram` holds the tiles still to run and who was hit. */
+  chargeAt?: number; windAt?: number; ram?: { left: number; hit: number[] };
   /** Zombie mode: back from the dead, and the bug of the player's it once was. */
   risen?: boolean; was?: { id: BugId; level: number };
   /** Bigger or smaller than its kind usually is. */
@@ -64,6 +67,8 @@ export type GameEvent =
   | { type: 'boss'; enemy: EnemyId; lane: number }
   | { type: 'alpha'; enemy: EnemyId; lane: number }
   | { type: 'boss-call'; lane: number; x: number }
+  | { type: 'charge-ready' | 'charge' | 'charge-stopped'; lane: number; x: number }
+  | { type: 'charge-hit'; prey: BugId; level: number; lane: number; x: number }
   | { type: 'hop'; lane: number; x: number }
   | { type: 'recall'; lane: number; x: number }
   | { type: 'attack'; unit: BugId }
@@ -158,13 +163,14 @@ export class Battle {
   private nectarIn = NECTAR.tickEvery;
   private seed: number;
 
-  constructor(mode: Mode = 'campaign', seed = Date.now(), team: UnitId[] = STARTER_TEAM, private readonly lesson?: Lesson, powers: Power[] = [{ id: 'auto-merge', tier: 1 }], guard: GuardianId[] = STARTER_GUARD, private outfit: Outfit = {}) {
+  constructor(mode: Mode = 'campaign', seed = Date.now(), team: UnitId[] = STARTER_TEAM, private readonly lesson?: Lesson, powers: Power[] = [{ id: 'auto-merge', tier: 1 }], guard: GuardianId[] = STARTER_GUARD, private outfit: Outfit = {}, readonly level?: Level) {
     if (lesson) this.outfit = {};
     this.guardians.forEach((g, i) => { g.id = guard[i] ?? g.id; g.charges = GUARDIANS[g.id].again ? 2 : 1; });
     this.team = [...(lesson?.team ?? team)];
     this.mode = mode;
-    this.lastWave = lesson ? lesson.waves.length : mode === 'campaign' ? CAMPAIGN_WAVES : mode === 'zombie' ? ZOMBIES.waves : null;
+    this.lastWave = lesson ? lesson.waves.length : level ? level.waves.length : mode === 'campaign' ? CAMPAIGN_WAVES : mode === 'zombie' ? ZOMBIES.waves : null;
     if (mode === 'zombie') this.nectar = ZOMBIES.start;
+    if (level) { this.nectar = level.nectar; this.weather = level.weather[0]; }
     if (lesson) { this.open = lesson.open; this.nectar = lesson.nectar; powers = lesson.powers ?? []; }
     powers.slice(0, POWER_SLOTS).forEach((p, i) => { this.powers[i] = { ...p }; });
     this.seed = seed >>> 0;
@@ -289,6 +295,7 @@ export class Battle {
     // Between waves, whatever may come next, so nothing is loaded while the bugs fight.
     if (this.phase === 'prep') {
       if (this.lesson) this.lesson.waves[this.wave]?.forEach((id) => forms.add(id));
+      else if (this.level) this.level.waves[this.wave]?.forEach((g) => forms.add(g.id));
       else for (const id of Object.keys(ENEMIES) as EnemyId[]) if (ENEMIES[id].fromWave <= this.wave + 1 && !isBoss(id)) forms.add(id);
     }
     // Those that may rise tonight.
@@ -341,7 +348,7 @@ export class Battle {
     const id = POWER_GIFTS[Math.floor(this.random() * POWER_GIFTS.length)];
     this.givePower({ id, tier: this.wave % 5 === 0 ? 2 : 1 });
     // Beating a boss also wins a nuke, if there is a free slot for it.
-    if (this.wave % (this.mode === 'zombie' ? ZOMBIES.bossEvery : BOSS_EVERY) === 0 && !this.nuked && this.powers.includes(null) && !this.powers.some((p) => p?.id === 'nuke')) this.givePower({ id: 'nuke', tier: 1 });
+    if (!this.level && this.wave % (this.mode === 'zombie' ? ZOMBIES.bossEvery : BOSS_EVERY) === 0 && !this.nuked && this.powers.includes(null) && !this.powers.some((p) => p?.id === 'nuke')) this.givePower({ id: 'nuke', tier: 1 });
     if (WIZARD.painted) this.maybeWizard();
   }
   /** Very rarely, a wizard. He never takes the place of something else. */
@@ -653,7 +660,7 @@ export class Battle {
       for (const e of this.enemies) {
         if (e.lane !== g.lane || e.x > g.x + 0.6 || e.hp <= 0) continue;
         // A boss is too big to trample, but it is thrown back and badly hurt.
-        if (isBoss(e.id)) { if (e.x < COLS - 2) { e.hp -= e.maxHp * 0.35; e.x = COLS - 0.5; e.hitAt = this.time; e.biteAt = null; } } else e.hp = 0;
+        if (isBoss(e.id)) { if (e.x < COLS - 2) { e.hp -= e.maxHp * 0.35; e.x = COLS - 0.5; e.hitAt = this.time; e.biteAt = null; this.stopCharge(e); } } else e.hp = 0;
       }
       if (g.x > COLS + 1) {
         g.charges = (g.charges ?? 1) - 1;
@@ -684,7 +691,7 @@ export class Battle {
     const hp = Math.round(ENEMIES[id].hp * this.toughness(this.wave) * (build ? BUILDS[build].health : 1));
     this.enemies.push({
       key: this.nextKey++, id, build, gear: build === 'alpha' ? { weapon: `${isBoss(id) ? 'scythe' : (['cannon', 'dagger', 'lance', 'scythe'] as const)[lane % 4]}-${this.alphaTier}`, armor: `helmet-${this.alphaTier}` } : undefined, lane, x, hp, maxHp: hp, cooldown: 0.3, slowUntil: 0, slowFactor: 1, poisonUntil: 0, poisonRate: 0,
-      bornAt: this.time, attackAt: -9, hitAt: -9, biting: false, biteAt: null, callAt: isBoss(id) ? this.time + 4 : undefined,
+      bornAt: this.time, attackAt: -9, hitAt: -9, biting: false, biteAt: null, callAt: isBoss(id) ? this.time + 4 : undefined, chargeAt: ENEMIES[id].charges ? this.time + 9 : undefined,
     });
     if (isBoss(id)) this.events.push({ type: 'boss', enemy: id, lane });
     if (build === 'alpha') this.events.push({ type: 'alpha', enemy: id, lane });
@@ -717,12 +724,13 @@ export class Battle {
       }
       const def = this.defOf(e);
       if (e.shove) {
+        this.stopCharge(e);
         const slide = Math.min(e.shove, GALE.speed * dt);
         e.x = Math.min(COLS + 0.3, e.x + slide);
         e.shove = e.x >= COLS + 0.3 ? 0 : e.shove - slide;
         continue;
       }
-      if ((e.stunUntil ?? 0) > this.time) { e.biting = false; continue; }
+      if ((e.stunUntil ?? 0) > this.time) { this.stopCharge(e); e.biting = false; continue; }
       if (def.calls && this.time >= (e.callAt ?? Infinity) && e.x <= COLS + 0.1) {
         e.callAt = this.time + def.calls.every;
         this.events.push({ type: 'boss-call', lane: e.lane, x: e.x });
@@ -733,6 +741,7 @@ export class Battle {
       const pace = (e.slowUntil > this.time ? e.slowFactor : 1) * (e.risen ? ZOMBIES.pace : 1) * (1 + (mood - 1) / 2);
       e.cooldown -= dt * pace;
       if (this.quarrel(e, def, mood, pace, dt)) continue;
+      if (def.charges && this.stepCharge(e, def.charges, mood, pace, dt)) continue;
       const prey = e.x > COLS + 0.1 ? undefined : this.units.find((u) => u.lane === e.lane && u.hp > 0 && e.x >= u.x - 0.2 && e.x - u.x <= REACH);
       if (prey && def.hops && !e.hopped && !this.unitAt(e.lane, prey.col - 1)) {
         // Over the first bug and on, unless another stands right behind it.
@@ -779,6 +788,48 @@ export class Battle {
     }
   }
 
+  /** True while a boss lowers its head or storms down its lane. */
+  private stepCharge(e: Enemy, c: NonNullable<EnemyDef['charges']>, mood: number, pace: number, dt: number) {
+    if (e.ram) {
+      const step = Math.min(e.ram.left, c.speed * Math.min(1, pace) * dt);
+      e.x -= step;
+      e.ram.left -= step;
+      for (const u of this.units) {
+        if (u.lane !== e.lane || u.hp <= 0 || e.ram.hit.includes(u.key) || Math.abs(u.x - e.x) > 0.5) continue;
+        e.ram.hit.push(u.key);
+        u.hp -= c.damage * (1 - (fitted(u.id, u.level, u.gear).guard ?? 0)) * mood;
+        u.hitAt = this.time;
+        this.events.push({ type: 'charge-hit', prey: u.id, level: u.level, lane: u.lane, x: u.x });
+        // Whoever is still standing has stopped it.
+        if (u.hp > 0) { e.x = Math.max(e.x, u.x + 0.4); e.ram.left = 0; }
+      }
+      // It never storms right past a Guardian.
+      if (e.ram.left <= 0 || e.x < 0.4) { e.ram = undefined; e.chargeAt = this.time + c.every; }
+      return true;
+    }
+    if (e.windAt !== undefined) {
+      e.biting = false;
+      if (this.time >= e.windAt + c.windup) {
+        e.windAt = undefined;
+        e.ram = { left: c.reach, hit: [] };
+        this.events.push({ type: 'charge', lane: e.lane, x: e.x });
+      }
+      return true;
+    }
+    // Only with room to run.
+    if (this.time < (e.chargeAt ?? Infinity) || e.x > COLS || e.x < 1.5) return false;
+    e.windAt = this.time;
+    e.biteAt = null;
+    this.events.push({ type: 'charge-ready', lane: e.lane, x: e.x });
+    return true;
+  }
+  private stopCharge(e: Enemy) {
+    if (e.windAt === undefined && !e.ram) return;
+    e.windAt = e.ram = undefined;
+    e.chargeAt = this.time + ENEMIES[e.id].charges!.every;
+    this.events.push({ type: 'charge-stopped', lane: e.lane, x: e.x });
+  }
+
   /** Mutineers hunt the nearest enemy in their lane, and those they reach bite back. True while this one is busy with that. */
   private quarrel(e: Enemy, def: EnemyDef, mood: number, pace: number, dt: number) {
     const mad = (e.mutinyUntil ?? 0) > this.time;
@@ -811,7 +862,8 @@ export class Battle {
 
   private strike(e: Enemy, by: { id: BugId; level: number }, def: BugDef, boost: number, main: boolean, shot?: ShotId) {
     const m = matchup(def.types, this.defOf(e).types);
-    e.hp -= def.damage * boost * m;
+    const blow = def.damage * boost * m, plate = e.was ? 0 : ENEMIES[e.id].plate ?? 0;
+    e.hp -= Math.max(blow / 3, blow - plate);
     e.hitAt = this.time;
     e.burnt = def.types.includes('volcanic');
     // Heavy enemies are harder to shove.
@@ -863,7 +915,7 @@ export class Battle {
 
   /** Bosses always leave an item, better the later it is. Other waves do now and then. */
   private findGear() {
-    if (this.lesson) return;
+    if (this.lesson || this.level) return; // Levels give their own reward.
     const boss = this.wave % (this.mode === 'zombie' ? ZOMBIES.bossEvery : BOSS_EVERY) === 0;
     if (!boss && this.wave % FIND_EVERY) return;
     const tier = Math.min(4, 1 + Math.floor(this.wave / 12) + (boss ? 1 : 0));
@@ -887,6 +939,12 @@ export class Battle {
 
   /** Rolled as a wave ends, so there is time to prepare. Every weather comes up once before any repeats. */
   private changeWeather() {
+    if (this.level) {
+      const next = this.level.weather[this.wave % this.level.weather.length];
+      if (next !== this.weather) this.events.push({ type: 'weather', weather: next });
+      this.weather = next;
+      return;
+    }
     if (!this.forecast.length) this.forecast = this.shuffle(WEATHERS.filter((w) => w !== this.weather && (this.mode !== 'zombie' || w !== 'heatwave')));
     this.weather = this.forecast.pop()!;
     this.events.push({ type: 'weather', weather: this.weather });
@@ -894,13 +952,15 @@ export class Battle {
 
   /** Enemy health grows every wave, and faster past wave 12, so infinite mode always ends. */
   toughness(wave: number) {
+    if (this.level) return this.level.strength * (1 + (wave - 1) * GROWTH.health);
     return 1 + (wave - 1) * GROWTH.health + Math.max(0, wave - CAMPAIGN_WAVES) * GROWTH.late;
   }
   /** They bite harder each wave too. */
-  fury(wave: number) { return 1 + Math.max(0, wave - 1) * GROWTH.bite; }
+  fury(wave: number) { return (this.level?.strength ?? 1) * (1 + Math.max(0, wave - 1) * GROWTH.bite); }
 
   private planWave(wave: number) {
     if (this.lesson) return this.sendOff(this.lesson.waves[wave - 1], 4);
+    if (this.level) return this.levelWave(this.level.waves[wave - 1]);
     const every = this.mode === 'zombie' ? ZOMBIES.bossEvery : BOSS_EVERY;
     let budget = Math.round((2 + wave * 2 + wave * wave * 0.65) * (this.mode === 'zombie' ? ZOMBIES.budget : 1));
     const picks: EnemyId[] = [];
@@ -930,6 +990,15 @@ export class Battle {
     plan.sort((a, b) => a.at - b.at);
     // It arrives when half of the others have.
     if (boss) plan.splice(plan.length >> 1, 0, { at: plan[plan.length >> 1].at, id: boss, lane: 1 + Math.floor(this.random() * 3) });
+    return plan;
+  }
+
+  /** A level's own wave: mixed up, small ones together, the boss once half of the others have come. */
+  private levelWave(groups: Group[]) {
+    const plain = this.shuffle(groups.filter((g) => !isBoss(g.id)).flatMap((g) => Array.from({ length: g.many }, () => g)));
+    const plan = this.sendOff(plain.map((g) => g.id), Math.min(3.8, 32 / plain.length));
+    plan.forEach((p, i) => { p.build = plain[i].build; });
+    for (const g of groups) if (isBoss(g.id)) plan.splice(plan.length >> 1, 0, { at: plan[plan.length >> 1].at, id: g.id, lane: 1 + Math.floor(this.random() * 3) });
     return plan;
   }
 

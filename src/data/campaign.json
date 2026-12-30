@@ -1,0 +1,58 @@
+[
+  {
+    "id": "neon-canopy",
+    "name": "Neon Canopy",
+    "about": "Glowing treetops, clear skies and light rain.",
+    "board": "neon",
+    "levels": [
+      {
+        "name": "First Light", "tip": "Start with a Nectar Firefly, then a shooter in each lane.",
+        "nectar": 250, "strength": 0.8, "weather": ["clear"],
+        "waves": ["2 fly", "3 fly", "2 fly, stag-beetle", "4 fly, stag-beetle", "4 fly, 2 stag-beetle"],
+        "reward": { "coins": 100, "gear": "dagger-1" }
+      },
+      {
+        "name": "Sweet Harvest", "tip": "Merge two Fireflies. The result makes far more Nectar.",
+        "nectar": 225, "strength": 0.85, "weather": ["clear"],
+        "waves": ["3 fly", "3 fly, stag-beetle", "2 fly, 2 small fly, stag-beetle", "3 fly, 2 stag-beetle", "4 fly, 2 small fly, 2 stag-beetle", "5 fly, 3 stag-beetle"],
+        "reward": { "coins": 120, "gear": "helmet-1" }
+      },
+      {
+        "name": "Two Become One", "tip": "Drag a bug onto its twin to merge them.",
+        "nectar": 225, "strength": 0.95, "weather": ["clear"],
+        "waves": ["3 fly, stag-beetle", "4 fly, stag-beetle", "3 stag-beetle, 2 small fly", "3 fly, 2 crimson-hornet", "2 stag-beetle, 2 crimson-hornet, 3 fly", "4 stag-beetle, 3 crimson-hornet, 3 fly"],
+        "reward": { "coins": 140, "gear": "lance-1" }
+      },
+      {
+        "name": "Soft Rain", "tip": "Rain makes water and electric bugs stronger, and fire weaker.",
+        "nectar": 225, "strength": 1, "weather": ["rain", "rain", "clear"],
+        "waves": ["4 fly, stag-beetle", "3 crimson-hornet, 2 fly", "shield-termite, 3 fly", "3 stag-beetle, 2 crimson-hornet", "2 shield-termite, 4 fly, 2 small crimson-hornet", "2 shield-termite, 3 stag-beetle, 3 crimson-hornet"],
+        "reward": { "coins": 160, "gear": "shell-1" }
+      },
+      {
+        "name": "Widow's Web", "tip": "Black Widows bite hard. Hold them back with a Rhino Beetle.",
+        "nectar": 225, "strength": 1.05, "weather": ["clear", "clear", "rain"],
+        "waves": ["3 fly, 2 stag-beetle", "3 crimson-hornet, stag-beetle, 2 small fly", "black-widow, 4 fly", "2 black-widow, 3 crimson-hornet", "2 shield-termite, black-widow, 4 fly", "2 spring-flea, 2 black-widow, 3 stag-beetle", "3 black-widow, 2 shield-termite, 4 crimson-hornet"],
+        "reward": { "coins": 180, "gear": "shield-2" }
+      },
+      {
+        "name": "Leap of Faith", "tip": "Spring Fleas hop over one bug. Put a second one right behind it.",
+        "nectar": 250, "strength": 1.05, "weather": ["rain", "clear"],
+        "waves": ["4 fly, 2 stag-beetle", "2 spring-flea, 3 fly", "3 spring-flea, 2 crimson-hornet", "big stag-beetle, 2 spring-flea, 3 fly", "2 shield-termite, 3 spring-flea, 2 small crimson-hornet", "2 black-widow, 3 spring-flea, 2 stag-beetle", "big shield-termite, 4 spring-flea, 3 crimson-hornet"],
+        "reward": { "coins": 200, "gear": "cannon-2" }
+      },
+      {
+        "name": "Storm the Canopy", "tip": "Big Alpha bugs need merged bugs in their lane.",
+        "nectar": 325, "strength": 0.88, "weather": ["rain", "clear", "clear"],
+        "waves": ["4 fly, 2 crimson-hornet, stag-beetle", "3 stag-beetle, 2 spring-flea", "big black-widow, 4 fly", "2 tin-roach, 3 crimson-hornet", "armored-rhino, shield-termite, 4 small fly", "big stag-beetle, black-widow, 3 spring-flea", "armored-rhino, big black-widow, 4 crimson-hornet, shield-termite"],
+        "reward": { "coins": 240, "gear": "scythe-2" }
+      },
+      {
+        "name": "Goliath Stag", "tip": "When Goliath lowers its head, a push or a stun stops the charge. Merged bugs break its armor.",
+        "nectar": 325, "strength": 1.1, "weather": ["clear", "rain"],
+        "waves": ["3 stag-beetle, 2 fly", "3 crimson-hornet, 2 stag-beetle", "2 shield-termite, 2 spring-flea, 2 small fly", "2 black-widow, 3 crimson-hornet", "big stag-beetle, 2 tin-roach, 3 fly", "armored-rhino, 2 black-widow, 2 spring-flea", "boss-goliath-stag, 4 stag-beetle, 4 fly"],
+        "reward": { "coins": 500, "gear": "helmet-3" }
+      }
+    ]
+  }
+]

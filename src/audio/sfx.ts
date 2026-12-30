@@ -122,6 +122,9 @@ function oneSound(e: GameEvent): string | null {
     case 'alpha': return 'enemy_buzz';
     case 'boss-call': return 'enemy_buzz';
     case 'hop': return 'enemy_buzz';
+    case 'charge-ready': return 'enemy_buzz';
+    case 'charge': return 'guardian_charge';
+    case 'charge-hit': return 'boulder_crush';
     case 'place': return 'place_bug';
     case 'recall': return 'remove_bug';
     case 'blocked': return 'armor_block';

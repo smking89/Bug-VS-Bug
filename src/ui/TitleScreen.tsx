@@ -6,11 +6,12 @@ import { LiveLogo } from './LiveLogo';
 import { Live } from './Live';
 import { useStage } from './stage';
 
-export function TitleScreen({ name, lesson, onName, onLesson, onPlay, onTeam, onCards, onShop, onSettings, onTools }: {
+export function TitleScreen({ name, lesson, onName, onLesson, onPlay, onCampaign, onTeam, onCards, onShop, onSettings, onTools }: {
   onShop: () => void; onSettings: () => void; /** Only when the test tools are on. */ onTools?: () => void;
-  name: string; /** The next lesson, while there is one. */ lesson?: number; onName: () => void; onLesson: () => void; onPlay: (mode: Mode) => void; onTeam: () => void; onCards: () => void }) {
-  const { u, h } = useStage();
-  const logo = Math.min(690, h - 30) * u;
+  name: string; /** The next lesson, while there is one. */ lesson?: number; onName: () => void; onLesson: () => void; onPlay: (mode: Mode) => void; onCampaign: () => void; onTeam: () => void; onCards: () => void }) {
+  const { u, w, h } = useStage();
+  const logo = Math.min(660, h - 30) * u;
+  const plate = Math.min(400, (w - logo / u - 50) / 2);
   return (
     <View style={{ position: 'absolute', left: 0, top: 0, right: 0, bottom: 0, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 24 * u }}>
       <View style={{ position: 'absolute', left: -600 * u, right: -600 * u, top: -200 * u, bottom: -200 * u, backgroundColor: '#05060455' }} />
@@ -24,9 +25,12 @@ export function TitleScreen({ name, lesson, onName, onLesson, onPlay, onTeam, on
         {lesson === undefined ? null : <Button label={`Training ${lesson + 1} of 3`} onPress={onLesson} w={330} size={32}>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 * u }}><Word word="training" text="Training" h={38} maxW={150} /><T size={30} color={GOLD} shade>{`${lesson + 1}/3`}</T></View>
         </Button>}
-        <Plate mode="mode-battle" label="Battle" note="Hold five lanes for 12 waves" onPress={() => onPlay('campaign')} />
-        <Plate mode="mode-infinite" label="Infinite war" note="See how many waves you can last" onPress={() => onPlay('infinite')} />
-        <Plate mode="mode-zombie" label="Zombie mode" note="The fallen rise again. Last until dawn" onPress={() => onPlay('zombie')} />
+        <View style={{ flexDirection: 'row', flexWrap: 'wrap', width: (plate * 2 + 6) * u, justifyContent: 'space-between', rowGap: 14 * u, marginBottom: 14 * u }}>
+          <Plate w={plate} mode="mode-campaign" label="Campaign" note="Win levels, stars and gear" onPress={onCampaign} />
+          <Plate w={plate} mode="mode-battle" label="Battle" note="Hold five lanes for 12 waves" onPress={() => onPlay('campaign')} />
+          <Plate w={plate} mode="mode-infinite" label="Infinite war" note="How many waves can you last?" onPress={() => onPlay('infinite')} />
+          <Plate w={plate} mode="mode-zombie" label="Zombie mode" note="The fallen rise. Last until dawn" onPress={() => onPlay('zombie')} />
+        </View>
         <View style={{ flexDirection: 'row', gap: 2 * u }}>
           <Button label="Team" word="team" onPress={onTeam} w={184} size={27} />
           <Button label="Cards" word="cards" onPress={onCards} w={184} size={27} art={SKIN['btn-wide-blue']} />
@@ -37,11 +41,11 @@ export function TitleScreen({ name, lesson, onName, onLesson, onPlay, onTeam, on
   );
 }
 
-function Plate({ mode, label, note, onPress }: { mode: 'mode-battle' | 'mode-infinite' | 'mode-zombie'; label: string; note: string; onPress: () => void }) {
+function Plate({ w, mode, label, note, onPress }: { w: number; mode: 'mode-campaign' | 'mode-battle' | 'mode-infinite' | 'mode-zombie'; label: string; note: string; onPress: () => void }) {
   const { u } = useStage();
   return (
     <Pressable accessibilityRole="button" accessibilityLabel={label} onPress={onPress} style={({ pressed }) => ({ alignItems: 'center', transform: [{ scale: pressed ? 0.96 : 1 }] })}>
-      <Live name={mode} w={410} />
+      <Live name={mode} w={w} />
       <T size={20} bold={false} shade>{note}</T>
     </Pressable>
   );

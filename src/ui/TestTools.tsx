@@ -7,6 +7,7 @@ import { playSfx } from '../audio/sfx';
 import { beatWave, evolveBugs, fillNectar, healBugs, hurtBugs, jumpToWave, loseNow, newGuardians, sendEnemy, setWeather, takePower, winNow } from '../game/cheats';
 import { ENEMIES, type EnemyId, isBoss } from '../game/data';
 import type { Battle } from '../game/engine';
+import { LEVELS } from '../game/campaign';
 import { LESSONS } from '../game/lessons';
 import { ALL_GEAR, STARTER_GEAR } from '../game/gear';
 import { BOARD_IDS, COAT_IDS, POWER_STOCK, SKIN_IDS } from '../game/shop';
@@ -44,6 +45,8 @@ export function TestTools({ battle, onClose }: { battle?: Battle; onClose: () =>
           <B label="Own nothing" does={() => updateSave({ skins: [], wearing: {}, boards: [], board: null, coats: [], coat: null, powers: [] })} />
           <B label="All gear, 4 each" does={() => { updateSave({ gear: Object.fromEntries(ALL_GEAR.map((g) => [g, 4])) }); }} />
           <B label="Starter gear" does={() => { updateSave({ gear: STARTER_GEAR, outfit: {} }); battle?.wear({}); }} />
+          {battle ? null : <B label="Open all levels" does={() => updateSave({ campaign: LEVELS.map((_, i) => save.campaign[i] || 1) })} />}
+          {battle ? null : <B label="Campaign again" does={() => updateSave({ campaign: [] })} />}
           {battle ? null : <B label="Tutorial again" does={() => updateSave({ lessons: 0 })} />}
           {battle ? null : <B label="Skip tutorial" does={() => updateSave({ lessons: LESSONS.length })} />}
         </Part>

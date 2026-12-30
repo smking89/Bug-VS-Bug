@@ -2,6 +2,7 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useSyncExternalStore } from 'react';
 import { LESSONS } from './game/lessons';
+import { AGAIN, type Level, LEVELS } from './game/campaign';
 import { type BoardId, BOARDS, type CoatId, COATS, type EffectId, EFFECTS, EFFECTS_ON_SALE, type SkinId, SKINS, START_COINS } from './game/shop';
 import { addGear, affordable, freshName, type Gear, isGear, type Layout, LAYOUTS_MAX, mergeGear, type Outfit, type Owned, refit, STARTER_GEAR } from './game/gear';
 import { GUARDIAN_IDS, type GuardianId, type Power, isSolo, POWER_SLOTS, POWERS, STARTER_GUARD, STARTER_TEAM, TEAM_SIZE, type UnitId, UNITS } from './game/data';
@@ -40,13 +41,15 @@ export interface Save {
   /** Saved teams. `layout` is the one in use; team, guard and outfit are always what it holds. */
   layouts: Layout<GuardianId>[]; layout: number;
   outfit: Outfit;
+  /** The most stars won in each campaign level, in order. */
+  campaign: number[];
 }
 export const LAYOUT_NAME_MAX = 16;
 export const NAME_MAX = 14;
 /** Letters of any alphabet, digits, spaces and a few marks. */
 export const cleanName = (raw: unknown, most = NAME_MAX) => (typeof raw === 'string' ? raw.replace(/[^\p{L}\p{N} ._-]/gu, '').replace(/\s+/g, ' ').trimStart().slice(0, most) : '');
 const KEY = 'bug-vs-bug-save';
-let save: Save = { settings: SETTINGS, team: STARTER_TEAM, name: '', lessons: 0, guard: STARTER_GUARD, coins: START_COINS, powers: [], skins: [], wearing: {}, coats: [], coat: null, boards: [], board: null, effects: [], effect: null, gear: STARTER_GEAR, outfit: {}, layout: 0, layouts: [{ name: 'Layout 1', team: STARTER_TEAM, guard: STARTER_GUARD, outfit: {} }] };
+let save: Save = { settings: SETTINGS, team: STARTER_TEAM, name: '', lessons: 0, guard: STARTER_GUARD, coins: START_COINS, powers: [], skins: [], wearing: {}, coats: [], coat: null, boards: [], board: null, effects: [], effect: null, gear: STARTER_GEAR, outfit: {}, campaign: [], layout: 0, layouts: [{ name: 'Layout 1', team: STARTER_TEAM, guard: STARTER_GUARD, outfit: {} }] };
 const listeners = new Set<() => void>();
 
 /** Drops anything a different version saved that no longer makes sense. */
@@ -72,7 +75,8 @@ export function clean(raw: unknown): Save {
     music: part(s.music), effects: part(s.effects), quality: ['auto', 'high', 'medium', 'low'].includes(s.quality) ? s.quality : 'auto', reached: ['high', 'medium', 'low'].includes(s.reached) ? s.reached : 'high',
     hand: s.hand === 'left' ? 'left' : 'right', drag: s.drag !== false, vibration: s.vibration !== false,
   };
-  return { settings, team, name: cleanName(from.name).trim(), lessons, guard, coins: coins + refund, powers, skins, wearing, coats, coat, boards, board, effects, effect, gear, layouts, layout, outfit };
+  const campaign = (Array.isArray(from.campaign) ? from.campaign : []).slice(0, LEVELS.length).map((n) => ([1, 2, 3].includes(n) ? n : 0));
+  return { settings, campaign, team, name: cleanName(from.name).trim(), lessons, guard, coins: coins + refund, powers, skins, wearing, coats, coat, boards, board, effects, effect, gear, layouts, layout, outfit };
 }
 function sixOf(raw: unknown) {
   const team = [...new Set((Array.isArray(raw) ? raw : []).filter((id): id is UnitId => typeof id === 'string' && id in UNITS))].slice(0, TEAM_SIZE);
@@ -83,6 +87,15 @@ function fiveOf(raw: unknown) {
   const guard = [...new Set((Array.isArray(raw) ? raw : []).filter((id): id is GuardianId => GUARDIAN_IDS.includes(id)))].slice(0, STARTER_GUARD.length);
   for (const id of STARTER_GUARD) if (guard.length < STARTER_GUARD.length && !guard.includes(id)) guard.push(id);
   return guard;
+}
+
+/** Keeps the best result and pays for the win. The full reward comes once. */
+export function winLevel(level: Level, stars: number) {
+  const first = !save.campaign[level.n - 1], coins = first ? level.reward.coins : Math.round(level.reward.coins * AGAIN), gear = first ? level.reward.gear : undefined;
+  const campaign = LEVELS.map((_, i) => save.campaign[i] ?? 0);
+  campaign[level.n - 1] = Math.max(campaign[level.n - 1], stars);
+  updateSave({ campaign, coins: save.coins + coins, ...(gear ? { gear: addGear(save.gear, gear) } : null) });
+  return { stars, coins, gear, first };
 }
 
 export async function loadSave() {

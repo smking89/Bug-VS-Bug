@@ -16,7 +16,7 @@ export type HybridId =
   | 'magmafrost-beetle' | 'dragon-emperor' | 'venom-tanker' | 'twin-bombard' | 'rhinomantis' | 'radiant-moth' | 'celestial-empress';
 export type BugId = UnitId | HybridId;
 export type EnemyId = 'fly' | 'crimson-hornet' | 'stag-beetle' | 'shield-termite' | 'black-widow' | 'armored-rhino'
-  | 'spring-flea' | 'spike-locust' | 'tin-roach' | 'blood-tick' | 'boss-hornet-queen' | 'boss-tyrant';
+  | 'spring-flea' | 'spike-locust' | 'tin-roach' | 'blood-tick' | 'boss-hornet-queen' | 'boss-tyrant' | 'boss-goliath-stag';
 export type GuardianId = 'gold' | 'frost' | 'moss' | 'violet' | 'magma' | 'steel' | 'gale' | 'tide' | 'venom' | 'dune' | 'crimson' | 'glacier' | 'storm' | 'diamond';
 export type ShotId = 'spit' | 'web' | 'venom' | 'thorn' | 'ice' | 'lightning';
 
@@ -329,6 +329,10 @@ export interface EnemyDef {
   drains?: number;
   /** Bosses come alone, at the end of a wave, and call others of this kind to them. */
   calls?: { id: EnemyId; every: number; many: number };
+  /** Taken off every blow, so many weak hits do little. At least a third of a blow always counts. */
+  plate?: number;
+  /** Lowers its head for `windup` seconds, then storms down its lane for `reach` tiles, hitting every bug in the way. A push or a stun stops it. */
+  charges?: { every: number; windup: number; speed: number; reach: number; damage: number };
 }
 export const isBoss = (id: EnemyId) => !!ENEMIES[id].calls;
 export const ENEMIES: Record<EnemyId, EnemyDef> = {
@@ -344,6 +348,8 @@ export const ENEMIES: Record<EnemyId, EnemyDef> = {
   'blood-tick': { name: 'Blood Tick', types: ['toxic', 'swamp'], hp: 780, speed: 0.17, bite: 90, every: 1.2, bounty: 22, cost: 7, fromWave: 8, metal: false, drains: 0.8 },
   'boss-hornet-queen': { name: 'Hornet Queen', types: ['volcanic', 'wind'], hp: 1900, speed: 0.1, bite: 150, every: 1.2, bounty: 120, cost: 26, fromWave: 99, metal: false, calls: { id: 'crimson-hornet', every: 9, many: 1 } },
   'boss-tyrant': { name: 'The Tyrant', types: ['metal'], hp: 2800, speed: 0.085, bite: 260, every: 1.6, bounty: 200, cost: 48, fromWave: 99, metal: true, calls: { id: 'shield-termite', every: 11, many: 1 } },
+  'boss-goliath-stag': { name: 'Goliath Stag', types: ['forest', 'metal'], hp: 2600, speed: 0.1, bite: 220, every: 1.5, bounty: 200, cost: 45, fromWave: 99, metal: true, plate: 10,
+    calls: { id: 'stag-beetle', every: 14, many: 1 }, charges: { every: 11, windup: 1.6, speed: 4.2, reach: 3, damage: 700 } },
 };
 /** The same bugs in other sizes: Alphas are huge, strong and slow, runts small, weak and quick. */
 export type Build = 'alpha' | 'runt';

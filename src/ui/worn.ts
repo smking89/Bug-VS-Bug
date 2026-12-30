@@ -11,8 +11,8 @@ const placesOf = (form: string) => (read[form] !== undefined ? read[form] : (rea
 const heldAt = (g: Gear): Held => { const k = kindOf(g); return k === 'helmet' ? 'head' : k === 'shell' || k === 'shield' ? k : 'weapon'; };
 
 /** Call right after the bug, with the same clock, size and place. `form` is its painted form, like "spitter-2". */
-export function wornGear(pen: Pen, form: string, art: Art, pose: Pose, clock: number, size: number, at: Place, b: number, gear: Worn | undefined, foe = false, once = false) {
-  if (!gear) return;
+export function wornGear(pen: Pen, form: string, art: Art, pose: Pose, clock: number, size: number, at: Place, b: number, gear: Worn | undefined, foe = false, once = false, /** The second and third weapon, strapped to the back: call before the bug is drawn. */ back = false) {
+  if (!gear || (back && !gear.weapon2 && !gear.weapon3)) return;
   let strip = art[pose], spots = placesOf(form)?.[pose];
   if (!strip || !spots) return;
   let d = Math.round(size / (strip.scale ?? 1)), n = frameOf(strip, clock, once);
@@ -23,11 +23,15 @@ export function wornGear(pen: Pen, form: string, art: Art, pose: Pose, clock: nu
     strip = rest; spots = there; n = 0; d = Math.round(size / (rest.scale ?? 1));
   }
   const sx = at.sx ?? 1, sy = at.sy ?? 1, r = at.rot ?? 0;
-  for (const g of [gear.armor, gear.weapon]) {
+  const first = gear.weapon ?? gear.weapon2 ?? gear.weapon3, extra = [gear.weapon && gear.weapon2, (gear.weapon || gear.weapon2) && gear.weapon3];
+  for (const [i, g] of (back ? extra : [gear.armor, first]).entries()) {
     const list = g && spots[heldAt(g)];
     // A skin that moves in its own way has no places marked.
     if (!list || list.length !== strip.frames * 4) continue;
-    const [x, y, turn, wide] = list.slice(n * 4, n * 4 + 4), art = GEAR_ART[g], w = (wide / 1000) * d, h = w * art.tall;
+    let [x, y, turn, wide] = list.slice(n * 4, n * 4 + 4);
+    // One over its rear, one over its shoulders, behind the first.
+    if (back) { x += i ? 150 : -170; y += i ? 35 : 55; turn += i ? 16 : -30; wide *= 0.88; }
+    const art = GEAR_ART[g], w = (wide / 1000) * d, h = w * art.tall;
     const px = (x / 1000 - 0.5) * d * sx, py = (b + (size - d) * GROUND + (y / 1000) * d) * sy;
     pen.image(art.image, { ...at, x: at.x + px * Math.cos(r) - py * Math.sin(r), y: at.y + px * Math.sin(r) + py * Math.cos(r), rot: r + (Math.sign(sx) * turn * Math.PI) / 180, sx: foe ? -sx : sx, sy }, -w / 2, -h / 2, w, h);
   }
