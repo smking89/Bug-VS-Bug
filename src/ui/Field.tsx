@@ -1,7 +1,7 @@
 // The lawn and everything that moves on it. Redrawn every frame from the battle state.
 import { memo } from 'react';
 import { Image, Pressable, View } from 'react-native';
-import { artOf, ENEMY_ART, GUARDIAN_ART, SHOT_ART, SKIN, SKY, TYPE_ICON } from '../art';
+import { artOf, ENEMY_ART, GUARDIAN_ART, isPainted, SHOT_ART, SKIN, SKY, TYPE_ICON } from '../art';
 import { BugId, COLS, ENEMIES, EnemyId, formOf, isHybrid, LANES, ShotId, windupOf } from '../game/data';
 import { Battle } from '../game/engine';
 import type { Weather } from '../game/types';
@@ -76,7 +76,8 @@ function Health({ ratio, size, color, u }: { ratio: number; size: number; color:
 const pulse = (since: number, length: number) => (since >= 0 && since < length ? Math.sin((since / length) * Math.PI) : 0);
 
 /** Evolved bugs stand larger. */
-const stageScale = (id: BugId, level: number) => (isHybrid(id) ? 1.12 : 1) * (1 + (level - 1) * 0.11);
+/** Painted stages are already drawn bigger. One that borrows the earlier picture is enlarged here. */
+const stageScale = (id: BugId, level: number) => (isHybrid(id) ? 1.12 : 1) * (isPainted(id, level) ? 1 : 1 + (level - 1) * 0.11);
 
 export function Actors({ battle, fx, selected }: { battle: Battle; fx: Fx[]; selected: number | null }) {
   const s = useStage();
@@ -172,7 +173,7 @@ export function Actors({ battle, fx, selected }: { battle: Battle; fx: Fx[]; sel
             <Sprite art={ENEMY_ART[e.id]} pose={biting ? 'attack' : 'walk'} clock={biting ? attack : e.biting ? 0 : now - e.bornAt} size={es} flash={now - e.hitAt < 0.05} />
           </View>
           <Health ratio={e.hp / e.maxHp} size={es} color="#e8382a" u={u} />
-          <Image source={TYPE_ICON[ENEMIES[e.id].types[0]]} fadeDuration={0} style={{ position: 'absolute', right: es * 0.08, bottom: es * 0.02, width: 27 * u, height: 27 * u }} />
+          <Image source={TYPE_ICON[ENEMIES[e.id].types[0]]} fadeDuration={0} style={{ position: 'absolute', right: es * 0.08, bottom: -es * 0.02, width: 38 * u, height: 38 * u }} />
         </View>
       ),
     });

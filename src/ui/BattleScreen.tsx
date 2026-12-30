@@ -8,6 +8,7 @@ import { type Habitat, WEATHER } from '../game/types';
 import { Actors, Lawn, Plinths, SHOT_GLOW, Sky, Tiles } from './Field';
 import { Fx, FX_LIFE, SHELL } from './fx';
 import { Button, GOLD, Panel, SHAPE, SILVER, Skin, STEEL, T, Word } from './kit';
+import { Warm } from './Sprite';
 import { useStage } from './stage';
 
 const STEP = 1 / 60;
@@ -188,6 +189,7 @@ export function BattleScreen({ mode, muted, onMute, onRestart, onQuit }: {
   return (
     <View style={{ position: 'absolute', left: 0, top: 0, right: 0, bottom: 0 }}>
       <View style={{ position: 'absolute', left: 0, top: 0, right: 0, bottom: 0, transform: [{ translateX: Math.sin(now * 95) * quake }, { translateY: Math.cos(now * 71) * quake * 0.7 }] }}>
+        <Warm forms={battle.formsInReach()} />
         <Lawn />
         <Plinths spent={battle.guardians.map((g) => (g.state === 'ready' ? '0' : '1')).join('')} />
         <Tiles placing={card} taken={taken} onTile={onTile} />
@@ -206,7 +208,7 @@ export function BattleScreen({ mode, muted, onMute, onRestart, onQuit }: {
         <Image source={WEATHER_ICON[weather]} style={{ position: 'absolute', left: 11 * u, top: 25 * u, width: 40 * u, height: 40 * u }} />
         <View style={{ marginLeft: 64 * u, marginRight: 14 * u }}>
           <T size={17} lines={1} shade>{WEATHER[weather].name.toUpperCase()}</T>
-          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 * u }}><T size={17} color="#8dff4a" shade>+25%</T><Types types={WEATHER[weather].helps} size={22} /></View>
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 * u }}><T size={17} color="#8dff4a" shade>+25%</T><Types types={WEATHER[weather].helps} size={32} /></View>
         </View>
       </Panel>
       <Pressable
@@ -238,7 +240,7 @@ export function BattleScreen({ mode, muted, onMute, onRestart, onQuit }: {
           <>
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 * u }}>
               <View style={{ flex: 1 }}><T size={about.name.length > 15 ? 18 : 23} color={GOLD} lines={1}>{about.name.toUpperCase()}</T></View>
-              <Types types={about.types} size={24} />
+              <Types types={about.types} size={34} />
             </View>
             {unit ? (
               <>

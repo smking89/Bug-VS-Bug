@@ -145,6 +145,16 @@ export class Battle {
     return recipe ? { id: recipe[2], level: Math.min(a.level, b.level, maxStage(recipe[2])) } : null;
   }
 
+  /** Every evolved or hybrid form on the lawn or one merge away, for loading its art early. */
+  formsInReach(): string {
+    const forms = new Set<string>();
+    this.units.forEach((a, i) => {
+      if (a.level > 1 || isHybrid(a.id)) forms.add(`${a.id}:${a.level}`);
+      for (const b of this.units.slice(i + 1)) { const r = this.mergeResult(a, b); if (r) forms.add(`${r.id}:${r.level}`); }
+    });
+    return [...forms].sort().join(',');
+  }
+
   partnersOf(unit: Unit) { return this.units.filter((u) => this.mergeResult(unit, u)); }
 
   /** Merges the first bug into the second, which keeps its tile. */

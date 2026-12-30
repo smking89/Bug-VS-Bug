@@ -1,7 +1,8 @@
-import { memo } from 'react';
+import { Fragment, memo } from 'react';
 import { Image, View } from 'react-native';
-import { Art, LATER, Pose, Strip, STRIPS } from '../art';
+import { Art, artOf, LATER, Pose, Strip, STRIPS, stripsOf } from '../art';
 
+import type { BugId } from '../game/data';
 export const hasStrip = (art: Art, pose: Pose) => !!art[pose];
 
 export function StripView({ strip, clock, size, once, tint }: { strip: Strip; clock: number; size: number; once?: boolean; tint?: string }) {
@@ -50,7 +51,23 @@ export const Prewarm = memo(function Prewarm() {
   return (
     <View pointerEvents="none" style={{ position: 'absolute', width: 1, height: 1, overflow: 'hidden', opacity: 0.01 }}>
       {LATER.map((s, i) => <Image key={`s${i}`} source={s} fadeDuration={0} style={{ position: 'absolute', width: 1, height: 1 }} />)}
-      {STRIPS.map((s, i) => <Image key={i} source={s.sheet} resizeMethod="scale" fadeDuration={0} style={{ position: 'absolute', width: s.cols ?? s.frames, height: Math.ceil(s.frames / (s.cols ?? s.frames)) }} />)}
+      {STRIPS.map(tiny)}
+    </View>
+  );
+});
+
+const tiny = (s: Strip, i: number) => (
+  <Image key={i} source={s.sheet} resizeMethod="scale" fadeDuration={0} style={{ position: 'absolute', width: s.cols ?? s.frames, height: Math.ceil(s.frames / (s.cols ?? s.frames)) }} />
+);
+
+/** Loads the forms the bugs on the lawn are, or could merge into. `forms` looks like "spitter:2,scorpwasp:1". */
+export const Warm = memo(function Warm({ forms }: { forms: string }) {
+  return (
+    <View pointerEvents="none" style={{ position: 'absolute', width: 1, height: 1, overflow: 'hidden', opacity: 0.01 }}>
+      {forms.split(',').filter(Boolean).map((f) => {
+        const [id, level] = f.split(':');
+        return <Fragment key={f}>{stripsOf(artOf(id as BugId, Number(level))).map(tiny)}</Fragment>;
+      })}
     </View>
   );
 });

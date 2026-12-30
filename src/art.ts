@@ -3,7 +3,7 @@ import type { ImageSourcePropType } from 'react-native';
 import {
   AUTO_MERGE_ICON, BUG_ART, BURST_ART, ENEMY_ART, GUARDIAN_ART, SHOT_ART, SKIN, SKY, TYPE_ICON, WEATHER_ICON, WORDS,
 } from './art.generated';
-import type { BugId } from './game/data';
+import { type BugId, UNIT_ORDER } from './game/data';
 
 export { AUTO_MERGE_ICON, BURST_ART, ENEMY_ART, GUARDIAN_ART, SHOT_ART, SKIN, SKY, TYPE_ICON, WEATHER_ICON, WORDS };
 export type Pose = 'idle' | 'walk' | 'attack' | 'death' | 'charge';
@@ -34,9 +34,15 @@ export const UI_ART = {
   soundOff: require('../assets/art/ui/sound-off.png'),
 };
 
-const bodies: Art[] = [...Object.values(BUG_ART).flat(), ...Object.values(ENEMY_ART), ...Object.values(GUARDIAN_ART)];
+/** Is this stage painted, rather than borrowing the one before? */
+export const isPainted = (id: BugId, stage: number) => stage <= BUG_ART[id].length;
+
+// Hybrids and evolved forms are left out: there are too many to hold in a phone's memory at once,
+// so the battle loads each one when two bugs that could make it are on the lawn (see Warm).
+const bodies: Art[] = [...UNIT_ORDER.map((id) => BUG_ART[id][0]), ...Object.values(ENEMY_ART), ...Object.values(GUARDIAN_ART)];
 const isStrip = (v: unknown): v is Strip => !!v && typeof v === 'object' && 'sheet' in v;
-export const STRIPS = [...bodies.flatMap((b) => Object.values(b)).filter(isStrip), ...Object.values(BURST_ART)];
+export const stripsOf = (art: Art) => Object.values(art).filter(isStrip);
+export const STRIPS = [...bodies.flatMap(stripsOf), ...Object.values(BURST_ART)];
 /** What the title screen needs. The rest loads behind it, so the game opens quickly. */
 export const PRELOAD = [SKIN.background, SKIN['plaque-title'], WORDS.battle?.image, WORDS['infinite-war']?.image, UI_ART.logo].filter(Boolean) as number[];
 export const LATER = [
