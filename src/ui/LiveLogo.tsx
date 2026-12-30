@@ -1,12 +1,12 @@
-// The logo: its two bugs breathe, and every few seconds they lunge at each other and sparks fly.
+// The logo: its two bugs breathe, and every few seconds they lunge at each other and the painted sparks burst.
 import { useEffect, useRef, useState } from 'react';
 import { AccessibilityInfo, Image, View } from 'react-native';
 import { LOGO_LIVE, type Strip, UI_ART } from '../art';
 import { StripView } from './Sprite';
 
 const FPS = 24;
-const { size: FULL, layers, lunge, every, sparksAt, glintAt } = LOGO_LIVE;
-const sheets = [...layers.map((l) => l.strip?.sheet ?? l.image!), ...Object.values(lunge).map((s) => s.sheet)];
+const { size: FULL, layers, lunge, every, sparksAt, burst, glintAt } = LOGO_LIVE;
+const sheets = [burst.sheet, ...layers.map((l) => l.strip?.sheet ?? l.image!), ...Object.values(lunge).map((s) => s.sheet)];
 const lasts = (s: Strip) => s.frames / s.fps;
 /** Seconds the light of the clash falls on the letters. */
 const FLARE = 0.35;
@@ -35,9 +35,13 @@ export function LiveLogo({ size }: { size: number }) {
       {!ready || calm ? <Image source={UI_ART.logo} resizeMode="contain" fadeDuration={0} style={{ width: size, height: size }} /> : layers.map(({ name, image, strip, r }) => {
         if (image) return <Image key={name} source={image} resizeMode="stretch" fadeDuration={0} style={[at(r), { width: r[2] * k, height: r[3] * k }]} />;
         let s = strip!, clock = t;
-        if (name === 'sparks' || name === 'glint') {
-          clock = since - (name === 'sparks' ? sparksAt : glintAt);
+        if (name === 'glint') {
+          clock = since - glintAt;
           if (clock < 0 || clock >= lasts(s)) return null;
+        } else if (name === 'sparks') {
+          clock = since - sparksAt;
+          if (clock >= 0 && clock < lasts(burst)) s = burst;
+          else clock = clock < 0 ? t : clock - lasts(burst);
         } else if (lunge[name]) {
           if (since >= 0 && since < lasts(lunge[name])) { s = lunge[name]; clock = since; }
           else if (since >= 0) clock = since - lasts(lunge[name]);

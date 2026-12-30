@@ -314,16 +314,16 @@ export const CARD_AIR: Record<Habitat, { sheet: number; dx: number; dy: number; 
 /** Great horns that reach out from behind the rarest frames. */
 export const CARD_HORNS = { image: ${await take(living.horns.file)}, r: [${living.horns.rect}] };`;
 })()}
-/** The logo in moving pieces, on a square of LOGO_LIVE.size. Bugs also have a lunge, played now and then with sparks and a glint. */
+/** The logo in moving pieces, on a square of LOGO_LIVE.size. Bugs also have a lunge, played now and then: the painted sparks burst, then a glint. */
 export const LOGO_LIVE = {
 ${await (async () => {
   const live = JSON.parse(readFileSync(join(src, 'brand/logo-live.json'), 'utf8'));
   await sharp(join(src, 'brand/logo.png')).resize(1024).png({ palette: true, quality: 95 }).toFile(join(dest, 'ui/logo.png'));
   const layers = await Promise.all(live.layers.map(async (l) => `    { name: '${l.layer}', ${l.file ? `image: ${await share(l.file)}` : `strip: ${await strip(`${l.sheet}.png`, 'play')}`}, r: [${l.rect}] },`));
   const lunge = await Promise.all(Object.entries(live.events.lunge).map(async ([k, f]) => `    'bug-${k}': ${await strip(`${f}.png`, 'play')},`));
-  return `  size: ${live.size[0]}, every: [${live.events.every}], sparksAt: ${live.events.sparksAt}, glintAt: ${live.events.glintAt},\n  layers: [\n${layers.join('\n')}\n  ],\n  lunge: {\n${lunge.join('\n')}\n  },`.replaceAll('\\n', '\n');
+  return `  size: ${live.size[0]}, every: [${live.events.every}], sparksAt: ${live.events.sparksAt}, burst: ${await strip(`${live.events.burst}.png`, 'play')}, glintAt: ${live.events.glintAt},\n  layers: [\n${layers.join('\n')}\n  ],\n  lunge: {\n${lunge.join('\n')}\n  },`.replaceAll('\\n', '\n');
 })()}
-} as { size: number; every: number[]; sparksAt: number; glintAt: number; layers: { name: string; image?: number; strip?: Strip; r: number[] }[]; lunge: Record<string, Strip> };
+} as { size: number; every: number[]; sparksAt: number; burst: Strip; glintAt: number; layers: { name: string; image?: number; strip?: Strip; r: number[] }[]; lunge: Record<string, Strip> };
 /** Words painted in the logo's lettering, with their width divided by height. */
 export const WORDS: Partial<Record<'${WORDS.join("' | '")}', { image: number; ratio: number }>> = {
 ${await table(WORDS, async (n) => {
