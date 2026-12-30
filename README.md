@@ -1,6 +1,6 @@
 # Bug VS Bug: Infinite Warfare
 
-First playable battle. One Expo project (SDK 58) for iPhone, Android and web.
+The battle, with merging, evolution, types and weather. One Expo project (SDK 58) for iPhone, Android and web.
 
 ## Play it
 1. Install Node 22.13 or newer, then in this folder run `npm install`.
@@ -13,13 +13,16 @@ project is incompatible, run `npx expo install expo@latest --fix`.
 
 ## Where things are
 - `src/game/data.ts`: every balance number (costs, damage, health, waves, Nectar)
+- `src/game/types.ts`: the types, what beats what, and what each weather helps
 - `src/game/engine.ts`: battle rules, with no graphics in it; `npm test` covers it
 - `src/ui/`: battle screen, title screen, layout for every screen shape
 - `src/audio/sfx.ts`: which event makes which sound; files are in `assets/sfx`
 
 ## Change the art
 `node scripts/import-art.mjs /path/to/art` copies the art the battle uses and finds animation
-strips by name (`spitter_attack.png`, `fly_walk.png`: square frames in one row).
+strips by name (`spitter_attack.png`, `fly_walk.png`). `manifest.json` beside the art gives frame
+counts, grid columns, speed, the frame a strike lands on (`hit`) and where shots leave (`muzzle`).
+Evolved forms are `<name>-2.png` and `<name>-3.png`; until they exist the earlier form is drawn larger.
 
 ## Checks
 `npm test`, `npm run typecheck`, then `npm run build:web && node scripts/play-in-browser.mjs`
