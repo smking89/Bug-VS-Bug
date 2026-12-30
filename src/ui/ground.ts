@@ -11,7 +11,9 @@ import type { SheetFor, SkiaApi } from './skiaPen';
 import type { Stage } from './stage';
 import { FADE, WIND } from './wind';
 
-export interface Scene { battle: Battle; board: BoardId | null; night: boolean; quality: Quality }
+/** What the lawn needs to know of a battle. */
+export type Field = Pick<Battle, 'time' | 'weather' | 'open' | 'isOpen' | 'ground'>;
+export interface Scene { battle: Field; board: BoardId | null; night: boolean; quality: Quality }
 
 /** Skia's own numbers for these. */
 const SRC_IN = 5, LINEAR = 1, NONE = 0, CLAMP = 0, REPEAT = 1, INTERSECT = 1;
@@ -120,7 +122,7 @@ export class GroundPainter {
   }
 
   /** Blades stand up whichever way the lanes run, so upright they are planted in rows of tiles. */
-  private uprightGrass(c: SkCanvas, s: Stage, battle: Battle, blades: Record<'green' | 'blue' | 'red', SkShader | null>, h: number, lean: number, seconds: number, quality: Quality) {
+  private uprightGrass(c: SkCanvas, s: Stage, battle: Field, blades: Record<'green' | 'blue' | 'red', SkShader | null>, h: number, lean: number, seconds: number, quality: Quality) {
     const row = s.lawn.row * s.u, cell = s.lawn.cell * s.u, tile = h * 8, t = battle.time;
     for (let i = 0; i < COLS * 2; i++) {
       if (quality !== 'high' && !(i % 2)) continue;

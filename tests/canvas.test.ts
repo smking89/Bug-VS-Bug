@@ -9,7 +9,7 @@ mock.module('react-native', { namedExports: { Platform: { OS: 'android' }, Image
 mock.module('react-native-safe-area-context', { namedExports: { useSafeAreaInsets: nothing } });
 mock.module('@react-native-async-storage/async-storage', { defaultExport: { getItem: () => Promise.resolve(null), setItem: () => Promise.resolve() } });
 
-for (const up of [false, true]) test(`a battle is painted on the phone canvas${up ? ', upright' : ''}`, async () => {
+for (const clash of [false, true]) for (const up of [false, true]) test(`${clash ? 'team deathmatch' : 'a battle'} is painted on the phone canvas${up ? ', upright' : ''}`, async () => {
   const require = createRequire(import.meta.url);
   for (const e of ['.png', '.jpg', '.webp']) require.extensions[e] = (m) => { m.exports = m.filename; };
   const { LoadSkiaWeb } = require('@shopify/react-native-skia/lib/commonjs/web/LoadSkiaWeb.js');
@@ -17,7 +17,7 @@ for (const up of [false, true]) test(`a battle is painted on the phone canvas${u
   const { JsiSkApi } = require('@shopify/react-native-skia/lib/commonjs/skia/web/index.js');
   const Skia = JsiSkApi((globalThis as { CanvasKit?: unknown }).CanvasKit);
   const { SkiaPen, shrink } = await import('../src/ui/skiaPen');
-  const { paintField } = await import('../src/ui/paint');
+  const { paintField, paintClash } = await import('../src/ui/paint');
   const { Battle } = await import('../src/game/engine');
   const face = Skia.Typeface.MakeFreeTypeFaceFromData(Skia.Data.fromBytes(readFileSync('node_modules/@expo-google-fonts/saira-condensed/800ExtraBold/SairaCondensed_800ExtraBold.ttf')));
   const sheets = new Map<unknown, never>();
@@ -35,19 +35,23 @@ for (const up of [false, true]) test(`a battle is painted on the phone canvas${u
   b.wave = 5; b.startWave();
   b.spawns = [{ id: 'stag-beetle', lane: 0, at: 0, build: 'alpha' }, { id: 'fly', lane: 1, at: 0, build: 'runt' }, { id: 'armored-rhino', lane: 3, at: 0 }];
   for (let t = 0; t < 7; t += 1 / 60) b.step(1 / 60);
+  const { Clash } = await import('../src/game/clash');
+  const c2 = new Clash({ blue: ['spitter', 'rhino-beetle', 'web-weaver'], red: ['spitter', 'ant-swarm', 'glow-scorpion'] } as never, 7, 'normal', { red: 'normal', blue: 'normal' });
+  if (clash) for (let t = 0; t < 40; t += 1 / 60) c2.step(1 / 60);
   const surface = Skia.Surface.Make(W * 2, H * 2)!, c = surface.getCanvas();
   c.drawColor(Skia.Color('#27451f')); c.scale(2, 2);
   const { GroundPainter } = await import('../src/ui/ground');
   const ground = new GroundPainter(Skia, sheetFor as never, 2);
   if (process.env.WEATHER) b.weather = process.env.WEATHER as never;
-  const scene = { battle: b, board: (process.env.BOARD ?? null) as never, night: !!process.env.NIGHT, quality: 'high' as const };
+  const scene = { battle: clash ? c2 : b, board: (process.env.BOARD ?? null) as never, night: !!process.env.NIGHT, quality: 'high' as const };
   ground.under(c, stage, scene);
   pen.begin(c);
-  paintField(pen, b, [{ kind: 'text', at: b.time - 0.3, lane: 2, x: 4, text: 'STRONG!', color: '#ffd76a' }] as never, b.units[0].key, b.time - 0.2, stage);
+  if (clash) paintClash(pen, c2, [{ kind: 'text', at: c2.time - 0.3, lane: 2, x: 4, text: '+2', color: '#ffd76a' }] as never, stage);
+  else paintField(pen, b, [{ kind: 'text', at: b.time - 0.3, lane: 2, x: 4, text: 'STRONG!', color: '#ffd76a' }] as never, b.units[0].key, b.time - 0.2, stage);
   ground.over(c, stage, scene);
   surface.flush();
   const picture = surface.makeImageSnapshot();
-  if (process.env.SHOT) writeFileSync(process.env.SHOT.replace('.png', up ? '-up.png' : '.png'), picture.encodeToBytes());
+  if (process.env.SHOT) writeFileSync(process.env.SHOT.replace('.png', `${clash ? '-clash' : ''}${up ? '-up' : ''}.png`), picture.encodeToBytes());
   const px = picture.readPixels() as Uint8Array;
   let painted = 0;
   for (let i = 0; i < px.length; i += 4) if (Math.abs(px[i] - 0x27) + Math.abs(px[i + 1] - 0x45) + Math.abs(px[i + 2] - 0x1f) > 30) painted++;

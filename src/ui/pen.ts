@@ -6,6 +6,8 @@ import type { Strip } from '../art';
 /** A point on screen that a picture is placed around, and turned and stretched about. */
 export interface Place { x: number; y: number; rot?: number; sx?: number; sy?: number; alpha?: number }
 export interface Pen {
+  /** Whether painting a shape in one color costs no more than painting it plainly. */
+  readonly cheapTint?: boolean;
   /** Names what is drawn next, so that a view is kept from one frame to the next. */
   key(name: string): void;
   /** Whether a sheet can be drawn right now at this frame size. Asking also starts loading it. */

@@ -53,10 +53,12 @@ class CanvasPen implements Pen {
     }
     const rot = at.rot ?? 0, kx = (at.sx ?? 1) * dpr, ky = (at.sy ?? 1) * dpr, cos = rot ? Math.cos(rot) : 1, sin = rot ? Math.sin(rot) : 0;
     c.globalAlpha = Math.max(0, Math.min(1, at.alpha ?? 1));
-    if (!rot && kx === dpr && ky === dpr && Math.abs(w * dpr - fw) < 3 && Math.abs(h * dpr - fh) < 3) {
+    if (!rot && Math.abs(kx) === dpr && ky === dpr && Math.abs(w * dpr - fw) < 3 && Math.abs(h * dpr - fh) < 3) {
       // Already the right size: copied pixel for pixel, which is much faster than resizing.
-      c.setTransform(1, 0, 0, 1, 0, 0);
-      c.drawImage(pic, sx, sy, pw, ph, Math.round((at.x + l) * dpr) + fx, Math.round((at.y + t) * dpr) + fy, pw, ph);
+      // Bugs that face the other way are mirrored around their place.
+      const turned = kx < 0;
+      c.setTransform(turned ? -1 : 1, 0, 0, 1, turned ? Math.round(at.x * dpr) : 0, 0);
+      c.drawImage(pic, sx, sy, pw, ph, Math.round((turned ? l : at.x + l) * dpr) + fx, Math.round((at.y + t) * dpr) + fy, pw, ph);
       return;
     }
     c.setTransform(cos * kx, sin * kx, -sin * ky, cos * ky, at.x * dpr, at.y * dpr);

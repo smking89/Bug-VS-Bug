@@ -6,9 +6,9 @@ import { LiveLogo } from './LiveLogo';
 import { Live } from './Live';
 import { useStage } from './stage';
 
-export function TitleScreen({ name, lesson, onName, onLesson, onPlay, onCampaign, onTeam, onCards, onShop, onSettings, onTools }: {
+export function TitleScreen({ name, lesson, onName, onLesson, onPlay, onClash, onCampaign, onTeam, onCards, onShop, onSettings, onTools }: {
   onShop: () => void; onSettings: () => void; /** Only when the test tools are on. */ onTools?: () => void;
-  name: string; /** The next lesson, while there is one. */ lesson?: number; onName: () => void; onLesson: () => void; onPlay: (mode: Mode) => void; onCampaign: () => void; onTeam: () => void; onCards: () => void }) {
+  name: string; /** The next lesson, while there is one. */ lesson?: number; onName: () => void; onLesson: () => void; onPlay: (mode: Mode) => void; onClash: () => void; onCampaign: () => void; onTeam: () => void; onCards: () => void }) {
   const { u, w, h, up } = useStage();
   const logo = (up ? Math.min(w - 20, 700, h - 800) : Math.min(660, h - 30)) * u;
   const plate = Math.min(400, up ? (w - 30) / 2 : (w - logo / u - 50) / 2);
@@ -30,6 +30,7 @@ export function TitleScreen({ name, lesson, onName, onLesson, onPlay, onCampaign
           <Plate w={plate} mode="mode-battle" label="Battle" note="Hold five lanes for 12 waves" onPress={() => onPlay('campaign')} />
           <Plate w={plate} mode="mode-infinite" label="Infinite war" note="How many waves can you last?" onPress={() => onPlay('infinite')} />
           <Plate w={plate} mode="mode-zombie" label="Zombie mode" note="The fallen rise. Last until dawn" onPress={() => onPlay('zombie')} />
+          <View style={{ width: '100%', alignItems: 'center' }}><Plate w={plate} mode="mode-team-deathmatch" label="Team deathmatch" note="Green against red. First to 50" onPress={onClash} /></View>
         </View>
         <View style={{ flexDirection: 'row', gap: 2 * u }}>
           <Button label="Team" word="team" onPress={onTeam} w={184} size={27} />
@@ -41,7 +42,7 @@ export function TitleScreen({ name, lesson, onName, onLesson, onPlay, onCampaign
   );
 }
 
-function Plate({ w, mode, label, note, onPress }: { w: number; mode: 'mode-campaign' | 'mode-battle' | 'mode-infinite' | 'mode-zombie'; label: string; note: string; onPress: () => void }) {
+function Plate({ w, mode, label, note, onPress }: { w: number; mode: 'mode-campaign' | 'mode-battle' | 'mode-infinite' | 'mode-zombie' | 'mode-team-deathmatch'; label: string; note: string; onPress: () => void }) {
   const { u } = useStage();
   return (
     <Pressable accessibilityRole="button" accessibilityLabel={label} onPress={onPress} style={({ pressed }) => ({ alignItems: 'center', transform: [{ scale: pressed ? 0.96 : 1 }] })}>

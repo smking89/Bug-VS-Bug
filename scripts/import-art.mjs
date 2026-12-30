@@ -79,7 +79,9 @@ async function take(file, { width, to = file.replace(/\.png$/, '.webp'), jpg } =
   if (!existsSync(from)) { missing.push(file); return null; }
   const out = join(dest, to);
   mkdirSync(dirname(out), { recursive: true });
-  if (jpg) await sharp(from).flatten({ background: '#6b4526' }).jpeg({ quality: 86 }).toFile(out);
+  // The player's team is green now; these were painted when it was blue.
+  if (/flag-blue|scoreboard-plate/.test(file)) await (await logoGreen(from, Math.min(width ?? 9999, (await sharp(from).metadata()).width))).webp(WEBP).toFile(out);
+  else if (jpg) await sharp(from).flatten({ background: '#6b4526' }).jpeg({ quality: 86 }).toFile(out);
   else if (to.endsWith('.webp')) await sharp(from).resize({ width, withoutEnlargement: true }).webp(WEBP).toFile(out);
   else copyFileSync(from, out);
   return `require('../assets/art/${to}')`;

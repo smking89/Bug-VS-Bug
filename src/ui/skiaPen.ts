@@ -31,6 +31,7 @@ export class SkiaPen implements Pen {
   private c!: SkCanvas;
   private readonly plain: SkPaint;
   private readonly fill: SkPaint;
+  readonly cheapTint = true;
   private readonly tinted = new Map<string, SkPaint>();
   private readonly colors = new Map<string, Float32Array>();
   private readonly fonts = new Map<number, SkFont>();

@@ -115,13 +115,13 @@ export function soundFor(e: GameEvent): string[] {
 }
 
 const FEAT: Partial<Record<Feat, string>> = {
-  double: 'hit_crit', stun: 'status_stun', shatters: 'hit_crystal', swallow: 'boulder_crush', quake: 'earthquake', storm: 'weather_thunder', trap: 'attack_dune_antlion', strip: 'armor_break',
-  leech: 'status_heal', soldier: 'enemy_spawn', 'soldier-hit': 'hit_ant_swarm', 'soldier-death': 'voice_beetle_small_death', pool: 'hit_toxic', reflect: 'armor_block', blow: 'hit_wind',
+  double: 'hit_crit', stun: 'status_stun', shatters: 'frost_shatter', swallow: 'swallow_whole', quake: 'earthquake', storm: 'hit_tempest_archon', trap: 'trapdoor_open', beam: 'beam_solar', strip: 'armor_break',
+  leech: 'status_heal', soldier: 'soldier_march', 'soldier-hit': 'hit_ant_swarm', 'soldier-death': 'voice_beetle_small_death', pool: 'hit_toxic', reflect: 'armor_block', blow: 'hit_wind',
 };
 function oneSound(e: GameEvent): string | null {
   switch (e.type) {
     case 'feat': return FEAT[e.feat] ?? null;
-    case 'night': return e.night ? 'night_fall' : 'sod_roll';
+    case 'night': return e.night ? 'night_fall' : 'day_break';
     case 'move': return 'place_bug';
     case 'rise': return 'zombie_rise';
     case 'boss': return 'boss_arrive';

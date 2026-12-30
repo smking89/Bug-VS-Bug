@@ -11,7 +11,13 @@ export const VOICE: Record<string, Voice> = {
   'web-weaver': 'spider', 'spider-commander': 'spider', 'crystal-scorpion': 'spider', 'glow-scorpion': 'spider', 'tide-strider': 'spider',
   'toxic-caterpillar': 'crawler', 'blade-centipede': 'crawler', 'dune-antlion': 'crawler',
   'ant-swarm': 'hopper', 'digger-cricket': 'hopper', 'stick-sniper': 'hopper', 'leaf-archer': 'hopper', 'blade-mantis': 'hopper', rhinomantis: 'hopper',
+  // the 25 bugs added on 2026-12-30
+  'pebble-pillbug': 'beetle_small', 'mirage-scarab': 'beetle_small', 'lantern-beetle': 'beetle_small', 'frostbite-weevil': 'beetle_small', 'blight-roach': 'beetle_small',
+  'acid-bombardier': 'beetle_big', 'storm-termite-queen': 'beetle_big', 'glacier-mammoth': 'beetle_huge', 'crystalline-behemoth': 'beetle_huge', 'mantis-sovereign': 'beetle_huge',
+  'dewdrop-aphid': 'flyer_small', 'whirlwind-lacewing': 'flyer_small', 'solstice-cicada': 'flyer_big', 'eclipse-moth': 'flyer_big', 'sunburst-wasp': 'flyer_big', 'solaris-monarch': 'flyer_big', 'tempest-archon': 'flyer_big',
+  'trapdoor-spider': 'spider', 'glow-grub': 'crawler', 'mire-leech': 'crawler', 'permafrost-earwig': 'crawler', 'cataclysm-worm': 'crawler',
+  'cinder-flea': 'hopper', 'leafhopper-scout': 'hopper', 'static-cricket': 'hopper',
   // enemies
-  fly: 'flyer_small', 'crimson-hornet': 'flyer_big', 'boss-hornet-queen': 'flyer_big', 'stag-beetle': 'beetle_big', 'armored-rhino': 'beetle_huge', 'boss-tyrant': 'beetle_huge', 'boss-goliath-stag': 'beetle_huge',
+  fly: 'flyer_small', 'crimson-hornet': 'flyer_big', 'boss-hornet-queen': 'flyer_big', 'stag-beetle': 'beetle_big', 'armored-rhino': 'beetle_huge', 'boss-tyrant': 'beetle_huge',
   'shield-termite': 'beetle_small', 'tin-roach': 'beetle_small', 'black-widow': 'spider', 'blood-tick': 'crawler', 'spring-flea': 'hopper', 'spike-locust': 'hopper',
 };

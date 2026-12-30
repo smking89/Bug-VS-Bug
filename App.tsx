@@ -16,6 +16,7 @@ import { LESSONS } from './src/game/lessons';
 import { SoundCheck } from './src/ui/SoundCheck';
 import { loadSave, updateSave, useSave } from './src/save';
 import { BagScreen } from './src/ui/BagScreen';
+import { ClashScreen } from './src/ui/ClashScreen';
 import { BattleScreen } from './src/ui/BattleScreen';
 import { CardsScreen } from './src/ui/CardsScreen';
 import { NameScreen } from './src/ui/Guide';
@@ -42,7 +43,9 @@ export default function App() {
   const [ready, setReady] = useState(false);
   const [cards, setCards] = useState(false);
   /** Open to pick bugs, and for which battle, if one was chosen. */
-  const [picking, setPicking] = useState<{ mode?: Mode; level?: number } | null>(null);
+  const [picking, setPicking] = useState<{ mode?: Mode; level?: number; clash?: boolean } | null>(null);
+  /** Team deathmatch: which match this is, counted from the first. */
+  const [match, setMatch] = useState<number | null>(null);
   const [levels, setLevels] = useState(false);
   const { team, name, lessons, board, settings } = useSave();
   useEffect(() => setVolumes(settings.music, settings.effects), [settings.music, settings.effects]);
@@ -107,6 +110,8 @@ export default function App() {
             onQuit={() => setGame(null)}
             onNight={setDark}
           />
+        ) : match !== null ? (
+          <ClashScreen key={match} team={team} onRestart={() => setMatch(match + 1)} onQuit={() => setMatch(null)} />
         ) : naming || !name ? (
           <NameScreen
             now={name}
@@ -118,7 +123,7 @@ export default function App() {
             team={team}
             onSwap={(slot, id) => { const t = [...team]; const other = t.indexOf(id); if (other >= 0) t[other] = t[slot]; t[slot] = id; setTeam(t); }}
             onClose={() => { playSfx('ui_close'); setPicking(null); }}
-            onBattle={picking.mode ? () => { playSfx('ui_confirm'); setGame({ mode: picking.mode!, level: picking.level, round: 0 }); setPicking(null); } : undefined}
+            onBattle={picking.clash ? () => { playSfx('ui_confirm'); setMatch(0); setPicking(null); } : picking.mode ? () => { playSfx('ui_confirm'); setGame({ mode: picking.mode!, level: picking.level, round: 0 }); setPicking(null); } : undefined}
           />
         ) : levels ? (
           <LevelScreen onBack={() => { playSfx('ui_close'); setLevels(false); }} onPlay={(level) => { playSfx('ui_confirm'); setPicking({ mode: 'campaign', level }); }} />
@@ -138,7 +143,7 @@ export default function App() {
             name={name} lesson={lessons < LESSONS.length ? lessons : undefined}
             onName={() => { playSfx('ui_open'); setNaming(true); }}
             onLesson={() => { playSfx('ui_confirm'); setGame({ mode: 'lesson', round: 0, lesson: lessons }); }}
-            onTools={TEST_TOOLS ? () => { playSfx('ui_open'); setTools(true); } : undefined} onSettings={() => { playSfx('ui_open'); setTuning(true); }} onShop={() => { playSfx('ui_open'); setShop(true); }} onCards={() => { playSfx('ui_open'); setCards(true); }} onTeam={() => { playSfx('ui_open'); setPicking({}); }} onPlay={(mode) => { playSfx('ui_confirm'); setPicking({ mode }); }} />
+            onTools={TEST_TOOLS ? () => { playSfx('ui_open'); setTools(true); } : undefined} onSettings={() => { playSfx('ui_open'); setTuning(true); }} onShop={() => { playSfx('ui_open'); setShop(true); }} onCards={() => { playSfx('ui_open'); setCards(true); }} onTeam={() => { playSfx('ui_open'); setPicking({}); }} onClash={() => { playSfx('ui_confirm'); setPicking({ clash: true }); }} onPlay={(mode) => { playSfx('ui_confirm'); setPicking({ mode }); }} />
         )}
       </StageView>
     </SafeAreaProvider>

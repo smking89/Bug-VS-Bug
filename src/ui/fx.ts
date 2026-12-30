@@ -9,6 +9,8 @@ interface At {
   at: number; lane: number; x: number;
   /** Happens where this bug's shots leave it, instead of at its middle. */
   muzzle?: { id: BugId; level: number };
+  /** Belongs to a bug that faces the other way. */
+  flip?: boolean;
 }
 export type Fx = At & (
   /** A painted effect, played once. Muzzle blasts start at the bug's muzzle and point right. */

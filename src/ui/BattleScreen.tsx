@@ -39,13 +39,13 @@ import { onLawn, useStage } from './stage';
 
 const STEP = 1 / 60;
 /** How large each bug's hit is drawn, in tiles. */
-const IMPACT_SIZE: Partial<Record<BugId, number>> = {
+export const IMPACT_SIZE: Partial<Record<BugId, number>> = {
   spitter: 0.95, 'web-weaver': 1.15, 'glow-scorpion': 1.15, 'thorn-cannon': 1.8, scorpwasp: 1.2, voltwasp: 1.5, 'crystal-scorpion': 1.35, 'venom-tanker': 2, 'twin-bombard': 2.1,
   'rhino-beetle': 0.9, 'ant-swarm': 0.7, 'spider-commander': 0.95, 'magmafrost-beetle': 1.1, 'dragon-emperor': 1.4,
   'needle-mosquito': 0.6, 'leaf-archer': 1, 'boulder-dung': 1.4, 'tide-strider': 1.3, 'stick-sniper': 1.6, 'frost-moth': 1.4, 'volt-dragonfly': 1.4,
   'digger-cricket': 0.8, 'toxic-caterpillar': 1.1, bombardier: 1.3, 'dune-antlion': 1.7, 'blade-centipede': 0.85, 'blade-mantis': 1.25, 'steel-stag': 1.2, 'magma-beetle': 1.3,
 };
-const HEAVY: BugId[] = ['thorn-cannon', 'boulder-dung', 'stick-sniper', 'dune-antlion', 'venom-tanker', 'twin-bombard'];
+export const HEAVY: BugId[] = ['thorn-cannon', 'boulder-dung', 'stick-sniper', 'dune-antlion', 'venom-tanker', 'twin-bombard'];
 
 /** Steps in which a recharging card uncovers. */
 const WIPE = 24;
@@ -57,7 +57,7 @@ const barKey = (b: Battle) => [
 ].join('|');
 
 /** How fast time runs during a rare merge. */
-const SLOW = 0.4;
+export const SLOW = 0.4;
 const noDrag = () => {};
 export function BattleScreen({ mode, level, onLevels, lesson, name, onNext, onSkip, team, onTeam, muted, onMute, onRestart, onQuit, onNight }: {
   /** Tells the view behind the lawn that it got dark or light. */ onNight: (night: boolean) => void;
@@ -627,7 +627,7 @@ export function BattleScreen({ mode, level, onLevels, lesson, name, onNext, onSk
   );
 }
 
-const Card = memo(function Card({ id, x, y, w, h, selected, poor, wait, onPress }: {
+export const Card = memo(function Card({ id, x, y, w, h, selected, poor, wait, onPress }: {
   id: UnitId; x: number; y: number; w: number; h: number; selected: boolean; poor: boolean; wait: number; onPress: (id: UnitId) => void;
 }) {
   const { u } = useStage();
@@ -658,19 +658,19 @@ const Card = memo(function Card({ id, x, y, w, h, selected, poor, wait, onPress 
   );
 });
 
-function Overlay({ title, word, ribbon, children }: { title: string; word: WordId; ribbon?: ImageSourcePropType; children: React.ReactNode }) {
+export function Overlay({ title, word, head, ribbon, children }: { title: string; word?: WordId; /** Instead of the word. */ head?: React.ReactNode; ribbon?: ImageSourcePropType; children: React.ReactNode }) {
   const { u, w } = useStage(), wide = Math.min(720, w - 8);
   return (
     <View style={{ position: 'absolute', left: -400 * u, right: -400 * u, top: -400 * u, bottom: -400 * u, backgroundColor: '#050604d0', alignItems: 'center', justifyContent: 'center' }}>
       <View accessibilityViewIsModal style={{ width: wide * u, height: (wide / SHAPE.dialog) * u }}>
         <Skin art={SKIN['panel-dialog']}>
-          {ribbon ? (
+          {ribbon && word ? (
             <View style={{ position: 'absolute', left: (wide - 420) / 2 * u, top: -40 * u, width: 420 * u, height: (420 / SHAPE.banner) * u }}>
               <Skin art={ribbon}><View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', paddingTop: 66 * u }}><Word word={word} text={title} h={92} maxW={300} rim={word === 'victory' ? '#ffe08a' : undefined} /></View></Skin>
             </View>
           ) : null}
           <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', gap: 6 * u, paddingTop: 164 * u, paddingBottom: 48 * u }}>
-            {ribbon ? null : <Word word={word} text={title} h={78} maxW={300} />}
+            {head ?? (ribbon || !word ? null : <Word word={word} text={title} h={78} maxW={300} />)}
             {children}
           </View>
         </Skin>
@@ -679,7 +679,7 @@ function Overlay({ title, word, ribbon, children }: { title: string; word: WordI
   );
 }
 
-function Types({ types, size }: { types: readonly Habitat[]; size: number }) {
+export function Types({ types, size }: { types: readonly Habitat[]; size: number }) {
   const { u } = useStage();
   return (
     <View accessibilityLabel={types.join(' and ')} style={{ flexDirection: 'row', gap: 2 * u }}>

@@ -4,6 +4,7 @@ import { type Build, BUILDS, type BugId, COLS, ENEMY_WINDUP, type EnemyId, formO
 import type { Battle } from '../game/engine';
 import { fitted, type Worn } from '../game/gear';
 import { crackStage } from './cracks';
+import { type Clash, defOf as fighterDef } from '../game/clash';
 import { type Fx, FX_LIFE, GROUNDED, lifeOf, noise } from './fx';
 import type { Pen, Place } from './pen';
 import { attackClock, frameOf, GROUND, hasStrip, muzzleOf } from './Sprite';
@@ -37,8 +38,9 @@ const facing = (s: Stage, at: Place, size: number): Place => {
   return { ...at, x: at.x - c * Math.sin(TURN), y: at.y - c + c * Math.cos(TURN), rot: (at.rot ?? 0) + TURN };
 };
 /** Where a bug's shots leave it, from the point it stands on. */
-const mouth = (s: Stage, id: BugId, level: number, size: number) => {
-  const m = muzzleOf(wornArt(id, level), size);
+const mouth = (s: Stage, id: BugId, level: number, size: number, flip = false) => {
+  let m = muzzleOf(wornArt(id, level), size);
+  if (m && flip) m = { ...m, dx: -m.dx };
   if (!m || !s.up) return m;
   const mid = size * (GROUND - 0.5), y = mid - m.up;
   return { dx: m.dx * Math.cos(TURN) - y * Math.sin(TURN), up: mid - m.dx * Math.sin(TURN) - y * Math.cos(TURN) };
@@ -51,7 +53,7 @@ const stageScale = (id: BugId, level: number) => (isHybrid(id) ? 1.12 : 1) * (is
 export const sizeOf = (s: Stage, id: string, level?: number) => bodySize(s) * (level ? stageScale(id as BugId, level) : ENEMY_SCALE[id.replace('zombie-', '') as EnemyId] ?? 1);
 const foeScale = (e: { id: EnemyId; build?: Build; was?: { id: BugId; level: number } }) => (e.build ? BUILDS[e.build].size : 1) * (e.was ? 1 + (e.was.level - 1) * 0.11 : ENEMY_SCALE[e.id]);
 
-interface Look { once?: boolean; flash?: boolean; /** Light around the outline. */ glow?: string; glowAlpha?: number; /** Color over a poisoned or slowed bug. */ wash?: string; washAlpha?: number }
+interface Look { once?: boolean; flash?: boolean; /** Light around the outline. */ glow?: string; /** One larger shape behind instead, cheap enough for a whole team. */ rim?: string; glowAlpha?: number; /** Color over a poisoned or slowed bug. */ wash?: string; washAlpha?: number }
 /** One bug in the square l, t, size measured from its place. */
 function bug(pen: Pen, art: Art, pose: Pose, clock: number, size: number, at: Place, l: number, t: number, look: Look = {}) {
   const strip = art[pose];
@@ -73,6 +75,7 @@ function bug(pen: Pen, art: Art, pose: Pose, clock: number, size: number, at: Pl
     for (const [dx, dy] of [[-e, 0], [e, 0], [0, -e], [0, e]]) { at = { ...at, x: x + dx, y: y + dy }; draw(look.glowAlpha ?? 1, 1, look.glow); }
     at = { ...at, x, y };
   }
+  if (look.rim && pen.cheapTint) draw(1, 1.055, look.rim);
   draw(1, 1);
   const over = look.flash ? '#fff' : look.wash;
   if (over) draw(look.flash ? 0.75 : look.washAlpha ?? 0.22, 1, over);
@@ -89,8 +92,8 @@ function crackLines(pen: Pen, art: Art, pose: 'idle' | 'attack', clock: number, 
 }
 
 const shadow = (pen: Pen, left: number, top: number, size: number) => pen.oval(left + size * 0.17, top + size * 0.895, size * 0.66, size * 0.08, '#0004');
-function health(pen: Pen, left: number, top: number, size: number, ratio: number, color: string, u: number) {
-  if (ratio >= 1) return;
+function health(pen: Pen, left: number, top: number, size: number, ratio: number, color: string, u: number, always = false) {
+  if (ratio >= 1 && !always) return;
   const x = left + size * 0.22, y = top + size * 0.25, w = size * 0.56;
   pen.box(x, y, w, 9 * u, 3 * u, '#1c120c');
   if (ratio > 0) pen.box(x + 2 * u, y + 2 * u, (w - 4 * u) * ratio, 5 * u, 2 * u, color);
@@ -264,6 +267,50 @@ export function paintField(pen: Pen, battle: Battle, fx: readonly Fx[], selected
   for (const l of layers) l.draw();
 }
 
+/** Team deathmatch: ours face the enemy's side, theirs face ours and glow red at the edges. */
+export function paintClash(pen: Pen, clash: Clash, fx: readonly Fx[], s: Stage) {
+  const { u } = s, now = clash.time, base = bodySize(s);
+  const layers: { z: number; draw: () => void }[] = [];
+  const depth = (lane: number, x: number, over: number) => (s.up ? ((COLS - x) / COLS) * 5 + over * 0.2 : lane + over);
+  const width = s.w * u;
+  for (const f of clash.fighters) layers.push({ z: depth(f.lane, f.x, f.side === 'blue' ? 0.2 : 0.4), draw: () => {
+    const red = f.side === 'red', dir = red ? 1 : -1, p = spot(s, f.lane + (s.up ? APART * dir : 0), f.x + (s.up && red ? 0.4 : 0));
+    const beast = f.id === 'guardian', id = f.id as BugId, art = beast ? GUARDIAN_ART[f.guardian!] : wornArt(id, f.level);
+    const def = fighterDef(f), size = Math.round(base * (beast ? 1.25 : stageScale(id, f.level)));
+    const windup = windupOf(def), attack = now - f.attackAt, strike = beast ? undefined : art.attack, age = now - f.bornAt;
+    const lean = attack < windup ? -Math.sin((attack / windup) * Math.PI * 0.5) : pulse(attack - windup, 0.2);
+    const kick = strike?.hit ? 0 : attack < 0.6 ? lean * (def.shot ? 9 : 22) * u : 0;
+    const hurt = pulse(now - f.hitAt, 0.14), grow = Math.min(1, 0.4 + age * 3), attacking = attack < (strike ? Math.min(strike.frames / strike.fps, def.every) : 0.3) && !beast;
+    // Bugs are painted standing; on the march they bob. Never turned or stretched here: a browser copies a level picture much faster.
+    const step = f.walking ? Math.abs(Math.sin((age + f.key) * 8)) : 0, stunned = (f.stunUntil ?? 0) > now;
+    p.left = Math.min(width - size * 0.3, Math.max(size * 0.3, p.left));
+    const left = p.left - size / 2, top = p.ground - size * GROUND, clock = attacking ? attackClock(strike, attack, windup) : (f.walking ? 1.6 : 1) * now + f.key * 0.37;
+    const pose: Pose = attacking ? 'attack' : beast && f.walking ? 'charge' : 'idle';
+    pen.key(`f${f.key}`);
+    shadow(pen, left, top, size);
+    const at = facing(s, { x: p.left - dir * (s.up ? kick * 0.3 : kick) + dir * hurt * 7 * u + (stunned ? Math.sin(now * 60) * 2 * u : 0), y: top + size - (s.up ? -dir * kick * 0.9 : 0) - step * 6 * u, sx: (red ? -1 : 1) * grow, sy: grow }, size);
+    if (!beast) wornGear(pen, formName(id, f.level), art, attacking ? 'attack' : 'idle', clock, size, at, -size, f.gear, false, false, true);
+    bug(pen, art, pose, clock, size, at, -size / 2, -size, {
+      flash: now - f.hitAt < 0.05 || (f.level > 1 && age < 0.12), wash: f.turnedUntil !== undefined ? '#b34dff' : f.poisonUntil > now ? '#7dff2a' : f.slowUntil > now ? '#9fd8ff' : undefined,
+      rim: red ? '#ff2a1c' : undefined,
+    });
+    if (!beast) wornGear(pen, formName(id, f.level), art, attacking ? 'attack' : 'idle', clock, size, at, -size, f.gear);
+    health(pen, left, top, size, f.hp / f.maxHp, red ? '#e8382a' : '#5fd04a', u, true);
+  } });
+  for (const shot of clash.shots) layers.push({ z: depth(shot.lane, shot.x, 0.7), draw: () => {
+    const red = shot.side === 'red', p = spot(s, shot.lane, shot.x), ss = (SHOT_SIZE[shot.from] ?? 76) * (1 - (shot.level - 1) * 0.06) * u, settle = Math.max(0, 1 - (now - shot.firedAt) / 0.25);
+    const muzzle = settle ? mouth(s, shot.from, shot.level, base * stageScale(shot.from, shot.level), red) : null, y = p.ground - base * 0.42 - (muzzle ? (muzzle.up - base * 0.42) * settle : 0), x = p.left;
+    pen.key(`s${shot.key}`);
+    for (let k = 0; k < shot.level; k++) for (let i = 1; i >= 0; i--) {
+      const off = (k - (shot.level - 1) / 2) * ss * 0.3, w = ss * (1 + i * 0.12), h = ss * (1 - i * 0.16);
+      pen.image(shotOf(shot.from), { x, y, rot: ahead(s) + (red ? Math.PI : 0), alpha: i ? 0.3 : 1 }, -ss * i * 0.34 - w / 2 - (k % 2 ? ss * 0.22 : 0), -h / 2 + off, w, h);
+    }
+  } });
+  fx.forEach((f, i) => { if (now >= f.at) layers.push({ z: f.kind === 'dusk' ? -0.5 : f.kind === 'text' || f.kind === 'coin' ? 9 : f.kind === 'crack' ? (s.up ? 0 : f.lane + 0.1) : depth(f.lane, f.x, 0.8), draw: () => { pen.key(`${f.kind}${f.at}${i}`); effect(pen, f, now, base, s); } }); });
+  layers.sort((a, b) => a.z - b.z);
+  for (const l of layers) l.draw();
+}
+
 function play(pen: Pen, strip: Strip, clock: number, at: Place, l: number, t: number, d: number, once?: boolean) {
   if (pen.ready(strip, d, d)) pen.frame(strip, frameOf(strip, clock, once), at, l, t, d, d);
 }
@@ -273,9 +320,9 @@ export const galeWidth = (s: Stage) => s.lawn.cell * (s.up ? 3 : 4) * s.u;
 function effect(pen: Pen, f: Fx, now: number, size: number, s: Stage) {
   const { u } = s;
   const t = Math.min(1, Math.max(0, (now - f.at) / lifeOf(f)));
-  const out = f.muzzle && mouth(s, f.muzzle.id, f.muzzle.level, size);
+  const out = f.muzzle && mouth(s, f.muzzle.id, f.muzzle.level, size, f.flip);
   const { left: bx, ground } = spot(s, f.lane, f.x);
-  const x = (out ? bx + out.dx : f.muzzle ? bx + size * 0.4 : bx) - (s.up && f.muzzle ? APART * s.lawn.row * u : 0);
+  const x = (out ? bx + out.dx : f.muzzle ? bx + size * (f.flip ? -0.4 : 0.4) : bx) - (s.up && f.muzzle ? APART * s.lawn.row * u : 0);
   const mid = ground - (out ? out.up : size * 0.4);
   switch (f.kind) {
     case 'burst': {
@@ -283,7 +330,7 @@ function effect(pen: Pen, f: Fx, now: number, size: number, s: Stage) {
       const d = Math.round(size * (f.scale ?? 0.6));
       // Muzzle blasts point right, so they turn with the shots.
       const blast = f.art.startsWith('muzzle');
-      play(pen, strip, t * (strip.frames / strip.fps), { x, y: GROUNDED.includes(f.art) ? ground - d * 0.43 : mid, rot: blast ? ahead(s) : 0, alpha: 1 - t ** 6 }, blast ? -d * 0.06 : -d / 2, -d / 2, d, true);
+      play(pen, strip, t * (strip.frames / strip.fps), { x, y: GROUNDED.includes(f.art) ? ground - d * 0.43 : mid, rot: blast ? ahead(s) : 0, sx: blast && f.flip ? -1 : 1, alpha: 1 - t ** 6 }, blast ? -d * 0.06 : -d / 2, -d / 2, d, true);
       return;
     }
     case 'chips': { const d = Math.round(size * 1.1); play(pen, GLASS_CHIP, t * (GLASS_CHIP.frames / GLASS_CHIP.fps), { x, y: ground - size * 0.4 }, -d / 2, -d / 2, d, true); return; }
@@ -349,7 +396,7 @@ function effect(pen: Pen, f: Fx, now: number, size: number, s: Stage) {
       return;
     }
     case 'enemy-corpse': { const { art, flip } = foeArt(f); corpse(pen, art, 1, f.trampled, t, Math.round(size * foeScale(f)), x, ground, u, flip, 0, '', undefined, s.up); return; }
-    case 'unit-corpse': corpse(pen, wornArt(f.id, f.level), -1, false, t, size, x, ground, u, false, lifeOf(f), formName(f.id, f.level), f.gear, s.up);
+    case 'unit-corpse': corpse(pen, wornArt(f.id, f.level), f.flip ? 1 : -1, false, t, size, x, ground, u, f.flip, lifeOf(f), formName(f.id, f.level), f.gear, s.up);
   }
 }
 

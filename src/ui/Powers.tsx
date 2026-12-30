@@ -14,7 +14,7 @@ const SLOT = 62, reach = SLOT + 1;
 export const trayOf = (s: Stage) => ({ x: s.up ? 12 : 434, y: s.up ? 90 : 16, slot: SLOT });
 const MENU_MS = 3000;
 /** A mixed power-up shows half of each. */
-function Icon({ power, size }: { power: Power; size: number }) {
+export function Icon({ power, size }: { power: Power; size: number }) {
   const { u } = useStage();
   if (!power.with) return <LiveIcon id={iconOf(power)} size={size} />;
   return (

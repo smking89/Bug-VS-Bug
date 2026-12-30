@@ -25,6 +25,7 @@ async function run(name, go) {
   await page.setViewport(process.env.PANE ? { width: 980, height: 676, hasTouch: true } : { width: 852, height: 393, deviceScaleFactor: Number(process.env.DPR ?? 2), isMobile: true, hasTouch: true, isLandscape: true });
   await page.evaluateOnNewDocument(() => {
     localStorage.setItem('bug-vs-bug-save', JSON.stringify({ name: 'Tester', lessons: 3, coins: 900 }));
+    window.benchClash = (c) => { window.clash = c; };
     window.benchBattle = (b) => { if (window.fill) window.fill(b); };
     // A full lawn that stays full: every bug healed, enemies in every lane, shots flying.
     window.fill = (b) => {
@@ -77,6 +78,7 @@ async function run(name, go) {
 await run('menu', async () => {});
 await run('empty', async (p, tap) => { await p.evaluate(() => { window.fill = null; }); await tap('[aria-label="Battle"]'); await tap('[aria-label="Battle!"]'); await tap('[aria-label="Skip"]'); });
 await run('full', async (p, tap) => { await tap('[aria-label="Battle"]'); await tap('[aria-label="Battle!"]'); await wait(1500); await tap('[aria-label="Skip"]'); await wait(6000); });
+await run('clash', async (p, tap) => { await tap('[aria-label="Team deathmatch"]'); await tap('[aria-label="Battle!"]'); await tap('[aria-label="Hard"]'); await wait(1000); await p.evaluate(() => setInterval(() => { const c = window.clash; c.nectar.blue = 700; for (const id of c.teams.blue) c.send('blue', id, Math.floor(Math.random() * 5)); }, 700)); await wait(12000); console.log(await p.evaluate(() => `fighters ${window.clash.fighters.length} shots ${window.clash.shots.length} ` + JSON.stringify(globalThis.battleSpeed ?? ''))); });
 await run('cards', async (p, tap) => { await tap('[aria-label="Cards"]'); await wait(2500); });
 await run('shop', async (p, tap) => { await tap('[aria-label="Shop"]'); await wait(1000); });
 await browser.close(); server.close();

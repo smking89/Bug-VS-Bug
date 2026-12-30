@@ -4240,6 +4240,1576 @@
   "recorded": true
  },
  {
+  "name": "day_break",
+  "file": "day_break.mp3",
+  "category": "features",
+  "use": "Night ends and the sun comes up",
+  "volume": 0.6,
+  "loop": false,
+  "seconds": 2.0,
+  "recorded": true
+ },
+ {
+  "name": "frost_shatter",
+  "file": "frost_shatter.mp3",
+  "category": "features",
+  "use": "A frozen enemy breaks apart",
+  "volume": 0.75,
+  "loop": false,
+  "seconds": 0.43,
+  "recorded": true
+ },
+ {
+  "name": "frost_shatter_2",
+  "file": "frost_shatter_2.mp3",
+  "category": "features",
+  "use": "A frozen enemy breaks apart, version 2",
+  "volume": 0.75,
+  "loop": false,
+  "seconds": 0.44,
+  "recorded": true
+ },
+ {
+  "name": "frost_shatter_3",
+  "file": "frost_shatter_3.mp3",
+  "category": "features",
+  "use": "A frozen enemy breaks apart, version 3",
+  "volume": 0.75,
+  "loop": false,
+  "seconds": 0.44,
+  "recorded": true
+ },
+ {
+  "name": "swallow_whole",
+  "file": "swallow_whole.mp3",
+  "category": "features",
+  "use": "An enemy is swallowed whole",
+  "volume": 0.75,
+  "loop": false,
+  "seconds": 0.86,
+  "recorded": true
+ },
+ {
+  "name": "swallow_whole_2",
+  "file": "swallow_whole_2.mp3",
+  "category": "features",
+  "use": "An enemy is swallowed whole, version 2",
+  "volume": 0.75,
+  "loop": false,
+  "seconds": 0.87,
+  "recorded": true
+ },
+ {
+  "name": "swallow_whole_3",
+  "file": "swallow_whole_3.mp3",
+  "category": "features",
+  "use": "An enemy is swallowed whole, version 3",
+  "volume": 0.75,
+  "loop": false,
+  "seconds": 0.86,
+  "recorded": true
+ },
+ {
+  "name": "trapdoor_open",
+  "file": "trapdoor_open.mp3",
+  "category": "features",
+  "use": "A trapdoor springs open",
+  "volume": 0.65,
+  "loop": false,
+  "seconds": 0.36,
+  "recorded": true
+ },
+ {
+  "name": "trapdoor_open_2",
+  "file": "trapdoor_open_2.mp3",
+  "category": "features",
+  "use": "A trapdoor springs open, version 2",
+  "volume": 0.65,
+  "loop": false,
+  "seconds": 0.36,
+  "recorded": true
+ },
+ {
+  "name": "trapdoor_open_3",
+  "file": "trapdoor_open_3.mp3",
+  "category": "features",
+  "use": "A trapdoor springs open, version 3",
+  "volume": 0.65,
+  "loop": false,
+  "seconds": 0.36,
+  "recorded": true
+ },
+ {
+  "name": "beam_solar",
+  "file": "beam_solar.mp3",
+  "category": "features",
+  "use": "A solar ray burns down the lane",
+  "volume": 0.65,
+  "loop": false,
+  "seconds": 0.39,
+  "recorded": true
+ },
+ {
+  "name": "beam_solar_2",
+  "file": "beam_solar_2.mp3",
+  "category": "features",
+  "use": "A solar ray burns down the lane, version 2",
+  "volume": 0.65,
+  "loop": false,
+  "seconds": 0.39,
+  "recorded": true
+ },
+ {
+  "name": "beam_solar_3",
+  "file": "beam_solar_3.mp3",
+  "category": "features",
+  "use": "A solar ray burns down the lane, version 3",
+  "volume": 0.65,
+  "loop": false,
+  "seconds": 0.39,
+  "recorded": true
+ },
+ {
+  "name": "soldier_march",
+  "file": "soldier_march.mp3",
+  "category": "features",
+  "use": "A termite soldier steps out",
+  "volume": 0.5,
+  "loop": false,
+  "seconds": 0.46,
+  "recorded": true
+ },
+ {
+  "name": "soldier_march_2",
+  "file": "soldier_march_2.mp3",
+  "category": "features",
+  "use": "A termite soldier steps out, version 2",
+  "volume": 0.5,
+  "loop": false,
+  "seconds": 0.44,
+  "recorded": true
+ },
+ {
+  "name": "soldier_march_3",
+  "file": "soldier_march_3.mp3",
+  "category": "features",
+  "use": "A termite soldier steps out, version 3",
+  "volume": 0.5,
+  "loop": false,
+  "seconds": 0.45,
+  "recorded": true
+ },
+ {
+  "name": "attack_glow_grub",
+  "file": "attack_glow_grub.mp3",
+  "category": "weapons",
+  "use": "Glow Grub squeezes out glowing Nectar",
+  "volume": 0.38,
+  "loop": false,
+  "seconds": 0.46,
+  "recorded": true
+ },
+ {
+  "name": "attack_glow_grub_2",
+  "file": "attack_glow_grub_2.mp3",
+  "category": "weapons",
+  "use": "Glow Grub squeezes out glowing Nectar, version 2",
+  "volume": 0.38,
+  "loop": false,
+  "seconds": 0.46,
+  "recorded": true
+ },
+ {
+  "name": "attack_glow_grub_3",
+  "file": "attack_glow_grub_3.mp3",
+  "category": "weapons",
+  "use": "Glow Grub squeezes out glowing Nectar, version 3",
+  "volume": 0.38,
+  "loop": false,
+  "seconds": 0.46,
+  "recorded": true
+ },
+ {
+  "name": "attack_dewdrop_aphid",
+  "file": "attack_dewdrop_aphid.mp3",
+  "category": "weapons",
+  "use": "Dewdrop Aphid drips Nectar",
+  "volume": 0.36,
+  "loop": false,
+  "seconds": 0.35,
+  "recorded": true
+ },
+ {
+  "name": "attack_dewdrop_aphid_2",
+  "file": "attack_dewdrop_aphid_2.mp3",
+  "category": "weapons",
+  "use": "Dewdrop Aphid drips Nectar, version 2",
+  "volume": 0.36,
+  "loop": false,
+  "seconds": 0.34,
+  "recorded": true
+ },
+ {
+  "name": "attack_dewdrop_aphid_3",
+  "file": "attack_dewdrop_aphid_3.mp3",
+  "category": "weapons",
+  "use": "Dewdrop Aphid drips Nectar, version 3",
+  "volume": 0.36,
+  "loop": false,
+  "seconds": 0.34,
+  "recorded": true
+ },
+ {
+  "name": "attack_cinder_flea",
+  "file": "attack_cinder_flea.mp3",
+  "category": "weapons",
+  "use": "Cinder Flea springs up in flames",
+  "volume": 0.42,
+  "loop": false,
+  "seconds": 0.3,
+  "recorded": true
+ },
+ {
+  "name": "attack_cinder_flea_2",
+  "file": "attack_cinder_flea_2.mp3",
+  "category": "weapons",
+  "use": "Cinder Flea springs up in flames, version 2",
+  "volume": 0.42,
+  "loop": false,
+  "seconds": 0.3,
+  "recorded": true
+ },
+ {
+  "name": "attack_cinder_flea_3",
+  "file": "attack_cinder_flea_3.mp3",
+  "category": "weapons",
+  "use": "Cinder Flea springs up in flames, version 3",
+  "volume": 0.42,
+  "loop": false,
+  "seconds": 0.3,
+  "recorded": true
+ },
+ {
+  "name": "hit_cinder_flea",
+  "file": "hit_cinder_flea.mp3",
+  "category": "weapons",
+  "use": "A burning kick lands",
+  "volume": 0.42,
+  "loop": false,
+  "seconds": 0.3,
+  "recorded": true
+ },
+ {
+  "name": "hit_cinder_flea_2",
+  "file": "hit_cinder_flea_2.mp3",
+  "category": "weapons",
+  "use": "A burning kick lands, version 2",
+  "volume": 0.42,
+  "loop": false,
+  "seconds": 0.3,
+  "recorded": true
+ },
+ {
+  "name": "hit_cinder_flea_3",
+  "file": "hit_cinder_flea_3.mp3",
+  "category": "weapons",
+  "use": "A burning kick lands, version 3",
+  "volume": 0.42,
+  "loop": false,
+  "seconds": 0.3,
+  "recorded": true
+ },
+ {
+  "name": "attack_leafhopper_scout",
+  "file": "attack_leafhopper_scout.mp3",
+  "category": "weapons",
+  "use": "Leafhopper Scout flicks a leaf dart",
+  "volume": 0.42,
+  "loop": false,
+  "seconds": 0.3,
+  "recorded": true
+ },
+ {
+  "name": "attack_leafhopper_scout_2",
+  "file": "attack_leafhopper_scout_2.mp3",
+  "category": "weapons",
+  "use": "Leafhopper Scout flicks a leaf dart, version 2",
+  "volume": 0.42,
+  "loop": false,
+  "seconds": 0.3,
+  "recorded": true
+ },
+ {
+  "name": "attack_leafhopper_scout_3",
+  "file": "attack_leafhopper_scout_3.mp3",
+  "category": "weapons",
+  "use": "Leafhopper Scout flicks a leaf dart, version 3",
+  "volume": 0.42,
+  "loop": false,
+  "seconds": 0.3,
+  "recorded": true
+ },
+ {
+  "name": "hit_leafhopper_scout",
+  "file": "hit_leafhopper_scout.mp3",
+  "category": "weapons",
+  "use": "A leaf dart slaps in",
+  "volume": 0.4,
+  "loop": false,
+  "seconds": 0.3,
+  "recorded": true
+ },
+ {
+  "name": "hit_leafhopper_scout_2",
+  "file": "hit_leafhopper_scout_2.mp3",
+  "category": "weapons",
+  "use": "A leaf dart slaps in, version 2",
+  "volume": 0.4,
+  "loop": false,
+  "seconds": 0.3,
+  "recorded": true
+ },
+ {
+  "name": "hit_leafhopper_scout_3",
+  "file": "hit_leafhopper_scout_3.mp3",
+  "category": "weapons",
+  "use": "A leaf dart slaps in, version 3",
+  "volume": 0.4,
+  "loop": false,
+  "seconds": 0.3,
+  "recorded": true
+ },
+ {
+  "name": "attack_pebble_pillbug",
+  "file": "attack_pebble_pillbug.mp3",
+  "category": "weapons",
+  "use": "Pebble Pillbug curls and butts",
+  "volume": 0.5,
+  "loop": false,
+  "seconds": 0.3,
+  "recorded": true
+ },
+ {
+  "name": "attack_pebble_pillbug_2",
+  "file": "attack_pebble_pillbug_2.mp3",
+  "category": "weapons",
+  "use": "Pebble Pillbug curls and butts, version 2",
+  "volume": 0.5,
+  "loop": false,
+  "seconds": 0.3,
+  "recorded": true
+ },
+ {
+  "name": "attack_pebble_pillbug_3",
+  "file": "attack_pebble_pillbug_3.mp3",
+  "category": "weapons",
+  "use": "Pebble Pillbug curls and butts, version 3",
+  "volume": 0.5,
+  "loop": false,
+  "seconds": 0.3,
+  "recorded": true
+ },
+ {
+  "name": "hit_pebble_pillbug",
+  "file": "hit_pebble_pillbug.mp3",
+  "category": "weapons",
+  "use": "Stone shell thumps home",
+  "volume": 0.55,
+  "loop": false,
+  "seconds": 0.3,
+  "recorded": true
+ },
+ {
+  "name": "hit_pebble_pillbug_2",
+  "file": "hit_pebble_pillbug_2.mp3",
+  "category": "weapons",
+  "use": "Stone shell thumps home, version 2",
+  "volume": 0.55,
+  "loop": false,
+  "seconds": 0.3,
+  "recorded": true
+ },
+ {
+  "name": "hit_pebble_pillbug_3",
+  "file": "hit_pebble_pillbug_3.mp3",
+  "category": "weapons",
+  "use": "Stone shell thumps home, version 3",
+  "volume": 0.55,
+  "loop": false,
+  "seconds": 0.3,
+  "recorded": true
+ },
+ {
+  "name": "attack_mirage_scarab",
+  "file": "attack_mirage_scarab.mp3",
+  "category": "weapons",
+  "use": "Mirage Scarab throws blinding sand",
+  "volume": 0.52,
+  "loop": false,
+  "seconds": 0.33,
+  "recorded": true
+ },
+ {
+  "name": "attack_mirage_scarab_2",
+  "file": "attack_mirage_scarab_2.mp3",
+  "category": "weapons",
+  "use": "Mirage Scarab throws blinding sand, version 2",
+  "volume": 0.52,
+  "loop": false,
+  "seconds": 0.36,
+  "recorded": true
+ },
+ {
+  "name": "attack_mirage_scarab_3",
+  "file": "attack_mirage_scarab_3.mp3",
+  "category": "weapons",
+  "use": "Mirage Scarab throws blinding sand, version 3",
+  "volume": 0.52,
+  "loop": false,
+  "seconds": 0.34,
+  "recorded": true
+ },
+ {
+  "name": "hit_mirage_scarab",
+  "file": "hit_mirage_scarab.mp3",
+  "category": "weapons",
+  "use": "Sand blasts over an enemy",
+  "volume": 0.5,
+  "loop": false,
+  "seconds": 0.4,
+  "recorded": true
+ },
+ {
+  "name": "hit_mirage_scarab_2",
+  "file": "hit_mirage_scarab_2.mp3",
+  "category": "weapons",
+  "use": "Sand blasts over an enemy, version 2",
+  "volume": 0.5,
+  "loop": false,
+  "seconds": 0.42,
+  "recorded": true
+ },
+ {
+  "name": "hit_mirage_scarab_3",
+  "file": "hit_mirage_scarab_3.mp3",
+  "category": "weapons",
+  "use": "Sand blasts over an enemy, version 3",
+  "volume": 0.5,
+  "loop": false,
+  "seconds": 0.41,
+  "recorded": true
+ },
+ {
+  "name": "attack_blight_roach",
+  "file": "attack_blight_roach.mp3",
+  "category": "weapons",
+  "use": "Blight Roach spits corrosive slime",
+  "volume": 0.52,
+  "loop": false,
+  "seconds": 0.3,
+  "recorded": true
+ },
+ {
+  "name": "attack_blight_roach_2",
+  "file": "attack_blight_roach_2.mp3",
+  "category": "weapons",
+  "use": "Blight Roach spits corrosive slime, version 2",
+  "volume": 0.52,
+  "loop": false,
+  "seconds": 0.3,
+  "recorded": true
+ },
+ {
+  "name": "attack_blight_roach_3",
+  "file": "attack_blight_roach_3.mp3",
+  "category": "weapons",
+  "use": "Blight Roach spits corrosive slime, version 3",
+  "volume": 0.52,
+  "loop": false,
+  "seconds": 0.3,
+  "recorded": true
+ },
+ {
+  "name": "hit_blight_roach",
+  "file": "hit_blight_roach.mp3",
+  "category": "weapons",
+  "use": "Corrosive slime puddles and fizzes",
+  "volume": 0.52,
+  "loop": false,
+  "seconds": 0.54,
+  "recorded": true
+ },
+ {
+  "name": "hit_blight_roach_2",
+  "file": "hit_blight_roach_2.mp3",
+  "category": "weapons",
+  "use": "Corrosive slime puddles and fizzes, version 2",
+  "volume": 0.52,
+  "loop": false,
+  "seconds": 0.55,
+  "recorded": true
+ },
+ {
+  "name": "hit_blight_roach_3",
+  "file": "hit_blight_roach_3.mp3",
+  "category": "weapons",
+  "use": "Corrosive slime puddles and fizzes, version 3",
+  "volume": 0.52,
+  "loop": false,
+  "seconds": 0.55,
+  "recorded": true
+ },
+ {
+  "name": "attack_lantern_beetle",
+  "file": "attack_lantern_beetle.mp3",
+  "category": "weapons",
+  "use": "Lantern Beetle flashes a beam of light",
+  "volume": 0.48,
+  "loop": false,
+  "seconds": 0.47,
+  "recorded": true
+ },
+ {
+  "name": "attack_lantern_beetle_2",
+  "file": "attack_lantern_beetle_2.mp3",
+  "category": "weapons",
+  "use": "Lantern Beetle flashes a beam of light, version 2",
+  "volume": 0.48,
+  "loop": false,
+  "seconds": 0.47,
+  "recorded": true
+ },
+ {
+  "name": "attack_lantern_beetle_3",
+  "file": "attack_lantern_beetle_3.mp3",
+  "category": "weapons",
+  "use": "Lantern Beetle flashes a beam of light, version 3",
+  "volume": 0.48,
+  "loop": false,
+  "seconds": 0.47,
+  "recorded": true
+ },
+ {
+  "name": "hit_lantern_beetle",
+  "file": "hit_lantern_beetle.mp3",
+  "category": "weapons",
+  "use": "Light bursts on an enemy",
+  "volume": 0.48,
+  "loop": false,
+  "seconds": 0.3,
+  "recorded": true
+ },
+ {
+  "name": "hit_lantern_beetle_2",
+  "file": "hit_lantern_beetle_2.mp3",
+  "category": "weapons",
+  "use": "Light bursts on an enemy, version 2",
+  "volume": 0.48,
+  "loop": false,
+  "seconds": 0.3,
+  "recorded": true
+ },
+ {
+  "name": "hit_lantern_beetle_3",
+  "file": "hit_lantern_beetle_3.mp3",
+  "category": "weapons",
+  "use": "Light bursts on an enemy, version 3",
+  "volume": 0.48,
+  "loop": false,
+  "seconds": 0.3,
+  "recorded": true
+ },
+ {
+  "name": "attack_frostbite_weevil",
+  "file": "attack_frostbite_weevil.mp3",
+  "category": "weapons",
+  "use": "Frostbite Weevil fires icy spikes",
+  "volume": 0.52,
+  "loop": false,
+  "seconds": 0.3,
+  "recorded": true
+ },
+ {
+  "name": "attack_frostbite_weevil_2",
+  "file": "attack_frostbite_weevil_2.mp3",
+  "category": "weapons",
+  "use": "Frostbite Weevil fires icy spikes, version 2",
+  "volume": 0.52,
+  "loop": false,
+  "seconds": 0.3,
+  "recorded": true
+ },
+ {
+  "name": "attack_frostbite_weevil_3",
+  "file": "attack_frostbite_weevil_3.mp3",
+  "category": "weapons",
+  "use": "Frostbite Weevil fires icy spikes, version 3",
+  "volume": 0.52,
+  "loop": false,
+  "seconds": 0.3,
+  "recorded": true
+ },
+ {
+  "name": "hit_frostbite_weevil",
+  "file": "hit_frostbite_weevil.mp3",
+  "category": "weapons",
+  "use": "Icy spikes freeze into an enemy",
+  "volume": 0.52,
+  "loop": false,
+  "seconds": 0.31,
+  "recorded": true
+ },
+ {
+  "name": "hit_frostbite_weevil_2",
+  "file": "hit_frostbite_weevil_2.mp3",
+  "category": "weapons",
+  "use": "Icy spikes freeze into an enemy, version 2",
+  "volume": 0.52,
+  "loop": false,
+  "seconds": 0.31,
+  "recorded": true
+ },
+ {
+  "name": "hit_frostbite_weevil_3",
+  "file": "hit_frostbite_weevil_3.mp3",
+  "category": "weapons",
+  "use": "Icy spikes freeze into an enemy, version 3",
+  "volume": 0.52,
+  "loop": false,
+  "seconds": 0.32,
+  "recorded": true
+ },
+ {
+  "name": "attack_static_cricket",
+  "file": "attack_static_cricket.mp3",
+  "category": "weapons",
+  "use": "Static Cricket chirps out a shock wave",
+  "volume": 0.52,
+  "loop": false,
+  "seconds": 0.37,
+  "recorded": true
+ },
+ {
+  "name": "attack_static_cricket_2",
+  "file": "attack_static_cricket_2.mp3",
+  "category": "weapons",
+  "use": "Static Cricket chirps out a shock wave, version 2",
+  "volume": 0.52,
+  "loop": false,
+  "seconds": 0.32,
+  "recorded": true
+ },
+ {
+  "name": "attack_static_cricket_3",
+  "file": "attack_static_cricket_3.mp3",
+  "category": "weapons",
+  "use": "Static Cricket chirps out a shock wave, version 3",
+  "volume": 0.52,
+  "loop": false,
+  "seconds": 0.3,
+  "recorded": true
+ },
+ {
+  "name": "hit_static_cricket",
+  "file": "hit_static_cricket.mp3",
+  "category": "weapons",
+  "use": "The shock wave chains between bugs",
+  "volume": 0.52,
+  "loop": false,
+  "seconds": 0.35,
+  "recorded": true
+ },
+ {
+  "name": "hit_static_cricket_2",
+  "file": "hit_static_cricket_2.mp3",
+  "category": "weapons",
+  "use": "The shock wave chains between bugs, version 2",
+  "volume": 0.52,
+  "loop": false,
+  "seconds": 0.33,
+  "recorded": true
+ },
+ {
+  "name": "hit_static_cricket_3",
+  "file": "hit_static_cricket_3.mp3",
+  "category": "weapons",
+  "use": "The shock wave chains between bugs, version 3",
+  "volume": 0.52,
+  "loop": false,
+  "seconds": 0.39,
+  "recorded": true
+ },
+ {
+  "name": "attack_trapdoor_spider",
+  "file": "attack_trapdoor_spider.mp3",
+  "category": "weapons",
+  "use": "Trapdoor Spider bursts from below",
+  "volume": 0.65,
+  "loop": false,
+  "seconds": 0.35,
+  "recorded": true
+ },
+ {
+  "name": "attack_trapdoor_spider_2",
+  "file": "attack_trapdoor_spider_2.mp3",
+  "category": "weapons",
+  "use": "Trapdoor Spider bursts from below, version 2",
+  "volume": 0.65,
+  "loop": false,
+  "seconds": 0.35,
+  "recorded": true
+ },
+ {
+  "name": "attack_trapdoor_spider_3",
+  "file": "attack_trapdoor_spider_3.mp3",
+  "category": "weapons",
+  "use": "Trapdoor Spider bursts from below, version 3",
+  "volume": 0.65,
+  "loop": false,
+  "seconds": 0.35,
+  "recorded": true
+ },
+ {
+  "name": "hit_trapdoor_spider",
+  "file": "hit_trapdoor_spider.mp3",
+  "category": "weapons",
+  "use": "Fangs snap shut on heavy prey",
+  "volume": 0.7,
+  "loop": false,
+  "seconds": 0.48,
+  "recorded": true
+ },
+ {
+  "name": "hit_trapdoor_spider_2",
+  "file": "hit_trapdoor_spider_2.mp3",
+  "category": "weapons",
+  "use": "Fangs snap shut on heavy prey, version 2",
+  "volume": 0.7,
+  "loop": false,
+  "seconds": 0.47,
+  "recorded": true
+ },
+ {
+  "name": "hit_trapdoor_spider_3",
+  "file": "hit_trapdoor_spider_3.mp3",
+  "category": "weapons",
+  "use": "Fangs snap shut on heavy prey, version 3",
+  "volume": 0.7,
+  "loop": false,
+  "seconds": 0.48,
+  "recorded": true
+ },
+ {
+  "name": "attack_solstice_cicada",
+  "file": "attack_solstice_cicada.mp3",
+  "category": "weapons",
+  "use": "Solstice Cicada sings a sun-hot wave",
+  "volume": 0.58,
+  "loop": false,
+  "seconds": 0.65,
+  "recorded": true
+ },
+ {
+  "name": "attack_solstice_cicada_2",
+  "file": "attack_solstice_cicada_2.mp3",
+  "category": "weapons",
+  "use": "Solstice Cicada sings a sun-hot wave, version 2",
+  "volume": 0.58,
+  "loop": false,
+  "seconds": 0.62,
+  "recorded": true
+ },
+ {
+  "name": "attack_solstice_cicada_3",
+  "file": "attack_solstice_cicada_3.mp3",
+  "category": "weapons",
+  "use": "Solstice Cicada sings a sun-hot wave, version 3",
+  "volume": 0.58,
+  "loop": false,
+  "seconds": 0.62,
+  "recorded": true
+ },
+ {
+  "name": "hit_solstice_cicada",
+  "file": "hit_solstice_cicada.mp3",
+  "category": "weapons",
+  "use": "The wave strips armor away",
+  "volume": 0.55,
+  "loop": false,
+  "seconds": 0.4,
+  "recorded": true
+ },
+ {
+  "name": "hit_solstice_cicada_2",
+  "file": "hit_solstice_cicada_2.mp3",
+  "category": "weapons",
+  "use": "The wave strips armor away, version 2",
+  "volume": 0.55,
+  "loop": false,
+  "seconds": 0.38,
+  "recorded": true
+ },
+ {
+  "name": "hit_solstice_cicada_3",
+  "file": "hit_solstice_cicada_3.mp3",
+  "category": "weapons",
+  "use": "The wave strips armor away, version 3",
+  "volume": 0.55,
+  "loop": false,
+  "seconds": 0.37,
+  "recorded": true
+ },
+ {
+  "name": "attack_mire_leech",
+  "file": "attack_mire_leech.mp3",
+  "category": "weapons",
+  "use": "Mire Leech latches on and drinks",
+  "volume": 0.52,
+  "loop": false,
+  "seconds": 0.43,
+  "recorded": true
+ },
+ {
+  "name": "attack_mire_leech_2",
+  "file": "attack_mire_leech_2.mp3",
+  "category": "weapons",
+  "use": "Mire Leech latches on and drinks, version 2",
+  "volume": 0.52,
+  "loop": false,
+  "seconds": 0.43,
+  "recorded": true
+ },
+ {
+  "name": "attack_mire_leech_3",
+  "file": "attack_mire_leech_3.mp3",
+  "category": "weapons",
+  "use": "Mire Leech latches on and drinks, version 3",
+  "volume": 0.52,
+  "loop": false,
+  "seconds": 0.43,
+  "recorded": true
+ },
+ {
+  "name": "hit_mire_leech",
+  "file": "hit_mire_leech.mp3",
+  "category": "weapons",
+  "use": "Blood is drawn from an enemy",
+  "volume": 0.5,
+  "loop": false,
+  "seconds": 0.36,
+  "recorded": true
+ },
+ {
+  "name": "hit_mire_leech_2",
+  "file": "hit_mire_leech_2.mp3",
+  "category": "weapons",
+  "use": "Blood is drawn from an enemy, version 2",
+  "volume": 0.5,
+  "loop": false,
+  "seconds": 0.36,
+  "recorded": true
+ },
+ {
+  "name": "hit_mire_leech_3",
+  "file": "hit_mire_leech_3.mp3",
+  "category": "weapons",
+  "use": "Blood is drawn from an enemy, version 3",
+  "volume": 0.5,
+  "loop": false,
+  "seconds": 0.35,
+  "recorded": true
+ },
+ {
+  "name": "attack_whirlwind_lacewing",
+  "file": "attack_whirlwind_lacewing.mp3",
+  "category": "weapons",
+  "use": "Whirlwind Lacewing spins up a tornado",
+  "volume": 0.55,
+  "loop": false,
+  "seconds": 0.68,
+  "recorded": true
+ },
+ {
+  "name": "attack_whirlwind_lacewing_2",
+  "file": "attack_whirlwind_lacewing_2.mp3",
+  "category": "weapons",
+  "use": "Whirlwind Lacewing spins up a tornado, version 2",
+  "volume": 0.55,
+  "loop": false,
+  "seconds": 0.75,
+  "recorded": true
+ },
+ {
+  "name": "attack_whirlwind_lacewing_3",
+  "file": "attack_whirlwind_lacewing_3.mp3",
+  "category": "weapons",
+  "use": "Whirlwind Lacewing spins up a tornado, version 3",
+  "volume": 0.55,
+  "loop": false,
+  "seconds": 0.73,
+  "recorded": true
+ },
+ {
+  "name": "hit_whirlwind_lacewing",
+  "file": "hit_whirlwind_lacewing.mp3",
+  "category": "weapons",
+  "use": "A tornado hurls an enemy back",
+  "volume": 0.52,
+  "loop": false,
+  "seconds": 0.46,
+  "recorded": true
+ },
+ {
+  "name": "hit_whirlwind_lacewing_2",
+  "file": "hit_whirlwind_lacewing_2.mp3",
+  "category": "weapons",
+  "use": "A tornado hurls an enemy back, version 2",
+  "volume": 0.52,
+  "loop": false,
+  "seconds": 0.45,
+  "recorded": true
+ },
+ {
+  "name": "hit_whirlwind_lacewing_3",
+  "file": "hit_whirlwind_lacewing_3.mp3",
+  "category": "weapons",
+  "use": "A tornado hurls an enemy back, version 3",
+  "volume": 0.52,
+  "loop": false,
+  "seconds": 0.45,
+  "recorded": true
+ },
+ {
+  "name": "attack_permafrost_earwig",
+  "file": "attack_permafrost_earwig.mp3",
+  "category": "weapons",
+  "use": "Permafrost Earwig snaps both pincers",
+  "volume": 0.55,
+  "loop": false,
+  "seconds": 0.3,
+  "recorded": true
+ },
+ {
+  "name": "attack_permafrost_earwig_2",
+  "file": "attack_permafrost_earwig_2.mp3",
+  "category": "weapons",
+  "use": "Permafrost Earwig snaps both pincers, version 2",
+  "volume": 0.55,
+  "loop": false,
+  "seconds": 0.3,
+  "recorded": true
+ },
+ {
+  "name": "attack_permafrost_earwig_3",
+  "file": "attack_permafrost_earwig_3.mp3",
+  "category": "weapons",
+  "use": "Permafrost Earwig snaps both pincers, version 3",
+  "volume": 0.55,
+  "loop": false,
+  "seconds": 0.3,
+  "recorded": true
+ },
+ {
+  "name": "hit_permafrost_earwig",
+  "file": "hit_permafrost_earwig.mp3",
+  "category": "weapons",
+  "use": "Two pincers crush through ice",
+  "volume": 0.6,
+  "loop": false,
+  "seconds": 0.34,
+  "recorded": true
+ },
+ {
+  "name": "hit_permafrost_earwig_2",
+  "file": "hit_permafrost_earwig_2.mp3",
+  "category": "weapons",
+  "use": "Two pincers crush through ice, version 2",
+  "volume": 0.6,
+  "loop": false,
+  "seconds": 0.37,
+  "recorded": true
+ },
+ {
+  "name": "hit_permafrost_earwig_3",
+  "file": "hit_permafrost_earwig_3.mp3",
+  "category": "weapons",
+  "use": "Two pincers crush through ice, version 3",
+  "volume": 0.6,
+  "loop": false,
+  "seconds": 0.37,
+  "recorded": true
+ },
+ {
+  "name": "attack_eclipse_moth",
+  "file": "attack_eclipse_moth.mp3",
+  "category": "weapons",
+  "use": "Eclipse Moth sends out a moonlit pulse",
+  "volume": 0.6,
+  "loop": false,
+  "seconds": 0.85,
+  "recorded": true
+ },
+ {
+  "name": "attack_eclipse_moth_2",
+  "file": "attack_eclipse_moth_2.mp3",
+  "category": "weapons",
+  "use": "Eclipse Moth sends out a moonlit pulse, version 2",
+  "volume": 0.6,
+  "loop": false,
+  "seconds": 0.83,
+  "recorded": true
+ },
+ {
+  "name": "attack_eclipse_moth_3",
+  "file": "attack_eclipse_moth_3.mp3",
+  "category": "weapons",
+  "use": "Eclipse Moth sends out a moonlit pulse, version 3",
+  "volume": 0.6,
+  "loop": false,
+  "seconds": 0.82,
+  "recorded": true
+ },
+ {
+  "name": "hit_eclipse_moth",
+  "file": "hit_eclipse_moth.mp3",
+  "category": "weapons",
+  "use": "Moonlight crashes over an enemy",
+  "volume": 0.6,
+  "loop": false,
+  "seconds": 0.56,
+  "recorded": true
+ },
+ {
+  "name": "hit_eclipse_moth_2",
+  "file": "hit_eclipse_moth_2.mp3",
+  "category": "weapons",
+  "use": "Moonlight crashes over an enemy, version 2",
+  "volume": 0.6,
+  "loop": false,
+  "seconds": 0.58,
+  "recorded": true
+ },
+ {
+  "name": "hit_eclipse_moth_3",
+  "file": "hit_eclipse_moth_3.mp3",
+  "category": "weapons",
+  "use": "Moonlight crashes over an enemy, version 3",
+  "volume": 0.6,
+  "loop": false,
+  "seconds": 0.58,
+  "recorded": true
+ },
+ {
+  "name": "attack_sunburst_wasp",
+  "file": "attack_sunburst_wasp.mp3",
+  "category": "weapons",
+  "use": "Sunburst Wasp fires a piercing solar beam",
+  "volume": 0.68,
+  "loop": false,
+  "seconds": 0.44,
+  "recorded": true
+ },
+ {
+  "name": "attack_sunburst_wasp_2",
+  "file": "attack_sunburst_wasp_2.mp3",
+  "category": "weapons",
+  "use": "Sunburst Wasp fires a piercing solar beam, version 2",
+  "volume": 0.68,
+  "loop": false,
+  "seconds": 0.44,
+  "recorded": true
+ },
+ {
+  "name": "attack_sunburst_wasp_3",
+  "file": "attack_sunburst_wasp_3.mp3",
+  "category": "weapons",
+  "use": "Sunburst Wasp fires a piercing solar beam, version 3",
+  "volume": 0.68,
+  "loop": false,
+  "seconds": 0.43,
+  "recorded": true
+ },
+ {
+  "name": "hit_sunburst_wasp",
+  "file": "hit_sunburst_wasp.mp3",
+  "category": "weapons",
+  "use": "The solar beam burns right through",
+  "volume": 0.65,
+  "loop": false,
+  "seconds": 0.46,
+  "recorded": true
+ },
+ {
+  "name": "hit_sunburst_wasp_2",
+  "file": "hit_sunburst_wasp_2.mp3",
+  "category": "weapons",
+  "use": "The solar beam burns right through, version 2",
+  "volume": 0.65,
+  "loop": false,
+  "seconds": 0.47,
+  "recorded": true
+ },
+ {
+  "name": "hit_sunburst_wasp_3",
+  "file": "hit_sunburst_wasp_3.mp3",
+  "category": "weapons",
+  "use": "The solar beam burns right through, version 3",
+  "volume": 0.65,
+  "loop": false,
+  "seconds": 0.47,
+  "recorded": true
+ },
+ {
+  "name": "attack_acid_bombardier",
+  "file": "attack_acid_bombardier.mp3",
+  "category": "weapons",
+  "use": "Acid Bombardier lobs a chemical mortar",
+  "volume": 0.7,
+  "loop": false,
+  "seconds": 0.36,
+  "recorded": true
+ },
+ {
+  "name": "attack_acid_bombardier_2",
+  "file": "attack_acid_bombardier_2.mp3",
+  "category": "weapons",
+  "use": "Acid Bombardier lobs a chemical mortar, version 2",
+  "volume": 0.7,
+  "loop": false,
+  "seconds": 0.35,
+  "recorded": true
+ },
+ {
+  "name": "attack_acid_bombardier_3",
+  "file": "attack_acid_bombardier_3.mp3",
+  "category": "weapons",
+  "use": "Acid Bombardier lobs a chemical mortar, version 3",
+  "volume": 0.7,
+  "loop": false,
+  "seconds": 0.36,
+  "recorded": true
+ },
+ {
+  "name": "hit_acid_bombardier",
+  "file": "hit_acid_bombardier.mp3",
+  "category": "weapons",
+  "use": "The mortar bursts into a toxic pool",
+  "volume": 0.7,
+  "loop": false,
+  "seconds": 0.87,
+  "recorded": true
+ },
+ {
+  "name": "hit_acid_bombardier_2",
+  "file": "hit_acid_bombardier_2.mp3",
+  "category": "weapons",
+  "use": "The mortar bursts into a toxic pool, version 2",
+  "volume": 0.7,
+  "loop": false,
+  "seconds": 0.87,
+  "recorded": true
+ },
+ {
+  "name": "hit_acid_bombardier_3",
+  "file": "hit_acid_bombardier_3.mp3",
+  "category": "weapons",
+  "use": "The mortar bursts into a toxic pool, version 3",
+  "volume": 0.7,
+  "loop": false,
+  "seconds": 0.87,
+  "recorded": true
+ },
+ {
+  "name": "attack_glacier_mammoth",
+  "file": "attack_glacier_mammoth.mp3",
+  "category": "weapons",
+  "use": "Glacier Mammoth stomps the frozen ground",
+  "volume": 0.8,
+  "loop": false,
+  "seconds": 0.57,
+  "recorded": true
+ },
+ {
+  "name": "attack_glacier_mammoth_2",
+  "file": "attack_glacier_mammoth_2.mp3",
+  "category": "weapons",
+  "use": "Glacier Mammoth stomps the frozen ground, version 2",
+  "volume": 0.8,
+  "loop": false,
+  "seconds": 0.57,
+  "recorded": true
+ },
+ {
+  "name": "attack_glacier_mammoth_3",
+  "file": "attack_glacier_mammoth_3.mp3",
+  "category": "weapons",
+  "use": "Glacier Mammoth stomps the frozen ground, version 3",
+  "volume": 0.8,
+  "loop": false,
+  "seconds": 0.57,
+  "recorded": true
+ },
+ {
+  "name": "hit_glacier_mammoth",
+  "file": "hit_glacier_mammoth.mp3",
+  "category": "weapons",
+  "use": "A frozen tusk slams down",
+  "volume": 0.8,
+  "loop": false,
+  "seconds": 0.42,
+  "recorded": true
+ },
+ {
+  "name": "hit_glacier_mammoth_2",
+  "file": "hit_glacier_mammoth_2.mp3",
+  "category": "weapons",
+  "use": "A frozen tusk slams down, version 2",
+  "volume": 0.8,
+  "loop": false,
+  "seconds": 0.44,
+  "recorded": true
+ },
+ {
+  "name": "hit_glacier_mammoth_3",
+  "file": "hit_glacier_mammoth_3.mp3",
+  "category": "weapons",
+  "use": "A frozen tusk slams down, version 3",
+  "volume": 0.8,
+  "loop": false,
+  "seconds": 0.47,
+  "recorded": true
+ },
+ {
+  "name": "attack_storm_termite_queen",
+  "file": "attack_storm_termite_queen.mp3",
+  "category": "weapons",
+  "use": "Storm Termite Queen calls a soldier",
+  "volume": 0.65,
+  "loop": false,
+  "seconds": 0.76,
+  "recorded": true
+ },
+ {
+  "name": "attack_storm_termite_queen_2",
+  "file": "attack_storm_termite_queen_2.mp3",
+  "category": "weapons",
+  "use": "Storm Termite Queen calls a soldier, version 2",
+  "volume": 0.65,
+  "loop": false,
+  "seconds": 0.75,
+  "recorded": true
+ },
+ {
+  "name": "attack_storm_termite_queen_3",
+  "file": "attack_storm_termite_queen_3.mp3",
+  "category": "weapons",
+  "use": "Storm Termite Queen calls a soldier, version 3",
+  "volume": 0.65,
+  "loop": false,
+  "seconds": 0.75,
+  "recorded": true
+ },
+ {
+  "name": "attack_mantis_sovereign",
+  "file": "attack_mantis_sovereign.mp3",
+  "category": "weapons",
+  "use": "Mantis Sovereign dashes and cleaves three lanes",
+  "volume": 0.8,
+  "loop": false,
+  "seconds": 0.48,
+  "recorded": true
+ },
+ {
+  "name": "attack_mantis_sovereign_2",
+  "file": "attack_mantis_sovereign_2.mp3",
+  "category": "weapons",
+  "use": "Mantis Sovereign dashes and cleaves three lanes, version 2",
+  "volume": 0.8,
+  "loop": false,
+  "seconds": 0.42,
+  "recorded": true
+ },
+ {
+  "name": "attack_mantis_sovereign_3",
+  "file": "attack_mantis_sovereign_3.mp3",
+  "category": "weapons",
+  "use": "Mantis Sovereign dashes and cleaves three lanes, version 3",
+  "volume": 0.8,
+  "loop": false,
+  "seconds": 0.42,
+  "recorded": true
+ },
+ {
+  "name": "hit_mantis_sovereign",
+  "file": "hit_mantis_sovereign.mp3",
+  "category": "weapons",
+  "use": "Three great blades cut through",
+  "volume": 0.8,
+  "loop": false,
+  "seconds": 0.42,
+  "recorded": true
+ },
+ {
+  "name": "hit_mantis_sovereign_2",
+  "file": "hit_mantis_sovereign_2.mp3",
+  "category": "weapons",
+  "use": "Three great blades cut through, version 2",
+  "volume": 0.8,
+  "loop": false,
+  "seconds": 0.46,
+  "recorded": true
+ },
+ {
+  "name": "hit_mantis_sovereign_3",
+  "file": "hit_mantis_sovereign_3.mp3",
+  "category": "weapons",
+  "use": "Three great blades cut through, version 3",
+  "volume": 0.8,
+  "loop": false,
+  "seconds": 0.47,
+  "recorded": true
+ },
+ {
+  "name": "attack_solaris_monarch",
+  "file": "attack_solaris_monarch.mp3",
+  "category": "weapons",
+  "use": "Solaris Monarch blazes with sun and moon",
+  "volume": 0.8,
+  "loop": false,
+  "seconds": 0.9,
+  "recorded": true
+ },
+ {
+  "name": "attack_solaris_monarch_2",
+  "file": "attack_solaris_monarch_2.mp3",
+  "category": "weapons",
+  "use": "Solaris Monarch blazes with sun and moon, version 2",
+  "volume": 0.8,
+  "loop": false,
+  "seconds": 0.9,
+  "recorded": true
+ },
+ {
+  "name": "attack_solaris_monarch_3",
+  "file": "attack_solaris_monarch_3.mp3",
+  "category": "weapons",
+  "use": "Solaris Monarch blazes with sun and moon, version 3",
+  "volume": 0.8,
+  "loop": false,
+  "seconds": 0.92,
+  "recorded": true
+ },
+ {
+  "name": "hit_solaris_monarch",
+  "file": "hit_solaris_monarch.mp3",
+  "category": "weapons",
+  "use": "Sunfire and moonlight collide",
+  "volume": 0.8,
+  "loop": false,
+  "seconds": 0.85,
+  "recorded": true
+ },
+ {
+  "name": "hit_solaris_monarch_2",
+  "file": "hit_solaris_monarch_2.mp3",
+  "category": "weapons",
+  "use": "Sunfire and moonlight collide, version 2",
+  "volume": 0.8,
+  "loop": false,
+  "seconds": 0.86,
+  "recorded": true
+ },
+ {
+  "name": "hit_solaris_monarch_3",
+  "file": "hit_solaris_monarch_3.mp3",
+  "category": "weapons",
+  "use": "Sunfire and moonlight collide, version 3",
+  "volume": 0.8,
+  "loop": false,
+  "seconds": 0.85,
+  "recorded": true
+ },
+ {
+  "name": "attack_cataclysm_worm",
+  "file": "attack_cataclysm_worm.mp3",
+  "category": "weapons",
+  "use": "Cataclysm Worm erupts from the lane",
+  "volume": 0.85,
+  "loop": false,
+  "seconds": 0.92,
+  "recorded": true
+ },
+ {
+  "name": "attack_cataclysm_worm_2",
+  "file": "attack_cataclysm_worm_2.mp3",
+  "category": "weapons",
+  "use": "Cataclysm Worm erupts from the lane, version 2",
+  "volume": 0.85,
+  "loop": false,
+  "seconds": 0.91,
+  "recorded": true
+ },
+ {
+  "name": "attack_cataclysm_worm_3",
+  "file": "attack_cataclysm_worm_3.mp3",
+  "category": "weapons",
+  "use": "Cataclysm Worm erupts from the lane, version 3",
+  "volume": 0.85,
+  "loop": false,
+  "seconds": 0.91,
+  "recorded": true
+ },
+ {
+  "name": "hit_cataclysm_worm",
+  "file": "hit_cataclysm_worm.mp3",
+  "category": "weapons",
+  "use": "Sand and poison erupt together",
+  "volume": 0.85,
+  "loop": false,
+  "seconds": 0.75,
+  "recorded": true
+ },
+ {
+  "name": "hit_cataclysm_worm_2",
+  "file": "hit_cataclysm_worm_2.mp3",
+  "category": "weapons",
+  "use": "Sand and poison erupt together, version 2",
+  "volume": 0.85,
+  "loop": false,
+  "seconds": 0.75,
+  "recorded": true
+ },
+ {
+  "name": "hit_cataclysm_worm_3",
+  "file": "hit_cataclysm_worm_3.mp3",
+  "category": "weapons",
+  "use": "Sand and poison erupt together, version 3",
+  "volume": 0.85,
+  "loop": false,
+  "seconds": 0.75,
+  "recorded": true
+ },
+ {
+  "name": "attack_tempest_archon",
+  "file": "attack_tempest_archon.mp3",
+  "category": "weapons",
+  "use": "Tempest Archon calls down lightning",
+  "volume": 0.85,
+  "loop": false,
+  "seconds": 1.3,
+  "recorded": true
+ },
+ {
+  "name": "attack_tempest_archon_2",
+  "file": "attack_tempest_archon_2.mp3",
+  "category": "weapons",
+  "use": "Tempest Archon calls down lightning, version 2",
+  "volume": 0.85,
+  "loop": false,
+  "seconds": 1.29,
+  "recorded": true
+ },
+ {
+  "name": "attack_tempest_archon_3",
+  "file": "attack_tempest_archon_3.mp3",
+  "category": "weapons",
+  "use": "Tempest Archon calls down lightning, version 3",
+  "volume": 0.85,
+  "loop": false,
+  "seconds": 1.3,
+  "recorded": true
+ },
+ {
+  "name": "hit_tempest_archon",
+  "file": "hit_tempest_archon.mp3",
+  "category": "weapons",
+  "use": "A lightning bolt strikes",
+  "volume": 0.82,
+  "loop": false,
+  "seconds": 0.59,
+  "recorded": true
+ },
+ {
+  "name": "hit_tempest_archon_2",
+  "file": "hit_tempest_archon_2.mp3",
+  "category": "weapons",
+  "use": "A lightning bolt strikes, version 2",
+  "volume": 0.82,
+  "loop": false,
+  "seconds": 0.59,
+  "recorded": true
+ },
+ {
+  "name": "hit_tempest_archon_3",
+  "file": "hit_tempest_archon_3.mp3",
+  "category": "weapons",
+  "use": "A lightning bolt strikes, version 3",
+  "volume": 0.82,
+  "loop": false,
+  "seconds": 0.6,
+  "recorded": true
+ },
+ {
+  "name": "attack_crystalline_behemoth",
+  "file": "attack_crystalline_behemoth.mp3",
+  "category": "weapons",
+  "use": "Crystalline Behemoth blasts frost, then magma",
+  "volume": 0.85,
+  "loop": false,
+  "seconds": 0.79,
+  "recorded": true
+ },
+ {
+  "name": "attack_crystalline_behemoth_2",
+  "file": "attack_crystalline_behemoth_2.mp3",
+  "category": "weapons",
+  "use": "Crystalline Behemoth blasts frost, then magma, version 2",
+  "volume": 0.85,
+  "loop": false,
+  "seconds": 0.7,
+  "recorded": true
+ },
+ {
+  "name": "attack_crystalline_behemoth_3",
+  "file": "attack_crystalline_behemoth_3.mp3",
+  "category": "weapons",
+  "use": "Crystalline Behemoth blasts frost, then magma, version 3",
+  "volume": 0.85,
+  "loop": false,
+  "seconds": 0.79,
+  "recorded": true
+ },
+ {
+  "name": "hit_crystalline_behemoth",
+  "file": "hit_crystalline_behemoth.mp3",
+  "category": "weapons",
+  "use": "Hot and cold shatter in an explosion",
+  "volume": 0.88,
+  "loop": false,
+  "seconds": 0.7,
+  "recorded": true
+ },
+ {
+  "name": "hit_crystalline_behemoth_2",
+  "file": "hit_crystalline_behemoth_2.mp3",
+  "category": "weapons",
+  "use": "Hot and cold shatter in an explosion, version 2",
+  "volume": 0.88,
+  "loop": false,
+  "seconds": 0.7,
+  "recorded": true
+ },
+ {
+  "name": "hit_crystalline_behemoth_3",
+  "file": "hit_crystalline_behemoth_3.mp3",
+  "category": "weapons",
+  "use": "Hot and cold shatter in an explosion, version 3",
+  "volume": 0.88,
+  "loop": false,
+  "seconds": 0.7,
+  "recorded": true
+ },
+ {
   "name": "attack_glow_scorpion",
   "file": "attack_glow_scorpion.mp3",
   "category": "weapons",
