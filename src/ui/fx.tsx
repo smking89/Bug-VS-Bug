@@ -1,7 +1,7 @@
 // Everything that flashes, flies or splashes. Each effect is a record of what happened and
 // when; its picture is worked out from the battle clock, so nothing here keeps state.
 import { Image, View } from 'react-native';
-import { Art, artOf, BURST_ART, BurstId, DEBRIS, ENEMY_ART, SKIN } from '../art';
+import { Art, artOf, BURST_ART, BurstId, DEBRIS, ENEMY_ART, GROUND_CRACK, SKIN } from '../art';
 import type { BugId, EnemyId } from '../game/data';
 import { T } from './kit';
 import { muzzleOf, Sprite, StripView } from './Sprite';
@@ -20,11 +20,13 @@ export type Fx = At & (
   | { kind: 'ring'; color: string; size: number }
   | { kind: 'flyer'; id: BugId; level: number; toLane: number; toX: number }
   | { kind: 'coin' }
+  /** A glowing crack along a whole lane. */
+  | { kind: 'crack' }
   | { kind: 'enemy-corpse'; id: EnemyId; trampled: boolean }
   | { kind: 'unit-corpse'; id: BugId; level: number }
 );
 export const FX_LIFE: Record<Fx['kind'], number> = {
-  burst: 0.4, text: 0.9, bits: 0.85, ring: 0.35, flyer: 0.22, coin: 0.7, 'enemy-corpse': 0.9, 'unit-corpse': 0.9,
+  burst: 0.4, text: 0.9, bits: 0.85, ring: 0.35, flyer: 0.22, coin: 0.7, crack: 1.5, 'enemy-corpse': 0.9, 'unit-corpse': 0.9,
 };
 /** How long an effect lasts. A painted one lasts as long as its frames. */
 export const lifeOf = (f: Fx) => (f.kind === 'burst' ? BURST_ART[f.art].frames / BURST_ART[f.art].fps : FX_LIFE[f.kind]);
@@ -57,6 +59,14 @@ export function FxView({ f, now, size, u, spot, enemyScale }: {
       return (
         <View pointerEvents="none" style={{ position: 'absolute', left: p.left - (f.art.startsWith('muzzle') ? d * 0.06 : d / 2), top: GROUNDED.includes(f.art) ? p.ground - d * 0.93 : mid - d / 2, opacity: 1 - t ** 6 }}>
           <StripView strip={strip} clock={t * (strip.frames / strip.fps)} size={d} once />
+        </View>
+      );
+    }
+    case 'crack': {
+      const w = size * 6.2, open = Math.min(1, t * 7);
+      return (
+        <View pointerEvents="none" style={{ position: 'absolute', left: p.left - (w * 1.05) / 2, top: p.ground - w * 0.13, width: w * 1.05, height: w * 0.2, opacity: t < 0.6 ? 1 : (1 - t) / 0.4, transform: [{ scaleX: open }, { scaleY: 0.5 + open * 0.5 }] }}>
+          <Image source={GROUND_CRACK} fadeDuration={0} resizeMode="stretch" style={{ width: '100%', height: '100%' }} />
         </View>
       );
     }

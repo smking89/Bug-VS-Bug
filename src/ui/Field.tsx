@@ -1,7 +1,7 @@
 // The lawn and everything that moves on it. Redrawn every frame from the battle state.
 import { memo } from 'react';
 import { Image, Pressable, View } from 'react-native';
-import { artOf, BOULDER, ENEMY_ART, GUARDIAN_ART, isPainted, shotOf, SKIN, SKY } from '../art';
+import { artOf, BOULDER, ENEMY_ART, GUARDIAN_ART, isPainted, MUTINY_MARK, shotOf, SKIN, SKY } from '../art';
 import { BugId, COLS, ENEMIES, ENEMY_WINDUP, EnemyId, formOf, isHybrid, LANES, ShotId, windupOf } from '../game/data';
 import { Battle } from '../game/engine';
 import type { Weather } from '../game/types';
@@ -141,6 +141,7 @@ export function Actors({ battle, fx, selected }: { battle: Battle; fx: Fx[]; sel
     const swing = ENEMY_ART[e.id].attack;
     const lunge = swing?.hit ? 0 : -pulse(attack - ENEMY_WINDUP, 0.28) * 20 * u;
     const flinch = pulse(now - e.hitAt, 0.13);
+    const mad = (e.mutinyUntil ?? 0) > now, stunned = (e.stunUntil ?? 0) > now;
     const slowed = e.slowUntil > now, sick = e.poisonUntil > now;
     const step = e.biting || hasStrip(ENEMY_ART[e.id], 'walk') ? 0 : Math.abs(Math.sin((now - e.bornAt) * (slowed ? 4 : 8)));
     const biting = e.biting && attack < (swing ? swing.frames / swing.fps : 0.6);
@@ -149,9 +150,10 @@ export function Actors({ battle, fx, selected }: { battle: Battle; fx: Fx[]; sel
       node: (
         <View key={e.key} pointerEvents="none" style={{ position: 'absolute', left: p.left - es / 2, top: p.ground - es * 0.94, width: es, height: es }}>
           <Shadow size={es} />
-          <View style={{ transformOrigin: 'bottom', transform: [{ translateX: lunge + flinch * 9 * u }, { translateY: -step * 5 * u }, { rotate: `${step * 3 + flinch * 5}deg` }, { scaleY: 1 - flinch * 0.07 }] }}>
-            <Sprite art={ENEMY_ART[e.id]} pose={biting ? 'attack' : 'walk'} clock={biting ? attack : e.biting ? 0 : now - e.bornAt} size={es} flash={now - e.hitAt < 0.05} wash={sick ? '#7dff2a' : slowed ? '#9fd8ff' : undefined} />
+          <View style={{ transformOrigin: 'bottom', transform: [{ translateX: lunge + flinch * 9 * u }, { translateY: -step * 5 * u }, { rotate: `${step * 3 + flinch * 5}deg` }, { scaleY: 1 - flinch * 0.07 }, { scaleX: e.turned ? -1 : 1 }, { translateX: stunned ? Math.sin(now * 60) * 2 * u : 0 }] }}>
+            <Sprite art={ENEMY_ART[e.id]} pose={biting ? 'attack' : 'walk'} clock={biting ? attack : e.biting || stunned ? 0 : now - e.bornAt} size={es} flash={now - e.hitAt < 0.05} wash={mad ? '#b34dff' : sick ? '#7dff2a' : slowed ? '#9fd8ff' : undefined} />
           </View>
+          {mad ? <Image source={MUTINY_MARK} style={{ position: 'absolute', left: es * 0.32, top: es * 0.02 + Math.sin(now * 5 + e.key) * 3 * u, width: es * 0.36, height: es * 0.36 }} /> : null}
           <Health ratio={e.hp / e.maxHp} size={es} color="#e8382a" u={u} />
         </View>
       ),
@@ -176,6 +178,7 @@ export function Actors({ battle, fx, selected }: { battle: Battle; fx: Fx[]; sel
       });
       continue;
     }
+    const angle = shot.vx === undefined ? 0 : Math.atan2(shot.vy! * s.lawn.row, shot.vx * s.lawn.cell);
     const ss = (SHOT_SIZE[shot.from] ?? 76) * (1 + (shot.level - 1) * 0.15) * u;
     // Leaves from the stinger or barrel, then settles to the lane's height.
     const settle = Math.max(0, 1 - (now - shot.firedAt) / 0.25);
@@ -184,9 +187,9 @@ export function Actors({ battle, fx, selected }: { battle: Battle; fx: Fx[]; sel
     const x = p.left + (muzzle ? muzzle.dx - 0.35 * s.lawn.cell * u : 0) * settle;
     const throb = 1 + Math.sin(now * 45 + shot.key) * 0.08;
     layers.push({
-      z: shot.lane + 0.7,
+      z: Math.round(shot.lane) + 0.7,
       node: (
-        <View key={shot.key} pointerEvents="none" style={{ position: 'absolute', left: x, top: y }}>
+        <View key={shot.key} pointerEvents="none" style={{ position: 'absolute', left: x, top: y, width: 0, height: 0, transform: [{ rotate: `${angle}rad` }] }}>
           {/* Two fading copies behind the shot make its trail. */}
           {[2, 1, 0].map((i) => (
             <Image key={i} source={shotOf(shot.from)} fadeDuration={0} style={{ position: 'absolute', left: -ss * (0.5 + i * 0.34), top: -ss / 2, width: ss, height: ss, opacity: [1, 0.35, 0.14][i], transform: [{ scaleX: (2 - throb) * (1 + i * 0.12) }, { scaleY: throb * (1 - i * 0.16) }] }} />
@@ -199,7 +202,7 @@ export function Actors({ battle, fx, selected }: { battle: Battle; fx: Fx[]; sel
   const at = (lane: number, x: number) => spot(s, lane, x);
   fx.forEach((f, i) => {
     layers.push({
-      z: f.kind === 'text' || f.kind === 'coin' ? 9 : f.lane + 0.8,
+      z: f.kind === 'text' || f.kind === 'coin' ? 9 : f.kind === 'crack' ? f.lane + 0.1 : f.lane + 0.8,
       node: <FxView key={`${f.kind}${f.at}${i}`} f={f} now={now} size={base} u={u} spot={at} enemyScale={ENEMY_SCALE} />,
     });
   });

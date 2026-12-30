@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { AUTO_MERGE, BugId, BUGS, COLS, formOf, HYBRIDS, isHybrid, LANES, LEVEL_POWER, NECTAR, RECIPES, TEAM_SIZE, UNIT_ORDER, UNITS, UnitId } from '../src/game/data';
+import { BugId, BUGS, COLS, formOf, HYBRIDS, isHybrid, LANES, LEVEL_POWER, NECTAR, type Power, RECIPES, TEAM_SIZE, UNIT_ORDER, UNITS, UnitId } from '../src/game/data';
 import { matchup, STRONG_AGAINST, TYPES, WEATHERS, weatherBoost } from '../src/game/types';
 import { Battle } from '../src/game/engine';
 import { LESSONS } from '../src/game/lessons';
@@ -18,7 +18,7 @@ function player(b: Battle, merges = true) {
     if (b.time < next) return;
     next = b.time + 1.2;
     if (merges) {
-      if (b.wave > 1 && b.autoMerges) b.startAutoMerge();
+      if (b.wave > 1) { const i = b.powers.findIndex((p) => p?.id === 'auto-merge'); if (i >= 0) b.usePower(i); }
       for (const u of b.units) {
         const mate = b.partnersOf(u).find((m) => m.lane === u.lane && m.col > u.col);
         if (mate && b.units.filter((v) => v.lane === u.lane && BUGS[v.id].range > 2).length > 2) { b.merge(u.key, mate.key); return; }
@@ -197,12 +197,12 @@ test('shop bugs have three stages, hybrids two, and the last stage gains its abi
 test('Auto-Merge stays inside a lane and runs out', () => {
   const b = new Battle('campaign', 1);
   for (const [lane, col] of [[0, 0], [0, 1], [0, 2], [0, 3], [1, 0]]) { b.nectar = 999; b.readyAt.spitter = 0; b.place('spitter', lane, col); }
-  assert.ok(b.startAutoMerge());
-  assert.equal(b.startAutoMerge(), false);
-  run(b, AUTO_MERGE.seconds + 0.5);
+  assert.ok(b.usePower(0));
+  assert.equal(b.usePower(0), false);
+  run(b, 10.5);
   assert.deepEqual(b.units.map((u) => [u.lane, u.level]).sort(), [[0, 3], [1, 1]]);
-  assert.equal(b.autoMerging, false);
-  assert.equal(b.drainEvents().filter((e) => e.type === 'auto-merge').length, 2);
+  assert.equal(b.powerOn('auto-merge'), 0);
+  assert.deepEqual(b.drainEvents().filter((e) => e.type === 'power' || e.type === 'power-over').map((e) => e.type), ['power', 'power-over']);
 });
 
 test('balance: sensible play usually wins 12 waves; infinite mode always ends', () => {
@@ -365,4 +365,46 @@ test('names keep letters of any alphabet and drop the rest', () => {
   assert.equal(cleanName('  <b>José 王!</b>'), 'bJosé 王b');
   assert.equal(cleanName('x'.repeat(40)).length, 14);
   assert.deepEqual([clean({ name: 7, lessons: 99 }).name, clean({ lessons: 99 }).lessons], ['', 3]);
+});
+
+const crowd = (b: Battle, at: [number, number][], hp = 900) => {
+  b.phase = 'wave'; b.wave = 1; b.spawns = [{ at: 1e9, id: 'fly', lane: 0 }];
+  at.forEach(([lane, x], i) => b.enemies.push({ key: 900 + i, id: 'stag-beetle', lane, x, hp, maxHp: hp, cooldown: 0, slowUntil: 0, slowFactor: 1, poisonUntil: 0, poisonRate: 0, bornAt: 0, attackAt: -9, hitAt: -9, biting: false, biteAt: null }));
+};
+const carrying = (...p: Power[]) => new Battle('campaign', 1, undefined, undefined, p);
+
+test('two power-ups of the same kind and tier merge into the next tier, up to three', () => {
+  const b = carrying({ id: 'mutiny', tier: 1 }, { id: 'mutiny', tier: 1 }, { id: 'mutiny', tier: 2 }, { id: 'earthquake', tier: 3 }, { id: 'earthquake', tier: 3 });
+  assert.equal(b.mergePowers(0, 2), false);
+  assert.ok(b.mergePowers(0, 1)); assert.ok(b.mergePowers(1, 2));
+  assert.equal(b.mergePowers(3, 4), false);
+  assert.deepEqual(b.powers, [null, null, { id: 'mutiny', tier: 3 }, { id: 'earthquake', tier: 3 }, { id: 'earthquake', tier: 3 }]);
+  assert.equal(b.usePower(2), false, 'nothing to turn, so it is kept');
+});
+
+test('an earthquake hurts and stuns everyone; a mutiny makes enemies fight each other', () => {
+  const b = carrying({ id: 'earthquake', tier: 2 }, { id: 'mutiny', tier: 3 });
+  crowd(b, [[0, 5], [0, 7], [4, 8]]);
+  assert.ok(b.usePower(0));
+  run(b, 2.8);
+  assert.deepEqual(b.enemies.map((e) => [e.hp, e.x]), [[600, 5], [600, 7], [600, 8]]);
+  run(b, 0.3);
+  assert.ok(b.usePower(1));
+  run(b, 9);
+  assert.ok(b.enemies.filter((e) => e.lane === 0).every((e) => e.hp < 600) || b.enemies.filter((e) => e.lane === 0).length < 2);
+  assert.equal(b.units.length, 0);
+  run(b, 4);
+  assert.ok(b.enemies.some((e) => e.lane === 4 && e.x < 8), 'they march again afterwards');
+});
+
+test('All Directions reaches other lanes, and Nectar Rush multiplies what comes in', () => {
+  const b = carrying({ id: 'all-directions', tier: 2 }, { id: 'nectar-rush', tier: 3 });
+  b.nectar = 999; b.place('spitter', 2, 3);
+  crowd(b, [[0, 6.6], [3, 5.6], [2, 7]]);
+  run(b, 2); assert.equal(b.enemies.filter((e) => e.hp < 900).length, 1);
+  b.usePower(0); run(b, 6);
+  assert.ok(b.enemies.filter((e) => e.hp < 900).length >= 2);
+  const c = carrying({ id: 'nectar-rush', tier: 3 });
+  crowd(c, [[0, 9]], 9e5); c.usePower(0); const had = c.nectar; run(c, NECTAR.tickEvery + 0.1);
+  assert.equal(c.nectar - had, NECTAR.perTick * 4);
 });

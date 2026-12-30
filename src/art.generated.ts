@@ -1,6 +1,6 @@
 // Written by scripts/import-art.mjs. Do not edit by hand.
 import type { Art, Strip } from './art';
-import type { BugId, EnemyId, GuardianId } from './game/data';
+import type { BugId, EnemyId, GuardianId, PowerId } from './game/data';
 import type { Habitat, Weather } from './game/types';
 
 /** One entry per evolution stage that has been painted. */
@@ -308,7 +308,16 @@ export const SKY: Record<Weather, { sheet: number; dx: number; dy: number; opaci
   'fog': [{ sheet: require('../assets/art/weather-fx/fog.webp'), dx: -0.04, dy: 0, opacity: 0.5 }],
   'toxic-rain': [{ sheet: require('../assets/art/weather-fx/toxic-rain.webp'), dx: -0.15, dy: 1.3, opacity: 0.9 }],
 };
-export const AUTO_MERGE_ICON = require('../assets/art/icons/powerups/auto-merge.webp');
+/** One icon per tier. */
+export const POWER_ICON: Record<PowerId, [number, number, number]> = {
+  'auto-merge': [require('../assets/art/icons/powerups/auto-merge-1.webp'), require('../assets/art/icons/powerups/auto-merge-2.webp'), require('../assets/art/icons/powerups/auto-merge-3.webp')],
+  'all-directions': [require('../assets/art/icons/powerups/all-directions-1.webp'), require('../assets/art/icons/powerups/all-directions-2.webp'), require('../assets/art/icons/powerups/all-directions-3.webp')],
+  'earthquake': [require('../assets/art/icons/powerups/earthquake-1.webp'), require('../assets/art/icons/powerups/earthquake-2.webp'), require('../assets/art/icons/powerups/earthquake-3.webp')],
+  'mutiny': [require('../assets/art/icons/powerups/mutiny-1.webp'), require('../assets/art/icons/powerups/mutiny-2.webp'), require('../assets/art/icons/powerups/mutiny-3.webp')],
+  'nectar-rush': [require('../assets/art/icons/powerups/nectar-rush-1.webp'), require('../assets/art/icons/powerups/nectar-rush-2.webp'), require('../assets/art/icons/powerups/nectar-rush-3.webp')],
+};
+export const MUTINY_MARK = require('../assets/art/fx/mutiny-mark.webp');
+export const GROUND_CRACK = require('../assets/art/fx/ground-crack.webp');
 export const ENEMY_ART: Record<EnemyId, Art> = {
   'fly': {
     still: require('../assets/art/enemies/fly.webp'),
@@ -398,7 +407,7 @@ export const SHOT_ART: Partial<Record<BugId, number>> = {
   'boulder-dung': require('../assets/art/fx/shot-boulder-dung.webp'),
   'tide-strider': require('../assets/art/fx/shot-tide-strider.webp'),
 };
-export const BURST_ART: Record<'muzzle-spitter' | 'impact-spitter' | 'muzzle-web-weaver' | 'impact-web-weaver' | 'muzzle-glow-scorpion' | 'impact-glow-scorpion' | 'muzzle-thorn-cannon' | 'impact-thorn-cannon' | 'muzzle-scorpwasp' | 'impact-scorpwasp' | 'muzzle-voltwasp' | 'impact-voltwasp' | 'muzzle-crystal-scorpion' | 'impact-crystal-scorpion' | 'muzzle-venom-tanker' | 'impact-venom-tanker' | 'muzzle-twin-bombard' | 'impact-twin-bombard' | 'muzzle-leaf-archer' | 'impact-leaf-archer' | 'muzzle-needle-mosquito' | 'impact-needle-mosquito' | 'muzzle-frost-moth' | 'impact-frost-moth' | 'muzzle-volt-dragonfly' | 'impact-volt-dragonfly' | 'muzzle-stick-sniper' | 'impact-stick-sniper' | 'muzzle-boulder-dung' | 'impact-boulder-dung' | 'muzzle-tide-strider' | 'impact-tide-strider' | 'impact-rhino-beetle' | 'impact-ant-swarm' | 'impact-slash' | 'impact-magma-beetle' | 'impact-steel-stag' | 'impact-blade-mantis' | 'impact-blade-centipede' | 'impact-dune-antlion' | 'impact-digger-cricket' | 'impact-bombardier' | 'impact-gale-cicada' | 'impact-toxic-caterpillar' | 'impact-ladybug-medic' | 'muzzle-bombardier' | 'explosion-small' | 'explosion-big' | 'death-enemy' | 'death-unit' | 'evolve' | 'land' | 'dust' | 'merge-vortex', Strip> = {
+export const BURST_ART: Record<'muzzle-spitter' | 'impact-spitter' | 'muzzle-web-weaver' | 'impact-web-weaver' | 'muzzle-glow-scorpion' | 'impact-glow-scorpion' | 'muzzle-thorn-cannon' | 'impact-thorn-cannon' | 'muzzle-scorpwasp' | 'impact-scorpwasp' | 'muzzle-voltwasp' | 'impact-voltwasp' | 'muzzle-crystal-scorpion' | 'impact-crystal-scorpion' | 'muzzle-venom-tanker' | 'impact-venom-tanker' | 'muzzle-twin-bombard' | 'impact-twin-bombard' | 'muzzle-leaf-archer' | 'impact-leaf-archer' | 'muzzle-needle-mosquito' | 'impact-needle-mosquito' | 'muzzle-frost-moth' | 'impact-frost-moth' | 'muzzle-volt-dragonfly' | 'impact-volt-dragonfly' | 'muzzle-stick-sniper' | 'impact-stick-sniper' | 'muzzle-boulder-dung' | 'impact-boulder-dung' | 'muzzle-tide-strider' | 'impact-tide-strider' | 'impact-rhino-beetle' | 'impact-ant-swarm' | 'impact-slash' | 'impact-magma-beetle' | 'impact-steel-stag' | 'impact-blade-mantis' | 'impact-blade-centipede' | 'impact-dune-antlion' | 'impact-digger-cricket' | 'impact-bombardier' | 'impact-gale-cicada' | 'impact-toxic-caterpillar' | 'impact-ladybug-medic' | 'muzzle-bombardier' | 'explosion-small' | 'explosion-big' | 'death-enemy' | 'death-unit' | 'evolve' | 'land' | 'dust' | 'merge-vortex' | 'earthquake' | 'radial-burst', Strip> = {
   'muzzle-spitter': { sheet: require('../assets/art/fx/muzzle-spitter_play.webp'), frames: 4, fps: 20, cols: 4 },
   'impact-spitter': { sheet: require('../assets/art/fx/impact-spitter_play.webp'), frames: 12, fps: 20, cols: 6 },
   'muzzle-web-weaver': { sheet: require('../assets/art/fx/muzzle-web-weaver_play.webp'), frames: 4, fps: 20, cols: 4 },
@@ -453,6 +462,8 @@ export const BURST_ART: Record<'muzzle-spitter' | 'impact-spitter' | 'muzzle-web
   'land': { sheet: require('../assets/art/fx/land_play.webp'), frames: 11, fps: 20, cols: 6 },
   'dust': { sheet: require('../assets/art/fx/dust_play.webp'), frames: 8, fps: 16, cols: 8 },
   'merge-vortex': { sheet: require('../assets/art/fx/merge-vortex_play.webp'), frames: 8, fps: 16, cols: 8 },
+  'earthquake': { sheet: require('../assets/art/fx/earthquake_play.webp'), frames: 12, fps: 20, cols: 6 },
+  'radial-burst': { sheet: require('../assets/art/fx/radial-burst_play.webp'), frames: 10, fps: 20, cols: 6 },
 };
 export const SKIN = {
   'nectar': require('../assets/art/ui-art/nectar.webp'),

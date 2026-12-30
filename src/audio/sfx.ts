@@ -141,7 +141,11 @@ function oneSound(e: GameEvent): string | null {
     case 'place': return 'place_bug';
     case 'recall': return 'remove_bug';
     case 'merge': return e.isNew ? 'merge_discovery' : isHybrid(e.result) ? 'merge_success' : 'evolve';
-    case 'auto-merge': return e.on ? 'powerup_auto_merge' : 'powerup_expire';
+    case 'power': return e.power === 'earthquake' ? 'earthquake' : `powerup_${e.power.replace('-', '_')}`;
+    case 'power-over': return 'powerup_expire';
+    case 'power-earned': return 'powerup_earned';
+    case 'power-merged': return 'powerup_merge';
+    case 'traitor-bite': return 'enemy_bite';
     case 'weather': return 'weather_change';
     // Every weapon lands with its own sound.
     case 'shatter': return soundOf('hit', e.unit) ?? 'hit_chitin';

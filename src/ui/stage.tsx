@@ -10,6 +10,8 @@ export interface Stage {
   u: number;
   w: number;
   h: number;
+  /** Drawn a quarter turned, on a phone held upright. */
+  turned?: boolean;
   lawn: { x: number; y: number; cell: number; row: number; w: number; h: number };
 }
 
@@ -29,6 +31,9 @@ export function layout(width: number, height: number): Stage {
 const Ctx = createContext<Stage>(layout(1280, 720));
 export const useStage = () => useContext(Ctx);
 
+/** How far a finger has moved, in design units along the stage's own axes. */
+export const dragOf = (s: Stage, g: { dx: number; dy: number }) => (s.turned ? { x: g.dy / s.u, y: -g.dx / s.u } : { x: g.dx / s.u, y: g.dy / s.u });
+
 const coarse = () => Platform.OS !== 'web' || (typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches);
 
 export function StageView({ children, backdrop }: { children: ReactNode; backdrop: (s: Stage) => ReactNode }) {
@@ -42,7 +47,7 @@ export function StageView({ children, backdrop }: { children: ReactNode; backdro
     : { l: inset.left, r: inset.right, t: inset.top, b: inset.bottom };
   const availW = fullW - safe.l - safe.r;
   const availH = fullH - safe.t - safe.b;
-  const stage = useMemo(() => layout(Math.max(1, availW), Math.max(1, availH)), [availW, availH]);
+  const stage = useMemo(() => ({ ...layout(Math.max(1, availW), Math.max(1, availH)), turned }), [availW, availH, turned]);
   const pxW = stage.w * stage.u, pxH = stage.h * stage.u;
   return (
     <View style={{ flex: 1, backgroundColor: '#26380f', overflow: 'hidden' }}>

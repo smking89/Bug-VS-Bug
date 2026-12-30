@@ -32,7 +32,7 @@ const SHOOTERS = ['spitter', 'web-weaver', 'glow-scorpion', 'thorn-cannon', 'sco
 const HITTERS = ['rhino-beetle', 'ant-swarm', 'slash', 'magma-beetle', 'steel-stag', 'blade-mantis', 'blade-centipede', 'dune-antlion', 'digger-cricket', 'bombardier', 'gale-cicada', 'toxic-caterpillar', 'ladybug-medic'];
 const BURSTS = [
   ...SHOOTERS.flatMap((id) => [`muzzle-${id}`, `impact-${id}`]), ...HITTERS.map((id) => `impact-${id}`), 'muzzle-bombardier',
-  'explosion-small', 'explosion-big', 'death-enemy', 'death-unit', 'evolve', 'land', 'dust', 'merge-vortex',
+  'explosion-small', 'explosion-big', 'death-enemy', 'death-unit', 'evolve', 'land', 'dust', 'merge-vortex', 'earthquake', 'radial-burst',
 ].filter((n) => existsSync(join(process.argv[2] ?? '', `fx/${n}_play.png`)));
 // Each piece is painted to the shape it is shown at. The second name is used until the first exists.
 const UI = {
@@ -137,7 +137,7 @@ const table = async (names, fn) => (await Promise.all(names.map(fn))).join('\n')
 
 const code = `// Written by scripts/import-art.mjs. Do not edit by hand.
 import type { Art, Strip } from './art';
-import type { BugId, EnemyId, GuardianId } from './game/data';
+import type { BugId, EnemyId, GuardianId, PowerId } from './game/data';
 import type { Habitat, Weather } from './game/types';
 
 /** One entry per evolution stage that has been painted. */
@@ -154,7 +154,12 @@ ${await table(WEATHER, async (n) => `  '${n}': ${await take(`icons/weather/${n}.
 export const SKY: Record<Weather, { sheet: number; dx: number; dy: number; opacity: number }[]> = {
 ${await table(WEATHER, async (n) => `  '${n}': [${(await Promise.all(SKY[n].map(async ([f, dx, dy, o]) => `{ sheet: ${await share(`weather-fx/${f}.png`, { width: 768 })}, dx: ${dx}, dy: ${dy}, opacity: ${o} }`))).join(', ')}],`)}
 };
-export const AUTO_MERGE_ICON = ${await take('icons/powerups/auto-merge.png', { width: 128 })};
+/** One icon per tier. */
+export const POWER_ICON: Record<PowerId, [number, number, number]> = {
+${await table(['auto-merge', 'all-directions', 'earthquake', 'mutiny', 'nectar-rush'], async (n) => `  '${n}': [${(await Promise.all([1, 2, 3].map((t) => take(`icons/powerups/${n}-${t}.png`, { width: 160 })))).join(', ')}],`)}
+};
+export const MUTINY_MARK = ${await take('fx/mutiny-mark.png', { width: 128 })};
+export const GROUND_CRACK = ${await take('fx/ground-crack.png', { width: 1200 })};
 export const ENEMY_ART: Record<EnemyId, Art> = {
 ${await table(ENEMIES, (n) => body('enemies', n, ['walk', 'attack', 'death']))}
 };

@@ -259,7 +259,22 @@ export function formOf(id: BugId, stage: number): BugDef {
   })());
 }
 
-export const AUTO_MERGE = { seconds: 10, every: 0.7, start: 1, earnedEvery: 3 };
+export type PowerId = 'auto-merge' | 'all-directions' | 'earthquake' | 'mutiny' | 'nectar-rush';
+export interface Power { id: PowerId; tier: 1 | 2 | 3 }
+/** Seconds of effect and what each of the three tiers does. Two of the same power and tier merge into the next tier. */
+export const POWERS: Record<PowerId, { name: string; seconds: [number, number, number]; blurb: [string, string, string] }> = {
+  'auto-merge': { name: 'Auto-Merge', seconds: [10, 14, 18], blurb: ['Matching bugs in the same lane merge by themselves.', 'Matching bugs merge, even across lanes.', 'Matching bugs merge across lanes, and twice as fast.'] },
+  'all-directions': { name: 'All Directions', seconds: [8, 11, 15], blurb: ['Shooters fire three ways, into the lanes beside them too.', 'Shooters fire in all eight directions.', 'Eight directions, and every hit does double damage.'] },
+  earthquake: { name: 'Earthquake', seconds: [2, 3, 4], blurb: ['Shakes every enemy for 120 damage and stuns them.', 'Shakes every enemy for 300 damage and stuns them longer.', 'Tears the lawn open: 700 damage to every enemy.'] },
+  mutiny: { name: 'Mutiny', seconds: [8, 10, 12], blurb: ['The three closest enemies turn on their own side.', 'Half of the enemies turn on their own side.', 'Every enemy fights the others.'] },
+  'nectar-rush': { name: 'Nectar Rush', seconds: [10, 15, 20], blurb: ['All Nectar counts double.', 'All Nectar counts three times.', 'All Nectar counts four times.'] },
+};
+export const POWER_IDS = Object.keys(POWERS) as PowerId[];
+export const POWER_SLOTS = 5;
+export const QUAKE_DAMAGE = [120, 300, 700];
+/** Nectar given for a power that finds no free slot. */
+export const POWER_FULL = 50;
+export const AUTO_MERGE_EVERY = 0.7;
 
 export interface EnemyDef {
   name: string; types: Habitat[]; hp: number; speed: number; bite: number; every: number;

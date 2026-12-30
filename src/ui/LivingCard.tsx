@@ -4,6 +4,7 @@ import { Image, PanResponder, View } from 'react-native';
 import { artOf, BURST_ART, burstOf, CARD_AIR, CARD_HORNS, CARD_LIGHT, type CardArt, type Strip } from '../art';
 import { attackSound, playSfx } from '../audio/sfx';
 import { type BugId, BUGS, formOf } from '../game/data';
+import { dragOf, useStage } from './stage';
 import { muzzleOf, Sprite, StripView, Warm } from './Sprite';
 
 export const CARD_RATIO = 720 / 1020;
@@ -50,6 +51,7 @@ export const GridLight = memo(function GridLight({ card, w }: { card: CardArt; w
 export function LivingCard({ card, w }: { card: CardArt; w: number }) {
   const k = w / 720;
   const t = useClock();
+  const stage = useStage();
   const drag = useRef<{ x: number; y: number } | null>(null);
   const eased = useRef({ x: 0, y: 0 });
   const [replay, setReplay] = useState(0.55);
@@ -67,10 +69,10 @@ export function LivingCard({ card, w }: { card: CardArt; w: number }) {
     onStartShouldSetPanResponder: () => true,
     onMoveShouldSetPanResponder: () => true,
     onPanResponderTerminationRequest: () => false,
-    onPanResponderMove: (_, g) => { drag.current = { x: Math.max(-1, Math.min(1, g.dx / (w * 0.45))), y: Math.max(-1, Math.min(1, g.dy / (w * 0.6))) }; },
+    onPanResponderMove: (_, g) => { const d = dragOf(stage, g), k = stage.u / w; drag.current = { x: Math.max(-1, Math.min(1, d.x * k * 2.2)), y: Math.max(-1, Math.min(1, d.y * k * 1.7)) }; },
     onPanResponderRelease: (_, g) => { drag.current = null; if (Math.hypot(g.dx, g.dy) < 8) setReplay(now.current); },
     onPanResponderTerminate: () => { drag.current = null; },
-  }), [w]);
+  }), [w, stage]);
 
   useEffect(() => {
     if (!isBug) return;

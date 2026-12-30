@@ -1,7 +1,7 @@
 // The battle rules. No React, no images, no clock: call step(dt) and read the state.
 import {
-  AUTO_MERGE, BugDef, BugId, CAMPAIGN_WAVES, COLS, ENEMIES, EnemyId, GUARDIANS, GUARDIAN_SPEED, formOf, GuardianId, isHybrid,
-  LANES, maxStage, NECTAR, RECIPES, REFUND, REST_BETWEEN_WAVES, ROLL_SPEED, SHOT_SPEED, ShotId, STARTER_TEAM, UNITS, UNIT_ORDER, UnitId, ENEMY_WINDUP, windupOf,
+  AUTO_MERGE_EVERY, BugDef, BugId, CAMPAIGN_WAVES, COLS, ENEMIES, EnemyId, GUARDIANS, GUARDIAN_SPEED, formOf, GuardianId, isHybrid,
+  LANES, maxStage, NECTAR, Power, PowerId, POWER_FULL, POWER_IDS, POWER_SLOTS, POWERS, QUAKE_DAMAGE, RECIPES, REFUND, REST_BETWEEN_WAVES, ROLL_SPEED, SHOT_SPEED, ShotId, STARTER_TEAM, UNITS, UNIT_ORDER, UnitId, ENEMY_WINDUP, windupOf,
 } from './data';
 import type { Lesson } from './lessons';
 import { matchup, Weather, WEATHERS, weatherBoost } from './types';
@@ -21,10 +21,18 @@ export interface Enemy {
   bornAt: number; attackAt: number; hitAt: number; biting: boolean;
   /** When the bite now being swung lands. */
   biteAt: number | null;
+  /** Shaken by an earthquake: cannot move or bite until then. */
+  stunUntil?: number;
+  /** Fights its own side until then. */
+  mutinyUntil?: number;
+  /** A mutineer facing back toward its own side. */
+  turned?: boolean;
 }
 export interface Shot { key: number; id: ShotId; from: BugId; level: number; boost: number; lane: number; x: number; firedAt: number;
   /** Rolling shots: the enemies already run over. */
-  crushed?: number[] }
+  crushed?: number[];
+  /** Shots from All Directions fly across lanes: columns and lanes per second. */
+  vx?: number; vy?: number }
 /** Who holds a lane. `front` is where our ground ends, in tiles; `heat` is how strongly it is held, 0 to 1. */
 export interface Ground { front: number; heat: number; side: 'blue' | 'red' | null }
 export interface Guardian { id: GuardianId; lane: number; x: number; state: 'ready' | 'charging' | 'spent'; startedAt: number }
@@ -35,7 +43,11 @@ export type GameEvent =
   | { type: 'attack'; unit: BugId }
   | { type: 'strike'; unit: BugId; level: number; lane: number; x: number }
   | { type: 'merge'; result: BugId; level: number; lane: number; x: number; isNew: boolean; from: { id: BugId; level: number; lane: number; x: number } }
-  | { type: 'auto-merge'; on: boolean }
+  | { type: 'power'; power: PowerId; tier: number }
+  | { type: 'power-over'; power: PowerId }
+  | { type: 'power-earned'; power: PowerId; tier: number; slot: number }
+  | { type: 'power-merged'; power: PowerId; tier: number; slot: number }
+  | { type: 'traitor-bite'; lane: number; x: number; prey: EnemyId }
   | { type: 'weather'; weather: Weather }
   | { type: 'hit'; by: BugId; lane: number; x: number; metal: boolean; matchup: number; shot?: ShotId;
     level: number;
@@ -58,8 +70,12 @@ export type GameEvent =
 export const GUARDIAN_HOME = -0.65;
 const BREACH_X = -0.1; // reaching this wakes the Guardian
 const LOSE_X = -0.75; // reaching this with no Guardian left loses the battle
+/** Enemies are tougher than bugs, so their bites on each other count for more. */
+const TRAITOR_BITE = 2.5;
 const SPAWN_X = COLS + 0.4;
 const REACH = 0.62;
+/** The extra ways a shooter fires with All Directions: the two forward slants first. */
+const WAYS: [number, number][] = [[0.75, -0.65], [0.75, 0.65], [0, -1], [0, 1], [-1, 0], [-0.75, -0.65], [-0.75, 0.65]];
 
 export type PlaceResult = 'ok' | 'taken' | 'poor' | 'recharging' | 'closed';
 
@@ -82,8 +98,10 @@ export class Battle {
   /** The bugs on the bar. */
   team: UnitId[];
   weather: Weather = 'clear';
-  autoMerges = AUTO_MERGE.start;
-  autoMergeUntil = -1;
+  /** The power-ups being carried. */
+  powers: (Power | null)[] = Array.from({ length: POWER_SLOTS }, () => null);
+  /** Powers at work now. */
+  active: Partial<Record<PowerId, { tier: 1 | 2 | 3; until: number }>> = {};
   /** Hybrids made in this battle. */
   discovered: BugId[] = [];
   /** The lanes with a lawn, counted from the middle: 1, 3 or 5. */
@@ -98,11 +116,12 @@ export class Battle {
   private nectarIn = NECTAR.tickEvery;
   private seed: number;
 
-  constructor(mode: Mode = 'campaign', seed = Date.now(), team: UnitId[] = STARTER_TEAM, private readonly lesson?: Lesson) {
+  constructor(mode: Mode = 'campaign', seed = Date.now(), team: UnitId[] = STARTER_TEAM, private readonly lesson?: Lesson, powers: Power[] = [{ id: 'auto-merge', tier: 1 }]) {
     this.team = [...(lesson?.team ?? team)];
     this.mode = mode;
     this.lastWave = lesson ? lesson.waves.length : mode === 'campaign' ? CAMPAIGN_WAVES : null;
-    if (lesson) { this.open = lesson.open; this.nectar = lesson.nectar; if (lesson.open < LANES) this.autoMerges = 0; }
+    if (lesson) { this.open = lesson.open; this.nectar = lesson.nectar; powers = lesson.powers ?? []; }
+    powers.slice(0, POWER_SLOTS).forEach((p, i) => { this.powers[i] = { ...p }; });
     this.seed = seed >>> 0;
     this.readyAt = Object.fromEntries(UNIT_ORDER.map((id) => [id, 0])) as Record<UnitId, number>;
   }
@@ -214,28 +233,84 @@ export class Battle {
     return true;
   }
 
-  get autoMerging() { return this.time < this.autoMergeUntil; }
+  powerOn(id: PowerId) { const p = this.active[id]; return p && this.time < p.until ? p.tier : 0; }
 
-  startAutoMerge() {
-    if (this.over || this.autoMerges <= 0 || this.autoMerging) return false;
-    this.autoMerges -= 1;
-    this.autoMergeUntil = this.time + AUTO_MERGE.seconds;
-    this.nextAutoMerge = this.time;
-    this.events.push({ type: 'auto-merge', on: true });
+  /** All Nectar earned while a Nectar Rush lasts is worth more. */
+  private earn(amount: number) {
+    const got = amount * (this.powerOn('nectar-rush') + 1);
+    this.nectar = Math.min(NECTAR.max, this.nectar + got);
+    return got;
+  }
+
+  /** One power-up for each wave held, a better one now and then. With no free slot it merges, or turns into Nectar. */
+  private earnPower() {
+    const id = POWER_IDS[Math.floor(this.random() * POWER_IDS.length)];
+    this.givePower({ id, tier: this.wave % 5 === 0 ? 2 : 1 });
+  }
+
+  givePower(p: Power) {
+    let slot = this.powers.indexOf(null);
+    if (slot < 0) {
+      slot = this.powers.findIndex((q) => q?.id === p.id && q.tier === p.tier && p.tier < 3);
+      if (slot < 0) { this.earn(POWER_FULL); return false; }
+      this.powers[slot] = { id: p.id, tier: (p.tier + 1) as Power['tier'] };
+      this.events.push({ type: 'power-merged', power: p.id, tier: p.tier + 1, slot });
+      return true;
+    }
+    this.powers[slot] = { ...p };
+    this.events.push({ type: 'power-earned', power: p.id, tier: p.tier, slot });
     return true;
   }
 
-  /** Only merges within a lane, so it never leaves another lane undefended. */
-  private stepAutoMerge(dt: number) {
-    if (this.autoMergeUntil < 0) return;
-    if (!this.autoMerging) {
-      if (this.time - dt < this.autoMergeUntil) this.events.push({ type: 'auto-merge', on: false });
-      return;
+  /** The slot this one would merge with, or -1. */
+  powerPartner(slot: number) {
+    const p = this.powers[slot];
+    return p && p.tier < 3 ? this.powers.findIndex((q, i) => i !== slot && q?.id === p.id && q.tier === p.tier) : -1;
+  }
+
+  mergePowers(from: number, into: number) {
+    const a = this.powers[from], b = this.powers[into];
+    if (this.over || from === into || !a || !b || a.id !== b.id || a.tier !== b.tier || a.tier >= 3) return false;
+    this.powers[from] = null;
+    this.powers[into] = { id: b.id, tier: (b.tier + 1) as Power['tier'] };
+    this.events.push({ type: 'power-merged', power: b.id, tier: b.tier + 1, slot: into });
+    return true;
+  }
+
+  usePower(slot: number) {
+    const p = this.powers[slot];
+    if (this.over || !p) return false;
+    const seconds = POWERS[p.id].seconds[p.tier - 1];
+    const here = this.enemies.filter((e) => e.hp > 0);
+    // These two do nothing without enemies, so they are not wasted on an empty lawn.
+    if ((p.id === 'earthquake' || p.id === 'mutiny') && !here.length) return false;
+    this.powers[slot] = null;
+    this.events.push({ type: 'power', power: p.id, tier: p.tier });
+    if (p.id === 'earthquake') {
+      for (const e of here) { e.hp -= QUAKE_DAMAGE[p.tier - 1]; e.hitAt = this.time; e.stunUntil = this.time + seconds; e.biteAt = null; }
+      return true;
     }
-    if (this.time < this.nextAutoMerge) return;
-    this.nextAutoMerge = this.time + AUTO_MERGE.every;
+    if (p.id === 'mutiny') {
+      const closest = [...here].sort((a, b) => a.x - b.x);
+      const many = p.tier === 1 ? 3 : p.tier === 2 ? Math.ceil(closest.length / 2) : closest.length;
+      for (const e of closest.slice(0, many)) { e.mutinyUntil = this.time + seconds; e.biteAt = null; }
+    }
+    this.active[p.id] = { tier: p.tier, until: this.time + seconds };
+    if (p.id === 'auto-merge') this.nextAutoMerge = this.time;
+    return true;
+  }
+
+  private stepPowers() {
+    for (const id of POWER_IDS) {
+      const p = this.active[id];
+      if (p && this.time >= p.until) { delete this.active[id]; this.events.push({ type: 'power-over', power: id }); }
+    }
+    const tier = this.powerOn('auto-merge');
+    if (!tier || this.time < this.nextAutoMerge) return;
+    this.nextAutoMerge = this.time + AUTO_MERGE_EVERY / (tier === 3 ? 2 : 1);
+    // The bug nearer the front keeps its tile. The first tier never leaves another lane undefended.
     for (const a of this.units) for (const b of this.units) {
-      if (a.lane === b.lane && a.col < b.col && this.mergeResult(a, b)) { this.merge(a.key, b.key); return; }
+      if ((a.lane === b.lane ? a.col < b.col : tier > 1 && a.x <= b.x) && this.mergeResult(a, b)) { this.merge(a.key, b.key); return; }
     }
   }
 
@@ -265,7 +340,7 @@ export class Battle {
     } else {
       this.stepSpawns();
     }
-    this.stepAutoMerge(dt);
+    this.stepPowers();
     this.stepUnits(dt);
     this.stepShots(dt);
     this.stepGuardians(dt);
@@ -281,7 +356,7 @@ export class Battle {
     if (this.wave === 0) { this.nectarIn = NECTAR.tickEvery; return; }
     if (this.nectarIn <= 0) {
       this.nectarIn += NECTAR.tickEvery;
-      this.nectar = Math.min(NECTAR.max, this.nectar + NECTAR.perTick);
+      this.earn(NECTAR.perTick);
       this.events.push({ type: 'nectar' });
     }
   }
@@ -310,8 +385,9 @@ export class Battle {
       u.cooldown -= dt;
       if (u.strikeAt === null && u.cooldown > 0) continue;
       if (u.strikeAt !== null && this.time < u.strikeAt) continue;
+      const wide = this.powerOn('all-directions');
       const targets = this.enemies.filter(
-        (e) => e.lane === u.lane && e.hp > 0 && e.x <= COLS + 0.1 && e.x > u.x - 0.4 && e.x - u.x <= def.range,
+        (e) => (e.lane === u.lane || (wide && Math.abs(e.lane - u.lane) <= (def.shot && wide > 1 ? LANES : 1))) && e.hp > 0 && e.x <= COLS + 0.1 && e.x > u.x - (wide > 1 && def.shot ? COLS : 0.4) && e.x - u.x <= def.range,
       );
       if (u.strikeAt === null) {
         if (!targets.length) { u.cooldown = 0; continue; }
@@ -323,9 +399,12 @@ export class Battle {
       }
       u.strikeAt = null;
       this.events.push({ type: 'strike', unit: u.id, level: u.level, lane: u.lane, x: u.x });
-      const boost = weatherBoost(this.weather, def.types);
+      const boost = weatherBoost(this.weather, def.types) * (wide > 2 ? 2 : 1);
       if (def.shot) {
         this.shots.push({ key: this.nextKey++, id: def.shot, from: u.id, level: u.level, boost, lane: u.lane, x: u.x + 0.35, firedAt: this.time, crushed: def.rolls ? [] : undefined });
+        for (const [dx, dy] of WAYS.slice(0, wide > 1 ? 7 : wide * 2)) {
+          this.shots.push({ key: this.nextKey++, id: def.shot, from: u.id, level: u.level, boost, lane: u.lane, x: u.x + dx * 0.35, firedAt: this.time, vx: dx * SHOT_SPEED, vy: dy * SHOT_SPEED });
+        }
       } else {
         for (const e of targets) this.strike(e, u, def, boost, true);
       }
@@ -354,8 +433,8 @@ export class Battle {
     u.cooldown -= dt;
     if (u.strikeAt !== null && this.time >= u.strikeAt) {
       u.strikeAt = null;
-      this.nectar = Math.min(NECTAR.max, this.nectar + def.makes!);
-      this.events.push({ type: 'nectar-made', unit: u.id, level: u.level, lane: u.lane, x: u.x, amount: def.makes! });
+      const amount = this.earn(def.makes!);
+      this.events.push({ type: 'nectar-made', unit: u.id, level: u.level, lane: u.lane, x: u.x, amount });
     } else if (u.strikeAt === null && u.cooldown <= 0) {
       u.cooldown = def.every;
       u.attackAt = this.time;
@@ -368,6 +447,7 @@ export class Battle {
     const live: Shot[] = [];
     for (const s of this.shots) {
       if (s.crushed) { if (this.rollOn(s, dt)) live.push(s); continue; }
+      if (s.vx !== undefined) { if (this.flyOn(s, dt)) live.push(s); continue; }
       const from = s.x;
       s.x += SHOT_SPEED * dt;
       let target: Enemy | undefined;
@@ -386,6 +466,15 @@ export class Battle {
       for (const e of hits) this.strike(e, { id: s.from, level: s.level }, def, s.boost, e === target, s.id);
     }
     this.shots = live;
+  }
+
+  /** Moves a shot that crosses lanes. False once it has hit something or left the lawn. */
+  private flyOn(s: Shot, dt: number) {
+    s.x += s.vx! * dt;
+    s.lane += s.vy! * dt;
+    const target = this.enemies.find((e) => e.hp > 0 && Math.abs(e.lane - s.lane) < 0.4 && Math.abs(e.x - s.x) < 0.4);
+    if (target) this.strike(target, { id: s.from, level: s.level }, formOf(s.from, s.level), s.boost, true, s.id);
+    return !target && s.x > -0.6 && s.x < COLS + 0.6 && s.lane > -0.6 && s.lane < LANES - 0.4;
   }
 
   /** Moves a boulder and hurts what it runs over. False once it has broken apart or left the lawn. */
@@ -419,9 +508,11 @@ export class Battle {
         if (e.hp <= 0) continue;
       }
       const def = ENEMIES[e.id];
+      if ((e.stunUntil ?? 0) > this.time) { e.biting = false; continue; }
       const mood = weatherBoost(this.weather, def.types);
       const pace = (e.slowUntil > this.time ? e.slowFactor : 1) * (1 + (mood - 1) / 2);
       e.cooldown -= dt * pace;
+      if (this.quarrel(e, def, mood, pace, dt)) continue;
       const prey = e.x > COLS + 0.1 ? undefined : this.units.find((u) => u.lane === e.lane && u.hp > 0 && e.x >= u.x - 0.2 && e.x - u.x <= REACH);
       e.biting = !!prey;
       if (prey) {
@@ -451,6 +542,36 @@ export class Battle {
         return;
       }
     }
+  }
+
+  /** Mutineers hunt the nearest enemy in their lane, and those they reach bite back. True while this one is busy with that. */
+  private quarrel(e: Enemy, def: (typeof ENEMIES)[EnemyId], mood: number, pace: number, dt: number) {
+    const mad = (e.mutinyUntil ?? 0) > this.time;
+    if (!mad && !this.active.mutiny) { e.turned = false; return false; }
+    let foe: Enemy | undefined;
+    for (const o of this.enemies) {
+      if (o === e || o.lane !== e.lane || o.hp <= 0 || o.x > COLS + 0.3) continue;
+      if (!mad && (!((o.mutinyUntil ?? 0) > this.time) || Math.abs(o.x - e.x) > REACH)) continue;
+      if (!foe || Math.abs(o.x - e.x) < Math.abs(foe.x - e.x)) foe = o;
+    }
+    if (!foe) {
+      e.turned = false;
+      if (!mad) return false;
+      e.biting = false; // alone in its lane, a mutineer stands still
+      return true;
+    }
+    e.turned = foe.x > e.x;
+    const close = Math.abs(foe.x - e.x) <= REACH;
+    e.biting = close;
+    if (!close) { e.x += Math.sign(foe.x - e.x) * def.speed * 2 * pace * dt; return true; }
+    if (e.cooldown <= 0) { e.cooldown = def.every; e.attackAt = this.time; e.biteAt = this.time + ENEMY_WINDUP; }
+    if (e.biteAt !== null && this.time >= e.biteAt) {
+      e.biteAt = null;
+      foe.hp -= def.bite * TRAITOR_BITE * mood;
+      foe.hitAt = this.time;
+      this.events.push({ type: 'traitor-bite', lane: foe.lane, x: foe.x, prey: foe.id });
+    }
+    return true;
   }
 
   private strike(e: Enemy, by: { id: BugId; level: number }, def: BugDef, boost: number, main: boolean, shot?: ShotId) {
@@ -486,9 +607,8 @@ export class Battle {
     if (this.enemies.some((e) => e.hp <= 0)) {
       for (const e of this.enemies) {
         if (e.hp > 0) continue;
-        const bounty = ENEMIES[e.id].bounty;
+        const bounty = this.earn(ENEMIES[e.id].bounty);
         this.kills += 1;
-        this.nectar = Math.min(NECTAR.max, this.nectar + bounty);
         this.events.push({ type: 'enemy-death', enemy: e.id, lane: e.lane, x: e.x, bounty, trampled: this.guardians[e.lane].state === 'charging' });
       }
       this.enemies = this.enemies.filter((e) => e.hp > 0);
@@ -509,8 +629,7 @@ export class Battle {
     }
     this.phase = 'prep';
     this.rest = REST_BETWEEN_WAVES;
-    if (this.wave % AUTO_MERGE.earnedEvery === 0) this.autoMerges += 1;
-    if (!this.lesson) this.changeWeather();
+    if (!this.lesson) { this.earnPower(); this.changeWeather(); }
   }
 
   /** Rolled as a wave ends, so there is time to prepare. Every weather comes up once before any repeats. */

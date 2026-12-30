@@ -1,9 +1,9 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { AppState, Image, ImageSourcePropType, Pressable, View } from 'react-native';
 import { musicFor, pauseMusic, setMusic } from '../../assets/music';
-import { artOf, AUTO_MERGE_ICON, burstOf, SKIN, TYPE_ICON, UI_ART, WEATHER_ICON, WordId } from '../art';
+import { artOf, burstOf, SKIN, TYPE_ICON, UI_ART, WEATHER_ICON, WordId } from '../art';
 import { attackSound, playSfx, setAmbience, setRolling, soundFor, warmSfx } from '../audio/sfx';
-import { type BugDef, type BugId, COLS, formOf, LANES, UNITS, UnitId } from '../game/data';
+import { type BugDef, type BugId, COLS, formOf, LANES, POWERS, UNITS, UnitId } from '../game/data';
 import { Battle, GameEvent, Mode } from '../game/engine';
 import type { Lesson } from '../game/lessons';
 import { type Habitat, WEATHER } from '../game/types';
@@ -12,6 +12,7 @@ import { Coach, type Spot } from './Guide';
 import { Actors, Sky, Tiles } from './Field';
 import { Fx, lifeOf, SHELL } from './fx';
 import { Button, GOLD, Panel, SHAPE, SILVER, Skin, STEEL, T, Word } from './kit';
+import { PowerTray, TRAY } from './Powers';
 import { Warm } from './Sprite';
 import { groundKey, Lawn } from './Lawn';
 import { BareLanes, RollOut } from './RollOut';
@@ -138,7 +139,21 @@ export function BattleScreen({ mode, lesson, name, onNext, team, onTeam, muted, 
         jolt(e.isNew ? 7 : 4, 0.35, 60);
         break;
       }
-      case 'auto-merge': if (e.on) banner.current = { text: 'Auto-Merge!', until: at + 1.4 }; break;
+      case 'power':
+        banner.current = { text: `${POWERS[e.power].name}!`, word: e.power === 'earthquake' ? 'earthquake' : undefined, until: at + 1.4 };
+        if (e.power === 'earthquake') {
+          jolt(9 + e.tier * 4, 0.7 + e.tier * 0.25, 60);
+          for (let lane = 0; lane < LANES; lane++) {
+            if (!battle.isOpen(lane)) continue;
+            add({ kind: 'crack', at: at + 0.04 * lane, lane, x: COLS / 2 });
+            for (let i = 0; i < 2 + e.tier; i++) add({ kind: 'burst', at: at + 0.1 + ((lane * 7 + i * 5) % 9) * 0.05, lane, x: ((lane * 2.3 + i * (COLS / (2 + e.tier)) + 1) % COLS), art: 'earthquake', scale: 1.5 });
+          }
+        }
+        if (e.power === 'all-directions') for (const b of battle.units) if (formOf(b.id, b.level).shot) add({ kind: 'burst', at, lane: b.lane, x: b.x, art: 'radial-burst', scale: 1.9 });
+        if (e.power === 'mutiny') for (const m of battle.enemies) if ((m.mutinyUntil ?? 0) > at) add({ kind: 'ring', at, lane: m.lane, x: m.x, color: '#c05cff', size: 1.3 });
+        if (e.power === 'nectar-rush') for (let i = 0; i < 12; i++) add({ kind: 'coin', at: at + i * 0.05, lane: (i * 3) % LANES, x: (i * 2.7) % COLS });
+        break;
+      case 'traitor-bite': add({ kind: 'bits', at, lane: e.lane, x: e.x, seed, n: 4, of: 'red', power: 0.7 }); break;
       case 'weather': banner.current = { text: WEATHER[e.weather].name, until: at + 2.4 }; break;
       case 'guardian':
         playSfx('guardian_charge');
@@ -240,6 +255,7 @@ export function BattleScreen({ mode, lesson, name, onNext, team, onTeam, muted, 
   const point: Spot = (at) => {
     const on = (lane: number, x: number) => ({ x: lawn.x + x * lawn.cell, y: lawn.y + lane * lawn.row });
     if (at === 'ready') return battle.phase === 'prep' ? { x: w - readyW / 2 - 4, y: h - readyH } : null;
+    if (at === 'power') return { x: TRAY.x + TRAY.slot / 2, y: TRAY.y + 140 };
     if (at === 'guardian') return { x: lawn.x - 50, y: lawn.y + lawn.row * 0.9 };
     if (at === 'tile') { for (const c of [1, 2, 3]) if (!battle.unitAt(2, c)) return on(2, c + 0.5); return null; }
     if (at === 'unit') {
@@ -278,20 +294,7 @@ export function BattleScreen({ mode, lesson, name, onNext, team, onTeam, muted, 
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 * u }}><T size={17} color="#8dff4a" shade>+25%</T><Types types={WEATHER[weather].helps} size={32} /></View>
         </View>
       </Panel>
-      {lesson && lesson.open < LANES ? null : <Pressable
-        testID="auto-merge"
-        accessibilityRole="button"
-        accessibilityLabel={`Auto-Merge, ${battle.autoMerges} left`}
-        disabled={battle.autoMerges < 1 || battle.autoMerging}
-        onPress={() => battle.startAutoMerge()}
-        style={{ position: 'absolute', left: 436 * u, top: 10 * u, height: 78 * u, flexDirection: 'row', alignItems: 'center', gap: 4 * u, opacity: battle.autoMerges || battle.autoMerging ? 1 : 0.45 }}
-      >
-        <Image source={AUTO_MERGE_ICON} style={{ width: 66 * u, height: 66 * u, transform: [{ rotate: battle.autoMerging ? `${now * 200}deg` : '0deg' }] }} />
-        <View>
-          <T size={20} shade>AUTO-MERGE</T>
-          <T size={26} color={GOLD} shade>{battle.autoMerging ? `${Math.ceil(battle.autoMergeUntil - now)} S` : `X${battle.autoMerges}`}</T>
-        </View>
-      </Pressable>}
+      {lesson && lesson.open < LANES ? null : <PowerTray battle={battle} now={now} />}
       <Panel x={w - 396} y={0} w={230} h={230 / SHAPE.plaque} art={SKIN['plaque-title']} style={{ alignItems: 'center', justifyContent: 'center', paddingTop: 34 * u, paddingBottom: 6 * u }}>
         <T size={27} color={GOLD} shade>{waveText.toUpperCase()}</T>
         <View style={{ width: 150 * u, height: 6 * u, borderRadius: 3 * u, backgroundColor: '#000' }}>

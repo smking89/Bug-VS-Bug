@@ -1,12 +1,12 @@
 // Every image the game uses. The bugs, lawn and panels come from scripts/import-art.mjs.
 import type { ImageSourcePropType } from 'react-native';
 import {
-  AUTO_MERGE_ICON, BLADES, BOULDER, BUG_ART, BURST_ART, CARD_AIR, CARD_HORNS, CARD_LIGHT, CARDS, DEBRIS, DIRT, ENEMY_ART, GUARDIAN_ART, GUST, LAWN, LOADING_BAR, PUSHER, SOD, SHOT_ART, SKIN, SKY, TYPE_ICON, WEATHER_ICON, WORDS,
+  BLADES, BOULDER, BUG_ART, BURST_ART, CARD_AIR, CARD_HORNS, CARD_LIGHT, CARDS, DEBRIS, DIRT, ENEMY_ART, GROUND_CRACK, GUARDIAN_ART, GUST, LAWN, LOADING_BAR, MUTINY_MARK, POWER_ICON, PUSHER, SOD, SHOT_ART, SKIN, SKY, TYPE_ICON, WEATHER_ICON, WORDS,
 } from './art.generated';
 import { type BugId, UNIT_ORDER } from './game/data';
 import { LOOK } from './game/look';
 
-export { AUTO_MERGE_ICON, BLADES, BOULDER, BURST_ART, CARD_AIR, CARD_HORNS, CARD_LIGHT, CARDS, DEBRIS, DIRT, ENEMY_ART, GUARDIAN_ART, GUST, LAWN, LOADING_BAR, PUSHER, SOD, SHOT_ART, SKIN, SKY, TYPE_ICON, WEATHER_ICON, WORDS };
+export { BLADES, BOULDER, BURST_ART, CARD_AIR, CARD_HORNS, CARD_LIGHT, CARDS, DEBRIS, DIRT, ENEMY_ART, GROUND_CRACK, GUARDIAN_ART, GUST, LAWN, LOADING_BAR, MUTINY_MARK, POWER_ICON, PUSHER, SOD, SHOT_ART, SKIN, SKY, TYPE_ICON, WEATHER_ICON, WORDS };
 export type { CardArt, CardLayer } from './art.generated';
 export type Pose = 'idle' | 'walk' | 'attack' | 'death' | 'charge';
 /** Square frames in a grid, read left to right and top to bottom. */
@@ -56,6 +56,6 @@ export const STRIPS = [...Object.values(GUARDIAN_ART).flatMap(stripsOf), ...Obje
 /** What the loading screen itself needs. */
 export const PRELOAD = [require('../assets/brand/loading.jpg'), UI_ART.logo, LOADING_BAR.frame, LOADING_BAR.grass, SOD.sheet, PUSHER.sheet].filter(Boolean) as number[];
 export const LATER = [
-  ...bodies.flatMap((b) => [b.still, b.running]), ...Object.values(SHOT_ART), ...Object.values(TYPE_ICON), ...Object.values(WEATHER_ICON), AUTO_MERGE_ICON,
+  ...bodies.flatMap((b) => [b.still, b.running]), ...Object.values(SHOT_ART), ...Object.values(TYPE_ICON), ...Object.values(WEATHER_ICON), ...Object.values(POWER_ICON).flat(), MUTINY_MARK, GROUND_CRACK,
   ...Object.values(SKIN), ...Object.values(LAWN), ...Object.values(BLADES), GUST, BOULDER, DIRT, ...Object.values(DEBRIS).map((d) => d.sheet), ...Object.values(WORDS).map((w) => w.image),
 ].filter(Boolean) as number[];
