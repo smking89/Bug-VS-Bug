@@ -1,18 +1,22 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { AppState, Image, ImageSourcePropType, Pressable, View } from 'react-native';
 import { musicFor, pauseMusic, setMusic } from '../../assets/music';
-import { artOf, burstOf, SKIN, TYPE_ICON, UI_ART, WEATHER_ICON, WordId } from '../art';
+import { wornArt, burstOf, SKIN, TYPE_ICON, UI_ART, WordId } from '../art';
 import { attackSound, playSfx, setAmbience, setRolling, soundFor, warmSfx } from '../audio/sfx';
 import { type BugDef, type BugId, COLS, formOf, LANES, POWERS, UNITS, UnitId } from '../game/data';
 import { Battle, GameEvent, Mode } from '../game/engine';
 import type { Lesson } from '../game/lessons';
 import { type Habitat, WEATHER } from '../game/types';
+import { coinsForWave, LESSON_COINS, WIN_COINS } from '../game/shop';
+import { addCoins, getSave, updateSave } from '../save';
 import { BagScreen } from './BagScreen';
 import { Coach, type Spot } from './Guide';
 import { Actors, Sky, Tiles } from './Field';
 import { Fx, lifeOf, SHELL } from './fx';
 import { Button, GOLD, Panel, SHAPE, SILVER, Skin, STEEL, T, Word } from './kit';
 import { PowerTray, TRAY } from './Powers';
+import { carriedOver, Coins, ShopScreen } from './ShopScreen';
+import { LiveIcon } from './Live';
 import { Warm } from './Sprite';
 import { groundKey, Lawn } from './Lawn';
 import { BareLanes, RollOut } from './RollOut';
@@ -34,10 +38,14 @@ export function BattleScreen({ mode, lesson, name, onNext, team, onTeam, muted, 
   mode: Mode; team: UnitId[]; onTeam: (team: UnitId[]) => void; muted: boolean; onMute: () => void; onRestart: () => void; onQuit: () => void;
 }) {
   const { u, w, h, lawn } = useStage();
-  const [battle] = useState(() => new Battle(mode, undefined, team, lesson));
+  const [battle] = useState(() => new Battle(mode, undefined, team, lesson, [...getSave().powers, { id: 'auto-merge', tier: 1 }]));
   const [, redraw] = useState(0);
   const [paused, setPaused] = useState(false);
   const [bag, setBag] = useState(false);
+  const [shop, setShop] = useState(false);
+  /** Coins from this battle. */
+  const won = useRef(0);
+  const payOut = useCallback((n: number) => { won.current += n; addCoins(n); }, []);
   const [away, setAway] = useState(false);
   const [card, setCard] = useState<UnitId | null>(null);
   const [picked, setPicked] = useState<number | null>(null);
@@ -139,7 +147,10 @@ export function BattleScreen({ mode, lesson, name, onNext, team, onTeam, muted, 
         jolt(e.isNew ? 7 : 4, 0.35, 60);
         break;
       }
+      case 'power-merged': if (!lesson) updateSave({ powers: carriedOver(battle) }); break;
+      case 'won': payOut(lesson ? LESSON_COINS : WIN_COINS); break;
       case 'power':
+        if (!lesson) updateSave({ powers: carriedOver(battle) });
         banner.current = { text: `${POWERS[e.power].name}!`, word: e.power === 'earthquake' ? 'earthquake' : undefined, until: at + 1.4 };
         if (e.power === 'earthquake') {
           jolt(9 + e.tier * 4, 0.7 + e.tier * 0.25, 60);
@@ -162,9 +173,11 @@ export function BattleScreen({ mode, lesson, name, onNext, team, onTeam, muted, 
         banner.current = { text: 'Apex Guardian!', word: 'apex-guardian', until: at + 1.6 };
         break;
       case 'wave-start': banner.current = { text: e.final ? 'Final wave!' : `Wave ${e.wave}`, until: at + 1.8 }; break;
-      case 'wave-clear': banner.current = { text: `Wave ${e.wave} cleared`, until: at + 1.8 }; break;
+      case 'wave-clear':
+        if (!lesson) { payOut(coinsForWave(e.wave)); playSfx('coin_gain'); }
+        banner.current = { text: `Wave ${e.wave} cleared`, until: at + 1.8 }; break;
     }
-  }, [battle]);
+  }, [battle, lesson, payOut]);
 
   useEffect(() => {
     if (paused) return;
@@ -288,21 +301,22 @@ export function BattleScreen({ mode, lesson, name, onNext, team, onTeam, muted, 
         <View style={{ marginLeft: 64 * u, marginRight: 20 * u, alignItems: 'center' }} accessibilityLabel={`${battle.nectar} Nectar`}><T size={36} color={GOLD} shade>{battle.nectar}</T></View>
       </Panel>
       <Panel x={218} y={4} w={212} h={212 / SHAPE.pill} art={SKIN['pill-resource']} style={{ justifyContent: 'center' }}>
-        <Image source={WEATHER_ICON[weather]} style={{ position: 'absolute', left: 11 * u, top: 25 * u, width: 40 * u, height: 40 * u }} />
+        <View style={{ position: 'absolute', left: 11 * u, top: 25 * u }}><LiveIcon id={`weather-${weather}`} size={40} /></View>
         <View style={{ marginLeft: 64 * u, marginRight: 14 * u }}>
           <T size={17} lines={1} shade>{WEATHER[weather].name.toUpperCase()}</T>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 * u }}><T size={17} color="#8dff4a" shade>+25%</T><Types types={WEATHER[weather].helps} size={32} /></View>
         </View>
       </Panel>
       {lesson && lesson.open < LANES ? null : <PowerTray battle={battle} now={now} />}
-      <Panel x={w - 396} y={0} w={230} h={230 / SHAPE.plaque} art={SKIN['plaque-title']} style={{ alignItems: 'center', justifyContent: 'center', paddingTop: 34 * u, paddingBottom: 6 * u }}>
-        <T size={27} color={GOLD} shade>{waveText.toUpperCase()}</T>
-        <View style={{ width: 150 * u, height: 6 * u, borderRadius: 3 * u, backgroundColor: '#000' }}>
+      <Panel x={w - 368} y={6} w={204} h={204 / SHAPE.plaque} art={SKIN['plaque-title']} style={{ alignItems: 'center', justifyContent: 'center', paddingTop: 30 * u, paddingBottom: 5 * u }}>
+        <T size={24} color={GOLD} shade>{waveText.toUpperCase()}</T>
+        <View style={{ width: 130 * u, height: 6 * u, borderRadius: 3 * u, backgroundColor: '#000' }}>
           <View style={{ width: `${battle.waveProgress * 100}%`, height: '100%', borderRadius: 3 * u, backgroundColor: '#d8261a' }} />
         </View>
       </Panel>
       <Button label={muted ? 'Turn sound on' : 'Turn sound off'} onPress={onMute} w={78} h={78 / SHAPE.square} art={SKIN[muted ? 'btn-sound-off' : 'btn-sound-on']} style={{ position: 'absolute', left: (w - 162) * u, top: 8 * u }}><View /></Button>
-      {lesson ? null : <Button label="Change team" onPress={() => { playSfx('ui_open'); setPicked(null); setPaused(true); setBag(true); }} w={78} h={78 / SHAPE.square} art={SKIN['btn-bag']} style={{ position: 'absolute', left: (w - 478) * u, top: 8 * u }}><View /></Button>}
+      {lesson ? null : <Button label="Change team" onPress={() => { playSfx('ui_open'); setPicked(null); setPaused(true); setBag(true); }} w={78} h={78 / SHAPE.square} art={SKIN['btn-bag']} style={{ position: 'absolute', left: (w - 446) * u, top: 8 * u }}><View /></Button>}
+      {lesson ? null : <Button label="Shop" onPress={() => { playSfx('ui_open'); setPicked(null); setPaused(true); setShop(true); }} w={78} h={78 / SHAPE.square} art={SKIN['btn-shop']} style={{ position: 'absolute', left: (w - 526) * u, top: 8 * u }}><View /></Button>}
       <Button label="Pause" onPress={() => { playSfx('ui_open'); setPaused(true); }} w={78} h={78 / SHAPE.square} art={SKIN['btn-pause']} style={{ position: 'absolute', left: (w - 82) * u, top: 8 * u }}><View /></Button>
 
       {/* Bottom bar */}
@@ -365,7 +379,7 @@ export function BattleScreen({ mode, lesson, name, onNext, team, onTeam, muted, 
         </View>
       ) : null}
 
-      {bag && !battle.over ? (
+      {shop && !battle.over ? <ShopScreen battle={battle} onClose={() => { playSfx('ui_close'); setShop(false); setPaused(false); }} /> : bag && !battle.over ? (
         <BagScreen
           during team={battle.team}
           onSwap={(slot, id) => { if (battle.swap(slot, id)) { onTeam([...battle.team]); setCard(null); redraw((n) => n + 1); } }}
@@ -385,6 +399,7 @@ export function BattleScreen({ mode, lesson, name, onNext, team, onTeam, muted, 
           <T size={30} bold={false} style={{ textAlign: 'center' }}>
             {lesson ? battle.phase === 'won' ? `Well fought, ${name || 'friend'}! ${lesson.open < LANES ? 'The next lawn is wider.' : 'You are ready for real battles.'}` : 'They got through. Try again, you nearly had it.' : `${battle.phase === 'won' ? 'You held all 12 waves' : `You reached wave ${battle.wave}`} and beat ${battle.kills} bugs.\nApex Guardians left: ${battle.guardians.filter((g) => g.state === 'ready').length} of ${LANES}`}
           </T>
+          {won.current ? <Coins n={won.current} /> : null}
           <View style={{ flexDirection: 'row' }}>
             {lesson && battle.phase === 'won' ? <Button label={lesson.open < LANES ? 'Next lesson' : 'Finish'} onPress={onNext} w={280} size={28} />
               : <Button label="Play again" onPress={onRestart} w={280} size={28} />}
@@ -412,7 +427,7 @@ function Card({ id, x, y, w, h, selected, poor, wait, onPress }: {
     >
       <Skin art={SKIN[selected ? 'bug-card-selected' : 'bug-card']}>
         <View style={{ position: 'absolute', left: 8 * u, right: 8 * u, top: h * 0.09 * u, height: h * 0.54 * u, alignItems: 'center', overflow: 'hidden' }}>
-          <Image source={artOf(id, 1).still} resizeMode="contain" style={{ width: h * 0.84 * u, height: h * 0.84 * u, marginTop: -h * 0.25 * u, opacity: poor ? 0.7 : 1 }} />
+          <Image source={wornArt(id, 1).still} resizeMode="contain" style={{ width: h * 0.84 * u, height: h * 0.84 * u, marginTop: -h * 0.25 * u, opacity: poor ? 0.7 : 1 }} />
         </View>
         <View style={{ position: 'absolute', left: w * 0.06 * u, top: h * 0.1 * u, flexDirection: 'row', alignItems: 'center' }}>
           <Image source={SKIN.nectar} style={{ width: 25 * u, height: 25 * u }} />

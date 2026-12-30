@@ -1,7 +1,7 @@
 // Everything that flashes, flies or splashes. Each effect is a record of what happened and
 // when; its picture is worked out from the battle clock, so nothing here keeps state.
 import { Image, View } from 'react-native';
-import { Art, artOf, BURST_ART, BurstId, DEBRIS, ENEMY_ART, GROUND_CRACK, SKIN } from '../art';
+import { Art, wornArt, BURST_ART, BurstId, DEBRIS, ENEMY_ART, GROUND_CRACK, SKIN } from '../art';
 import type { BugId, EnemyId } from '../game/data';
 import { T } from './kit';
 import { muzzleOf, Sprite, StripView } from './Sprite';
@@ -45,7 +45,7 @@ export function FxView({ f, now, size, u, spot, enemyScale }: {
 }) {
   const t = Math.min(1, Math.max(0, (now - f.at) / lifeOf(f)));
   if (now < f.at) return null;
-  const out = f.muzzle && muzzleOf(artOf(f.muzzle.id, f.muzzle.level), size);
+  const out = f.muzzle && muzzleOf(wornArt(f.muzzle.id, f.muzzle.level), size);
   const base = spot(f.lane, f.x);
   const p = out ? { ...base, left: base.left + out.dx } : f.muzzle ? { ...base, left: base.left + size * 0.4 } : base;
   const mid = p.ground - (out ? out.up : size * 0.4);
@@ -102,7 +102,7 @@ export function FxView({ f, now, size, u, spot, enemyScale }: {
       const k = t * t;
       return (
         <View pointerEvents="none" style={{ position: 'absolute', left: p.left + (q.left - p.left) * k - size / 2, top: p.ground + (q.ground - p.ground) * k - size * 0.94 - Math.sin(t * Math.PI) * 50 * u, opacity: 1 - t * 0.4, transform: [{ scale: 1 - t * 0.45 }, { rotate: `${t * 200}deg` }] }}>
-          <Sprite art={artOf(f.id, f.level)} pose="idle" clock={0} size={size} />
+          <Sprite art={wornArt(f.id, f.level)} pose="idle" clock={0} size={size} />
         </View>
       );
     }
@@ -113,7 +113,7 @@ export function FxView({ f, now, size, u, spot, enemyScale }: {
       return <Image source={SKIN.nectar} fadeDuration={0} style={{ position: 'absolute', left: p.left + (44 * u - p.left) * k - d / 2, top: mid + (46 * u - mid) * k - d / 2 - Math.sin(t * Math.PI) * 40 * u, width: d, height: d, opacity: t > 0.95 ? 0 : 1 }} />;
     }
     case 'enemy-corpse': return <Corpse art={ENEMY_ART[f.id]} side={1} thrown={f.trampled} s={t * FX_LIFE[f.kind]} t={t} size={Math.round(size * enemyScale[f.id])} p={p} u={u} />;
-    case 'unit-corpse': return <Corpse art={artOf(f.id, f.level)} side={-1} thrown={false} s={t * FX_LIFE[f.kind]} t={t} size={size} p={p} u={u} />;
+    case 'unit-corpse': return <Corpse art={wornArt(f.id, f.level)} side={-1} thrown={false} s={t * FX_LIFE[f.kind]} t={t} size={size} p={p} u={u} />;
   }
 }
 

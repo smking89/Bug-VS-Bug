@@ -5,10 +5,11 @@ import { POWER_ICON, SKIN } from '../art';
 import { playSfx } from '../audio/sfx';
 import { type Power, type PowerId, POWER_IDS, POWERS } from '../game/data';
 import type { Battle } from '../game/engine';
+import { LiveIcon } from './Live';
 import { Button, GOLD, SHAPE, SILVER, Skin, T } from './kit';
 import { dragOf, useStage } from './stage';
 
-export const TRAY = { x: 440, y: 14, slot: 66, gap: 4 };
+export const TRAY = { x: 434, y: 16, slot: 62, gap: 1 };
 const ROMAN = ['I', 'II', 'III'];
 const reach = TRAY.slot + TRAY.gap;
 
@@ -32,7 +33,7 @@ export function PowerTray({ battle, now }: { battle: Battle; now: number }) {
         const left = until - now;
         return (
           <View key={id} pointerEvents="none" accessibilityLabel={`${POWERS[id].name}, ${Math.ceil(left)} seconds left`} style={{ position: 'absolute', left: (TRAY.x + i * 92) * u, top: 84 * u, flexDirection: 'row', alignItems: 'center', opacity: left < 2 ? 0.55 + 0.45 * Math.sin(now * 14) : 1 }}>
-            <Image source={POWER_ICON[id][tier - 1]} style={{ width: 46 * u, height: 46 * u, transform: [{ rotate: id === 'auto-merge' ? `${now * 200}deg` : '0deg' }] }} />
+            <LiveIcon id={`${id}-${tier}`} size={46} />
             <T size={27} color={GOLD} shade>{Math.ceil(left)}</T>
           </View>
         );
@@ -84,7 +85,7 @@ function Slot({ i, power, lit, shine, onTap, onDrop }: { i: number; power: Power
           style={[box, { zIndex: pull ? 5 : 0, transform: [{ translateX: (pull?.x ?? 0) * u }, { translateY: (pull?.y ?? 0) * u }, { scale: lit || pull ? 1.14 : 1 + shine * 0.05 }] }]}
         >
           {shine || lit ? <Image source={POWER_ICON[power.id][power.tier - 1]} tintColor="#8dff4a" style={{ position: 'absolute', width: '100%', height: '100%', opacity: lit ? 0.9 : shine * 0.8, transform: [{ scale: 1.1 }] }} /> : null}
-          <Image source={POWER_ICON[power.id][power.tier - 1]} accessibilityLabel="" style={{ width: '100%', height: '100%' }} />
+          <LiveIcon id={`${power.id}-${power.tier}`} size={TRAY.slot} />
         </View>
       ) : null}
     </>

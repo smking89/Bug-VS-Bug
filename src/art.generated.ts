@@ -1,6 +1,7 @@
 // Written by scripts/import-art.mjs. Do not edit by hand.
 import type { Art, Strip } from './art';
 import type { BugId, EnemyId, GuardianId, PowerId } from './game/data';
+import type { SkinId } from './game/shop';
 import type { Habitat, Weather } from './game/types';
 
 /** One entry per evolution stage that has been painted. */
@@ -308,6 +309,169 @@ export const SKY: Record<Weather, { sheet: number; dx: number; dy: number; opaci
   'fog': [{ sheet: require('../assets/art/weather-fx/fog.webp'), dx: -0.04, dy: 0, opacity: 0.5 }],
   'toxic-rain': [{ sheet: require('../assets/art/weather-fx/toxic-rain.webp'), dx: -0.15, dy: 1.3, opacity: 0.9 }],
 };
+/** Skins for a bug's first form. */
+export const SKIN_ART: Record<SkinId, Art> = {
+  'spitter-samurai': {
+    still: require('../assets/art/skins/spitter-samurai.webp'),
+    idle: { sheet: require('../assets/art/skins/spitter-samurai_idle.webp'), frames: 8, fps: 8, cols: 8 },
+    attack: { sheet: require('../assets/art/skins/spitter-samurai_attack.webp'), frames: 8, fps: 14, cols: 8 },
+    death: { sheet: require('../assets/art/skins/spitter-samurai_death.webp'), frames: 8, fps: 12, cols: 8 },
+  },
+  'spitter-cyber': {
+    still: require('../assets/art/skins/spitter-cyber.webp'),
+    idle: { sheet: require('../assets/art/skins/spitter-cyber_idle.webp'), frames: 8, fps: 8, cols: 8 },
+    attack: { sheet: require('../assets/art/skins/spitter-cyber_attack.webp'), frames: 8, fps: 14, cols: 8 },
+    death: { sheet: require('../assets/art/skins/spitter-cyber_death.webp'), frames: 8, fps: 12, cols: 8 },
+  },
+  'rhino-knight': {
+    still: require('../assets/art/skins/rhino-knight.webp'),
+    idle: { sheet: require('../assets/art/skins/rhino-knight_idle.webp'), frames: 8, fps: 8, cols: 8 },
+    attack: { sheet: require('../assets/art/skins/rhino-knight_attack.webp'), frames: 8, fps: 14, cols: 8 },
+    death: { sheet: require('../assets/art/skins/rhino-knight_death.webp'), frames: 8, fps: 12, cols: 8 },
+  },
+  'rhino-pirate': {
+    still: require('../assets/art/skins/rhino-pirate.webp'),
+    idle: { sheet: require('../assets/art/skins/rhino-pirate_idle.webp'), frames: 8, fps: 8, cols: 8 },
+    attack: { sheet: require('../assets/art/skins/rhino-pirate_attack.webp'), frames: 8, fps: 14, cols: 8 },
+    death: { sheet: require('../assets/art/skins/rhino-pirate_death.webp'), frames: 8, fps: 12, cols: 8 },
+  },
+  'weaver-pumpkin': {
+    still: require('../assets/art/skins/weaver-pumpkin.webp'),
+    idle: { sheet: require('../assets/art/skins/weaver-pumpkin_idle.webp'), frames: 8, fps: 8, cols: 8 },
+    attack: { sheet: require('../assets/art/skins/weaver-pumpkin_attack.webp'), frames: 8, fps: 14, cols: 8 },
+    death: { sheet: require('../assets/art/skins/weaver-pumpkin_death.webp'), frames: 8, fps: 12, cols: 8 },
+  },
+  'weaver-holiday': {
+    still: require('../assets/art/skins/weaver-holiday.webp'),
+    idle: { sheet: require('../assets/art/skins/weaver-holiday_idle.webp'), frames: 8, fps: 8, cols: 8 },
+    attack: { sheet: require('../assets/art/skins/weaver-holiday_attack.webp'), frames: 8, fps: 14, cols: 8 },
+    death: { sheet: require('../assets/art/skins/weaver-holiday_death.webp'), frames: 8, fps: 12, cols: 8 },
+  },
+  'scorpion-pharaoh': {
+    still: require('../assets/art/skins/scorpion-pharaoh.webp'),
+    idle: { sheet: require('../assets/art/skins/scorpion-pharaoh_idle.webp'), frames: 8, fps: 8, cols: 8 },
+    attack: { sheet: require('../assets/art/skins/scorpion-pharaoh_attack.webp'), frames: 8, fps: 14, cols: 8 },
+    death: { sheet: require('../assets/art/skins/scorpion-pharaoh_death.webp'), frames: 8, fps: 12, cols: 8 },
+  },
+  'scorpion-galaxy': {
+    still: require('../assets/art/skins/scorpion-galaxy.webp'),
+    idle: { sheet: require('../assets/art/skins/scorpion-galaxy_idle.webp'), frames: 8, fps: 8, cols: 8 },
+    attack: { sheet: require('../assets/art/skins/scorpion-galaxy_attack.webp'), frames: 8, fps: 14, cols: 8 },
+    death: { sheet: require('../assets/art/skins/scorpion-galaxy_death.webp'), frames: 8, fps: 12, cols: 8 },
+  },
+  'thorn-cowboy': {
+    still: require('../assets/art/skins/thorn-cowboy.webp'),
+    idle: { sheet: require('../assets/art/skins/thorn-cowboy_idle.webp'), frames: 8, fps: 8, cols: 8 },
+    attack: { sheet: require('../assets/art/skins/thorn-cowboy_attack.webp'), frames: 8, fps: 14, cols: 8 },
+    death: { sheet: require('../assets/art/skins/thorn-cowboy_death.webp'), frames: 8, fps: 12, cols: 8 },
+  },
+  'ant-legion': {
+    still: require('../assets/art/skins/ant-legion.webp'),
+    idle: { sheet: require('../assets/art/skins/ant-legion_idle.webp'), frames: 8, fps: 8, cols: 8 },
+    attack: { sheet: require('../assets/art/skins/ant-legion_attack.webp'), frames: 8, fps: 14, cols: 8 },
+    death: { sheet: require('../assets/art/skins/ant-legion_death.webp'), frames: 8, fps: 12, cols: 8 },
+  },
+  'mantis-ninja': {
+    still: require('../assets/art/skins/mantis-ninja.webp'),
+    idle: { sheet: require('../assets/art/skins/mantis-ninja_idle.webp'), frames: 8, fps: 8, cols: 8 },
+    attack: { sheet: require('../assets/art/skins/mantis-ninja_attack.webp'), frames: 8, fps: 14, cols: 8 },
+    death: { sheet: require('../assets/art/skins/mantis-ninja_death.webp'), frames: 8, fps: 12, cols: 8 },
+  },
+  'mantis-blossom': {
+    still: require('../assets/art/skins/mantis-blossom.webp'),
+    idle: { sheet: require('../assets/art/skins/mantis-blossom_idle.webp'), frames: 8, fps: 8, cols: 8 },
+    attack: { sheet: require('../assets/art/skins/mantis-blossom_attack.webp'), frames: 8, fps: 14, cols: 8 },
+    death: { sheet: require('../assets/art/skins/mantis-blossom_death.webp'), frames: 8, fps: 12, cols: 8 },
+  },
+};
+/** Buttons and banners put together from layers, some of them moving. Places are x, y, width, height in a picture of that size. */
+export const LIVE = {
+  'mode-battle': { size: [1262,418], layers: [
+    { image: require('../assets/art/ui/live/mode-battle-plate.webp'), r: [0,0,1262,418] },
+    { strip: { sheet: require('../assets/art/units/rhino-beetle-2_idle.webp'), frames: 16, fps: 12, cols: 6, scale: 0.996 }, r: [125,60,301,301] },
+    { strip: { sheet: require('../assets/art/units/spitter-2_idle.webp'), frames: 16, fps: 12, cols: 6, scale: 0.88 }, r: [821,43,319,319], flip: true },
+    { image: require('../assets/art/ui/live/mode-front.webp'), r: [0,251,1262,167] },
+    { image: require('../assets/art/ui/live/mode-battle-words.webp'), r: [394,130,474,191] },
+  ] },
+  'mode-infinite': { size: [1262,418], layers: [
+    { image: require('../assets/art/ui/live/mode-infinite-plate.webp'), r: [0,0,1262,418] },
+    { strip: { sheet: require('../assets/art/units/glow-scorpion-3_idle.webp'), frames: 16, fps: 12, cols: 6, scale: 0.91 }, r: [130,66,293,293] },
+    { strip: { sheet: require('../assets/art/enemies/crimson-hornet_idle.webp'), frames: 16, fps: 12, cols: 6, scale: 0.922 }, r: [847,45,319,319] },
+    { image: require('../assets/art/ui/live/mode-front.webp'), r: [0,251,1262,167] },
+    { image: require('../assets/art/ui/live/mode-infinite-words.webp'), r: [424,95,415,260] },
+  ] },
+  'mode-team-deathmatch': { size: [1262,418], layers: [
+    { image: require('../assets/art/ui/live/mode-team-deathmatch-plate.webp'), r: [0,0,1262,418] },
+    { strip: { sheet: require('../assets/art/units/thorn-cannon-2_idle.webp'), frames: 16, fps: 12, cols: 6, scale: 0.97 }, r: [138,72,288,288] },
+    { strip: { sheet: require('../assets/art/enemies/stag-beetle_idle.webp'), frames: 16, fps: 12, cols: 6 }, r: [815,27,333,333] },
+    { image: require('../assets/art/ui/live/mode-front.webp'), r: [0,251,1262,167] },
+    { image: require('../assets/art/ui/live/mode-team-deathmatch-words.webp'), r: [369,108,524,235] },
+  ] },
+  'mode-zombie': { size: [1262,418], layers: [
+    { image: require('../assets/art/ui/live/mode-zombie-plate.webp'), r: [0,0,1262,418] },
+    { strip: { sheet: require('../assets/art/enemies/zombie-glow-scorpion_idle.webp'), frames: 16, fps: 12, cols: 6 }, r: [130,61,300,300], flip: true },
+    { strip: { sheet: require('../assets/art/enemies/zombie-stag-beetle_idle.webp'), frames: 16, fps: 12, cols: 6 }, r: [815,27,333,333] },
+    { image: require('../assets/art/ui/live/mode-front.webp'), r: [0,251,1262,167] },
+    { image: require('../assets/art/ui/live/mode-zombie-words.webp'), r: [433,95,396,260] },
+  ] },
+  'scoreboard': { size: [1600,400], layers: [
+    { image: require('../assets/art/ui/live/scoreboard-plate.webp'), r: [6,4,1588,390] },
+    { strip: { sheet: require('../assets/art/ui/flag-blue_wave.webp'), frames: 20, fps: 14, cols: 6 }, r: [70,88,202,249] },
+    { strip: { sheet: require('../assets/art/ui/flag-red_wave.webp'), frames: 20, fps: 14, cols: 6 }, r: [1331,88,199,249], flip: true },
+  ] },
+  'team-banner-blue': { size: [1300,520], layers: [
+    { image: require('../assets/art/ui/live/team-banner-blue-plate.webp'), r: [80,110,1140,378] },
+    { strip: { sheet: require('../assets/art/ui/flag-blue_wave.webp'), frames: 20, fps: 14, cols: 6 }, r: [8,70,344,424] },
+    { strip: { sheet: require('../assets/art/ui/flag-blue_wave.webp'), frames: 20, fps: 14, cols: 6 }, r: [948,70,344,424], flip: true },
+    { image: require('../assets/art/ui/live/team-banner-blue-words.webp'), r: [303,204,694,193] },
+  ] },
+  'team-banner-red': { size: [1300,520], layers: [
+    { image: require('../assets/art/ui/live/team-banner-red-plate.webp'), r: [80,110,1140,377] },
+    { strip: { sheet: require('../assets/art/ui/flag-red_wave.webp'), frames: 20, fps: 14, cols: 6 }, r: [8,70,339,424] },
+    { strip: { sheet: require('../assets/art/ui/flag-red_wave.webp'), frames: 20, fps: 14, cols: 6 }, r: [953,70,339,424], flip: true },
+    { image: require('../assets/art/ui/live/team-banner-red-words.webp'), r: [324,202,653,196] },
+  ] },
+  'team-banner-blue-wins': { size: [1300,520], layers: [
+    { image: require('../assets/art/ui/live/team-banner-blue-plate.webp'), r: [80,110,1140,378] },
+    { strip: { sheet: require('../assets/art/ui/flag-blue_wave.webp'), frames: 20, fps: 14, cols: 6 }, r: [8,70,344,424] },
+    { strip: { sheet: require('../assets/art/ui/flag-blue_wave.webp'), frames: 20, fps: 14, cols: 6 }, r: [948,70,344,424], flip: true },
+    { image: require('../assets/art/ui/live/team-banner-blue-wins-words.webp'), r: [303,229,694,142] },
+  ] },
+  'team-banner-red-wins': { size: [1300,520], layers: [
+    { image: require('../assets/art/ui/live/team-banner-red-plate.webp'), r: [80,110,1140,377] },
+    { strip: { sheet: require('../assets/art/ui/flag-red_wave.webp'), frames: 20, fps: 14, cols: 6 }, r: [8,70,339,424] },
+    { strip: { sheet: require('../assets/art/ui/flag-red_wave.webp'), frames: 20, fps: 14, cols: 6 }, r: [953,70,339,424], flip: true },
+    { image: require('../assets/art/ui/live/team-banner-red-wins-words.webp'), r: [303,226,694,148] },
+  ] },
+} satisfies Record<string, { size: number[]; layers: LiveLayer[] }>;
+export interface LiveLayer { image?: number; strip?: Strip; r: number[]; flip?: boolean }
+/** Icons that move. Drawn only where a few are in view. */
+export const ICON_LIVE = {
+  'weather-clear': { sheet: require('../assets/art/icons/live/weather-clear_play.webp'), frames: 16, fps: 12, cols: 6, scale: 0.8194 },
+  'weather-rain': { sheet: require('../assets/art/icons/live/weather-rain_play.webp'), frames: 16, fps: 12, cols: 6, scale: 0.8194 },
+  'weather-sandstorm': { sheet: require('../assets/art/icons/live/weather-sandstorm_play.webp'), frames: 16, fps: 12, cols: 6, scale: 0.8194 },
+  'weather-blizzard': { sheet: require('../assets/art/icons/live/weather-blizzard_play.webp'), frames: 16, fps: 12, cols: 6, scale: 0.8194 },
+  'weather-heatwave': { sheet: require('../assets/art/icons/live/weather-heatwave_play.webp'), frames: 16, fps: 12, cols: 6, scale: 0.8194 },
+  'weather-thunderstorm': { sheet: require('../assets/art/icons/live/weather-thunderstorm_play.webp'), frames: 16, fps: 12, cols: 6, scale: 0.8194 },
+  'weather-fog': { sheet: require('../assets/art/icons/live/weather-fog_play.webp'), frames: 16, fps: 12, cols: 6, scale: 0.8194 },
+  'weather-toxic-rain': { sheet: require('../assets/art/icons/live/weather-toxic-rain_play.webp'), frames: 16, fps: 12, cols: 6, scale: 0.8194 },
+  'auto-merge-1': { sheet: require('../assets/art/icons/live/powerups-auto-merge-1_play.webp'), frames: 16, fps: 12, cols: 6, scale: 0.8194 },
+  'auto-merge-2': { sheet: require('../assets/art/icons/live/powerups-auto-merge-2_play.webp'), frames: 16, fps: 12, cols: 6, scale: 0.8194 },
+  'auto-merge-3': { sheet: require('../assets/art/icons/live/powerups-auto-merge-3_play.webp'), frames: 16, fps: 12, cols: 6, scale: 0.8194 },
+  'all-directions-1': { sheet: require('../assets/art/icons/live/powerups-all-directions-1_play.webp'), frames: 16, fps: 12, cols: 6, scale: 0.8194 },
+  'all-directions-2': { sheet: require('../assets/art/icons/live/powerups-all-directions-2_play.webp'), frames: 16, fps: 12, cols: 6, scale: 0.8194 },
+  'all-directions-3': { sheet: require('../assets/art/icons/live/powerups-all-directions-3_play.webp'), frames: 16, fps: 12, cols: 6, scale: 0.8194 },
+  'earthquake-1': { sheet: require('../assets/art/icons/live/powerups-earthquake-1_play.webp'), frames: 16, fps: 12, cols: 6, scale: 0.8194 },
+  'earthquake-2': { sheet: require('../assets/art/icons/live/powerups-earthquake-2_play.webp'), frames: 16, fps: 12, cols: 6, scale: 0.8194 },
+  'earthquake-3': { sheet: require('../assets/art/icons/live/powerups-earthquake-3_play.webp'), frames: 16, fps: 12, cols: 6, scale: 0.8194 },
+  'mutiny-1': { sheet: require('../assets/art/icons/live/powerups-mutiny-1_play.webp'), frames: 16, fps: 12, cols: 6, scale: 0.8194 },
+  'mutiny-2': { sheet: require('../assets/art/icons/live/powerups-mutiny-2_play.webp'), frames: 16, fps: 12, cols: 6, scale: 0.8194 },
+  'mutiny-3': { sheet: require('../assets/art/icons/live/powerups-mutiny-3_play.webp'), frames: 16, fps: 12, cols: 6, scale: 0.8194 },
+  'nectar-rush-1': { sheet: require('../assets/art/icons/live/powerups-nectar-rush-1_play.webp'), frames: 16, fps: 12, cols: 6, scale: 0.8194 },
+  'nectar-rush-2': { sheet: require('../assets/art/icons/live/powerups-nectar-rush-2_play.webp'), frames: 16, fps: 12, cols: 6, scale: 0.8194 },
+  'nectar-rush-3': { sheet: require('../assets/art/icons/live/powerups-nectar-rush-3_play.webp'), frames: 16, fps: 12, cols: 6, scale: 0.8194 },
+};
+export const COIN = require('../assets/art/icons/coin.webp');
 /** One icon per tier. */
 export const POWER_ICON: Record<PowerId, [number, number, number]> = {
   'auto-merge': [require('../assets/art/icons/powerups/auto-merge-1.webp'), require('../assets/art/icons/powerups/auto-merge-2.webp'), require('../assets/art/icons/powerups/auto-merge-3.webp')],
@@ -491,6 +655,7 @@ export const SKIN = {
   'bug-card': require('../assets/art/ui-art/bug-card.webp'),
   'bug-card-selected': require('../assets/art/ui-art/bug-card-selected.webp'),
   'speech-bubble': require('../assets/art/ui-art/speech-bubble.webp'),
+  'panel-shop-card': require('../assets/art/ui-art/panel-shop-card.webp'),
   'name-entry': require('../assets/art/ui-art/name-entry.webp'),
   'name-plate': require('../assets/art/ui-art/name-plate.webp'),
   'lock': require('../assets/art/ui-art/lock.webp'),

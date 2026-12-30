@@ -408,3 +408,13 @@ test('All Directions reaches other lanes, and Nectar Rush multiplies what comes 
   crowd(c, [[0, 9]], 9e5); c.usePower(0); const had = c.nectar; run(c, NECTAR.tickEvery + 0.1);
   assert.equal(c.nectar - had, NECTAR.perTick * 4);
 });
+
+test('bought power-ups outlast a battle, and broken shop saves are repaired', () => {
+  const b = carrying({ id: 'mutiny', tier: 1, bought: true }, { id: 'mutiny', tier: 1 }, { id: 'earthquake', tier: 1 });
+  b.mergePowers(1, 0);
+  assert.deepEqual(b.powers[0], { id: 'mutiny', tier: 2, bought: true });
+  for (let i = 0; i < 9 && b.hasRoomFor({ id: 'nectar-rush', tier: 3 }); i++) b.givePower({ id: 'nectar-rush', tier: 3 });
+  assert.equal(b.powers.filter(Boolean).length, 5);
+  const s = clean({ coins: -5, powers: [{ id: 'gone', tier: 1 }, { id: 'mutiny', tier: 9 }, { id: 'mutiny', tier: 2 }], skins: ['rhino-knight', 'x'], wearing: { 'rhino-beetle': 'rhino-knight', spitter: 'rhino-knight', 'ant-swarm': 'ant-legion' } });
+  assert.deepEqual([s.coins, s.powers, s.skins, s.wearing], [100, [{ id: 'mutiny', tier: 2, bought: true }], ['rhino-knight'], { 'rhino-beetle': 'rhino-knight' }]);
+});

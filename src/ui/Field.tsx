@@ -1,7 +1,7 @@
 // The lawn and everything that moves on it. Redrawn every frame from the battle state.
 import { memo } from 'react';
 import { Image, Pressable, View } from 'react-native';
-import { artOf, BOULDER, ENEMY_ART, GUARDIAN_ART, isPainted, MUTINY_MARK, shotOf, SKIN, SKY } from '../art';
+import { wornArt, BOULDER, ENEMY_ART, GUARDIAN_ART, isPainted, MUTINY_MARK, shotOf, SKIN, SKY } from '../art';
 import { BugId, COLS, ENEMIES, ENEMY_WINDUP, EnemyId, formOf, isHybrid, LANES, ShotId, windupOf } from '../game/data';
 import { Battle } from '../game/engine';
 import type { Weather } from '../game/types';
@@ -104,7 +104,7 @@ export function Actors({ battle, fx, selected }: { battle: Battle; fx: Fx[]; sel
 
   for (const b of battle.units) {
     const p = spot(s, b.lane, b.x);
-    const art = artOf(b.id, b.level);
+    const art = wornArt(b.id, b.level);
     const def = formOf(b.id, b.level);
     const size = Math.round(base * stageScale(b.id, b.level));
     const attack = now - b.attackAt;
@@ -182,7 +182,7 @@ export function Actors({ battle, fx, selected }: { battle: Battle; fx: Fx[]; sel
     const ss = (SHOT_SIZE[shot.from] ?? 76) * (1 + (shot.level - 1) * 0.15) * u;
     // Leaves from the stinger or barrel, then settles to the lane's height.
     const settle = Math.max(0, 1 - (now - shot.firedAt) / 0.25);
-    const muzzle = muzzleOf(artOf(shot.from, shot.level), base * stageScale(shot.from, shot.level));
+    const muzzle = muzzleOf(wornArt(shot.from, shot.level), base * stageScale(shot.from, shot.level));
     const y = p.ground - size * 0.42 + (muzzle ? size * 0.42 - muzzle.up : 0) * settle;
     const x = p.left + (muzzle ? muzzle.dx - 0.35 * s.lawn.cell * u : 0) * settle;
     const throb = 1 + Math.sin(now * 45 + shot.key) * 0.08;

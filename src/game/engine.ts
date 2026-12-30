@@ -67,6 +67,8 @@ export type GameEvent =
   | { type: 'won' }
   | { type: 'lost'; lane: number };
 
+const combine = (a: Power, b: Power): Power => ({ id: b.id, tier: (b.tier + 1) as Power['tier'], ...(a.bought || b.bought ? { bought: true } : null) });
+
 export const GUARDIAN_HOME = -0.65;
 const BREACH_X = -0.1; // reaching this wakes the Guardian
 const LOSE_X = -0.75; // reaching this with no Guardian left loses the battle
@@ -248,12 +250,15 @@ export class Battle {
     this.givePower({ id, tier: this.wave % 5 === 0 ? 2 : 1 });
   }
 
+  /** Is there a free slot, or a twin to merge with? */
+  hasRoomFor(p: Power) { return !this.over && (this.powers.includes(null) || (p.tier < 3 && this.powers.some((q) => q?.id === p.id && q.tier === p.tier))); }
+
   givePower(p: Power) {
     let slot = this.powers.indexOf(null);
     if (slot < 0) {
       slot = this.powers.findIndex((q) => q?.id === p.id && q.tier === p.tier && p.tier < 3);
       if (slot < 0) { this.earn(POWER_FULL); return false; }
-      this.powers[slot] = { id: p.id, tier: (p.tier + 1) as Power['tier'] };
+      this.powers[slot] = combine(p, this.powers[slot]!);
       this.events.push({ type: 'power-merged', power: p.id, tier: p.tier + 1, slot });
       return true;
     }
@@ -272,7 +277,7 @@ export class Battle {
     const a = this.powers[from], b = this.powers[into];
     if (this.over || from === into || !a || !b || a.id !== b.id || a.tier !== b.tier || a.tier >= 3) return false;
     this.powers[from] = null;
-    this.powers[into] = { id: b.id, tier: (b.tier + 1) as Power['tier'] };
+    this.powers[into] = combine(a, b);
     this.events.push({ type: 'power-merged', power: b.id, tier: b.tier + 1, slot: into });
     return true;
   }

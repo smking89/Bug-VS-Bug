@@ -44,7 +44,7 @@ const UI = {
   'panel-info': 'panel-info', 'panel-dialog': 'panel-dialog', 'panel-menu': 'panel-info',
   'plaque-title': 'plaque-title', 'pill-resource': 'pill-resource',
   'bug-card': 'panel-info', 'bug-card-selected': 'panel-info',
-  'speech-bubble': 'panel-info', 'name-entry': 'panel-dialog', 'name-plate': 'panel-info', lock: 'btn-square',
+  'speech-bubble': 'panel-info', 'panel-shop-card': 'panel-info', 'name-entry': 'panel-dialog', 'name-plate': 'panel-info', lock: 'btn-square',
   'banner-victory': 'banner-victory', 'banner-defeat': 'banner-defeat',
 };
 const WORDS = ['battle', 'infinite-war', 'ready', 'fight', 'paused', 'victory', 'defeat', 'apex-guardian', 'team', 'shop', 'inventory', 'zombie-mode', 'earthquake'];
@@ -61,7 +61,7 @@ const lookup = (node, name) => {
   }
 };
 
-for (const d of ['units', 'enemies', 'guardians', 'fx', 'board', 'ui-art', 'hybrids', 'icons', 'weather-fx', 'cards']) rmSync(join(dest, d), { recursive: true, force: true });
+for (const d of ['units', 'enemies', 'guardians', 'fx', 'board', 'ui-art', 'hybrids', 'icons', 'weather-fx', 'cards', 'skins']) rmSync(join(dest, d), { recursive: true, force: true });
 const missing = [];
 const waiting = [];
 // Paintings are saved as WebP: a third of the size of PNG, and every target can show it.
@@ -95,8 +95,8 @@ async function strip(file, pose) {
   const frames = info?.frames ?? Math.round(width / height);
   const extra = ['cols', 'hit', 'muzzle', 'scale'].filter((k) => info?.[k] !== undefined && !(k === 'scale' && info[k] === 1)).map((k) => `, ${k}: ${JSON.stringify(info[k])}`).join('');
   // Big frames are cut to 256 px, sharper than any phone shows them, to save memory.
-  const big = info?.frameWidth > 256 && width === info.frameWidth * info.cols;
-  return `{ sheet: ${await take(file, big ? { sheet: info } : {})}, frames: ${frames}, fps: ${info?.fps ?? FPS[pose]}${extra} }`;
+  const big = info?.frameWidth > 256 && info.frameWidth === info.frameHeight && width === info.frameWidth * info.cols;
+  return `{ sheet: ${await share(file, big ? { sheet: info } : {})}, frames: ${frames}, fps: ${info?.fps ?? FPS[pose]}${extra} }`;
 }
 async function body(dir, name, poses, extra = {}) {
   const parts = [`still: ${await take(`${dir}/${name}.png`, { width: 320 })}`];
@@ -138,6 +138,7 @@ const table = async (names, fn) => (await Promise.all(names.map(fn))).join('\n')
 const code = `// Written by scripts/import-art.mjs. Do not edit by hand.
 import type { Art, Strip } from './art';
 import type { BugId, EnemyId, GuardianId, PowerId } from './game/data';
+import type { SkinId } from './game/shop';
 import type { Habitat, Weather } from './game/types';
 
 /** One entry per evolution stage that has been painted. */
@@ -154,6 +155,27 @@ ${await table(WEATHER, async (n) => `  '${n}': ${await take(`icons/weather/${n}.
 export const SKY: Record<Weather, { sheet: number; dx: number; dy: number; opacity: number }[]> = {
 ${await table(WEATHER, async (n) => `  '${n}': [${(await Promise.all(SKY[n].map(async ([f, dx, dy, o]) => `{ sheet: ${await share(`weather-fx/${f}.png`, { width: 768 })}, dx: ${dx}, dy: ${dy}, opacity: ${o} }`))).join(', ')}],`)}
 };
+/** Skins for a bug's first form. */
+export const SKIN_ART: Record<SkinId, Art> = {
+${await table(['spitter-samurai', 'spitter-cyber', 'rhino-knight', 'rhino-pirate', 'weaver-pumpkin', 'weaver-holiday', 'scorpion-pharaoh', 'scorpion-galaxy', 'thorn-cowboy', 'ant-legion', 'mantis-ninja', 'mantis-blossom'], (n) => body('skins', n, ['idle', 'attack', 'death']))}
+};
+/** Buttons and banners put together from layers, some of them moving. Places are x, y, width, height in a picture of that size. */
+export const LIVE = {
+${await (async () => {
+  const { items } = JSON.parse(readFileSync(join(src, 'ui/live.json'), 'utf8'));
+  return table(['mode-battle', 'mode-infinite', 'mode-team-deathmatch', 'mode-zombie', 'scoreboard', 'team-banner-blue', 'team-banner-red', 'team-banner-blue-wins', 'team-banner-red-wins'], async (n) => {
+    const layers = await Promise.all(items[n].layers.map(async (l) => (l.file ? `{ image: ${await share(l.file, { width: Math.round(l.rect[2] * 0.7) })}, r: [${l.rect}] }` : `{ strip: ${await strip(`${l.sheet}.png`, 'idle')}, r: [${l.rect}]${l.flip ? ', flip: true' : ''} }`)));
+    return `  '${n}': { size: [${items[n].size}], layers: [\n    ${layers.join(',\n    ')},\n  ] },`;
+  });
+})()}
+} satisfies Record<string, { size: number[]; layers: LiveLayer[] }>;
+export interface LiveLayer { image?: number; strip?: Strip; r: number[]; flip?: boolean }
+/** Icons that move. Drawn only where a few are in view. */
+export const ICON_LIVE = {
+${await table(WEATHER, async (n) => `  'weather-${n}': ${await strip(`icons/live/weather-${n}_play.png`, 'play')},`)}
+${await table(['auto-merge', 'all-directions', 'earthquake', 'mutiny', 'nectar-rush'].flatMap((n) => [1, 2, 3].map((t) => `${n}-${t}`)), async (n) => `  '${n}': ${await strip(`icons/live/powerups-${n}_play.png`, 'play')},`)}
+};
+export const COIN = ${await take('icons/coin.png', { width: 128 })};
 /** One icon per tier. */
 export const POWER_ICON: Record<PowerId, [number, number, number]> = {
 ${await table(['auto-merge', 'all-directions', 'earthquake', 'mutiny', 'nectar-rush'], async (n) => `  '${n}': [${(await Promise.all([1, 2, 3].map((t) => take(`icons/powerups/${n}-${t}.png`, { width: 160 })))).join(', ')}],`)}

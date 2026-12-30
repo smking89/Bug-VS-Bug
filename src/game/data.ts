@@ -260,7 +260,7 @@ export function formOf(id: BugId, stage: number): BugDef {
 }
 
 export type PowerId = 'auto-merge' | 'all-directions' | 'earthquake' | 'mutiny' | 'nectar-rush';
-export interface Power { id: PowerId; tier: 1 | 2 | 3 }
+export interface Power { id: PowerId; tier: 1 | 2 | 3; /** From the shop: kept after the battle if it wasn't used. */ bought?: boolean }
 /** Seconds of effect and what each of the three tiers does. Two of the same power and tier merge into the next tier. */
 export const POWERS: Record<PowerId, { name: string; seconds: [number, number, number]; blurb: [string, string, string] }> = {
   'auto-merge': { name: 'Auto-Merge', seconds: [10, 14, 18], blurb: ['Matching bugs in the same lane merge by themselves.', 'Matching bugs merge, even across lanes.', 'Matching bugs merge across lanes, and twice as fast.'] },

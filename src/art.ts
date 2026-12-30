@@ -1,13 +1,14 @@
 // Every image the game uses. The bugs, lawn and panels come from scripts/import-art.mjs.
 import type { ImageSourcePropType } from 'react-native';
 import {
-  BLADES, BOULDER, BUG_ART, BURST_ART, CARD_AIR, CARD_HORNS, CARD_LIGHT, CARDS, DEBRIS, DIRT, ENEMY_ART, GROUND_CRACK, GUARDIAN_ART, GUST, LAWN, LOADING_BAR, MUTINY_MARK, POWER_ICON, PUSHER, SOD, SHOT_ART, SKIN, SKY, TYPE_ICON, WEATHER_ICON, WORDS,
+  BLADES, BOULDER, BUG_ART, BURST_ART, CARD_AIR, CARD_HORNS, CARD_LIGHT, CARDS, COIN, DEBRIS, DIRT, ENEMY_ART, GROUND_CRACK, GUARDIAN_ART, GUST, ICON_LIVE, LAWN, LIVE, LOADING_BAR, MUTINY_MARK, POWER_ICON, PUSHER, SOD, SHOT_ART, SKIN, SKIN_ART, SKY, TYPE_ICON, WEATHER_ICON, WORDS,
 } from './art.generated';
-import { type BugId, UNIT_ORDER } from './game/data';
+import { type BugId, UNIT_ORDER, type UnitId } from './game/data';
 import { LOOK } from './game/look';
+import { getSave } from './save';
 
-export { BLADES, BOULDER, BURST_ART, CARD_AIR, CARD_HORNS, CARD_LIGHT, CARDS, DEBRIS, DIRT, ENEMY_ART, GROUND_CRACK, GUARDIAN_ART, GUST, LAWN, LOADING_BAR, MUTINY_MARK, POWER_ICON, PUSHER, SOD, SHOT_ART, SKIN, SKY, TYPE_ICON, WEATHER_ICON, WORDS };
-export type { CardArt, CardLayer } from './art.generated';
+export { BLADES, BOULDER, BURST_ART, CARD_AIR, CARD_HORNS, CARD_LIGHT, CARDS, COIN, DEBRIS, DIRT, ENEMY_ART, GROUND_CRACK, GUARDIAN_ART, GUST, ICON_LIVE, LAWN, LIVE, LOADING_BAR, MUTINY_MARK, POWER_ICON, PUSHER, SOD, SHOT_ART, SKIN, SKIN_ART, SKY, TYPE_ICON, WEATHER_ICON, WORDS };
+export type { CardArt, CardLayer, LiveLayer } from './art.generated';
 export type Pose = 'idle' | 'walk' | 'attack' | 'death' | 'charge';
 /** Square frames in a grid, read left to right and top to bottom. */
 export interface Strip {
@@ -38,6 +39,12 @@ export const shotOf = (id: BugId) => (SHOT_ART[id] ?? SHOT_ART[LOOK[id] as BugId
 /** The painting for a bug's stage. A stage that isn't painted yet reuses the one before. */
 export const artOf = (id: BugId, stage: number) => BUG_ART[id][Math.min(stage, BUG_ART[id].length) - 1];
 
+/** The same, in the skin the player has put on it. Skins are for the first form. */
+export const wornArt = (id: BugId, stage: number): Art => {
+  const skin = stage === 1 ? getSave().wearing[id as UnitId] : undefined;
+  return skin ? SKIN_ART[skin] : artOf(id, stage);
+};
+
 export const UI_ART = {
   logo: require('../assets/art/ui/logo.png'),
   soundOn: require('../assets/art/ui/sound-on.png'),
@@ -57,5 +64,5 @@ export const STRIPS = [...Object.values(GUARDIAN_ART).flatMap(stripsOf), ...Obje
 export const PRELOAD = [require('../assets/brand/loading.jpg'), UI_ART.logo, LOADING_BAR.frame, LOADING_BAR.grass, SOD.sheet, PUSHER.sheet].filter(Boolean) as number[];
 export const LATER = [
   ...bodies.flatMap((b) => [b.still, b.running]), ...Object.values(SHOT_ART), ...Object.values(TYPE_ICON), ...Object.values(WEATHER_ICON), ...Object.values(POWER_ICON).flat(), MUTINY_MARK, GROUND_CRACK,
-  ...Object.values(SKIN), ...Object.values(LAWN), ...Object.values(BLADES), GUST, BOULDER, DIRT, ...Object.values(DEBRIS).map((d) => d.sheet), ...Object.values(WORDS).map((w) => w.image),
+  COIN, ...Object.values(SKIN), ...Object.values(LAWN), ...Object.values(BLADES), GUST, BOULDER, DIRT, ...Object.values(DEBRIS).map((d) => d.sheet), ...Object.values(WORDS).map((w) => w.image),
 ].filter(Boolean) as number[];

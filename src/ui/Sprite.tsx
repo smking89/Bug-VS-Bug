@@ -1,6 +1,6 @@
 import { Fragment, memo } from 'react';
 import { Image, View } from 'react-native';
-import { Art, artOf, ENEMY_ART, LATER, Pose, Strip, STRIPS, stripsOf } from '../art';
+import { Art, wornArt, ENEMY_ART, LATER, Pose, Strip, STRIPS, stripsOf } from '../art';
 
 import type { BugId, EnemyId } from '../game/data';
 /** How far down its frame a bug's feet are. */
@@ -18,19 +18,20 @@ export function muzzleOf(art: Art, size: number) {
 
 export const hasStrip = (art: Art, pose: Pose) => !!art[pose];
 
-export function StripView({ strip, clock, size, once, tint }: { strip: Strip; clock: number; size: number; once?: boolean; tint?: string }) {
+export function StripView({ strip, clock, size, height, once, tint }: { strip: Strip; clock: number; size: number; /** For frames that aren't square. */ height?: number; once?: boolean; tint?: string }) {
+  const py = Math.round(height ?? size);
   const px = Math.round(size); // whole pixels, so a neighboring frame never bleeds in
   const cols = strip.cols ?? strip.frames;
   const rows = Math.ceil(strip.frames / cols);
   const n = Math.max(0, Math.floor(clock * strip.fps));
   const frame = once ? Math.min(strip.frames - 1, n) : n % strip.frames;
   return (
-    <View style={{ width: px, height: px, overflow: 'hidden' }}>
+    <View style={{ width: px, height: py, overflow: 'hidden' }}>
       <Image
         source={strip.sheet} fadeDuration={0} resizeMode="stretch" resizeMethod="scale"
         style={{
-          width: px * cols, height: px * rows, tintColor: tint,
-          transform: [{ translateX: -(frame % cols) * px }, { translateY: -Math.floor(frame / cols) * px }],
+          width: px * cols, height: py * rows, tintColor: tint,
+          transform: [{ translateX: -(frame % cols) * px }, { translateY: -Math.floor(frame / cols) * py }],
         }}
       />
     </View>
@@ -94,7 +95,7 @@ export const Warm = memo(function Warm({ forms }: { forms: string }) {
     <View pointerEvents="none" style={{ position: 'absolute', width: 1, height: 1, overflow: 'hidden', opacity: 0.01 }}>
       {forms.split(',').filter(Boolean).map((f) => {
         const [id, level] = f.split(':');
-        return <Fragment key={f}>{stripsOf(level ? artOf(id as BugId, Number(level)) : ENEMY_ART[id as EnemyId]).map(tiny)}</Fragment>;
+        return <Fragment key={f}>{stripsOf(level ? wornArt(id as BugId, Number(level)) : ENEMY_ART[id as EnemyId]).map(tiny)}</Fragment>;
       })}
     </View>
   );

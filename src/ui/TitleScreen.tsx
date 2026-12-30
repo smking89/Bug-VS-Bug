@@ -1,10 +1,12 @@
 import { Image, Pressable, View } from 'react-native';
-import { SKIN, UI_ART, WordId } from '../art';
+import { SKIN, UI_ART } from '../art';
 import type { Mode } from '../game/engine';
-import { Button, GOLD, SHAPE, Skin, T, Word } from './kit';
+import { Button, GOLD, Skin, T } from './kit';
+import { Live } from './Live';
 import { useStage } from './stage';
 
-export function TitleScreen({ name, lesson, onName, onLesson, onPlay, onTeam, onCards }: {
+export function TitleScreen({ name, lesson, onName, onLesson, onPlay, onTeam, onCards, onShop }: {
+  onShop: () => void;
   name: string; /** The next lesson, while there is one. */ lesson?: number; onName: () => void; onLesson: () => void; onPlay: (mode: Mode) => void; onTeam: () => void; onCards: () => void }) {
   const { u, h } = useStage();
   const logo = Math.min(690, h - 30) * u;
@@ -17,28 +19,24 @@ export function TitleScreen({ name, lesson, onName, onLesson, onPlay, onTeam, on
       </Pressable>
       <View style={{ gap: 4 * u, alignItems: 'center' }}>
         {lesson === undefined ? null : <Button label={`Training ${lesson + 1} of 3`} onPress={onLesson} w={330} size={32} />}
-        <Plate word="battle" label="Battle" note="Hold five lanes for 12 waves" onPress={() => onPlay('campaign')} />
-        <Plate word="infinite-war" label="Infinite war" note="See how many waves you can last" onPress={() => onPlay('infinite')} />
+        <Plate mode="mode-battle" label="Battle" note="Hold five lanes for 12 waves" onPress={() => onPlay('campaign')} />
+        <Plate mode="mode-infinite" label="Infinite war" note="See how many waves you can last" onPress={() => onPlay('infinite')} />
         <View style={{ flexDirection: 'row', gap: 6 * u }}>
-          <Button label="Team" onPress={onTeam} w={264} size={34} />
-          <Button label="Cards" onPress={onCards} w={264} size={34} art={SKIN['btn-wide-blue']} />
+          <Button label="Team" onPress={onTeam} w={178} size={27} />
+          <Button label="Cards" onPress={onCards} w={178} size={27} art={SKIN['btn-wide-blue']} />
+          <Button label="Shop" onPress={onShop} w={178} size={27} art={SKIN['btn-wide-red']} />
         </View>
       </View>
     </View>
   );
 }
 
-function Plate({ word, label, note, onPress }: { word: WordId; label: string; note: string; onPress: () => void }) {
+function Plate({ mode, label, note, onPress }: { mode: 'mode-battle' | 'mode-infinite'; label: string; note: string; onPress: () => void }) {
   const { u } = useStage();
-  const w = 540;
   return (
-    <Pressable accessibilityRole="button" accessibilityLabel={label} onPress={onPress} style={({ pressed }) => ({ width: w * u, height: (w / SHAPE.plaque) * u, transform: [{ scale: pressed ? 0.96 : 1 }] })}>
-      <Skin art={SKIN['plaque-title']}>
-        <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', paddingTop: 68 * u, paddingBottom: 30 * u }}>
-          <Word word={word} text={label} h={80} maxW={350} />
-          <T size={22} bold={false} shade>{note}</T>
-        </View>
-      </Skin>
+    <Pressable accessibilityRole="button" accessibilityLabel={label} onPress={onPress} style={({ pressed }) => ({ alignItems: 'center', transform: [{ scale: pressed ? 0.96 : 1 }] })}>
+      <Live name={mode} w={540} />
+      <T size={23} bold={false} shade>{note}</T>
     </Pressable>
   );
 }

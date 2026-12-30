@@ -2,7 +2,7 @@
 // Shown before a battle and, paused, in the middle of one.
 import { memo, useCallback, useState } from 'react';
 import { FlatList, Image, Pressable, View } from 'react-native';
-import { artOf, type CardArt, CARDS, SKIN, TYPE_ICON } from '../art';
+import { wornArt, type CardArt, CARDS, SKIN, TYPE_ICON } from '../art';
 import { playSfx } from '../audio/sfx';
 import { TEAM_SIZE, type UnitId, UNITS } from '../game/data';
 import { Button, GOLD, SHAPE, Skin, STEEL, T, Word } from './kit';
@@ -51,7 +51,7 @@ export function BagScreen({ team, onSwap, onClose, onBattle, during }: {
           >
             <Skin art={SKIN[slot === i ? 'team-slot' : 'team-slot-empty']}>
               <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', backgroundColor: slot === i ? undefined : '#0b0a08', marginHorizontal: slotW * 0.09 * u, marginVertical: slotH * 0.15 * u }}>
-                <Image source={artOf(id, 1).still} resizeMode="contain" fadeDuration={0} style={{ width: slotW * 0.72 * u, height: slotH * 0.72 * u }} />
+                <Image source={wornArt(id, 1).still} resizeMode="contain" fadeDuration={0} style={{ width: slotW * 0.72 * u, height: slotH * 0.72 * u }} />
               </View>
               <View style={{ position: 'absolute', left: 16 * u, top: 14 * u, flexDirection: 'row', alignItems: 'center' }}>
                 <Image source={SKIN.nectar} style={{ width: 24 * u, height: 24 * u }} /><T size={24} color={GOLD} shade>{UNITS[id].cost}</T>

@@ -46,7 +46,7 @@ export function Word({ word, text, h, maxW, color = GOLD, rim }: { word: WordId;
 }
 
 /** Width divided by height of each painted piece. Always size them by this: stretched horns look wrong. */
-export const SHAPE = { wide: 3.02, small: 4, ready: 1.84, square: 0.974, info: 2.01, dialog: 1.45, plaque: 2.47, pill: 2.36, card: 1.15, banner: 1.97 };
+export const SHAPE = { wide: 3.02, small: 4, ready: 1.84, square: 0.974, info: 2.01, dialog: 1.45, plaque: 2.47, pill: 2.36, card: 1.15, shop: 0.64, banner: 1.97 };
 
 /** Painted panel with content on top. */
 export function Skin({ art, children, pad }: { art: ImageSourcePropType; children?: ReactNode; pad?: number }) {
