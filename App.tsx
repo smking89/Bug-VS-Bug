@@ -2,10 +2,11 @@ import { SairaCondensed_600SemiBold } from '@expo-google-fonts/saira-condensed/6
 import { SairaCondensed_800ExtraBold } from '@expo-google-fonts/saira-condensed/800ExtraBold';
 import { useAssets } from 'expo-asset';
 import { useFonts } from 'expo-font';
+import { NavigationBar, setVisibilityAsync } from 'expo-navigation-bar';
 import * as ScreenOrientation from 'expo-screen-orientation';
 import { StatusBar } from 'expo-status-bar';
 import { useCallback, useEffect, useState } from 'react';
-import { Image, Platform, View } from 'react-native';
+import { AppState, Image, Platform, View } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { BOARD_ART, PRELOAD, SKIN } from './src/art';
 import { playSfx, readySound, setMuted, setVolumes } from './src/audio/sfx';
@@ -52,6 +53,12 @@ export default function App() {
     if (Platform.OS !== 'web') ScreenOrientation.lockAsync(ScreenOrientation.OrientationLock.LANDSCAPE).catch(() => {});
   }, []);
 
+  useEffect(() => {
+    // Android shows its Back and Home buttons again after a call or another app.
+    if (Platform.OS !== 'android') return;
+    const back = AppState.addEventListener('change', (now) => { if (now === 'active') setVisibilityAsync('hidden').catch(() => {}); });
+    return () => back.remove();
+  }, []);
   useEffect(() => { void readySound(); }, []);
   useEffect(() => { loadSave().then(() => setSaved(true)); }, []);
   const shown = !!(fonts || fontError) && !!(images || imageError);
@@ -65,6 +72,7 @@ export default function App() {
   return (
     <SafeAreaProvider>
       <StatusBar hidden />
+      <NavigationBar hidden style="light" />
       {ready ? <Prewarm /> : null}
       <StageView
         backdrop={({ w, h, u }) => {

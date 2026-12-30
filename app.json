@@ -37,6 +37,14 @@
       ],
       "expo-asset",
       [
+        "expo-navigation-bar",
+        {
+          "hidden": true,
+          "style": "light",
+          "enforceContrast": false
+        }
+      ],
+      [
         "expo-audio",
         {
           "microphonePermission": false,
