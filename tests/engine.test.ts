@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { COLS, LANES, NECTAR, UNITS, UnitId } from '../src/game/data';
+import { AUTO_MERGE, BugId, BUGS, COLS, formOf, HYBRIDS, isHybrid, LANES, LEVEL_POWER, NECTAR, RECIPES, UNIT_ORDER, UNITS, UnitId } from '../src/game/data';
+import { matchup, STRONG_AGAINST, TYPES, WEATHERS, weatherBoost } from '../src/game/types';
 import { Battle } from '../src/game/engine';
 
 const DT = 1 / 30;
@@ -9,14 +10,21 @@ function run(b: Battle, seconds: number, each?: () => void) {
 }
 
 /** A sensible but slow player: one decision every 1.2 s, defends the most threatened lane. */
-function player(b: Battle) {
+function player(b: Battle, merges = true) {
   let next = 0;
   return () => {
     if (b.time < next) return;
     next = b.time + 1.2;
+    if (merges) {
+      if (b.wave > 1 && b.autoMerges) b.startAutoMerge();
+      for (const u of b.units) {
+        const mate = b.partnersOf(u).find((m) => m.lane === u.lane && m.col > u.col);
+        if (mate && b.units.filter((v) => v.lane === u.lane && BUGS[v.id].range > 2).length > 2) { b.merge(u.key, mate.key); return; }
+      }
+    }
     const lanes = Array.from({ length: LANES }, (_, lane) => {
       const threat = b.enemies.filter((e) => e.lane === lane).reduce((s, e) => s + e.hp * (1 + (COLS - e.x) / 4), 0);
-      const guns = b.units.filter((u) => u.lane === lane && UNITS[u.id].range > 2);
+      const guns = b.units.filter((u) => u.lane === lane && BUGS[u.id].range > 2);
       return { lane, guns, tank: b.unitAt(lane, 4), score: (threat + 150) / (1 + guns.length) };
     }).sort((p, q) => q.score - p.score);
     for (const l of lanes) {
@@ -94,7 +102,7 @@ test('a Guardian kills everything in its lane and leaves other lanes alone', () 
 test('web slows, venom keeps burning, thorns splash', () => {
   const setup = (id: UnitId) => {
     const b = new Battle('campaign', 1);
-    b.nectar = 999; b.place(id, 0, 0); b.startWave();
+    b.nectar = 999; b.weather = 'fog'; b.place(id, 0, 0); b.startWave();
     b.spawns = [{ at: 0, id: 'armored-rhino', lane: 0 }, { at: 0, id: 'armored-rhino', lane: 0 }];
     b.step(DT); b.enemies[0].x = 4; b.enemies[1].x = 4.6;
     return b;
@@ -117,23 +125,99 @@ test('recall refunds half, less when hurt', () => {
   assert.equal(b.units.length, 0);
 });
 
+test('type chart: nothing is strong both ways, every type has a use and a weakness', () => {
+  for (const a of TYPES) {
+    assert.ok(STRONG_AGAINST[a].length >= 2, a);
+    assert.ok(TYPES.some((b) => STRONG_AGAINST[b].includes(a)), `${a} has no weakness`);
+    for (const b of STRONG_AGAINST[a]) assert.ok(!STRONG_AGAINST[b].includes(a), `${a} and ${b}`);
+  }
+  assert.equal(matchup(['volcanic'], ['forest']), 1.5);
+  assert.equal(matchup(['forest'], ['volcanic']), 0.67);
+  assert.equal(matchup(['forest', 'water'], ['volcanic']), 1.5);
+});
+
+test('weather helps, hurts mildly, and every kind appears before one repeats', () => {
+  assert.equal(weatherBoost('rain', ['water']), 1.25);
+  assert.equal(weatherBoost('rain', ['volcanic']), 0.9);
+  assert.equal(weatherBoost('rain', ['volcanic', 'swamp']), 1.25);
+  const b = new Battle('infinite', 11);
+  const seen: string[] = [];
+  for (let i = 0; i < 14; i++) { b.startWave(); b.spawns = []; b.step(DT); for (const e of b.drainEvents()) if (e.type === 'weather') seen.push(e.weather); }
+  assert.equal(new Set(seen.slice(0, 7)).size, 7);
+  assert.equal(new Set([...seen, 'clear']).size, WEATHERS.length);
+  for (let i = 1; i < seen.length; i++) assert.notEqual(seen[i], seen[i - 1]);
+});
+
+test('merging: evolve, hybrids, and pairs that refuse', () => {
+  const b = new Battle('campaign', 1);
+  const put = (id: UnitId, lane: number, col: number) => {
+    b.nectar = 999; b.readyAt[id] = 0; assert.equal(b.place(id, lane, col), 'ok');
+    return b.unitAt(lane, col)!;
+  };
+  b.merge(put('spitter', 0, 0).key, put('spitter', 0, 1).key);
+  let u = b.unitAt(0, 1)!;
+  assert.equal(b.units.length, 1);
+  assert.equal(u.level, 2);
+  assert.equal(u.maxHp, Math.round(UNITS.spitter.hp * LEVEL_POWER[2]));
+  assert.equal(b.merge(put('spitter', 0, 0).key, u.key), false); // levels differ
+  assert.equal(b.merge(put('ant-swarm', 1, 0).key, put('spitter', 1, 1).key), false);
+  for (const [p, q, h] of RECIPES) {
+    b.units = [];
+    b.merge(put(p, 2, 0).key, put(q, 2, 1).key);
+    u = b.unitAt(2, 1)!;
+    assert.equal(u.id, h);
+    assert.equal(b.refundFor(u), Math.floor((UNITS[p].cost + UNITS[q].cost) / 10) * 5);
+  }
+  assert.equal(b.discovered.length, Object.keys(HYBRIDS).length);
+});
+
+test('shop bugs have three stages, hybrids two, and the last stage gains its ability', () => {
+  const b = new Battle('campaign', 1);
+  const make = (col: number, id: BugId, level: number) => {
+    b.nectar = 999; b.readyAt.spitter = 0; b.place('spitter', 0, col);
+    return Object.assign(b.unitAt(0, col)!, { id, level });
+  };
+  assert.deepEqual(b.mergeResult(make(0, 'spitter', 2), make(1, 'spitter', 2)), { id: 'spitter', level: 3 });
+  assert.equal(b.mergeResult(make(2, 'spitter', 3), make(3, 'spitter', 3)), null);
+  assert.deepEqual(b.mergeResult(make(4, 'scorpwasp', 1), make(5, 'scorpwasp', 1)), { id: 'scorpwasp', level: 2 });
+  assert.equal(b.mergeResult(make(6, 'scorpwasp', 2), make(7, 'scorpwasp', 2)), null);
+  assert.equal(formOf('spitter', 3).name, 'Inferno Hornet');
+  assert.ok(formOf('spitter', 3).splash && !formOf('spitter', 2).splash);
+  const names = [...UNIT_ORDER, ...Object.keys(HYBRIDS)].flatMap((id) => [1, 2, 3].filter((n) => n < 3 || !isHybrid(id as BugId)).map((n) => formOf(id as BugId, n).name));
+  assert.equal(new Set(names).size, names.length);
+});
+
+test('Auto-Merge stays inside a lane and runs out', () => {
+  const b = new Battle('campaign', 1);
+  for (const [lane, col] of [[0, 0], [0, 1], [0, 2], [0, 3], [1, 0]]) { b.nectar = 999; b.readyAt.spitter = 0; b.place('spitter', lane, col); }
+  assert.ok(b.startAutoMerge());
+  assert.equal(b.startAutoMerge(), false);
+  run(b, AUTO_MERGE.seconds + 0.5);
+  assert.deepEqual(b.units.map((u) => [u.lane, u.level]).sort(), [[0, 3], [1, 1]]);
+  assert.equal(b.autoMerging, false);
+  assert.equal(b.drainEvents().filter((e) => e.type === 'auto-merge').length, 2);
+});
+
 test('balance: sensible play usually wins 12 waves; infinite mode always ends', () => {
   const lostAt: number[] = [];
-  let wins = 0, guardians = 0, minutes = 0;
+  let plain = 0, wins = 0, guardians = 0, minutes = 0;
   const N = 40;
   for (let s = 0; s < N; s++) {
     const b = new Battle('campaign', s * 7919);
     b.place('spitter', 2, 0);
     b.startWave();
-    run(b, 3600, player(b));
+    run(b, 3600, player(b, s % 2 === 0));
+    if (b.phase === 'won' && s % 2) plain++;
     assert.ok(b.over);
     if (b.phase === 'won') wins++; else lostAt.push(b.wave);
     guardians += b.guardians.filter((g) => g.state !== 'ready').length;
     minutes += b.time / 60;
   }
   console.log('lost at', lostAt.join(','));
-  console.log(`campaign: ${wins}/${N} won, ${(guardians / N).toFixed(1)} guardians used, ${(minutes / N).toFixed(1)} min`);
-  assert.ok(wins >= N * 0.5 && wins < N, `win count ${wins}`);
+  console.log(`campaign: ${wins}/${N} won (${wins - plain} of 20 merging, ${plain} of 20 not), ${(guardians / N).toFixed(1)} guardians used, ${(minutes / N).toFixed(1)} min`);
+  // Merging should win reliably; ignoring it should be a real risk but not hopeless.
+  assert.ok(wins - plain >= 18, `merging wins ${wins - plain}`);
+  assert.ok(plain >= 5 && plain <= 18, `wins without merging ${plain}`);
   const waves: number[] = [];
   for (let s = 0; s < 8; s++) {
     const b = new Battle('infinite', s * 104729);

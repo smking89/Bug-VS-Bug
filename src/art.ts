@@ -1,17 +1,32 @@
 // Every image the game uses. The bugs, lawn and panels come from scripts/import-art.mjs.
 import type { ImageSourcePropType } from 'react-native';
-import { BURST_ART, ENEMY_ART, GUARDIAN_ART, SHOT_ART, SKIN, UNIT_ART } from './art.generated';
+import {
+  AUTO_MERGE_ICON, BUG_ART, BURST_ART, ENEMY_ART, GUARDIAN_ART, SHOT_ART, SKIN, SKY, TYPE_ICON, WEATHER_ICON, WORDS,
+} from './art.generated';
+import type { BugId } from './game/data';
 
-export { BURST_ART, ENEMY_ART, GUARDIAN_ART, SHOT_ART, SKIN, UNIT_ART };
+export { AUTO_MERGE_ICON, BURST_ART, ENEMY_ART, GUARDIAN_ART, SHOT_ART, SKIN, SKY, TYPE_ICON, WEATHER_ICON, WORDS };
 export type Pose = 'idle' | 'walk' | 'attack' | 'death' | 'charge';
-/** One row of square frames. */
-export interface Strip { sheet: ImageSourcePropType; frames: number; fps: number }
+/** Square frames in a grid, read left to right and top to bottom. */
+export interface Strip {
+  sheet: ImageSourcePropType; frames: number; fps: number;
+  /** Frames per row. Left out when everything is in one row. */
+  cols?: number;
+  /** Attacks: the frame where the strike lands. The game lines it up with the hit. */
+  hit?: number;
+  /** Attacks: where the shot leaves the bug, from 0 to 1 across and down the frame. */
+  muzzle?: [number, number];
+}
 export type Art = {
   still: ImageSourcePropType;
   /** Guardians only: the still pose without its pedestal. */
   running?: ImageSourcePropType;
 } & Partial<Record<Pose, Strip>>;
+export type WordId = keyof typeof WORDS;
 export type BurstId = keyof typeof BURST_ART;
+
+/** The painting for a bug's stage. A stage that isn't painted yet reuses the one before. */
+export const artOf = (id: BugId, stage: number) => BUG_ART[id][Math.min(stage, BUG_ART[id].length) - 1];
 
 export const UI_ART = {
   logo: require('../assets/art/ui/logo.png'),
@@ -19,10 +34,12 @@ export const UI_ART = {
   soundOff: require('../assets/art/ui/sound-off.png'),
 };
 
-const bodies: Art[] = [...Object.values(UNIT_ART), ...Object.values(ENEMY_ART), ...Object.values(GUARDIAN_ART)];
+const bodies: Art[] = [...Object.values(BUG_ART).flat(), ...Object.values(ENEMY_ART), ...Object.values(GUARDIAN_ART)];
 const isStrip = (v: unknown): v is Strip => !!v && typeof v === 'object' && 'sheet' in v;
 export const STRIPS = [...bodies.flatMap((b) => Object.values(b)).filter(isStrip), ...Object.values(BURST_ART)];
-/** What must be ready before the title screen shows. Strips load during it. */
-export const PRELOAD = [
-  ...bodies.flatMap((b) => [b.still, b.running]), ...Object.values(SHOT_ART), ...Object.values(SKIN), ...Object.values(UI_ART),
+/** What the title screen needs. The rest loads behind it, so the game opens quickly. */
+export const PRELOAD = [SKIN.background, SKIN['plaque-title'], WORDS.battle?.image, WORDS['infinite-war']?.image, UI_ART.logo].filter(Boolean) as number[];
+export const LATER = [
+  ...bodies.flatMap((b) => [b.still, b.running]), ...Object.values(SHOT_ART), ...Object.values(TYPE_ICON), ...Object.values(WEATHER_ICON), AUTO_MERGE_ICON,
+  ...Object.values(SKIN), ...Object.values(WORDS).map((w) => w.image),
 ].filter(Boolean) as number[];

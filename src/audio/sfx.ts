@@ -1,5 +1,7 @@
 import { AudioPlayer, AudioSource, createAudioPlayer, setAudioModeAsync } from 'expo-audio';
+import { BugId, isHybrid } from '../game/data';
 import type { GameEvent } from '../game/engine';
+import type { Weather } from '../game/types';
 import { sfx } from '../../assets/sfx';
 
 // Sounds live in assets/sfx. Replace a file of the same name to change a sound.
@@ -14,29 +16,32 @@ const lastPlayed: Record<string, number> = {};
 let muted = false;
 let modeSet = false;
 
-let loop: AudioPlayer | null = null;
-let loopWanted = false;
+const LOOPS: Record<Weather, keyof typeof sfx> = {
+  clear: 'ambience_garden_loop', fog: 'ambience_garden_loop', rain: 'weather_rain_loop', 'toxic-rain': 'weather_rain_loop',
+  thunderstorm: 'weather_rain_loop', sandstorm: 'weather_sandstorm_loop', blizzard: 'weather_blizzard_loop', heatwave: 'weather_heatwave_loop',
+};
+let loop: { name: string; player: AudioPlayer } | null = null;
+let loopWanted: Weather | null = null;
 
 export function setMuted(value: boolean) {
   muted = value;
   setAmbience(loopWanted);
 }
 
-/** Background garden sound. Runs only while a battle is being played. */
-export function setAmbience(on: boolean) {
-  loopWanted = on;
+/** Background sound of the current weather. Pass null when no battle is being played. */
+export function setAmbience(weather: Weather | null) {
+  loopWanted = weather;
   try {
-    if (on && !muted) {
-      prepare();
-      if (!loop) {
-        loop = createAudioPlayer(sfx.ambience_garden_loop.source);
-        loop.loop = true;
-        loop.volume = sfx.ambience_garden_loop.volume;
-      }
-      loop.play();
-    } else {
-      loop?.pause();
+    const name = weather && LOOPS[weather];
+    if (loop && loop.name !== name && name) { loop.player.remove(); loop = null; }
+    if (!name || muted) { loop?.player.pause(); return; }
+    prepare();
+    if (!loop) {
+      loop = { name, player: createAudioPlayer(sfx[name].source) };
+      loop.player.loop = true;
+      loop.player.volume = sfx[name].volume;
     }
+    loop.player.play();
   } catch {
     // Silence is fine; see playSfx.
   }
@@ -77,13 +82,23 @@ export function playSfx(name: string) {
   }
 }
 
+const ATTACK: Partial<Record<BugId, string>> = {
+  scorpwasp: 'attack_spitter', voltwasp: 'hit_electric', 'crystal-scorpion': 'attack_glow_scorpion', 'spider-commander': 'attack_ant_swarm',
+  'steel-centistag': 'attack_slash', 'magmafrost-beetle': 'attack_rhino_beetle', 'dragon-emperor': 'attack_rhino_beetle',
+  'venom-tanker': 'attack_glow_scorpion', 'twin-bombard': 'attack_thorn_cannon',
+};
+
 /** Which sound each battle event makes. */
-export function soundFor(e: GameEvent): string {
+export function soundFor(e: GameEvent): string | null {
   switch (e.type) {
     case 'place': return 'place_bug';
     case 'recall': return 'remove_bug';
-    case 'attack': return `attack_${e.unit.replaceAll('-', '_')}`;
-    case 'hit': return e.metal ? 'hit_metal' : 'hit_chitin';
+    case 'attack': return null; // the sound belongs to the strike, not the wind-up
+    case 'strike': return ATTACK[e.unit] ?? `attack_${e.unit.replaceAll('-', '_')}`;
+    case 'merge': return e.isNew ? 'merge_discovery' : isHybrid(e.result) ? 'merge_success' : 'evolve';
+    case 'auto-merge': return e.on ? 'powerup_auto_merge' : 'powerup_expire';
+    case 'weather': return 'weather_change';
+    case 'hit': return e.matchup > 1 ? 'hit_super' : e.matchup < 1 ? 'hit_weak' : e.metal ? 'hit_metal' : 'hit_chitin';
     case 'enemy-bite': return 'enemy_bite';
     case 'enemy-death': return 'enemy_death';
     case 'unit-death': return 'bug_lost';

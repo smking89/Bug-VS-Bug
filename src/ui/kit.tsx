@@ -1,15 +1,15 @@
 // Small shared pieces: text, wooden panels, buttons.
 import { ReactNode } from 'react';
 import { Image, ImageSourcePropType, Pressable, StyleProp, Text, TextStyle, View, ViewStyle } from 'react-native';
-import { SKIN } from '../art';
+import { SKIN, WordId, WORDS } from '../art';
 import { useStage } from './stage';
 
-export const INK = '#2b1a10';
-export const CREAM = '#f7e9c4';
-export const BRONZE = '#b0813f';
-export const PARCHMENT = '#d9bd8b';
+// Taken from the logo: the silver of "Infinite Warfare", the gold of "VS", the black plate.
+export const SILVER = '#eceae4';
+export const GOLD = '#f0c763';
+export const STEEL = '#b9bdb8';
 
-export function T({ size, color = CREAM, bold = true, style, children, lines, shade }: {
+export function T({ size, color = SILVER, bold = true, style, children, lines, shade }: {
   size: number; color?: string; bold?: boolean; style?: StyleProp<TextStyle>; children: ReactNode; lines?: number; shade?: boolean;
 }) {
   const { u } = useStage();
@@ -19,7 +19,7 @@ export function T({ size, color = CREAM, bold = true, style, children, lines, sh
       allowFontScaling={false}
       numberOfLines={lines}
       style={[{
-        fontFamily: bold ? 'BarlowCondensed_800ExtraBold' : 'BarlowCondensed_600SemiBold',
+        fontFamily: bold ? 'SairaCondensed_800ExtraBold' : 'SairaCondensed_600SemiBold',
         fontSize: size * u, lineHeight: size * 1.1 * u, color,
       }, shade ? { textShadowColor: '#000b', textShadowOffset: { width: 0, height: 2 * u }, textShadowRadius: 3 * u } : null, style]}
     >
@@ -28,24 +28,19 @@ export function T({ size, color = CREAM, bold = true, style, children, lines, sh
   );
 }
 
-/** The mockup's framed plate: dark edge, bronze ring, colored face with a lit top half. */
-export function Plate({ color, ring = BRONZE, radius = 12, children }: {
-  color: string; ring?: string; radius?: number; children?: ReactNode;
-}) {
+/** A word in the logo's painted lettering. Falls back to plain type until it is painted. */
+export function Word({ word, text, h, maxW, color = GOLD }: { word: WordId; text: string; h: number; maxW: number; color?: string }) {
   const { u } = useStage();
-  return (
-    <View style={{ flex: 1, alignSelf: 'stretch', backgroundColor: '#1c0f07', borderRadius: radius * u, padding: 3 * u }}>
-      <View style={{ flex: 1, backgroundColor: ring, borderRadius: (radius - 2) * u, padding: 5 * u, borderBottomWidth: 3 * u, borderBottomColor: '#0006', borderTopWidth: 2 * u, borderTopColor: '#fff5' }}>
-        <View style={{ flex: 1, backgroundColor: color, borderRadius: (radius - 5) * u, overflow: 'hidden', borderWidth: 2 * u, borderColor: '#0007' }}>
-          <View style={{ position: 'absolute', left: 0, right: 0, top: 0, height: '48%', backgroundColor: '#ffffff12' }} />
-          {children}
-        </View>
-      </View>
-    </View>
-  );
+  const art = WORDS[word];
+  if (!art) return <T size={h * 0.8} color={color} shade lines={1}>{text.toUpperCase()}</T>;
+  const height = Math.min(h, maxW / art.ratio);
+  return <Image source={art.image} accessibilityLabel={text} resizeMode="contain" fadeDuration={0} style={{ height: height * u, width: height * art.ratio * u }} />;
 }
 
-/** Painted panel, stretched to fit, with content on top. */
+/** Width divided by height of each painted piece. Always size them by this: stretched horns look wrong. */
+export const SHAPE = { wide: 3.02, small: 4, ready: 1.84, square: 0.974, info: 2.01, dialog: 1.45, plaque: 2.47, pill: 2.36, card: 1.15, banner: 1.97 };
+
+/** Painted panel with content on top. */
 export function Skin({ art, children, pad }: { art: ImageSourcePropType; children?: ReactNode; pad?: number }) {
   const { u } = useStage();
   return (
@@ -67,7 +62,7 @@ export function Panel({ x, y, w, h, art, style, children }: {
   );
 }
 
-export function Button({ label, onPress, w, h = 84, size = 40, art = SKIN['btn-green'], disabled, style, children }: {
+export function Button({ label, onPress, w, h = w / SHAPE.wide, size = 32, art = SKIN['btn-wide-green'], disabled, style, children }: {
   label: string; onPress: () => void; w: number; h?: number; size?: number; art?: ImageSourcePropType;
   disabled?: boolean; style?: StyleProp<ViewStyle>; children?: ReactNode;
 }) {
@@ -82,7 +77,7 @@ export function Button({ label, onPress, w, h = 84, size = 40, art = SKIN['btn-g
     >
       <Skin art={art}>
         <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center' }}>
-          {children ?? <T size={size} color="#fff6dc" shade>{label.toUpperCase()}</T>}
+          {children ?? <T size={size} color="#fff" shade>{label.toUpperCase()}</T>}
         </View>
       </Skin>
     </Pressable>

@@ -1,18 +1,23 @@
 import { memo } from 'react';
 import { Image, View } from 'react-native';
-import { Art, Pose, Strip, STRIPS } from '../art';
+import { Art, LATER, Pose, Strip, STRIPS } from '../art';
 
 export const hasStrip = (art: Art, pose: Pose) => !!art[pose];
 
-export function StripView({ strip, clock, size, once }: { strip: Strip; clock: number; size: number; once?: boolean }) {
+export function StripView({ strip, clock, size, once, tint }: { strip: Strip; clock: number; size: number; once?: boolean; tint?: string }) {
   const px = Math.round(size); // whole pixels, so a neighboring frame never bleeds in
+  const cols = strip.cols ?? strip.frames;
+  const rows = Math.ceil(strip.frames / cols);
   const n = Math.max(0, Math.floor(clock * strip.fps));
   const frame = once ? Math.min(strip.frames - 1, n) : n % strip.frames;
   return (
     <View style={{ width: px, height: px, overflow: 'hidden' }}>
       <Image
         source={strip.sheet} fadeDuration={0} resizeMode="stretch" resizeMethod="scale"
-        style={{ width: px * strip.frames, height: px, transform: [{ translateX: -frame * px }] }}
+        style={{
+          width: px * cols, height: px * rows, tintColor: tint,
+          transform: [{ translateX: -(frame % cols) * px }, { translateY: -Math.floor(frame / cols) * px }],
+        }}
       />
     </View>
   );
@@ -20,20 +25,32 @@ export function StripView({ strip, clock, size, once }: { strip: Strip; clock: n
 
 /**
  * Draws one bug. If the art has a strip for this pose it plays the strip; otherwise it
- * shows the still image and the caller supplies the motion. `clock` is seconds since the pose began.
+ * shows the still image and the caller supplies the motion. `clock` is seconds since the pose
+ * began. `flash` lights the whole bug white for the instant it is hit.
  */
-export function Sprite({ art, pose, clock, size, once }: { art: Art; pose: Pose; clock: number; size: number; once?: boolean }) {
+export function Sprite({ art, pose, clock, size, once, flash }: { art: Art; pose: Pose; clock: number; size: number; once?: boolean; flash?: boolean }) {
   const strip = art[pose];
-  if (strip) return <StripView strip={strip} clock={clock} size={size} once={once} />;
   const still = pose === 'charge' && art.running ? art.running : art.still;
-  return <Image source={still} style={{ width: size, height: size }} resizeMode="contain" fadeDuration={0} />;
+  const draw = (tint?: string) => strip
+    ? <StripView strip={strip} clock={clock} size={size} once={once} tint={tint} />
+    : <Image source={still} style={{ width: size, height: size, tintColor: tint }} resizeMode="contain" fadeDuration={0} />;
+  if (!flash) return draw();
+  return <View>{draw()}<View style={{ position: 'absolute', left: 0, top: 0, opacity: 0.75 }}>{draw('#fff')}</View></View>;
 }
+
+/** When the clip should start so its hit frame meets a strike landing `windup` seconds in. */
+export const attackClock = (strip: Strip | undefined, since: number, windup: number) => {
+  if (!strip?.hit) return since;
+  const hitAt = strip.hit / strip.fps;
+  return since < windup ? (since / windup) * hitAt : hitAt + since - windup;
+};
 
 /** Keeps every strip decoded, so a bug never blinks when it changes pose. */
 export const Prewarm = memo(function Prewarm() {
   return (
     <View pointerEvents="none" style={{ position: 'absolute', width: 1, height: 1, overflow: 'hidden', opacity: 0.01 }}>
-      {STRIPS.map((s, i) => <Image key={i} source={s.sheet} resizeMethod="scale" fadeDuration={0} style={{ position: 'absolute', width: s.frames, height: 1 }} />)}
+      {LATER.map((s, i) => <Image key={`s${i}`} source={s} fadeDuration={0} style={{ position: 'absolute', width: 1, height: 1 }} />)}
+      {STRIPS.map((s, i) => <Image key={i} source={s.sheet} resizeMethod="scale" fadeDuration={0} style={{ position: 'absolute', width: s.cols ?? s.frames, height: Math.ceil(s.frames / (s.cols ?? s.frames)) }} />)}
     </View>
   );
 });

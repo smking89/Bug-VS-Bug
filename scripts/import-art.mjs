@@ -12,11 +12,31 @@ const root = join(import.meta.dirname, '..');
 const dest = join(root, 'assets/art');
 
 const UNITS = ['rhino-beetle', 'spitter', 'ant-swarm', 'web-weaver', 'glow-scorpion', 'thorn-cannon'];
-const ENEMIES = ['fly', 'stag-beetle', 'armored-rhino'];
+const HYBRIDS = ['scorpwasp', 'voltwasp', 'crystal-scorpion', 'spider-commander', 'steel-centistag', 'magmafrost-beetle', 'dragon-emperor', 'venom-tanker', 'twin-bombard'];
+const ENEMIES = ['fly', 'crimson-hornet', 'stag-beetle', 'shield-termite', 'black-widow', 'armored-rhino'];
+const TYPES = ['grassland', 'desert', 'snow', 'forest', 'swamp', 'volcanic', 'water', 'electric', 'earth', 'metal', 'toxic', 'wind'];
+const WEATHER = ['clear', 'rain', 'sandstorm', 'blizzard', 'heatwave', 'thunderstorm', 'fog', 'toxic-rain'];
+// Layers drawn over the lawn, as [file, sideways speed, falling speed, opacity]. Speeds are layers per second.
+const SKY = {
+  clear: [], rain: [['rain', -0.25, 1.6, 0.8]], sandstorm: [['sand', -0.5, 0, 0.4]],
+  blizzard: [['snow-far', -0.15, 0.25, 0.9], ['snow-near', -0.3, 0.5, 1]], heatwave: [['heat-haze', 0.03, -0.05, 0.3], ['embers', 0.05, -0.15, 1]],
+  thunderstorm: [['storm-dark', -0.05, 0, 0.55], ['rain', -0.4, 1.9, 0.8]], fog: [['fog', -0.04, 0, 0.5]], 'toxic-rain': [['toxic-rain', -0.15, 1.3, 0.9]],
+};
 const GUARDIANS = ['gold', 'frost', 'moss', 'violet', 'magma'];
-const SHOTS = ['spit', 'web', 'venom', 'thorn'];
-const BURSTS = ['hit-star', 'web-trap', 'toxic-splat', 'explosion', 'dust'];
-const UI = ['nectar', 'btn-green', 'btn-blue', 'btn-red', 'btn-pause', 'panel-dialog', 'panel-info', 'pill-resource', 'plaque-title', 'banner-victory', 'banner-defeat'];
+const SHOTS = ['spit', 'web', 'venom', 'thorn', 'ice', 'lightning'];
+const BURSTS = ['hit-star', 'web-trap', 'toxic-splat', 'explosion', 'dust', 'merge-vortex'];
+// Each piece is painted to the shape it is shown at. The second name is used until the first exists.
+const UI = {
+  nectar: 'nectar',
+  'btn-wide-green': 'btn-green', 'btn-wide-red': 'btn-red', 'btn-wide-blue': 'btn-blue',
+  'btn-ready-green': 'btn-green', 'btn-ready-red': 'btn-red', 'btn-small-red': 'btn-red',
+  'btn-pause': 'btn-pause', 'btn-sound-on': null, 'btn-sound-off': null,
+  'panel-info': 'panel-info', 'panel-dialog': 'panel-dialog', 'panel-menu': 'panel-info',
+  'plaque-title': 'plaque-title', 'pill-resource': 'pill-resource',
+  'bug-card': 'panel-info', 'bug-card-selected': 'panel-info',
+  'banner-victory': 'banner-victory', 'banner-defeat': 'banner-defeat',
+};
+const WORDS = ['battle', 'infinite-war', 'ready', 'fight', 'paused', 'victory', 'defeat', 'apex-guardian'];
 const FPS = { idle: 8, walk: 10, attack: 16, death: 14, charge: 14, play: 20 };
 
 let manifest = {};
@@ -30,8 +50,9 @@ const lookup = (node, name) => {
   }
 };
 
-for (const d of ['units', 'enemies', 'guardians', 'fx', 'board', 'ui-art']) rmSync(join(dest, d), { recursive: true, force: true });
+for (const d of ['units', 'enemies', 'guardians', 'fx', 'board', 'ui-art', 'hybrids', 'icons', 'weather-fx']) rmSync(join(dest, d), { recursive: true, force: true });
 const missing = [];
+const waiting = [];
 async function take(file, { width, to = file, jpg } = {}) {
   const from = join(src, file);
   if (!existsSync(from)) { missing.push(file); return null; }
@@ -47,7 +68,8 @@ async function strip(file, pose) {
   const { width, height } = await sharp(join(src, file)).metadata();
   const info = lookup(manifest, basename(file, '.png'));
   const frames = info?.frames ?? Math.round(width / height);
-  return `{ sheet: ${await take(file)}, frames: ${frames}, fps: ${info?.fps ?? FPS[pose]} }`;
+  const extra = ['cols', 'hit', 'muzzle'].filter((k) => info?.[k] !== undefined).map((k) => `, ${k}: ${JSON.stringify(info[k])}`).join('');
+  return `{ sheet: ${await take(file)}, frames: ${frames}, fps: ${info?.fps ?? FPS[pose]}${extra} }`;
 }
 async function body(dir, name, poses, extra = {}) {
   const parts = [`still: ${await take(`${dir}/${name}.png`)}`];
@@ -55,15 +77,37 @@ async function body(dir, name, poses, extra = {}) {
   for (const p of poses) { const s = await strip(`${dir}/${name}_${p}.png`, p); if (s) parts.push(`${p}: ${s}`); }
   return `  '${name}': {\n    ${parts.join(',\n    ')},\n  },`;
 }
+async function stages(dir, name, count) {
+  const forms = [];
+  for (let i = 1; i <= count; i++) {
+    const file = i === 1 ? name : `${name}-${i}`;
+    if (!existsSync(join(src, dir, `${file}.png`))) { waiting.push(file); break; }
+    forms.push((await body(dir, file, ['idle', 'attack', 'death'])).replace(/^\s*'[^']+': /, '').replace(/,$/, ''));
+  }
+  return `  '${name}': [${forms.join(', ')}],`;
+}
 const table = async (names, fn) => (await Promise.all(names.map(fn))).join('\n');
 
 const code = `// Written by scripts/import-art.mjs. Do not edit by hand.
 import type { Art, Strip } from './art';
-import type { EnemyId, GuardianId, ShotId, UnitId } from './game/data';
+import type { BugId, EnemyId, GuardianId, ShotId } from './game/data';
+import type { Habitat, Weather } from './game/types';
 
-export const UNIT_ART: Record<UnitId, Art> = {
-${await table(UNITS, (n) => body('units', n, ['idle', 'attack', 'death']))}
+/** One entry per evolution stage that has been painted. */
+export const BUG_ART: Record<BugId, Art[]> = {
+${await table(UNITS, (n) => stages('units', n, 3))}
+${await table(HYBRIDS, (n) => stages('hybrids', n, 2))}
 };
+export const TYPE_ICON: Record<Habitat, number> = {
+${await table(TYPES, async (n) => `  ${n}: ${await take(`icons/types/${n}.png`, { width: 96 })},`)}
+};
+export const WEATHER_ICON: Record<Weather, number> = {
+${await table(WEATHER, async (n) => `  '${n}': ${await take(`icons/weather/${n}.png`, { width: 128 })},`)}
+};
+export const SKY: Record<Weather, { sheet: number; dx: number; dy: number; opacity: number }[]> = {
+${await table(WEATHER, async (n) => `  '${n}': [${(await Promise.all(SKY[n].map(async ([f, dx, dy, o]) => `{ sheet: ${await take(`weather-fx/${f}.png`, { width: 768 })}, dx: ${dx}, dy: ${dy}, opacity: ${o} }`))).join(', ')}],`)}
+};
+export const AUTO_MERGE_ICON = ${await take('icons/powerups/auto-merge.png', { width: 128 })};
 export const ENEMY_ART: Record<EnemyId, Art> = {
 ${await table(ENEMIES, (n) => body('enemies', n, ['walk', 'attack', 'death']))}
 };
@@ -77,11 +121,25 @@ export const BURST_ART: Record<'${BURSTS.join("' | '")}', Strip> = {
 ${await table(BURSTS, async (n) => `  '${n}': ${await strip(`fx/${n}_play.png`, 'play')},`)}
 };
 export const SKIN = {
-${await table(UI, async (n) => `  '${n}': ${await take(`ui/${n}.png`, { width: n === 'nectar' ? 128 : 640, to: `ui-art/${n}.png` })},`)}
+${await table(Object.entries(UI), async ([n, old]) => {
+  const name = existsSync(join(src, `ui/${n}.png`)) ? n : old;
+  if (name !== n) waiting.push(n);
+  return `  '${n}': ${name ? await take(`ui/${name}.png`, { width: n === 'nectar' ? 128 : 720, to: `ui-art/${n}.png` }) : null},`;
+})}
   background: ${await take('board/background.jpg')},
   lawn: ${await take('board/lawn.png', { jpg: true, to: 'board/lawn.jpg' })},
 };
+/** Words painted in the logo's lettering, with their width divided by height. */
+export const WORDS: Partial<Record<'${WORDS.join("' | '")}', { image: number; ratio: number }>> = {
+${await table(WORDS, async (n) => {
+  const f = `ui/words/${n}.png`;
+  if (!existsSync(join(src, f))) { waiting.push(n); return ''; }
+  const { width, height } = await sharp(join(src, f)).metadata();
+  return `  '${n}': { image: ${await take(f, { width: 640, to: `ui-art/word-${n}.png` })}, ratio: ${(width / height).toFixed(3)} },`;
+})}
+};
 `;
+if (waiting.length) console.log('Using stand-ins for:', waiting.join(', '));
 writeFileSync(join(root, 'src/art.generated.ts'), code);
 if (missing.length) { console.error('Missing:', missing.join(', ')); process.exitCode = 1; }
 const count = (code.match(/sheet:/g) ?? []).length;

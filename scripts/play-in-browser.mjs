@@ -55,11 +55,19 @@ await Promise.all(Object.entries(sizes).map(async ([name, viewport]) => {
   await hit('[data-testid="tile-1-3"]');
   await hit('[data-testid="card-rhino-beetle"]');
   await hit('[data-testid="tile-3-4"]');
+  await hit('[data-testid="tile-3-4"]'); // picks it: Ant Swarm in lane 2 should glow
+  await new Promise((r) => setTimeout(r, 400));
+  await page.screenshot({ path: `${out}/${name}-merge.png` });
+  await hit('[data-testid="tile-1-3"]');
+  await page.waitForFunction(() => document.body.innerText.includes('STEEL CENTISTAG'), { timeout: 3000 }).catch(() => { bad++; console.log(name, 'merge did not happen'); });
+  await new Promise((r) => setTimeout(r, 120));
+  await page.screenshot({ path: `${out}/${name}-merged.png` });
+  await hit('[data-testid="tile-1-3"]'); // let go of it
   if ((await nectar()) !== 0) { bad++; console.log(name, 'expected 0 Nectar, saw', await nectar()); }
   await hit('[aria-label="Ready!"]');
-  const fps = await page.evaluate(() => new Promise((done) => { let n = 0; const t = performance.now(); const f = () => { n++; performance.now() - t > 9000 ? done(Math.round(n / 9)) : requestAnimationFrame(f); }; f(); }));
+  const fps = await page.evaluate(() => new Promise((done) => { let n = 0; const t = performance.now(); const f = () => { n++; performance.now() - t > 7000 ? done(Math.round(n / 7)) : requestAnimationFrame(f); }; f(); }));
   await page.screenshot({ path: `${out}/${name}-wave.png` });
-  await hit('[data-testid="tile-3-4"]');
+  await hit('[data-testid="tile-2-1"]');
   await page.screenshot({ path: `${out}/${name}-picked.png` });
   await hit('[aria-label="Pause"]');
   await page.screenshot({ path: `${out}/${name}-paused.png` });

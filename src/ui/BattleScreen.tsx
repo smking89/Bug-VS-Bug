@@ -1,15 +1,17 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { AppState, Image, ImageSourcePropType, Pressable, View } from 'react-native';
-import { BurstId, SKIN, UI_ART, UNIT_ART } from '../art';
+import { artOf, AUTO_MERGE_ICON, BurstId, SKIN, TYPE_ICON, UI_ART, WEATHER_ICON, WordId } from '../art';
 import { playSfx, setAmbience, soundFor } from '../audio/sfx';
-import { CAMPAIGN_WAVES, COLS, LANES, ShotId, UNITS, UNIT_ORDER, UnitId } from '../game/data';
+import { type BugDef, CAMPAIGN_WAVES, COLS, formOf, LANES, ShotId, UNITS, UNIT_ORDER, UnitId } from '../game/data';
 import { Battle, GameEvent, Mode } from '../game/engine';
-import { Actors, Fx, FX_LIFE, Lawn, Plinths, Tiles } from './Field';
-import { Button, CREAM, INK, Panel, PARCHMENT, Plate, Skin, T } from './kit';
+import { type Habitat, WEATHER } from '../game/types';
+import { Actors, Lawn, Plinths, SHOT_GLOW, Sky, Tiles } from './Field';
+import { Fx, FX_LIFE, SHELL } from './fx';
+import { Button, GOLD, Panel, SHAPE, SILVER, Skin, STEEL, T, Word } from './kit';
 import { useStage } from './stage';
 
 const STEP = 1 / 60;
-const BURST: Record<ShotId, BurstId> = { spit: 'hit-star', web: 'web-trap', venom: 'toxic-splat', thorn: 'explosion' };
+const BURST: Record<ShotId, BurstId> = { spit: 'hit-star', web: 'web-trap', venom: 'toxic-splat', thorn: 'explosion', ice: 'hit-star', lightning: 'hit-star' };
 
 export function BattleScreen({ mode, muted, onMute, onRestart, onQuit }: {
   mode: Mode; muted: boolean; onMute: () => void; onRestart: () => void; onQuit: () => void;
@@ -21,26 +23,83 @@ export function BattleScreen({ mode, muted, onMute, onRestart, onQuit }: {
   const [card, setCard] = useState<UnitId | null>(null);
   const [picked, setPicked] = useState<number | null>(null);
   const fx = useRef<Fx[]>([]);
-  const banner = useRef<{ text: string; until: number } | null>(null);
-  const shakeUntil = useRef(0);
+  const banner = useRef<{ text: string; until: number; word?: WordId } | null>(null);
+  const lastCall = useRef(0);
   const nudge = useRef<{ text: string; until: number } | null>(null);
 
+  /** Real-time pause on a heavy impact, in milliseconds. */
+  const freeze = useRef(0);
+  const shake = useRef({ until: 0, size: 0 });
+
   const react = useCallback((e: GameEvent) => {
-    playSfx(soundFor(e));
+    const sound = soundFor(e);
+    if (sound) playSfx(sound);
     const at = battle.time;
-    const add = (f: Fx) => { if (fx.current.length < 60) fx.current.push(f); };
+    const add = (f: Fx) => { if (fx.current.length < 70) fx.current.push(f); };
+    const jolt = (size: number, seconds: number, hold = 0) => {
+      if (at > shake.current.until || size >= shake.current.size) shake.current = { until: at + seconds, size };
+      freeze.current = Math.max(freeze.current, hold);
+    };
+    const seed = at * 60;
     switch (e.type) {
-      case 'place': case 'recall': add({ kind: 'burst', at, lane: e.lane, x: e.x, art: 'dust' }); break;
-      case 'hit': add({ kind: 'burst', at, lane: e.lane, x: e.x - 0.2, art: e.shot ? BURST[e.shot] : 'hit-star' }); break;
-      case 'enemy-death':
-        add({ kind: 'enemy-corpse', at, lane: e.lane, x: e.x, id: e.enemy });
-        add({ kind: 'bounty', at, lane: e.lane, x: e.x, text: `+${e.bounty}` });
+      case 'place':
+        add({ kind: 'burst', at: at + 0.13, lane: e.lane, x: e.x, art: 'dust', scale: 0.8 });
         break;
-      case 'unit-death': add({ kind: 'unit-corpse', at, lane: e.lane, x: e.x, id: e.unit }); break;
+      case 'recall': add({ kind: 'burst', at, lane: e.lane, x: e.x, art: 'dust', scale: 0.8 }); break;
+      case 'strike': {
+        const def = formOf(e.unit, e.level);
+        if (def.shot) add({ kind: 'ring', at, lane: e.lane, x: e.x + 0.5, color: SHOT_GLOW[def.shot], size: 0.4 });
+        break;
+      }
+      case 'hit': {
+        const x = e.x - 0.2;
+        add({ kind: 'burst', at, lane: e.lane, x, art: e.shot ? BURST[e.shot] : 'hit-star', scale: e.shot === 'thorn' ? 1.1 : 0.6 });
+        if (e.shot === 'venom') {
+          add({ kind: 'bits', at, lane: e.lane, x, seed, n: 6, color: '#7dff2a', round: true, power: 0.8 });
+          add({ kind: 'splat', at, lane: e.lane, x, color: '#5fd01e', size: 0.8 });
+        } else if (e.shot !== 'web') {
+          add({ kind: 'bits', at, lane: e.lane, x, seed, n: e.matchup > 1 ? 5 : 3, color: e.metal ? '#a9adb3' : '#5a4636', power: 0.7 });
+        }
+        if (e.shot === 'thorn') { add({ kind: 'splat', at, lane: e.lane, x, color: '#1c120a', size: 1.1 }); jolt(3, 0.18); }
+        if (e.matchup !== 1 && at - lastCall.current > 0.5) {
+          lastCall.current = at;
+          add({ kind: 'text', at, lane: e.lane, x: e.x, text: e.matchup > 1 ? 'STRONG' : 'RESISTED', color: e.matchup > 1 ? '#ffb347' : '#b9bdb8' });
+        }
+        break;
+      }
+      case 'enemy-bite': add({ kind: 'bits', at, lane: e.lane, x: e.x + 0.25, seed, n: 3, color: '#c9a24a', power: 0.6 }); break;
+      case 'enemy-death':
+        add({ kind: 'enemy-corpse', at, lane: e.lane, x: e.x, id: e.enemy, trampled: e.trampled });
+        add({ kind: 'bits', at, lane: e.lane, x: e.x, seed, n: 9, color: SHELL[e.enemy], power: 1.1 });
+        add({ kind: 'splat', at, lane: e.lane, x: e.x, color: '#7a9a1c', size: 0.9 });
+        add({ kind: 'coin', at: at + 0.15, lane: e.lane, x: e.x });
+        add({ kind: 'text', at, lane: e.lane, x: e.x, text: `+${e.bounty}`, color: GOLD });
+        if (e.trampled) jolt(9, 0.3, 45);
+        else if (e.bounty >= 16) jolt(4, 0.2, 40);
+        break;
+      case 'unit-death':
+        add({ kind: 'unit-corpse', at, lane: e.lane, x: e.x, id: e.unit, level: e.level });
+        add({ kind: 'bits', at, lane: e.lane, x: e.x, seed, n: 8, color: '#8d7434', power: 1 });
+        jolt(4, 0.25);
+        break;
+      case 'merge': {
+        const name = formOf(e.result, e.level).name;
+        add({ kind: 'flyer', at, lane: e.from.lane, x: e.from.x, id: e.from.id, level: e.from.level, toLane: e.lane, toX: e.x });
+        add({ kind: 'burst', at, lane: e.lane, x: e.x, art: 'merge-vortex', scale: 1.7 });
+        add({ kind: 'ring', at: at + 0.15, lane: e.lane, x: e.x, color: GOLD, size: 2 });
+        add({ kind: 'bits', at: at + 0.12, lane: e.lane, x: e.x, seed, n: 14, color: GOLD, power: 1.2 });
+        if (e.isNew) banner.current = { text: name, until: at + 2 };
+        else add({ kind: 'text', at: at + 0.2, lane: e.lane, x: e.x, text: name.toUpperCase(), color: GOLD });
+        jolt(e.isNew ? 7 : 4, 0.35, 60);
+        break;
+      }
+      case 'auto-merge': if (e.on) banner.current = { text: 'Auto-Merge!', until: at + 1.4 }; break;
+      case 'weather': banner.current = { text: WEATHER[e.weather].name, until: at + 2.4 }; break;
       case 'guardian':
         playSfx('guardian_charge');
-        shakeUntil.current = at + 0.6;
-        banner.current = { text: 'Apex Guardian unleashed!', until: at + 1.6 };
+        jolt(8, 1.2, 90);
+        add({ kind: 'ring', at, lane: e.lane, x: 0, color: '#fff3c4', size: 3 });
+        banner.current = { text: 'Apex Guardian!', word: 'apex-guardian', until: at + 1.6 };
         break;
       case 'wave-start': banner.current = { text: e.final ? 'Final wave!' : `Wave ${e.wave}`, until: at + 1.8 }; break;
       case 'wave-clear': banner.current = { text: `Wave ${e.wave} cleared`, until: at + 1.8 }; break;
@@ -54,6 +113,7 @@ export function BattleScreen({ mode, muted, onMute, onRestart, onQuit }: {
       // A slow frame slows the battle down instead of skipping ahead.
       owed += Math.min(0.1, last ? (ms - last) / 1000 : 0);
       last = ms;
+      if (freeze.current > 0) { freeze.current -= 16; owed = 0; raf = requestAnimationFrame(frame); return; }
       let moved = false;
       while (owed >= STEP) { battle.step(STEP); owed -= STEP; moved = true; }
       if (moved) {
@@ -72,11 +132,12 @@ export function BattleScreen({ mode, muted, onMute, onRestart, onQuit }: {
     return () => sub.remove();
   }, [battle]);
 
+  const weather = battle.weather;
   const quiet = paused || battle.over;
   useEffect(() => {
-    setAmbience(!quiet);
-    return () => setAmbience(false);
-  }, [quiet]);
+    setAmbience(quiet ? null : weather);
+    return () => setAmbience(null);
+  }, [quiet, weather]);
 
   // Three ticks before a wave starts by itself.
   const tick = battle.rest !== null && battle.rest <= 3 ? Math.ceil(battle.rest) : 0;
@@ -95,6 +156,7 @@ export function BattleScreen({ mode, muted, onMute, onRestart, onQuit }: {
 
   const onTile = useCallback((lane: number, col: number) => {
     const here = battle.unitAt(lane, col);
+    if (here && picked !== null && battle.merge(picked, here.key)) { setPicked(here.key); return; }
     if (here) { setCard(null); setPicked((p) => (p === here.key ? null : here.key)); return; }
     setPicked(null);
     if (!card) return;
@@ -102,126 +164,155 @@ export function BattleScreen({ mode, muted, onMute, onRestart, onQuit }: {
     if (result === 'ok') { if (!battle.canAfford(card)) setCard(null); }
     else if (result === 'poor') say(`${UNITS[card].name} costs ${UNITS[card].cost} Nectar`);
     else if (result === 'recharging') say(`${UNITS[card].name} is still recharging`);
-  }, [battle, card, say]);
+  }, [battle, card, picked, say]);
 
   const now = battle.time;
   const unit = battle.units.find((x) => x.key === picked);
   let taken = '';
   for (let l = 0; l < LANES; l++) for (let c = 0; c < COLS; c++) taken += battle.unitAt(l, c) ? '1' : '0';
-  const shake = now < shakeUntil.current ? Math.sin(now * 90) * 5 * u : 0;
-  const about = unit ? UNITS[unit.id] : card ? UNITS[card] : null;
+  const quake = now < shake.current.until ? shake.current.size * Math.min(1, (shake.current.until - now) * 5) * u : 0;
+  const about: BugDef | null = unit ? formOf(unit.id, unit.level) : card ? UNITS[card] : null;
 
-  const barY = h - 136;
-  const infoW = 258, readyW = 206;
-  const cardsX = 12 + infoW + 10;
-  const cardW = Math.min(150, (w - cardsX - readyW - 24) / UNIT_ORDER.length);
-  const cardsLeft = cardsX + (w - readyW - 22 - cardsX - cardW * UNIT_ORDER.length) / 2;
+  const infoW = 272, infoH = infoW / SHAPE.info;
+  const readyW = 236, readyH = readyW / SHAPE.ready;
+  const cardsX = infoW + 14;
+  const cardW = Math.min(156, (w - cardsX - readyW - 14) / UNIT_ORDER.length);
+  const cardH = (cardW - 4) / SHAPE.card;
+  const cardsLeft = cardsX + (w - readyW - 14 - cardsX - cardW * UNIT_ORDER.length) / 2;
+  const barY = h - 6 - cardH;
   const waveText = mode === 'campaign' ? `Wave ${Math.max(1, battle.wave)}/${CAMPAIGN_WAVES}` : `Wave ${Math.max(1, battle.wave)}`;
 
   return (
     <View style={{ position: 'absolute', left: 0, top: 0, right: 0, bottom: 0 }}>
-      <View style={{ position: 'absolute', left: 0, top: 0, right: 0, bottom: 0, transform: [{ translateX: shake }] }}>
+      <View style={{ position: 'absolute', left: 0, top: 0, right: 0, bottom: 0, transform: [{ translateX: Math.sin(now * 95) * quake }, { translateY: Math.cos(now * 71) * quake * 0.7 }] }}>
         <Lawn />
         <Plinths spent={battle.guardians.map((g) => (g.state === 'ready' ? '0' : '1')).join('')} />
         <Tiles placing={card} taken={taken} onTile={onTile} />
         <View pointerEvents="none" style={{ position: 'absolute', left: 0, top: 0, right: 0, bottom: 0 }}>
           <Actors battle={battle} fx={fx.current} selected={picked} />
         </View>
+        <Sky weather={weather} time={now} />
       </View>
 
       {/* Top bar */}
-      <Panel x={8} y={8} w={206} h={80} art={SKIN['pill-resource']} style={{ flexDirection: 'row', alignItems: 'center' }}>
-        <Image source={SKIN.nectar} style={{ width: 46 * u, height: 46 * u, marginLeft: 26 * u }} />
-        <View style={{ flex: 1, alignItems: 'center', marginRight: 22 * u }} accessibilityLabel={`${battle.nectar} Nectar`}><T size={40} shade>{battle.nectar}</T></View>
+      <Panel x={4} y={4} w={212} h={212 / SHAPE.pill} art={SKIN['pill-resource']} style={{ justifyContent: 'center' }}>
+        <Image source={SKIN.nectar} style={{ position: 'absolute', left: 10 * u, top: 23 * u, width: 42 * u, height: 42 * u }} />
+        <View style={{ marginLeft: 64 * u, marginRight: 20 * u, alignItems: 'center' }} accessibilityLabel={`${battle.nectar} Nectar`}><T size={36} color={GOLD} shade>{battle.nectar}</T></View>
       </Panel>
-      <Panel x={w - 416} y={6} w={236} h={86} art={SKIN['plaque-title']} style={{ alignItems: 'center', justifyContent: 'center' }}>
-        <T size={32} color={INK}>{waveText.toUpperCase()}</T>
-        <View style={{ width: 150 * u, height: 7 * u, borderRadius: 4 * u, backgroundColor: '#8a6a3c' }}>
-          <View style={{ width: `${battle.waveProgress * 100}%`, height: '100%', borderRadius: 4 * u, backgroundColor: '#c8321f' }} />
+      <Panel x={218} y={4} w={212} h={212 / SHAPE.pill} art={SKIN['pill-resource']} style={{ justifyContent: 'center' }}>
+        <Image source={WEATHER_ICON[weather]} style={{ position: 'absolute', left: 11 * u, top: 25 * u, width: 40 * u, height: 40 * u }} />
+        <View style={{ marginLeft: 64 * u, marginRight: 14 * u }}>
+          <T size={17} lines={1} shade>{WEATHER[weather].name.toUpperCase()}</T>
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 * u }}><T size={17} color="#8dff4a" shade>+25%</T><Types types={WEATHER[weather].helps} size={22} /></View>
         </View>
       </Panel>
-      <Button label={muted ? 'Turn sound on' : 'Turn sound off'} onPress={onMute} w={78} h={76} art={SKIN['btn-blue']} style={{ position: 'absolute', left: (w - 170) * u, top: 10 * u }}>
-        <Image source={muted ? UI_ART.soundOff : UI_ART.soundOn} style={{ width: 42 * u, height: 42 * u }} />
-      </Button>
-      <Button label="Pause" onPress={() => { playSfx('ui_open'); setPaused(true); }} w={78} h={76} art={SKIN['btn-pause']} style={{ position: 'absolute', left: (w - 86) * u, top: 10 * u }}>
-        <View />
-      </Button>
+      <Pressable
+        testID="auto-merge"
+        accessibilityRole="button"
+        accessibilityLabel={`Auto-Merge, ${battle.autoMerges} left`}
+        disabled={battle.autoMerges < 1 || battle.autoMerging}
+        onPress={() => battle.startAutoMerge()}
+        style={{ position: 'absolute', left: 436 * u, top: 10 * u, height: 78 * u, flexDirection: 'row', alignItems: 'center', gap: 4 * u, opacity: battle.autoMerges || battle.autoMerging ? 1 : 0.45 }}
+      >
+        <Image source={AUTO_MERGE_ICON} style={{ width: 66 * u, height: 66 * u, transform: [{ rotate: battle.autoMerging ? `${now * 200}deg` : '0deg' }] }} />
+        <View>
+          <T size={20} shade>AUTO-MERGE</T>
+          <T size={26} color={GOLD} shade>{battle.autoMerging ? `${Math.ceil(battle.autoMergeUntil - now)} S` : `X${battle.autoMerges}`}</T>
+        </View>
+      </Pressable>
+      <Panel x={w - 396} y={0} w={230} h={230 / SHAPE.plaque} art={SKIN['plaque-title']} style={{ alignItems: 'center', justifyContent: 'center', paddingTop: 34 * u, paddingBottom: 6 * u }}>
+        <T size={27} color={GOLD} shade>{waveText.toUpperCase()}</T>
+        <View style={{ width: 150 * u, height: 6 * u, borderRadius: 3 * u, backgroundColor: '#000' }}>
+          <View style={{ width: `${battle.waveProgress * 100}%`, height: '100%', borderRadius: 3 * u, backgroundColor: '#d8261a' }} />
+        </View>
+      </Panel>
+      <Button label={muted ? 'Turn sound on' : 'Turn sound off'} onPress={onMute} w={78} h={78 / SHAPE.square} art={SKIN[muted ? 'btn-sound-off' : 'btn-sound-on']} style={{ position: 'absolute', left: (w - 162) * u, top: 8 * u }}><View /></Button>
+      <Button label="Pause" onPress={() => { playSfx('ui_open'); setPaused(true); }} w={78} h={78 / SHAPE.square} art={SKIN['btn-pause']} style={{ position: 'absolute', left: (w - 82) * u, top: 8 * u }}><View /></Button>
 
       {/* Bottom bar */}
-      <Panel x={12} y={barY} w={infoW} h={126} art={SKIN['panel-info']} style={{ paddingHorizontal: 20 * u, paddingVertical: 11 * u }}>
+      <Panel x={4} y={h - infoH - 4} w={infoW} h={infoH} art={SKIN['panel-info']} style={{ paddingLeft: 35 * u, paddingRight: 32 * u, paddingTop: 41 * u }}>
         {about ? (
           <>
-            <T size={28} lines={1}>{about.name.toUpperCase()}</T>
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 * u }}>
+              <View style={{ flex: 1 }}><T size={about.name.length > 15 ? 18 : 23} color={GOLD} lines={1}>{about.name.toUpperCase()}</T></View>
+              <Types types={about.types} size={24} />
+            </View>
             {unit ? (
               <>
-                <T size={20} color="#cfe6ee" bold={false}>{`Health ${Math.ceil(unit.hp)}/${unit.maxHp}`}</T>
-                <Button label={`Recall for ${battle.refundFor(unit)}`} onPress={() => { battle.recall(unit.key); setPicked(null); }} w={214} h={46} size={22} art={SKIN['btn-red']} style={{ marginTop: 1 * u }} />
+                <T size={18} color={STEEL} bold={false} lines={1}>{battle.partnersOf(unit).length ? 'Tap a glowing bug to merge' : `Health ${Math.ceil(unit.hp)}/${unit.maxHp}`}</T>
+                <Button label={`Recall for ${battle.refundFor(unit)}`} onPress={() => { battle.recall(unit.key); setPicked(null); }} w={160} h={160 / SHAPE.small} size={15} art={SKIN['btn-small-red']} style={{ alignSelf: 'center' }} />
               </>
-            ) : (
-              <>
-                <T size={22} color="#ffc24a">{about.role.toUpperCase()}</T>
-                <T size={21} color="#e4f1f5" bold={false} lines={2}>{about.blurb}</T>
-              </>
-            )}
+            ) : <T size={18} color={SILVER} bold={false} lines={3}>{about.blurb}</T>}
           </>
         ) : (
-          <T size={24} color="#e4f1f5" bold={false}>{battle.units.length ? 'Tap a card, then a tile. Tap a placed bug to recall it.' : 'Pick a bug below, then tap a tile on the lawn.'}</T>
+          <T size={19} color={SILVER} bold={false}>{battle.units.length ? 'Two of a kind evolve. Some pairs make hybrids. Tap a bug to start.' : 'Pick a bug card, then tap a tile on the lawn.'}</T>
         )}
       </Panel>
       {UNIT_ORDER.map((id, i) => (
-        <Card key={id} id={id} x={cardsLeft + i * cardW} y={barY} w={cardW - 8} selected={card === id} poor={!battle.canAfford(id)} wait={battle.rechargeLeft(id)} onPress={chooseCard} />
+        <Card key={id} id={id} x={cardsLeft + i * cardW} y={barY} w={cardW - 4} h={cardH} selected={card === id} poor={!battle.canAfford(id)} wait={battle.rechargeLeft(id)} onPress={chooseCard} />
       ))}
       <Button
         label={battle.phase === 'prep' ? 'Ready!' : 'Fight!'}
         onPress={() => { battle.startWave(); }}
         disabled={battle.phase !== 'prep'}
-        w={readyW} h={126}
-        art={SKIN[battle.phase === 'prep' ? 'btn-green' : 'btn-red']}
-        style={{ position: 'absolute', left: (w - readyW - 12) * u, top: barY * u }}
+        w={readyW} h={battle.phase === 'prep' ? readyH : readyW / SHAPE.info}
+        art={battle.phase === 'prep' ? SKIN['btn-ready-green'] : SKIN['panel-info']}
+        style={{ position: 'absolute', left: (w - readyW - 4) * u, bottom: 4 * u }}
       >
-        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 * u }}>
-          {battle.phase === 'prep' ? <Tick /> : null}
-          <T size={battle.phase === 'prep' ? 40 : 38} color="#fff6dc" shade>{battle.phase === 'prep' ? 'READY!' : 'FIGHT!'}</T>
+        <View style={{ alignItems: 'center', paddingTop: (battle.phase === 'prep' ? 4 : 18) * u }}>
+          <Word word={battle.phase === 'prep' ? 'ready' : 'fight'} text={battle.phase === 'prep' ? 'Ready!' : 'Fight!'} h={battle.phase === 'prep' ? 58 : 50} maxW={150} />
+          <T size={19} shade>
+            {battle.phase !== 'prep' ? `${battle.enemies.length + battle.spawns.length} bugs left` : battle.rest === null ? 'Start wave 1' : `Next wave in ${Math.ceil(battle.rest)}`}
+          </T>
         </View>
-        <T size={23} color="#eaf7dc" bold={false}>
-          {battle.phase !== 'prep' ? `${battle.enemies.length + battle.spawns.length} bugs left` : battle.rest === null ? 'Start wave 1' : `Next wave in ${Math.ceil(battle.rest)}`}
-        </T>
       </Button>
 
       {/* Messages */}
       {banner.current && now < banner.current.until && !battle.over ? (
-        <View pointerEvents="none" style={{ position: 'absolute', left: lawn.x * u, width: lawn.w * u, top: (lawn.y - 40) * u, alignItems: 'center' }}>
-          <View style={{ height: 130 * u, minWidth: 400 * u }}><Skin art={SKIN['plaque-title']}><View style={{ flex: 1, justifyContent: 'center', paddingHorizontal: 92 * u }}><T size={48} color={INK} style={{ textAlign: 'center' }}>{banner.current.text.toUpperCase()}</T></View></Skin></View>
+        <View pointerEvents="none" style={{ position: 'absolute', left: lawn.x * u, width: lawn.w * u, top: (lawn.y - 60) * u, alignItems: 'center' }}>
+          <View style={{ width: 460 * u, height: (460 / SHAPE.plaque) * u }}>
+            <Skin art={SKIN['plaque-title']}>
+              <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', paddingTop: 66 * u, paddingBottom: 14 * u }}>
+                {banner.current.word
+                  ? <Word word={banner.current.word} text={banner.current.text} h={74} maxW={330} />
+                  : <T size={banner.current.text.length > 15 ? 34 : 44} color={GOLD} shade lines={1}>{banner.current.text.toUpperCase()}</T>}
+              </View>
+            </Skin>
+          </View>
         </View>
       ) : null}
       {nudge.current && Date.now() < nudge.current.until ? (
         <View pointerEvents="none" style={{ position: 'absolute', left: 0, right: 0, top: (barY - 58) * u, alignItems: 'center' }}>
-          <View style={{ backgroundColor: '#8a1f14', paddingHorizontal: 24 * u, paddingVertical: 6 * u, borderRadius: 10 * u }}><T size={30} color="#fff">{nudge.current.text}</T></View>
+          <View style={{ backgroundColor: '#12100de8', borderWidth: 2 * u, borderColor: '#c8321f', paddingHorizontal: 24 * u, paddingVertical: 6 * u, borderRadius: 10 * u }}><T size={30} color="#fff">{nudge.current.text}</T></View>
         </View>
       ) : null}
 
       {paused && !battle.over ? (
-        <Overlay title="Paused">
-          <Button label="Resume" onPress={() => { playSfx('ui_close'); setPaused(false); }} w={360} />
-          <Button label="Restart" onPress={onRestart} w={360} art={SKIN['btn-blue']} />
-          <Button label="Quit to menu" onPress={onQuit} w={360} art={SKIN['btn-red']} />
+        <Overlay title="Paused" word="paused">
+          <Button label="Resume" onPress={() => { playSfx('ui_close'); setPaused(false); }} w={270} />
+          <View style={{ flexDirection: 'row' }}>
+            <Button label="Restart" onPress={onRestart} w={246} size={28} art={SKIN['btn-wide-blue']} />
+            <Button label="Quit" onPress={onQuit} w={246} size={28} art={SKIN['btn-wide-red']} />
+          </View>
         </Overlay>
       ) : null}
       {battle.over ? (
-        <Overlay title={battle.phase === 'won' ? 'The lawn is yours!' : 'The lawn has fallen'} ribbon={SKIN[battle.phase === 'won' ? 'banner-victory' : 'banner-defeat']}>
-          <T size={32} color={INK} bold={false} style={{ textAlign: 'center' }}>
+        <Overlay title={battle.phase === 'won' ? 'Victory' : 'Defeat'} word={battle.phase === 'won' ? 'victory' : 'defeat'} ribbon={SKIN[battle.phase === 'won' ? 'banner-victory' : 'banner-defeat']}>
+          <T size={30} bold={false} style={{ textAlign: 'center' }}>
             {`${battle.phase === 'won' ? 'You held all 12 waves' : `You reached wave ${battle.wave}`} and beat ${battle.kills} bugs.\nApex Guardians left: ${battle.guardians.filter((g) => g.state === 'ready').length} of ${LANES}`}
           </T>
-          <Button label="Play again" onPress={onRestart} w={360} />
-          <Button label="Menu" onPress={onQuit} w={360} art={SKIN['btn-blue']} />
+          <View style={{ flexDirection: 'row' }}>
+            <Button label="Play again" onPress={onRestart} w={280} size={28} />
+            <Button label="Menu" onPress={onQuit} w={280} size={28} art={SKIN['btn-wide-blue']} />
+          </View>
         </Overlay>
       ) : null}
     </View>
   );
 }
 
-function Card({ id, x, y, w, selected, poor, wait, onPress }: {
-  id: UnitId; x: number; y: number; w: number; selected: boolean; poor: boolean; wait: number; onPress: (id: UnitId) => void;
+function Card({ id, x, y, w, h, selected, poor, wait, onPress }: {
+  id: UnitId; x: number; y: number; w: number; h: number; selected: boolean; poor: boolean; wait: number; onPress: (id: UnitId) => void;
 }) {
   const { u } = useStage();
   const def = UNITS[id];
@@ -232,35 +323,38 @@ function Card({ id, x, y, w, selected, poor, wait, onPress }: {
       accessibilityState={{ selected, disabled: poor || wait > 0 }}
       accessibilityLabel={`${def.name}, ${def.cost} Nectar`}
       onPress={() => onPress(id)}
-      style={{ position: 'absolute', left: x * u, top: (y - (selected ? 14 : 0)) * u, width: w * u, height: 126 * u }}
+      style={{ position: 'absolute', left: x * u, top: (y - (selected ? 14 : 0)) * u, width: w * u, height: h * u }}
     >
-      <Plate color={PARCHMENT} ring={selected ? '#ffe15a' : undefined} radius={10}>
-        <View style={{ flex: 1, alignItems: 'center' }}>
-          <Image source={UNIT_ART[id].still} resizeMode="contain" style={{ width: 104 * u, height: 104 * u, marginTop: -37 * u, opacity: poor ? 0.55 : 1 }} />
+      <Skin art={SKIN[selected ? 'bug-card-selected' : 'bug-card']}>
+        <View style={{ position: 'absolute', left: 8 * u, right: 8 * u, top: h * 0.09 * u, height: h * 0.54 * u, alignItems: 'center', overflow: 'hidden' }}>
+          <Image source={artOf(id, 1).still} resizeMode="contain" style={{ width: h * 0.84 * u, height: h * 0.84 * u, marginTop: -h * 0.25 * u, opacity: poor ? 0.7 : 1 }} />
         </View>
-        <View style={{ backgroundColor: '#2c1a0e', borderTopWidth: 2 * u, borderColor: '#8a6430', alignItems: 'center', paddingBottom: 2 * u }}>
-          <T size={26} color={poor ? '#ff9d8a' : CREAM} style={{ marginLeft: 24 * u }}>{def.cost}</T>
-          <T size={w < 135 ? 16 : 18} lines={1}>{def.name.toUpperCase()}</T>
+        <View style={{ position: 'absolute', left: w * 0.06 * u, top: h * 0.1 * u, flexDirection: 'row', alignItems: 'center' }}>
+          <Image source={SKIN.nectar} style={{ width: 25 * u, height: 25 * u }} />
+          <T size={25} color={poor ? '#ff7a63' : GOLD} shade>{def.cost}</T>
         </View>
-        <Image source={SKIN.nectar} style={{ position: 'absolute', left: 1 * u, bottom: 20 * u, width: 36 * u, height: 36 * u }} />
-        {wait > 0 ? <View pointerEvents="none" style={{ position: 'absolute', left: 0, right: 0, top: 0, height: `${wait * 100}%`, backgroundColor: '#120c08b0' }} /> : null}
-      </Plate>
+        <View style={{ position: 'absolute', left: 0, right: 0, bottom: h * 0.1 * u, alignItems: 'center' }}>
+          <T size={w < 135 ? 16 : 19} lines={1} shade>{def.name.toUpperCase()}</T>
+        </View>
+        {wait > 0 ? <View pointerEvents="none" style={{ position: 'absolute', left: w * 0.05 * u, right: w * 0.05 * u, top: h * 0.08 * u, height: `${wait * 84}%`, backgroundColor: '#000b' }} /> : null}
+      </Skin>
     </Pressable>
   );
 }
 
-function Overlay({ title, ribbon, children }: { title: string; ribbon?: ImageSourcePropType; children: React.ReactNode }) {
+function Overlay({ title, word, ribbon, children }: { title: string; word: WordId; ribbon?: ImageSourcePropType; children: React.ReactNode }) {
   const { u } = useStage();
   return (
-    <View style={{ position: 'absolute', left: -400 * u, right: -400 * u, top: -400 * u, bottom: -400 * u, backgroundColor: '#0d1407c8', alignItems: 'center', justifyContent: 'center' }}>
-      <View accessibilityViewIsModal style={{ width: 760 * u, height: 520 * u }}>
+    <View style={{ position: 'absolute', left: -400 * u, right: -400 * u, top: -400 * u, bottom: -400 * u, backgroundColor: '#050604d0', alignItems: 'center', justifyContent: 'center' }}>
+      <View accessibilityViewIsModal style={{ width: 720 * u, height: (720 / SHAPE.dialog) * u }}>
         <Skin art={SKIN['panel-dialog']}>
-          <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', gap: 12 * u, paddingTop: 24 * u }}>
-            {ribbon ? (
-              <View style={{ width: 640 * u, height: 170 * u, marginTop: -110 * u }}>
-                <Skin art={ribbon}><View style={{ flex: 1, alignItems: 'center', justifyContent: 'center' }}><T size={46} color="#fff6dc" shade>{title.toUpperCase()}</T></View></Skin>
-              </View>
-            ) : <T size={60} color={INK}>{title.toUpperCase()}</T>}
+          {ribbon ? (
+            <View style={{ position: 'absolute', left: 150 * u, top: -40 * u, width: 420 * u, height: (420 / SHAPE.banner) * u }}>
+              <Skin art={ribbon}><View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', paddingTop: 66 * u }}><Word word={word} text={title} h={92} maxW={300} /></View></Skin>
+            </View>
+          ) : null}
+          <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', gap: 6 * u, paddingTop: 164 * u, paddingBottom: 48 * u }}>
+            {ribbon ? null : <Word word={word} text={title} h={78} maxW={300} />}
             {children}
           </View>
         </Skin>
@@ -269,11 +363,11 @@ function Overlay({ title, ribbon, children }: { title: string; ribbon?: ImageSou
   );
 }
 
-function Tick() {
+function Types({ types, size }: { types: readonly Habitat[]; size: number }) {
   const { u } = useStage();
   return (
-    <View style={{ width: 44 * u, height: 44 * u, borderRadius: 22 * u, borderWidth: 3 * u, borderColor: '#8fd06a', backgroundColor: '#1d5c12', alignItems: 'center', justifyContent: 'center' }}>
-      <View style={{ width: 24 * u, height: 13 * u, marginTop: -6 * u, borderLeftWidth: 6 * u, borderBottomWidth: 6 * u, borderColor: '#d8ff9a', transform: [{ rotate: '-45deg' }] }} />
+    <View accessibilityLabel={types.join(' and ')} style={{ flexDirection: 'row', gap: 2 * u }}>
+      {types.map((t) => <Image key={t} source={TYPE_ICON[t]} style={{ width: size * u, height: size * u }} />)}
     </View>
   );
 }

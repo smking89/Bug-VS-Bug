@@ -1,32 +1,39 @@
 // The battle rules. No React, no images, no clock: call step(dt) and read the state.
 import {
-  CAMPAIGN_WAVES, COLS, ENEMIES, EnemyId, GUARDIANS, GUARDIAN_SPEED, GuardianId, LANES, NECTAR,
-  REFUND, REST_BETWEEN_WAVES, SHOT_SPEED, ShotId, UNITS, UNIT_ORDER, UnitId,
+  AUTO_MERGE, BugDef, BugId, CAMPAIGN_WAVES, COLS, ENEMIES, EnemyId, GUARDIANS, GUARDIAN_SPEED, formOf, GuardianId, isHybrid,
+  LANES, maxStage, NECTAR, RECIPES, REFUND, REST_BETWEEN_WAVES, SHOT_SPEED, ShotId, UNITS, UNIT_ORDER, UnitId, WINDUP,
 } from './data';
+import { matchup, Weather, WEATHERS, weatherBoost } from './types';
 
 export type Mode = 'campaign' | 'infinite';
 export type Phase = 'prep' | 'wave' | 'won' | 'lost';
 
 export interface Unit {
-  key: number; id: UnitId; lane: number; col: number; x: number;
+  key: number; id: BugId; level: number; lane: number; col: number; x: number; spent: number;
   hp: number; maxHp: number; cooldown: number; bornAt: number; attackAt: number; hitAt: number;
+  /** When the attack in progress lands, or null between attacks. */
+  strikeAt: number | null;
 }
 export interface Enemy {
   key: number; id: EnemyId; lane: number; x: number; hp: number; maxHp: number; cooldown: number;
   slowUntil: number; slowFactor: number; poisonUntil: number; poisonRate: number;
   bornAt: number; attackAt: number; hitAt: number; biting: boolean;
 }
-export interface Shot { key: number; id: ShotId; from: UnitId; lane: number; x: number }
+export interface Shot { key: number; id: ShotId; from: BugId; level: number; boost: number; lane: number; x: number }
 export interface Guardian { id: GuardianId; lane: number; x: number; state: 'ready' | 'charging' | 'spent'; startedAt: number }
 
 export type GameEvent =
   | { type: 'place'; unit: UnitId; lane: number; x: number }
   | { type: 'recall'; lane: number; x: number }
-  | { type: 'attack'; unit: UnitId }
-  | { type: 'hit'; lane: number; x: number; metal: boolean; shot?: ShotId }
-  | { type: 'enemy-bite' }
-  | { type: 'enemy-death'; enemy: EnemyId; lane: number; x: number; bounty: number }
-  | { type: 'unit-death'; unit: UnitId; lane: number; x: number }
+  | { type: 'attack'; unit: BugId }
+  | { type: 'strike'; unit: BugId; level: number; lane: number; x: number }
+  | { type: 'merge'; result: BugId; level: number; lane: number; x: number; isNew: boolean; from: { id: BugId; level: number; lane: number; x: number } }
+  | { type: 'auto-merge'; on: boolean }
+  | { type: 'weather'; weather: Weather }
+  | { type: 'hit'; lane: number; x: number; metal: boolean; matchup: number; shot?: ShotId }
+  | { type: 'enemy-bite'; lane: number; x: number }
+  | { type: 'enemy-death'; enemy: EnemyId; lane: number; x: number; bounty: number; trampled: boolean }
+  | { type: 'unit-death'; unit: BugId; level: number; lane: number; x: number }
   | { type: 'nectar' }
   | { type: 'wave-start'; wave: number; final: boolean }
   | { type: 'wave-clear'; wave: number }
@@ -57,6 +64,13 @@ export class Battle {
   guardians: Guardian[] = GUARDIANS.map((id, lane) => ({ id, lane, x: GUARDIAN_HOME, state: 'ready', startedAt: 0 }));
   readyAt: Record<UnitId, number>;
   spawns: { at: number; id: EnemyId; lane: number }[] = [];
+  weather: Weather = 'clear';
+  autoMerges = AUTO_MERGE.start;
+  autoMergeUntil = -1;
+  /** Hybrids made in this battle. */
+  discovered: BugId[] = [];
+  private nextAutoMerge = 0;
+  private forecast: Weather[] = [];
   private spawnTotal = 0;
   private events: GameEvent[] = [];
   private nextKey = 1;
@@ -101,15 +115,15 @@ export class Battle {
     this.nectar -= def.cost;
     this.readyAt[id] = this.time + def.recharge;
     this.units.push({
-      key: this.nextKey++, id, lane, col, x: col + 0.5, hp: def.hp, maxHp: def.hp,
-      cooldown: 0.5, bornAt: this.time, attackAt: -9, hitAt: -9,
+      key: this.nextKey++, id, level: 1, lane, col, x: col + 0.5, spent: def.cost, hp: def.hp, maxHp: def.hp,
+      cooldown: 0.5, bornAt: this.time, attackAt: -9, hitAt: -9, strikeAt: null,
     });
     this.events.push({ type: 'place', unit: id, lane, x: col + 0.5 });
     return 'ok';
   }
 
   refundFor(unit: Unit) {
-    return Math.floor((UNITS[unit.id].cost * REFUND * unit.hp) / unit.maxHp / 5) * 5;
+    return Math.floor((unit.spent * REFUND * unit.hp) / unit.maxHp / 5) * 5;
   }
 
   recall(key: number) {
@@ -120,6 +134,61 @@ export class Battle {
     this.units = this.units.filter((u) => u !== unit);
     this.events.push({ type: 'recall', lane: unit.lane, x: unit.x });
     return refund;
+  }
+
+  /** What two placed bugs would become, or null if they don't go together. */
+  mergeResult(a: Unit, b: Unit): { id: BugId; level: number } | null {
+    if (a === b) return null;
+    if (a.id === b.id) return a.level === b.level && a.level < maxStage(a.id) ? { id: a.id, level: a.level + 1 } : null;
+    if (isHybrid(a.id) || isHybrid(b.id)) return null;
+    const recipe = RECIPES.find(([p, q]) => (p === a.id && q === b.id) || (p === b.id && q === a.id));
+    return recipe ? { id: recipe[2], level: Math.min(a.level, b.level, maxStage(recipe[2])) } : null;
+  }
+
+  partnersOf(unit: Unit) { return this.units.filter((u) => this.mergeResult(unit, u)); }
+
+  /** Merges the first bug into the second, which keeps its tile. */
+  merge(fromKey: number, intoKey: number): boolean {
+    const from = this.units.find((u) => u.key === fromKey);
+    const into = this.units.find((u) => u.key === intoKey);
+    const result = from && into && !this.over ? this.mergeResult(from, into) : null;
+    if (!from || !into || !result) return false;
+    const health = Math.max(from.hp / from.maxHp, into.hp / into.maxHp);
+    const maxHp = formOf(result.id, result.level).hp;
+    const isNew = isHybrid(result.id) && !this.discovered.includes(result.id);
+    if (isNew) this.discovered.push(result.id);
+    this.units = this.units.filter((u) => u !== from);
+    Object.assign(into, {
+      ...result, key: this.nextKey++, spent: from.spent + into.spent, maxHp, hp: Math.ceil(maxHp * health),
+      cooldown: 0.4, bornAt: this.time, attackAt: -9, hitAt: -9, strikeAt: null,
+    });
+    this.events.push({ type: 'merge', ...{ result: result.id, level: result.level }, lane: into.lane, x: into.x, isNew, from: { id: from.id, level: from.level, lane: from.lane, x: from.x } });
+    return true;
+  }
+
+  get autoMerging() { return this.time < this.autoMergeUntil; }
+
+  startAutoMerge() {
+    if (this.over || this.autoMerges <= 0 || this.autoMerging) return false;
+    this.autoMerges -= 1;
+    this.autoMergeUntil = this.time + AUTO_MERGE.seconds;
+    this.nextAutoMerge = this.time;
+    this.events.push({ type: 'auto-merge', on: true });
+    return true;
+  }
+
+  /** Only merges within a lane, so it never leaves another lane undefended. */
+  private stepAutoMerge(dt: number) {
+    if (this.autoMergeUntil < 0) return;
+    if (!this.autoMerging) {
+      if (this.time - dt < this.autoMergeUntil) this.events.push({ type: 'auto-merge', on: false });
+      return;
+    }
+    if (this.time < this.nextAutoMerge) return;
+    this.nextAutoMerge = this.time + AUTO_MERGE.every;
+    for (const a of this.units) for (const b of this.units) {
+      if (a.lane === b.lane && a.col < b.col && this.mergeResult(a, b)) { this.merge(a.key, b.key); return; }
+    }
   }
 
   /** The Ready button. Starts the next wave now. */
@@ -148,6 +217,7 @@ export class Battle {
     } else {
       this.stepSpawns();
     }
+    this.stepAutoMerge(dt);
     this.stepUnits(dt);
     this.stepShots(dt);
     this.stepGuardians(dt);
@@ -181,20 +251,29 @@ export class Battle {
 
   private stepUnits(dt: number) {
     for (const u of this.units) {
+      const def = formOf(u.id, u.level);
+      if (def.regen) u.hp = Math.min(u.maxHp, u.hp + u.maxHp * def.regen * dt);
       u.cooldown -= dt;
-      if (u.cooldown > 0) continue;
-      const def = UNITS[u.id];
+      if (u.strikeAt === null && u.cooldown > 0) continue;
+      if (u.strikeAt !== null && this.time < u.strikeAt) continue;
       const targets = this.enemies.filter(
         (e) => e.lane === u.lane && e.hp > 0 && e.x <= COLS + 0.1 && e.x > u.x - 0.4 && e.x - u.x <= def.range,
       );
-      if (!targets.length) { u.cooldown = 0; continue; }
-      u.cooldown = def.every;
-      u.attackAt = this.time;
-      this.events.push({ type: 'attack', unit: u.id });
+      if (u.strikeAt === null) {
+        if (!targets.length) { u.cooldown = 0; continue; }
+        u.cooldown = def.every;
+        u.attackAt = this.time;
+        u.strikeAt = this.time + Math.min(WINDUP, def.every / 2);
+        this.events.push({ type: 'attack', unit: u.id });
+        continue;
+      }
+      u.strikeAt = null;
+      this.events.push({ type: 'strike', unit: u.id, level: u.level, lane: u.lane, x: u.x });
+      const boost = weatherBoost(this.weather, def.types);
       if (def.shot) {
-        this.shots.push({ key: this.nextKey++, id: def.shot, from: u.id, lane: u.lane, x: u.x + 0.35 });
+        this.shots.push({ key: this.nextKey++, id: def.shot, from: u.id, level: u.level, boost, lane: u.lane, x: u.x + 0.35 });
       } else {
-        for (const e of targets) this.hurt(e, def.damage);
+        for (const e of targets) this.strike(e, def, boost);
       }
     }
   }
@@ -213,15 +292,11 @@ export class Battle {
         if (s.x < COLS + 0.6) live.push(s);
         continue;
       }
-      const def = UNITS[s.from];
+      const def = formOf(s.from, s.level);
       const hits = def.splash
         ? this.enemies.filter((e) => e.lane === s.lane && e.hp > 0 && Math.abs(e.x - target!.x) <= def.splash!)
         : [target];
-      for (const e of hits) {
-        this.hurt(e, def.damage, s.id);
-        if (def.slow) { e.slowUntil = this.time + def.slow.seconds; e.slowFactor = def.slow.factor; }
-        if (def.poison) { e.poisonUntil = this.time + def.poison.seconds; e.poisonRate = def.poison.perSecond; }
-      }
+      for (const e of hits) this.strike(e, def, s.boost, s.id);
     }
     this.shots = live;
   }
@@ -243,7 +318,8 @@ export class Battle {
         if (e.hp <= 0) continue;
       }
       const def = ENEMIES[e.id];
-      const pace = e.slowUntil > this.time ? e.slowFactor : 1;
+      const mood = weatherBoost(this.weather, def.types);
+      const pace = (e.slowUntil > this.time ? e.slowFactor : 1) * (1 + (mood - 1) / 2);
       e.cooldown -= dt * pace;
       const prey = this.units.find((u) => u.lane === e.lane && u.hp > 0 && e.x >= u.x - 0.2 && e.x - u.x <= REACH);
       e.biting = !!prey;
@@ -251,9 +327,9 @@ export class Battle {
         if (e.cooldown <= 0) {
           e.cooldown = def.every;
           e.attackAt = this.time;
-          prey.hp -= def.bite;
+          prey.hp -= def.bite * mood * matchup(def.types, formOf(prey.id, prey.level).types);
           prey.hitAt = this.time;
-          this.events.push({ type: 'enemy-bite' });
+          this.events.push({ type: 'enemy-bite', lane: prey.lane, x: prey.x });
         }
         continue;
       }
@@ -271,10 +347,13 @@ export class Battle {
     }
   }
 
-  private hurt(e: Enemy, damage: number, shot?: ShotId) {
-    e.hp -= damage;
+  private strike(e: Enemy, def: BugDef, boost: number, shot?: ShotId) {
+    const m = matchup(def.types, ENEMIES[e.id].types);
+    e.hp -= def.damage * boost * m;
     e.hitAt = this.time;
-    this.events.push({ type: 'hit', lane: e.lane, x: e.x, metal: ENEMIES[e.id].metal, shot });
+    if (def.slow) { e.slowUntil = this.time + def.slow.seconds; e.slowFactor = def.slow.factor; }
+    if (def.poison) { e.poisonUntil = this.time + def.poison.seconds; e.poisonRate = def.poison.perSecond * boost * m; }
+    this.events.push({ type: 'hit', lane: e.lane, x: e.x, metal: ENEMIES[e.id].metal, matchup: m, shot });
   }
 
   private bury() {
@@ -284,12 +363,12 @@ export class Battle {
         const bounty = ENEMIES[e.id].bounty;
         this.kills += 1;
         this.nectar = Math.min(NECTAR.max, this.nectar + bounty);
-        this.events.push({ type: 'enemy-death', enemy: e.id, lane: e.lane, x: e.x, bounty });
+        this.events.push({ type: 'enemy-death', enemy: e.id, lane: e.lane, x: e.x, bounty, trampled: this.guardians[e.lane].state === 'charging' });
       }
       this.enemies = this.enemies.filter((e) => e.hp > 0);
     }
     if (this.units.some((u) => u.hp <= 0)) {
-      for (const u of this.units) if (u.hp <= 0) this.events.push({ type: 'unit-death', unit: u.id, lane: u.lane, x: u.x });
+      for (const u of this.units) if (u.hp <= 0) this.events.push({ type: 'unit-death', unit: u.id, level: u.level, lane: u.lane, x: u.x });
       this.units = this.units.filter((u) => u.hp > 0);
     }
   }
@@ -304,6 +383,15 @@ export class Battle {
     }
     this.phase = 'prep';
     this.rest = REST_BETWEEN_WAVES;
+    if (this.wave % AUTO_MERGE.earnedEvery === 0) this.autoMerges += 1;
+    this.changeWeather();
+  }
+
+  /** Rolled as a wave ends, so there is time to prepare. Every weather comes up once before any repeats. */
+  private changeWeather() {
+    if (!this.forecast.length) this.forecast = this.shuffle(WEATHERS.filter((w) => w !== this.weather));
+    this.weather = this.forecast.pop()!;
+    this.events.push({ type: 'weather', weather: this.weather });
   }
 
   /** Enemy health grows every wave, and faster past wave 12, so infinite mode always ends. */
@@ -312,7 +400,7 @@ export class Battle {
   }
 
   private planWave(wave: number) {
-    let budget = Math.round(2 + wave * 2 + wave * wave * 0.43);
+    let budget = Math.round(2 + wave * 2 + wave * wave * 0.65);
     const picks: EnemyId[] = [];
     const pool = (Object.keys(ENEMIES) as EnemyId[]).filter((id) => ENEMIES[id].fromWave <= wave);
     while (budget > 0) {
@@ -327,20 +415,19 @@ export class Battle {
     let bag: number[] = [];
     return picks.map((id) => {
       // Lanes come from a shuffled bag, so no lane is ignored or flooded by bad luck.
-      if (!bag.length) bag = this.shuffledLanes();
+      if (!bag.length) bag = this.shuffle(Array.from({ length: LANES }, (_, i) => i));
       const spawn = { at, id, lane: bag.pop()! };
       at += gap * (0.6 + this.random() * 0.8);
       return spawn;
     });
   }
 
-  private shuffledLanes() {
-    const lanes = Array.from({ length: LANES }, (_, i) => i);
-    for (let i = lanes.length - 1; i > 0; i--) {
+  private shuffle<T>(items: T[]) {
+    for (let i = items.length - 1; i > 0; i--) {
       const j = Math.floor(this.random() * (i + 1));
-      [lanes[i], lanes[j]] = [lanes[j], lanes[i]];
+      [items[i], items[j]] = [items[j], items[i]];
     }
-    return lanes;
+    return items;
   }
 
   private random() {

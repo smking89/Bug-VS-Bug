@@ -1,5 +1,5 @@
-import { BarlowCondensed_600SemiBold } from '@expo-google-fonts/barlow-condensed/600SemiBold';
-import { BarlowCondensed_800ExtraBold } from '@expo-google-fonts/barlow-condensed/800ExtraBold';
+import { SairaCondensed_600SemiBold } from '@expo-google-fonts/saira-condensed/600SemiBold';
+import { SairaCondensed_800ExtraBold } from '@expo-google-fonts/saira-condensed/800ExtraBold';
 import { useAssets } from 'expo-asset';
 import { useFonts } from 'expo-font';
 import * as ScreenOrientation from 'expo-screen-orientation';
@@ -16,7 +16,7 @@ import { StageView } from './src/ui/stage';
 import { TitleScreen } from './src/ui/TitleScreen';
 
 export default function App() {
-  const [fonts, fontError] = useFonts({ BarlowCondensed_600SemiBold, BarlowCondensed_800ExtraBold });
+  const [fonts, fontError] = useFonts({ SairaCondensed_600SemiBold, SairaCondensed_800ExtraBold });
   const [images, imageError] = useAssets(PRELOAD);
   const [game, setGame] = useState<{ mode: Mode; round: number } | null>(null);
   const [mute, setMute] = useState(false);
@@ -35,8 +35,9 @@ export default function App() {
       <StageView
         backdrop={({ w, h, u }) => {
           // Runs past the stage on both sides so notches and wide screens are covered.
-          const bh = h * u, bw = Math.max((bh * 1600) / 720, w * u * 1.2);
-          return <Image source={SKIN.background} resizeMode="stretch" style={{ position: 'absolute', height: bh, width: bw, left: (w * u - bw) / 2, top: 0 }} />;
+          // Its fence ends just above the lawn.
+          const bh = h * u * 1.08, bw = Math.max((bh * 1600) / 720, w * u * 1.2);
+          return <Image source={SKIN.background} resizeMode="stretch" style={{ position: 'absolute', height: bh, width: bw, left: (w * u - bw) / 2, top: -44 * u }} />;
         }}
       >
         {game ? (
