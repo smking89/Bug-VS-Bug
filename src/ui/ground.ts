@@ -34,7 +34,9 @@ export class GroundPainter {
     if (!sheet?.pic) return null;
     const at = `${w}x${h}`, old = this.images.get(name);
     if (old?.pic === sheet.pic && old.at === at) return old.shader;
-    const m = this.Skia.Matrix().scale(w / sheet.fw, h / sheet.fh);
+    // On a phone scale() changes the matrix and returns nothing, so it can't be chained.
+    const m = this.Skia.Matrix();
+    m.scale(w / sheet.fw, h / sheet.fh);
     const mode = repeat ? REPEAT : CLAMP;
     const shader = sheet.pic.makeShaderOptions(mode, mode, LINEAR, NONE, m);
     this.images.set(name, { pic: sheet.pic, at, shader });
