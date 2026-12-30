@@ -263,6 +263,11 @@ export class Battle {
   /** Every bug on the lawn, one merge away or coming this wave, for loading its movement early. */
   formsInReach(card?: UnitId | null): string {
     const forms = new Set<string>([...this.enemies, ...this.spawns].map((e) => e.id));
+    // Between waves, whatever may come next, so nothing is loaded while the bugs fight.
+    if (this.phase === 'prep') {
+      if (this.lesson) this.lesson.waves[this.wave]?.forEach((id) => forms.add(id));
+      else for (const id of Object.keys(ENEMIES) as EnemyId[]) if (ENEMIES[id].fromWave <= this.wave + 1 && !isBoss(id)) forms.add(id);
+    }
     // Those that may rise tonight.
     if (this.mode === 'zombie') {
       for (const e of this.enemies) if (!e.risen && e.hp < e.maxHp) forms.add(`zombie-${e.id}`);

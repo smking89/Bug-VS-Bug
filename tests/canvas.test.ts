@@ -36,8 +36,14 @@ test('a battle is painted on the phone canvas', async () => {
   for (let t = 0; t < 7; t += 1 / 60) b.step(1 / 60);
   const surface = Skia.Surface.Make(1280, 720)!, c = surface.getCanvas();
   c.drawColor(Skia.Color('#27451f')); c.scale(2, 2);
+  const { GroundPainter } = await import('../src/ui/ground');
+  const ground = new GroundPainter(Skia, sheetFor as never, 2);
+  if (process.env.WEATHER) b.weather = process.env.WEATHER as never;
+  const scene = { battle: b, board: (process.env.BOARD ?? null) as never, night: !!process.env.NIGHT, quality: 'high' as const };
+  ground.under(c, stage, scene);
   pen.begin(c);
   paintField(pen, b, [{ kind: 'text', at: b.time - 0.3, lane: 2, x: 4, text: 'STRONG!', color: '#ffd76a' }] as never, b.units[0].key, b.time - 0.2, stage);
+  ground.over(c, stage, scene);
   surface.flush();
   const picture = surface.makeImageSnapshot();
   if (process.env.SHOT) writeFileSync(process.env.SHOT, picture.encodeToBytes());

@@ -103,6 +103,8 @@ export const stripsOf = (art: Art) => Object.values(art).filter(isStrip);
 export const STRIPS = [...Object.values(BURST_ART)];
 /** What the loading screen itself needs. */
 export const PRELOAD = [require('../assets/brand/loading.jpg'), UI_ART.logo, LOADING_BAR.frame, LOADING_BAR.grass, SOD.sheet, PUSHER.sheet].filter(Boolean) as number[];
+/** Painted only on the battle's canvas, which loads its own copies on a phone. */
+export const ON_CANVAS = new Set<number>([...Object.values(LAWN), ...Object.values(BLADES), ...Object.values(SHOT_ART), ...Object.values(DEBRIS).map((d) => d.sheet), GUST, BOULDER, MUTINY_MARK, GROUND_CRACK, GRAVE] as number[]);
 export const LATER = [
   ...bodies.flatMap((b) => [b.still, b.running]), ...Object.values(SHOT_ART), ...Object.values(TYPE_ICON), ...Object.values(WEATHER_ICON), ...Object.values(POWER_ICON).flat(), MUTINY_MARK, GROUND_CRACK, GRAVE,
   COIN, ...Object.values(SKIN), ...Object.values(LAWN), ...Object.values(BLADES), GUST, BOULDER, DIRT, ...Object.values(DEBRIS).map((d) => d.sheet), ...Object.values(WORDS).map((w) => w.image),

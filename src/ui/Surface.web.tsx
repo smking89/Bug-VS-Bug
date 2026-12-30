@@ -9,6 +9,7 @@ import { useStage } from './stage';
 import { warm } from './warm';
 
 export const drawnWith = () => 'Canvas';
+export const paintsGround = () => false;
 export interface SurfaceHandle { draw(): void }
 const sharp = () => Math.min(2, devicePixelRatio || 1);
 
@@ -94,7 +95,7 @@ class CanvasPen implements Pen {
   }
 }
 
-export function Surface({ paint, handle, forms }: { paint: (pen: Pen) => void; handle: RefObject<SurfaceHandle | null>; /** Bugs whose movement should be ready. */ forms: string }) {
+export function Surface({ paint, handle, forms }: { paint: (pen: Pen) => void; handle: RefObject<SurfaceHandle | null>; /** Bugs whose movement should be ready. */ forms: string; scene?: unknown; onFail?: () => void }) {
   const stage = useStage();
   const el = useRef<HTMLCanvasElement>(null);
   const pen = useRef<CanvasPen>(null);

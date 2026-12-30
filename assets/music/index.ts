@@ -1,4 +1,4 @@
-// Battle music for Bug VS Bug: Infinite Warfare. Three versions of one 64-bar tune (144 BPM, E minor,
+// Battle music for Bug VS Bug: Infinite Swarm. Three versions of one 64-bar tune (144 BPM, E minor,
 // exactly 106.6667 s), bar for bar the same, so the game can fade between them at any moment.
 export type MusicLevel = 'calm' | 'battle' | 'final';
 export const MUSIC_SECONDS = 5120000 / 48000;

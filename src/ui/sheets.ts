@@ -7,7 +7,7 @@ import { type PhoneSheet, shrink, type SkiaApi } from './skiaPen';
 const BUDGET = 170e6; // bytes of ready pictures
 const sheets = new Map<ImageSourcePropType, PhoneSheet>();
 let line: Promise<unknown> = Promise.resolve();
-const breath = () => new Promise((r) => setTimeout(r, 8));
+const breath = () => new Promise((r) => setTimeout(r, 40));
 
 /** Where a bundled file can be read from: the copy on the phone, or inside a finished app. */
 async function place(module: number) {

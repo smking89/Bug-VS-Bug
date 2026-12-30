@@ -1,6 +1,8 @@
-# Bug VS Bug: Infinite Warfare
+# Bug VS Bug: Infinite Swarm
 
 The battle, with merging, evolution, types and weather. One Expo project (SDK 58) for iPhone, Android and web.
+
+After changing art or sounds, also run `node scripts/make-phone-art.mjs` or `node scripts/make-phone-sounds.mjs`: phones use their own lighter copies.
 
 ## Play it
 1. Install Node 22.13 or newer, then in this folder run `npm install`.

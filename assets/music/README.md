@@ -1,6 +1,6 @@
 # Battle music
 
-An original theme for Bug VS Bug: Infinite Warfare. 144 BPM, E minor, 64 bars, 1:46.67 per loop.
+An original theme for Bug VS Bug: Infinite Swarm. 144 BPM, E minor, 64 bars, 1:46.67 per loop.
 
 | File | Use |
 |---|---|

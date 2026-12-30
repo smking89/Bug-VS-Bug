@@ -1,80 +1,94 @@
 // How sounds come out of a phone. speakers.web.ts does the same for browsers.
 import { Asset } from 'expo-asset';
+import { AT, QUIET } from './all.generated';
 import { type AudioPlayer, type AudioSource, createAudioPlayer, setAudioModeAsync, setIsAudioActiveAsync } from 'expo-audio';
 
 export interface Sound { source: AudioSource; volume: number }
-const VOICES = 2; // copies of one sound that may overlap
-/** A phone only has room for so many ready sounds. The one unheard for longest gives up its place. */
-const MOST = 16;
-const pools: Record<string, { players: AudioPlayer[]; next: number }> = {};
-const heard: string[] = [];
-const files: Record<string, string> = {};
 /** What went wrong last, for the test tools. */
 export let soundTrouble = '';
 const trouble = (e: unknown) => { soundTrouble = e instanceof Error ? e.message : String(e); };
 
-/** Gets the sound system ready and copies the short sounds onto the phone, so none has to travel over Wi-Fi in a battle. */
-export async function ready(all: Record<string, Sound>) {
+// Every short sound lives in one file (scripts/make-phone-sounds.mjs) that a handful of voices jump about in.
+// Opening a player, starting one and pausing one each stop the whole game until the phone's main thread has
+// time, so in a battle the voices are left running, on silence, and are only ever told to jump.
+const VOICES = 6;
+const TAIL = 0.08; // past the end of a sound, still inside the gap after it
+const REST = 4000; // milliseconds on silence before a voice is paused
+const BUSY = 40; // at most one new sound in this many milliseconds, apart from the first few
+interface Voice { player: AudioPlayer; from: number; until: number; running: boolean; end?: ReturnType<typeof setTimeout>; volume: number }
+const voices: Voice[] = [];
+let source: AudioSource | null = null;
+let lastStart = 0;
+
+/** Gets the sound system ready and copies the sounds onto the phone, so none has to travel over Wi-Fi in a battle. */
+export async function ready(_all?: Record<string, Sound>) {
   // Played even when a phone is silenced, like other games. The player has a sound button for quiet.
   setAudioModeAsync({ playsInSilentMode: true, interruptionMode: 'mixWithOthers', allowsRecording: false, shouldPlayInBackground: false }).catch(trouble);
-  const names = Object.keys(all);
-  const next = async () => {
-    for (let name = names.shift(); name; name = names.shift()) {
-      try {
-        const file = await Asset.fromModule(all[name].source as number).downloadAsync();
-        if (file.localUri) files[name] = file.localUri;
-      } catch (e) { trouble(e); }
-    }
-  };
-  await Promise.all([next(), next(), next(), next()]);
+  const file = require('../../assets/sfx-phone/all.wav') as number;
+  let here: AudioSource = file;
+  try {
+    const got = await Asset.fromModule(file).downloadAsync();
+    if (got.localUri) here = { uri: got.localUri };
+  } catch (e) { trouble(e); }
+  source = here;
+  while (voices.length < VOICES) addVoice();
 }
 
 /** Gives a player's decoder and output back to the phone. On Android remove() alone keeps both until some later clean-up, and once about 30 are held the phone plays nothing more. */
 function letGo(p: AudioPlayer) {
   try { p.pause(); p.remove(); p.release(); } catch (e) { trouble(e); }
 }
-function open(key: string, s: Sound, failed: () => void) {
-  const player = createAudioPlayer(files[key] ? { uri: files[key] } : s.source);
-  player.volume = s.volume;
+function open(from: AudioSource, volume: number, failed: () => void) {
+  // The phone reports on its players only now and then: nothing here waits for it.
+  const player = createAudioPlayer(from, { updateInterval: 5000 });
+  player.volume = volume;
   player.addListener('playbackStatusUpdate', (now) => { if (now.error) { trouble(now.error); failed(); } });
   return player;
 }
-function empty(key: string) {
-  const old = pools[key]?.players ?? [];
-  pools[key] = { players: [], next: 0 };
-  old.forEach((p) => p && letGo(p));
+function addVoice() {
+  if (!source) return;
+  try {
+    const v: Voice = { player: open(source, 1, () => drop(v)), from: 0, until: 0, running: false, volume: 1 };
+    voices.push(v);
+  } catch (e) { trouble(e); }
 }
-// After a player fails, the longest unheard ones make way too, so sound comes back by itself.
-const pooled = (key: string, s: Sound): AudioPlayer => { const mine = open(key, s, () => { if (pools[key]?.players.includes(mine)) { empty(key); makeRoom(null, MOST / 2); } }); return mine; };
-function makeRoom(key: string | null, most = MOST) {
-  if (key) {
-    const i = heard.indexOf(key);
-    if (i >= 0) heard.splice(i, 1);
-    heard.push(key);
-  }
-  while (heard.length > 1 && Object.values(pools).reduce((n, p) => n + p.players.filter(Boolean).length, 0) > most) empty(heard.shift()!);
+/** A voice that failed is replaced a moment later, so sound comes back by itself. */
+function drop(v: Voice) {
+  const i = voices.indexOf(v);
+  if (i < 0) return;
+  voices.splice(i, 1);
+  clearTimeout(v.end);
+  letGo(v.player);
+  setTimeout(() => { if (voices.length < VOICES) addVoice(); }, 1000);
 }
+const jump = (v: Voice, to: number) => { void Promise.resolve(v.player.seekTo(to, 0, 0)).catch(trouble); };
 
 export function play(key: string, s: Sound) {
+  const spot = AT[key];
+  if (!spot || !voices.length) return;
   try {
-    const pool = (pools[key] ??= { players: [], next: 0 });
-    let player = pool.players[pool.next];
-    if (player) { player.volume = s.volume; player.seekTo(0); }
-    else player = pool.players[pool.next] = pooled(key, s);
-    pool.next = (pool.next + 1) % VOICES;
-    player.play();
-    makeRoom(key);
+    const now = Date.now();
+    const free = voices.filter((v) => v.until <= now);
+    // In a crowd some sounds are left out: nobody can tell fifteen a second apart.
+    if (free.length < VOICES / 2 && now - lastStart < BUSY) return;
+    // A voice still running on silence first, then a paused one, then the one heard for longest.
+    const v = free.find((x) => x.running) ?? free[0] ?? voices.reduce((a, b) => (b.from < a.from ? b : a));
+    lastStart = now;
+    clearTimeout(v.end);
+    if (v.volume !== s.volume) { v.volume = s.volume; v.player.volume = s.volume; }
+    jump(v, spot[0]);
+    if (!v.running) { v.running = true; v.player.play(); }
+    v.from = now;
+    v.until = now + (spot[1] + TAIL) * 1000;
+    v.end = setTimeout(() => {
+      jump(v, QUIET);
+      v.end = setTimeout(() => { v.running = false; try { v.player.pause(); } catch (e) { trouble(e); } }, REST);
+    }, (spot[1] + TAIL) * 1000);
   } catch (e) { trouble(e); } // A sound that fails must never stop the battle.
 }
 
-/** Loads a sound before it is needed, so its first play is on time. */
-export function warm(key: string, s: Sound) {
-  try {
-    const pool = (pools[key] ??= { players: [], next: 0 });
-    if (!pool.players.length) pool.players[0] = pooled(key, s);
-    makeRoom(key);
-  } catch (e) { trouble(e); }
-}
+/** Nothing to do on a phone: every sound is ready from the start. */
+export function warm(_key: string, _s: Sound) {}
 
 const loops: Record<string, { key: string; player: AudioPlayer } | null> = {};
 /** Plays one endless sound in this slot, or pauses it with null. */
@@ -84,9 +98,9 @@ export function loop(slot: string, key: string | null, s?: Sound) {
     if (!key || !s) { now?.player.pause(); return; }
     if (now && now.key !== key) { letGo(now.player); now = null; }
     if (!now) {
-      const mine = (now = loops[slot] = { key, player: open(key, s, () => {
+      const mine = (now = loops[slot] = { key, player: open(s.source, s.volume, () => {
         if (loops[slot] !== mine) return;
-        loops[slot] = null; letGo(mine.player); makeRoom(null, MOST / 2);
+        loops[slot] = null; letGo(mine.player);
         setTimeout(() => { if (!loops[slot]) loop(slot, key, s); }, 1000);
       }) });
       now.player.loop = true;
@@ -114,12 +128,12 @@ export async function check(s: Sound): Promise<Check> {
   } catch (e) { return { ok: false, line: `Error: ${e instanceof Error ? e.message : String(e)}` }; } finally { if (p) letGo(p); }
 }
 /** What the sound system is doing, in a line for the sound check. */
-export const state = () => `${Object.keys(files).length} files ready, ${Object.values(pools).reduce((n, p) => n + p.players.filter(Boolean).length, 0)} players open`;
+export const state = () => (voices.length ? `${voices.length} voices ready, ${voices.filter((v) => v.running).length} in use` : 'Not ready yet');
 /** Throws everything away and starts over. */
 export async function restart() {
   soundTrouble = '';
-  for (const key of Object.keys(pools)) empty(key);
-  heard.length = 0;
+  for (const v of voices.splice(0)) { clearTimeout(v.end); letGo(v.player); }
   for (const slot of Object.keys(loops)) { const l = loops[slot]; if (l) letGo(l.player); loops[slot] = null; }
   try { await setIsAudioActiveAsync(true); await setAudioModeAsync({ playsInSilentMode: true, interruptionMode: 'mixWithOthers', allowsRecording: false, shouldPlayInBackground: false }); } catch (e) { trouble(e); }
+  await ready();
 }

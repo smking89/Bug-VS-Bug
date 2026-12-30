@@ -1,7 +1,8 @@
 import { Fragment, memo } from 'react';
 import { Image, Platform, View } from 'react-native';
-import { Art, formArt, GUARDIAN_ART, LATER, Pose, Strip, STRIPS, stripsOf } from '../art';
+import { Art, formArt, GUARDIAN_ART, LATER, ON_CANVAS, Pose, Strip, STRIPS, stripsOf } from '../art';
 
+import { drawn } from './drawn';
 import type { GuardianId } from '../game/data';
 /** How far down its frame a bug's feet are. */
 export const GROUND = 0.94;
@@ -82,10 +83,11 @@ export const attackClock = (strip: Strip | undefined, since: number, windup: num
 
 /** Keeps every strip decoded, so a bug never blinks when it changes pose. */
 export const Prewarm = memo(function Prewarm() {
+  const web = Platform.OS === 'web', canvas = !web && drawn.onCanvas();
   return (
     <View pointerEvents="none" style={{ position: 'absolute', width: 1, height: 1, overflow: 'hidden', opacity: 0.01 }}>
-      {LATER.map((s, i) => <Image key={`s${i}`} source={s} fadeDuration={0} style={{ position: 'absolute', width: 1, height: 1 }} />)}
-      {Platform.OS === 'web' ? null : STRIPS.map(tiny)}
+      {LATER.filter((s) => web || !canvas || !ON_CANVAS.has(s)).map((s, i) => <Image key={`s${i}`} source={s} fadeDuration={0} style={{ position: 'absolute', width: 1, height: 1 }} />)}
+      {web || canvas ? null : STRIPS.map(tiny)}
     </View>
   );
 });

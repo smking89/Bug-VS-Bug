@@ -9,12 +9,8 @@ import type { Weather } from '../game/types';
 import { Slide, Sway } from './motion';
 import { useQuality } from '../quality';
 import { useStage } from './stage';
+import { FADE, WIND } from './wind';
 
-/** How hard the wind blows: lean in degrees, and seconds per sway. */
-const WIND: Record<Weather, [number, number]> = {
-  clear: [9, 2.6], fog: [5, 3.6], heatwave: [6, 3.4], rain: [13, 1.7], 'toxic-rain': [13, 1.8], thunderstorm: [20, 1.1], sandstorm: [24, 0.9], blizzard: [20, 1.1],
-};
-const FADE = 1.2; // the border between two colors fades over this many tiles
 const STEPS = 6;
 /** Slices of a lane as [from, to, strength]: one large one, then thin ones that fade out toward the border. */
 const slices = (front: number, side: 1 | -1): [number, number, number][] => {

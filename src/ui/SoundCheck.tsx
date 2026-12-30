@@ -45,7 +45,7 @@ export function SoundCheck({ muted, onUnmute, onClose }: { muted: boolean; onUnm
             {rows.map(([name, value, color]) => (
               <View key={name} style={{ flexDirection: 'row', width: '100%', gap: 14 * u }}>
                 <View style={{ width: 190 * u }}><T size={23} color={SILVER} bold={false} lines={1}>{name}</T></View>
-                <View style={{ flex: 1 }}><T size={23} color={color} lines={name === 'Last problem' ? 2 : 1}>{value}</T></View>
+                <View style={{ flex: 1 }}><T size={23} color={color} lines={name.startsWith('Last') ? 2 : 1}>{value}</T></View>
               </View>
             ))}
             <T size={21} color={GOLD} bold={false} lines={2} style={{ textAlign: 'center', marginTop: 4 * u }}>{help}</T>

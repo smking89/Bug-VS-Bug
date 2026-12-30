@@ -15,11 +15,11 @@ import { Coach, type Spot } from './Guide';
 import { Sky, Tiles } from './Field';
 import { type Fx, lifeOf, SHELL } from './fx';
 import { type Drag, paintField } from './paint';
-import { countFrame, newBattleSpeed } from './speed';
-import { Surface, type SurfaceHandle } from './Surface';
+import { countFrame, spend, newBattleSpeed } from './speed';
+import { paintsGround, Surface, type SurfaceHandle } from './Surface';
 import { TEST_TOOLS, testing } from '../testing';
 import { SpeedLabel, TestTools } from './TestTools';
-import { quality } from '../quality';
+import { quality, qualityOf } from '../quality';
 import { buzz } from './buzz';
 import { SettingsScreen } from './SettingsScreen';
 import { crackStage } from './cracks';
@@ -71,6 +71,8 @@ export function BattleScreen({ mode, lesson, name, onNext, onSkip, team, onTeam,
   const [bag, setBag] = useState(false);
   const [shop, setShop] = useState(false);
   const { settings } = useSave();
+  /** On phones the lawn and weather are part of the canvas. */
+  const [canvas, setCanvas] = useState(paintsGround);
   const [tuning, setTuning] = useState(false);
   const [tools, setTools] = useState(false);
   /** Coins from this battle. */
@@ -264,7 +266,7 @@ export function BattleScreen({ mode, lesson, name, onNext, onSkip, team, onTeam,
 
   useEffect(() => {
     if (paused) return;
-    let raf = 0, last = 0, owed = 0, shaking = false, turn = 0;
+    let raf = 0, last = 0, owed = 0, shaking = false, turn = 0, barsAt = 0;
     const frame = (ms: number) => {
       countFrame(ms);
       // A slow frame slows the battle down instead of skipping ahead.
@@ -272,25 +274,33 @@ export function BattleScreen({ mode, lesson, name, onNext, onSkip, team, onTeam,
       last = ms;
       if (freeze.current > 0) { freeze.current -= 16; owed = 0; raf = requestAnimationFrame(frame); return; }
       let moved = false;
+      const began = performance.now();
       while (owed >= STEP) { battle.step(STEP); owed -= STEP; moved = true; }
       if (moved) {
         battle.drainEvents().forEach(react);
         fx.current = fx.current.filter((f) => battle.time - f.at < lifeOf(f));
+        const ruled = performance.now();
+        spend('rules', ruled - began);
         // The lowest graphics paint every other frame.
         if (quality() !== 'low' || (turn ^= 1)) surface.current?.draw();
+        spend('paint', performance.now() - ruled);
         // The nuke's flash fills the canvas, so the lawn holds still until it fades.
         const blinding = fx.current.some((f) => f.kind === 'mushroom' && battle.time - f.at < 0.3);
         const t = battle.time, hard = !blinding && t < shake.current.until ? shake.current.size * Math.min(1, (shake.current.until - t) * 5) * u : 0;
         if (hard || shaking) sway.setValue({ x: Math.sin(t * 95) * hard, y: Math.cos(t * 71) * hard * 0.7 });
         shaking = hard > 0;
-        const key = barKey(battle) + groundKey(battle.ground) + (banner.current && t < banner.current.until ? banner.current.text : '') + (nudge.current && Date.now() < nudge.current.until ? nudge.current.text : '');
+        // The bars are rebuilt at most eight times a second.
+        if (ms - barsAt >= 120 || battle.over) {
+        barsAt = ms;
+        const key = barKey(battle) + (canvas ? '' : groundKey(battle.ground)) + (banner.current && t < banner.current.until ? banner.current.text : '') + (nudge.current && Date.now() < nudge.current.until ? nudge.current.text : '');
         if (key !== shown.current) { shown.current = key; redraw((n) => n + 1); }
+        }
       }
       if (!battle.over) raf = requestAnimationFrame(frame);
     };
     raf = requestAnimationFrame(frame);
     return () => cancelAnimationFrame(raf);
-  }, [battle, paused, react, sway, u]);
+  }, [battle, paused, react, sway, u, canvas]);
 
   useEffect(() => {
     const sub = AppState.addEventListener('change', (s) => { setAway(s !== 'active'); if (s !== 'active' && battle.wave > 0) setPaused(true); });
@@ -393,15 +403,16 @@ export function BattleScreen({ mode, lesson, name, onNext, onSkip, team, onTeam,
     return { x: cardsLeft + i * cardW + cardW / 2, y: barY };
   };
 
+  const tiles = <Tiles placing={card} open={battle.open} taken={taken} onTile={onTile} onDrag={settings.drag ? onDrag : noDrag} />;
   return (
     <View style={{ position: 'absolute', left: 0, top: 0, right: 0, bottom: 0 }}>
       <Animated.View style={{ position: 'absolute', left: 0, top: 0, right: 0, bottom: 0, transform: sway.getTranslateTransform() }}>
-        <Lawn ground={groundKey(battle.ground)} weather={weather} board={getSave().board} />
+        {canvas ? null : <><Lawn ground={groundKey(battle.ground)} weather={weather} board={getSave().board} />
         {night ? <View pointerEvents="none" style={{ position: 'absolute', left: lawn.x * u, top: lawn.y * u, width: lawn.w * u, height: lawn.h * u, borderRadius: 6 * u, backgroundColor: '#07143370' }} /> : null}
-        <BareLanes open={battle.open} />
-        <Tiles placing={card} open={battle.open} taken={taken} onTile={onTile} onDrag={settings.drag ? onDrag : noDrag} />
-        <Surface handle={surface} forms={battle.formsInReach(card)} paint={(pen) => paintField(pen, battle, fx.current, picked, pickedAt.current, stage, drag.current)} />
-        <Sky weather={weather} night={night} />
+        <BareLanes open={battle.open} /></>}
+        {canvas ? null : tiles}
+        <Surface scene={{ battle, night, board: getSave().board, quality: qualityOf(settings) }} onFail={() => setCanvas(false)} handle={surface} forms={battle.formsInReach(card)} paint={(pen) => paintField(pen, battle, fx.current, picked, pickedAt.current, stage, drag.current)} />
+        {canvas ? tiles : <Sky weather={weather} night={night} />}
         {rolled ? null : <RollOut open={battle.open} onDone={onRolled} />}
       </Animated.View>
 
