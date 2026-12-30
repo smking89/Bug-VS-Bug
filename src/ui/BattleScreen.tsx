@@ -239,8 +239,8 @@ function Card({ id, x, y, w, selected, poor, wait, onPress }: {
           <Image source={UNIT_ART[id].still} resizeMode="contain" style={{ width: 104 * u, height: 104 * u, marginTop: -37 * u, opacity: poor ? 0.55 : 1 }} />
         </View>
         <View style={{ backgroundColor: '#2c1a0e', borderTopWidth: 2 * u, borderColor: '#8a6430', alignItems: 'center', paddingBottom: 2 * u }}>
-          <T size={26} color={poor ? '#ff9d8a' : CREAM}>{def.cost}</T>
-          <T size={18} lines={1}>{def.name.toUpperCase()}</T>
+          <T size={26} color={poor ? '#ff9d8a' : CREAM} style={{ marginLeft: 24 * u }}>{def.cost}</T>
+          <T size={w < 135 ? 16 : 18} lines={1}>{def.name.toUpperCase()}</T>
         </View>
         <Image source={SKIN.nectar} style={{ position: 'absolute', left: 1 * u, bottom: 20 * u, width: 36 * u, height: 36 * u }} />
         {wait > 0 ? <View pointerEvents="none" style={{ position: 'absolute', left: 0, right: 0, top: 0, height: `${wait * 100}%`, backgroundColor: '#120c08b0' }} /> : null}

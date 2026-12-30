@@ -71,7 +71,7 @@ function Shadow({ size }: { size: number }) {
 function Health({ ratio, size, color, u }: { ratio: number; size: number; color: string; u: number }) {
   if (ratio >= 1) return null;
   return (
-    <View style={{ position: 'absolute', left: size * 0.22, top: size * 0.17, width: size * 0.56, height: 9 * u, backgroundColor: '#1c120c', borderRadius: 3 * u, padding: 2 * u }}>
+    <View style={{ position: 'absolute', left: size * 0.22, top: size * 0.25, width: size * 0.56, height: 9 * u, backgroundColor: '#1c120c', borderRadius: 3 * u, padding: 2 * u }}>
       <View style={{ width: `${Math.max(0, ratio) * 100}%`, flex: 1, backgroundColor: color, borderRadius: 2 * u }} />
     </View>
   );
@@ -110,7 +110,7 @@ export function Actors({ battle, fx, selected }: { battle: Battle; fx: Fx[]; sel
     const p = spot(s, b.lane, b.x);
     const attack = now - b.attackAt;
     const ranged = !!UNITS[b.id].shot;
-    const kick = pulse(attack, 0.24) * (ranged ? -7 : 14) * u * (hasStrip(UNIT_ART[b.id], 'attack') ? 0 : 1);
+    const kick = pulse(attack, 0.24) * (ranged ? -6 : 16) * u;
     const born = Math.min(1, (now - b.bornAt) / 0.18);
     const breathe = hasStrip(UNIT_ART[b.id], 'idle') ? 1 : 1 + Math.sin(now * 3 + b.key) * 0.018;
     const strike = UNIT_ART[b.id].attack;
@@ -136,7 +136,7 @@ export function Actors({ battle, fx, selected }: { battle: Battle; fx: Fx[]; sel
     const es = size * ENEMY_SCALE[e.id];
     const p = spot(s, e.lane, e.x);
     const attack = now - e.attackAt;
-    const lunge = hasStrip(ENEMY_ART[e.id], 'attack') ? 0 : -pulse(attack, 0.28) * 16 * u;
+    const lunge = -pulse(attack, 0.28) * 16 * u;
     const slowed = e.slowUntil > now, sick = e.poisonUntil > now;
     const step = e.biting || hasStrip(ENEMY_ART[e.id], 'walk') ? 0 : Math.abs(Math.sin((now - e.bornAt) * (slowed ? 4 : 8)));
     const biting = e.biting && attack < 0.6;
