@@ -18,7 +18,7 @@ mock.module('expo-asset', { namedExports: { Asset: { fromModule: () => ({ downlo
 test('a long battle never holds more sounds than a phone can', async (t) => {
   t.mock.timers.enable({ apis: ['Date', 'setTimeout'] });
   const { createRequire } = await import('node:module');
-  for (const e of ['.mp3', '.wav', '.m4a']) createRequire(import.meta.url).extensions[e] = (m) => { m.exports = 1; };
+  for (const e of ['.mp3', '.wav', '.m4a', '.webp', '.png', '.jpg']) createRequire(import.meta.url).extensions[e] = (m) => { m.exports = 1; };
   const { playSfx, readySound, setAmbience, warmSfx } = await import('../src/audio/sfx');
   await readySound();
   const { sfx } = await import('../assets/sfx');
