@@ -1,0 +1,353 @@
+// The battle rules. No React, no images, no clock: call step(dt) and read the state.
+import {
+  CAMPAIGN_WAVES, COLS, ENEMIES, EnemyId, GUARDIANS, GUARDIAN_SPEED, GuardianId, LANES, NECTAR,
+  REFUND, REST_BETWEEN_WAVES, SHOT_SPEED, ShotId, UNITS, UNIT_ORDER, UnitId,
+} from './data';
+
+export type Mode = 'campaign' | 'infinite';
+export type Phase = 'prep' | 'wave' | 'won' | 'lost';
+
+export interface Unit {
+  key: number; id: UnitId; lane: number; col: number; x: number;
+  hp: number; maxHp: number; cooldown: number; bornAt: number; attackAt: number; hitAt: number;
+}
+export interface Enemy {
+  key: number; id: EnemyId; lane: number; x: number; hp: number; maxHp: number; cooldown: number;
+  slowUntil: number; slowFactor: number; poisonUntil: number; poisonRate: number;
+  bornAt: number; attackAt: number; hitAt: number; biting: boolean;
+}
+export interface Shot { key: number; id: ShotId; from: UnitId; lane: number; x: number }
+export interface Guardian { id: GuardianId; lane: number; x: number; state: 'ready' | 'charging' | 'spent'; startedAt: number }
+
+export type GameEvent =
+  | { type: 'place'; unit: UnitId; lane: number; x: number }
+  | { type: 'recall'; lane: number; x: number }
+  | { type: 'attack'; unit: UnitId }
+  | { type: 'hit'; lane: number; x: number; metal: boolean; shot?: ShotId }
+  | { type: 'enemy-bite' }
+  | { type: 'enemy-death'; enemy: EnemyId; lane: number; x: number; bounty: number }
+  | { type: 'unit-death'; unit: UnitId; lane: number; x: number }
+  | { type: 'nectar' }
+  | { type: 'wave-start'; wave: number; final: boolean }
+  | { type: 'wave-clear'; wave: number }
+  | { type: 'guardian'; lane: number }
+  | { type: 'won' }
+  | { type: 'lost'; lane: number };
+
+export const GUARDIAN_HOME = -0.65;
+const BREACH_X = -0.1; // reaching this wakes the Guardian
+const LOSE_X = -0.75; // reaching this with no Guardian left loses the battle
+const SPAWN_X = COLS + 0.4;
+const REACH = 0.62;
+
+export type PlaceResult = 'ok' | 'taken' | 'poor' | 'recharging' | 'closed';
+
+export class Battle {
+  readonly mode: Mode;
+  phase: Phase = 'prep';
+  time = 0;
+  wave = 0;
+  /** Seconds until the next wave starts by itself. The first wave waits for Ready. */
+  rest: number | null = null;
+  nectar = NECTAR.start;
+  kills = 0;
+  units: Unit[] = [];
+  enemies: Enemy[] = [];
+  shots: Shot[] = [];
+  guardians: Guardian[] = GUARDIANS.map((id, lane) => ({ id, lane, x: GUARDIAN_HOME, state: 'ready', startedAt: 0 }));
+  readyAt: Record<UnitId, number>;
+  spawns: { at: number; id: EnemyId; lane: number }[] = [];
+  private spawnTotal = 0;
+  private events: GameEvent[] = [];
+  private nextKey = 1;
+  private nectarIn = NECTAR.tickEvery;
+  private seed: number;
+
+  constructor(mode: Mode = 'campaign', seed = Date.now()) {
+    this.mode = mode;
+    this.seed = seed >>> 0;
+    this.readyAt = Object.fromEntries(UNIT_ORDER.map((id) => [id, 0])) as Record<UnitId, number>;
+  }
+
+  get over() { return this.phase === 'won' || this.phase === 'lost'; }
+
+  /** 0 to 1: how much of this wave has been spawned and beaten. */
+  get waveProgress() {
+    if (this.phase !== 'wave' || !this.spawnTotal) return 0;
+    return 1 - (this.spawns.length + this.enemies.length) / this.spawnTotal;
+  }
+
+  drainEvents() {
+    const out = this.events;
+    this.events = [];
+    return out;
+  }
+
+  unitAt(lane: number, col: number) { return this.units.find((u) => u.lane === lane && u.col === col); }
+
+  canAfford(id: UnitId) { return this.nectar >= UNITS[id].cost; }
+
+  /** 0 when the card is ready, up to 1 right after it is used. */
+  rechargeLeft(id: UnitId) {
+    return Math.max(0, Math.min(1, (this.readyAt[id] - this.time) / UNITS[id].recharge));
+  }
+
+  place(id: UnitId, lane: number, col: number): PlaceResult {
+    if (this.over || lane < 0 || lane >= LANES || col < 0 || col >= COLS) return 'closed';
+    if (this.unitAt(lane, col)) return 'taken';
+    if (!this.canAfford(id)) return 'poor';
+    if (this.time < this.readyAt[id]) return 'recharging';
+    const def = UNITS[id];
+    this.nectar -= def.cost;
+    this.readyAt[id] = this.time + def.recharge;
+    this.units.push({
+      key: this.nextKey++, id, lane, col, x: col + 0.5, hp: def.hp, maxHp: def.hp,
+      cooldown: 0.5, bornAt: this.time, attackAt: -9, hitAt: -9,
+    });
+    this.events.push({ type: 'place', unit: id, lane, x: col + 0.5 });
+    return 'ok';
+  }
+
+  refundFor(unit: Unit) {
+    return Math.floor((UNITS[unit.id].cost * REFUND * unit.hp) / unit.maxHp / 5) * 5;
+  }
+
+  recall(key: number) {
+    const unit = this.units.find((u) => u.key === key);
+    if (!unit || this.over) return 0;
+    const refund = this.refundFor(unit);
+    this.nectar = Math.min(NECTAR.max, this.nectar + refund);
+    this.units = this.units.filter((u) => u !== unit);
+    this.events.push({ type: 'recall', lane: unit.lane, x: unit.x });
+    return refund;
+  }
+
+  /** The Ready button. Starts the next wave now. */
+  startWave() {
+    if (this.phase !== 'prep') return;
+    this.wave += 1;
+    this.phase = 'wave';
+    this.rest = null;
+    this.spawns = this.planWave(this.wave);
+    this.spawnTotal = this.spawns.length;
+    this.events.push({
+      type: 'wave-start', wave: this.wave,
+      final: this.mode === 'campaign' && this.wave === CAMPAIGN_WAVES,
+    });
+  }
+
+  step(dt: number) {
+    if (this.over) return;
+    this.time += dt;
+    this.stepNectar(dt);
+    if (this.phase === 'prep') {
+      if (this.rest !== null) {
+        this.rest -= dt;
+        if (this.rest <= 0) this.startWave();
+      }
+    } else {
+      this.stepSpawns();
+    }
+    this.stepUnits(dt);
+    this.stepShots(dt);
+    this.stepGuardians(dt);
+    this.stepEnemies(dt);
+    this.bury();
+    if (this.phase === 'wave' && !this.spawns.length && !this.enemies.length) this.endWave();
+  }
+
+  private stepNectar(dt: number) {
+    this.nectarIn -= dt;
+    // Nectar waits until the first wave, so sitting on the setup screen earns nothing.
+    if (this.wave === 0) { this.nectarIn = NECTAR.tickEvery; return; }
+    if (this.nectarIn <= 0) {
+      this.nectarIn += NECTAR.tickEvery;
+      this.nectar = Math.min(NECTAR.max, this.nectar + NECTAR.perTick);
+      this.events.push({ type: 'nectar' });
+    }
+  }
+
+  private stepSpawns() {
+    while (this.spawns.length && this.spawns[0].at <= this.time) {
+      const s = this.spawns.shift()!;
+      const hp = Math.round(ENEMIES[s.id].hp * this.toughness(this.wave));
+      this.enemies.push({
+        key: this.nextKey++, id: s.id, lane: s.lane, x: SPAWN_X, hp, maxHp: hp, cooldown: 0.3,
+        slowUntil: 0, slowFactor: 1, poisonUntil: 0, poisonRate: 0,
+        bornAt: this.time, attackAt: -9, hitAt: -9, biting: false,
+      });
+    }
+  }
+
+  private stepUnits(dt: number) {
+    for (const u of this.units) {
+      u.cooldown -= dt;
+      if (u.cooldown > 0) continue;
+      const def = UNITS[u.id];
+      const targets = this.enemies.filter(
+        (e) => e.lane === u.lane && e.hp > 0 && e.x <= COLS + 0.1 && e.x > u.x - 0.4 && e.x - u.x <= def.range,
+      );
+      if (!targets.length) { u.cooldown = 0; continue; }
+      u.cooldown = def.every;
+      u.attackAt = this.time;
+      this.events.push({ type: 'attack', unit: u.id });
+      if (def.shot) {
+        this.shots.push({ key: this.nextKey++, id: def.shot, from: u.id, lane: u.lane, x: u.x + 0.35 });
+      } else {
+        for (const e of targets) this.hurt(e, def.damage);
+      }
+    }
+  }
+
+  private stepShots(dt: number) {
+    const live: Shot[] = [];
+    for (const s of this.shots) {
+      const from = s.x;
+      s.x += SHOT_SPEED * dt;
+      let target: Enemy | undefined;
+      for (const e of this.enemies) {
+        if (e.lane !== s.lane || e.hp <= 0 || e.x < from - 0.45 || e.x > s.x + 0.2) continue;
+        if (!target || e.x < target.x) target = e;
+      }
+      if (!target) {
+        if (s.x < COLS + 0.6) live.push(s);
+        continue;
+      }
+      const def = UNITS[s.from];
+      const hits = def.splash
+        ? this.enemies.filter((e) => e.lane === s.lane && e.hp > 0 && Math.abs(e.x - target!.x) <= def.splash!)
+        : [target];
+      for (const e of hits) {
+        this.hurt(e, def.damage, s.id);
+        if (def.slow) { e.slowUntil = this.time + def.slow.seconds; e.slowFactor = def.slow.factor; }
+        if (def.poison) { e.poisonUntil = this.time + def.poison.seconds; e.poisonRate = def.poison.perSecond; }
+      }
+    }
+    this.shots = live;
+  }
+
+  private stepGuardians(dt: number) {
+    for (const g of this.guardians) {
+      if (g.state !== 'charging') continue;
+      g.x += GUARDIAN_SPEED * dt;
+      for (const e of this.enemies) if (e.lane === g.lane && e.x <= g.x + 0.6) e.hp = 0;
+      if (g.x > COLS + 1) g.state = 'spent';
+    }
+  }
+
+  private stepEnemies(dt: number) {
+    for (const e of this.enemies) {
+      if (e.hp <= 0) continue;
+      if (e.poisonUntil > this.time) {
+        e.hp -= e.poisonRate * dt;
+        if (e.hp <= 0) continue;
+      }
+      const def = ENEMIES[e.id];
+      const pace = e.slowUntil > this.time ? e.slowFactor : 1;
+      e.cooldown -= dt * pace;
+      const prey = this.units.find((u) => u.lane === e.lane && u.hp > 0 && e.x >= u.x - 0.2 && e.x - u.x <= REACH);
+      e.biting = !!prey;
+      if (prey) {
+        if (e.cooldown <= 0) {
+          e.cooldown = def.every;
+          e.attackAt = this.time;
+          prey.hp -= def.bite;
+          prey.hitAt = this.time;
+          this.events.push({ type: 'enemy-bite' });
+        }
+        continue;
+      }
+      e.x -= def.speed * pace * dt;
+      const g = this.guardians[e.lane];
+      if (e.x <= BREACH_X && g.state === 'ready') {
+        g.state = 'charging';
+        g.startedAt = this.time;
+        this.events.push({ type: 'guardian', lane: e.lane });
+      } else if (e.x <= LOSE_X && g.state === 'spent') {
+        this.phase = 'lost';
+        this.events.push({ type: 'lost', lane: e.lane });
+        return;
+      }
+    }
+  }
+
+  private hurt(e: Enemy, damage: number, shot?: ShotId) {
+    e.hp -= damage;
+    e.hitAt = this.time;
+    this.events.push({ type: 'hit', lane: e.lane, x: e.x, metal: ENEMIES[e.id].metal, shot });
+  }
+
+  private bury() {
+    if (this.enemies.some((e) => e.hp <= 0)) {
+      for (const e of this.enemies) {
+        if (e.hp > 0) continue;
+        const bounty = ENEMIES[e.id].bounty;
+        this.kills += 1;
+        this.nectar = Math.min(NECTAR.max, this.nectar + bounty);
+        this.events.push({ type: 'enemy-death', enemy: e.id, lane: e.lane, x: e.x, bounty });
+      }
+      this.enemies = this.enemies.filter((e) => e.hp > 0);
+    }
+    if (this.units.some((u) => u.hp <= 0)) {
+      for (const u of this.units) if (u.hp <= 0) this.events.push({ type: 'unit-death', unit: u.id, lane: u.lane, x: u.x });
+      this.units = this.units.filter((u) => u.hp > 0);
+    }
+  }
+
+  private endWave() {
+    if (this.phase !== 'wave') return;
+    this.events.push({ type: 'wave-clear', wave: this.wave });
+    if (this.mode === 'campaign' && this.wave >= CAMPAIGN_WAVES) {
+      this.phase = 'won';
+      this.events.push({ type: 'won' });
+      return;
+    }
+    this.phase = 'prep';
+    this.rest = REST_BETWEEN_WAVES;
+  }
+
+  /** Enemy health grows every wave, and faster past wave 12, so infinite mode always ends. */
+  toughness(wave: number) {
+    return 1 + (wave - 1) * 0.06 + Math.max(0, wave - CAMPAIGN_WAVES) * 0.14;
+  }
+
+  private planWave(wave: number) {
+    let budget = Math.round(2 + wave * 2 + wave * wave * 0.43);
+    const picks: EnemyId[] = [];
+    const pool = (Object.keys(ENEMIES) as EnemyId[]).filter((id) => ENEMIES[id].fromWave <= wave);
+    while (budget > 0) {
+      const options = pool.filter((id) => ENEMIES[id].cost <= budget);
+      const id = options[Math.floor(this.random() * options.length)];
+      picks.push(id);
+      budget -= ENEMIES[id].cost;
+    }
+    // Bigger waves arrive faster: a wave takes about half a minute to walk on.
+    const gap = Math.min(3.4, 32 / picks.length);
+    let at = this.time + 1.5;
+    let bag: number[] = [];
+    return picks.map((id) => {
+      // Lanes come from a shuffled bag, so no lane is ignored or flooded by bad luck.
+      if (!bag.length) bag = this.shuffledLanes();
+      const spawn = { at, id, lane: bag.pop()! };
+      at += gap * (0.6 + this.random() * 0.8);
+      return spawn;
+    });
+  }
+
+  private shuffledLanes() {
+    const lanes = Array.from({ length: LANES }, (_, i) => i);
+    for (let i = lanes.length - 1; i > 0; i--) {
+      const j = Math.floor(this.random() * (i + 1));
+      [lanes[i], lanes[j]] = [lanes[j], lanes[i]];
+    }
+    return lanes;
+  }
+
+  private random() {
+    this.seed = (this.seed + 0x6d2b79f5) >>> 0;
+    let t = this.seed;
+    t = Math.imul(t ^ (t >>> 15), t | 1);
+    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  }
+}

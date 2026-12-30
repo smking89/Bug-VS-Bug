@@ -1,0 +1,26 @@
+# Bug VS Bug: Infinite Warfare
+
+First playable battle. One Expo project (SDK 58) for iPhone, Android and web.
+
+## Play it
+1. Install Node 22.13 or newer, then in this folder run `npm install`.
+2. `npx expo start`
+3. Phone: install Expo Go, put the phone on the same Wi-Fi, scan the QR code. Computer: press `w`.
+   If the phone can't connect, use `npx expo start --tunnel`.
+
+The store version of Expo Go runs one SDK at a time (58 in December 2026). If it says the
+project is incompatible, run `npx expo install expo@latest --fix`.
+
+## Where things are
+- `src/game/data.ts`: every balance number (costs, damage, health, waves, Nectar)
+- `src/game/engine.ts`: battle rules, with no graphics in it; `npm test` covers it
+- `src/ui/`: battle screen, title screen, layout for every screen shape
+- `src/audio/sfx.ts`: which event makes which sound; files are in `assets/sfx`
+
+## Change the art
+`node scripts/import-art.mjs /path/to/art` copies the art the battle uses and finds animation
+strips by name (`spitter_attack.png`, `fly_walk.png`: square frames in one row).
+
+## Checks
+`npm test`, `npm run typecheck`, then `npm run build:web && node scripts/play-in-browser.mjs`
+to play it in Chrome at five screen sizes.
