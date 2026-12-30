@@ -1,60 +1,75 @@
-// The battlefield on a phone: every call to the pen becomes one view. Only this part is redrawn
-// each frame; the buttons and cards around it are left alone.
-import { type ReactNode, type RefObject, useImperativeHandle, useState } from 'react';
-import { Image, type ImageSourcePropType, View } from 'react-native';
-import type { Strip } from '../art';
-import { T } from './kit';
-import type { Pen, Place } from './pen';
-import { getSave } from '../save';
-import { loaded, Warm } from './Sprite';
+// The battlefield on a phone: one Skia canvas painted once per frame, like the browser's.
+// If a phone can't do that, or it ever fails, the slower views in ViewSurface.tsx take over.
+import { type RefObject, useEffect, useImperativeHandle, useLayoutEffect, useRef, useState } from 'react';
+import { PixelRatio, View } from 'react-native';
+import type * as SkiaModule from '@shopify/react-native-skia';
+import { bodySize } from './paint';
+import type { Pen } from './pen';
+import { makeFont, makeSheets } from './sheets';
+import { SkiaPen } from './skiaPen';
 import { useStage } from './stage';
+import { ViewSurface } from './ViewSurface';
+import { warm } from './warm';
 
 export interface SurfaceHandle { draw(): void }
+interface Props { paint: (pen: Pen) => void; handle: RefObject<SurfaceHandle | null>; /** Bugs whose movement should be ready. */ forms: string }
 
-class ViewPen implements Pen {
-  nodes: ReactNode[] = [];
-  private name = '';
-  private n = 0;
-  constructor(private readonly u: number) {}
-  key(name: string) { this.name = name; this.n = 0; }
-  private next() { return `${this.name}.${this.n++}`; }
-  ready(strip: Strip) { return loaded.has(strip.sheet); }
-  private put(at: Place, l: number, t: number, w: number, h: number) {
-    const turned = at.rot || (at.sx ?? 1) !== 1 || (at.sy ?? 1) !== 1;
-    return {
-      position: 'absolute', left: at.x + l, top: at.y + t, width: w, height: h, opacity: at.alpha ?? 1,
-      ...(turned ? { transformOrigin: [-l, -t, 0] as [number, number, number], transform: [{ rotate: `${at.rot ?? 0}rad` }, { scaleX: at.sx ?? 1 }, { scaleY: at.sy ?? 1 }] } : null),
-    } as const;
-  }
-  image(src: ImageSourcePropType, at: Place, l: number, t: number, w: number, h: number, tint?: string) {
-    this.nodes.push(<Image key={this.next()} source={src} fadeDuration={0} resizeMode="stretch" style={[this.put(at, l, t, w, h), { tintColor: tint }]} />);
-  }
-  frame(strip: Strip, n: number, at: Place, l: number, t: number, w: number, h: number, tint?: string) {
-    const cols = strip.cols ?? strip.frames, rows = Math.ceil(strip.frames / cols);
-    const pw = Math.round(w), ph = Math.round(h); // whole pixels, so a neighboring frame never bleeds in
-    this.nodes.push(
-      <View key={this.next()} style={[this.put(at, l, t, pw, ph), { overflow: 'hidden' }]}>
-        <Image source={strip.sheet} fadeDuration={0} resizeMode="stretch" resizeMethod="scale" style={{ width: pw * cols, height: ph * rows, tintColor: tint, transform: [{ translateX: -(n % cols) * pw }, { translateY: -Math.floor(n / cols) * ph }] }} />
-      </View>,
-    );
-  }
-  oval(x: number, y: number, w: number, h: number, color: string) { this.box(x, y, w, h, w, color); }
-  box(x: number, y: number, w: number, h: number, r: number, color: string) {
-    this.nodes.push(<View key={this.next()} style={{ position: 'absolute', left: x, top: y, width: w, height: h, borderRadius: r, backgroundColor: color }} />);
-  }
-  ring(x: number, y: number, d: number, line: number, color: string) {
-    this.nodes.push(<View key={this.next()} style={{ position: 'absolute', left: x - d / 2, top: y - d / 2, width: d, height: d, borderRadius: d, borderWidth: line, borderColor: color }} />);
-  }
-  text(s: string, x: number, y: number, size: number, scale: number, color: string, alpha: number) {
-    this.nodes.push(<View key={this.next()} style={{ position: 'absolute', left: x - 150, top: y, width: 300, alignItems: 'center', opacity: alpha, transform: [{ scale }] }}><T size={size / this.u} color={color} shade lines={1}>{s}</T></View>);
-  }
+type Kit = { lib: typeof SkiaModule; sheetFor: ReturnType<typeof makeSheets>; font: ReturnType<typeof makeFont>; sharp: number };
+let kit: Kit | null | undefined;
+/** Why the canvas isn't used, for the sound and speed check. */
+export let drawingTrouble = '';
+function open(): Kit | null {
+  if (kit !== undefined) return kit;
+  try {
+    // Asked for here and not at the top, so a phone without it still starts the game.
+    const lib = require('@shopify/react-native-skia') as typeof SkiaModule;
+    if (!(globalThis as { SkiaViewApi?: unknown }).SkiaViewApi) throw new Error('This phone has no canvas');
+    kit = { lib, sheetFor: makeSheets(lib.Skia), font: makeFont(lib.Skia, require('@expo-google-fonts/saira-condensed/800ExtraBold/SairaCondensed_800ExtraBold.ttf')), sharp: Math.min(2, PixelRatio.get()) };
+  } catch (e) { fail(e); }
+  return kit ?? null;
+}
+function fail(e: unknown) { kit = null; drawingTrouble = e instanceof Error ? e.message : String(e); }
+export const drawnWith = () => (kit ? 'Canvas' : kit === null ? `Views (${drawingTrouble})` : 'Not started');
+
+export function Surface(props: Props) {
+  const [broken, setBroken] = useState(false);
+  const k = broken ? null : open();
+  return k ? <SkiaSurface {...props} kit={k} onFail={(e) => { fail(e); setBroken(true); }} /> : <ViewSurface {...props} />;
 }
 
-export function Surface({ paint, handle, forms }: { paint: (pen: Pen) => void; handle: RefObject<SurfaceHandle | null>; /** Bugs whose movement should be ready. */ forms: string }) {
-  const { u } = useStage();
-  const [, redraw] = useState(0);
-  useImperativeHandle(handle, () => ({ draw: () => redraw((n) => n + 1) }), []);
-  const pen = new ViewPen(u);
-  paint(pen);
-  return <View pointerEvents="none" style={{ position: 'absolute', left: 0, top: 0, right: 0, bottom: 0 }}><Warm forms={forms} guard={getSave().guard} />{pen.nodes}</View>;
+function SkiaSurface({ paint, handle, forms, kit: { lib, sheetFor, font, sharp }, onFail }: Props & { kit: Kit; onFail: (e: unknown) => void }) {
+  const stage = useStage();
+  const [size, setSize] = useState<{ width: number; height: number } | null>(null);
+  const [pen] = useState(() => new SkiaPen(lib.Skia, sheetFor, sharp, font));
+  const [recorder] = useState(() => lib.Skia.PictureRecorder());
+  const view = useRef<SkiaModule.SkiaPictureView>(null);
+  const old = useRef<SkiaModule.SkPicture[]>([]);
+  const latest = useRef(() => {});
+  latest.current = () => {
+    const at = view.current;
+    if (!at || !size) return;
+    try {
+      pen.begin(recorder.beginRecording({ x: 0, y: 0, ...size }));
+      paint(pen);
+      const picture = recorder.finishRecordingAsPicture();
+      const api = (globalThis as unknown as { SkiaViewApi: { setJsiProperty(id: number, name: string, v: unknown): void; requestRedraw(id: number): void } }).SkiaViewApi;
+      api.setJsiProperty(at.nativeId, 'picture', picture);
+      api.requestRedraw(at.nativeId);
+      // Given back by hand a few frames later: waiting for the clean-up would pile up thousands.
+      old.current.push(picture);
+      if (old.current.length > 4) old.current.shift()!.dispose();
+    } catch (e) { onFail(e); }
+  };
+  useImperativeHandle(handle, () => ({ draw: () => latest.current() }), []);
+  // Also when something was picked or the window changed while the battle is paused.
+  useLayoutEffect(() => { latest.current(); });
+  useEffect(() => { try { warm(sheetFor, forms, stage, bodySize(stage) * sharp, sharp); } catch (e) { onFail(e); } }, [forms, stage]);
+  // Pictures arrive a moment after they are asked for, also before the first wave when little else moves.
+  useEffect(() => { const id = setInterval(() => latest.current(), 250); return () => clearInterval(id); }, []);
+  const Canvas = lib.SkiaPictureView;
+  return (
+    <View pointerEvents="none" onLayout={(e) => { const { width, height } = e.nativeEvent.layout; setSize({ width, height }); }} style={{ position: 'absolute', left: 0, top: 0, right: 0, bottom: 0 }}>
+      <Canvas ref={view} style={{ flex: 1 }} />
+    </View>
+  );
 }

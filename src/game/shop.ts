@@ -29,7 +29,9 @@ export const BOARDS: Record<BoardId, { name: string; note: string; price: number
   volcanic: { name: 'Lava Field', note: 'Glowing lava under black rock.', price: 800 },
 };
 export const BOARD_IDS = Object.keys(BOARDS) as BoardId[];
-/** Effects change how beaten enemies go out. `burst` names the painted sheet. */
+/** Effects change how beaten enemies go out. `burst` names the painted sheet.
+ * Not on sale until they are repainted: save.ts gives back what was paid for them. */
+export const EFFECTS_ON_SALE = false;
 export type EffectId = 'frost' | 'lightning' | 'crystal' | 'magma' | 'toxic' | 'tide';
 export const EFFECTS: Record<EffectId, { name: string; note: string; price: number; burst: `impact-${'tide-strider' | 'toxic-caterpillar' | 'frost-moth' | 'magma-beetle' | 'volt-dragonfly' | 'crystal-scorpion'}` }> = {
   tide: { name: 'Splash Out', note: 'Beaten enemies burst into a wave.', price: 250, burst: 'impact-tide-strider' },

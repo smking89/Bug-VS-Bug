@@ -1,15 +1,14 @@
 // The battlefield in a browser: one canvas, painted once per frame.
 import { createElement, type RefObject, useEffect, useImperativeHandle, useLayoutEffect, useRef } from 'react';
 import type { ImageSourcePropType } from 'react-native';
-import { BURST_ART, type BurstId, burstOf, DEBRIS, formArt, GUARDIAN_ART, shotOf, type Strip, stripsOf } from '../art';
-import type { BugId } from '../game/data';
-import { bodySize, sizeOf } from './paint';
+import type { Strip } from '../art';
+import { bodySize } from './paint';
 import type { Pen, Place } from './pen';
-import { EFFECTS } from '../game/shop';
-import { getSave } from '../save';
 import { sheetFor } from './sheets.web';
 import { useStage } from './stage';
+import { warm } from './warm';
 
+export const drawnWith = () => 'Canvas';
 export interface SurfaceHandle { draw(): void }
 const sharp = () => Math.min(2, devicePixelRatio || 1);
 
@@ -95,8 +94,6 @@ class CanvasPen implements Pen {
   }
 }
 
-const COMMON: BurstId[] = ['land', 'dust', 'death-enemy', 'death-unit', 'merge-vortex', 'evolve'];
-
 export function Surface({ paint, handle, forms }: { paint: (pen: Pen) => void; handle: RefObject<SurfaceHandle | null>; /** Bugs whose movement should be ready. */ forms: string }) {
   const stage = useStage();
   const el = useRef<HTMLCanvasElement>(null);
@@ -113,22 +110,7 @@ export function Surface({ paint, handle, forms }: { paint: (pen: Pen) => void; h
   useLayoutEffect(() => { latest.current(); });
   useEffect(() => {
     const size = bodySize(stage) * sharp();
-    const { guard, effect } = getSave();
-    const warm = (s: Strip | undefined, d: number) => { if (s) { const cols = s.cols ?? s.frames; sheetFor(s.sheet, cols, Math.ceil(s.frames / cols), d, d); } };
-    for (const f of forms.split(',').filter(Boolean)) {
-      const [id, level] = f.split(':');
-      const mine = sizeOf(stage, id, Number(level) || undefined) * sharp();
-      const art = formArt(f);
-      sheetFor(art.still, 1, 1, mine, mine);
-      for (const s of stripsOf(art)) warm(s, mine / (s.scale ?? 1));
-      if (!level) continue;
-      sheetFor(shotOf(id as BugId), 1, 1, size * 0.6, size * 0.6);
-      for (const kind of ['muzzle', 'impact'] as const) warm(BURST_ART[burstOf(kind, id as BugId)], size);
-    }
-    if (effect) warm(BURST_ART[EFFECTS[effect].burst], size * 2.1);
-    for (const id of COMMON) warm(BURST_ART[id], size * 1.6);
-    for (const s of Object.values(DEBRIS)) warm(s, size * 0.35);
-    for (const id of guard) { warm(GUARDIAN_ART[id].idle, size); warm(GUARDIAN_ART[id].charge, size); }
+    warm(sheetFor, forms, stage, size, sharp());
   }, [forms, stage]);
   return createElement('canvas', { ref: el, style: { position: 'absolute', left: 0, top: 0, width: w, height: h, pointerEvents: 'none' } });
 }

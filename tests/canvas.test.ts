@@ -1,0 +1,48 @@
+// The phone's canvas, painted here by the same Skia library on a computer. Set SHOT to save the picture.
+import assert from 'node:assert/strict';
+import { readFileSync, writeFileSync } from 'node:fs';
+import { createRequire } from 'node:module';
+import { mock, test } from 'node:test';
+
+const nothing = () => null;
+mock.module('react-native', { namedExports: { Platform: { OS: 'android' }, Image: nothing, View: nothing, Text: nothing, Pressable: nothing, PixelRatio: { get: () => 2 }, useWindowDimensions: nothing } });
+mock.module('react-native-safe-area-context', { namedExports: { useSafeAreaInsets: nothing } });
+mock.module('@react-native-async-storage/async-storage', { defaultExport: { getItem: () => Promise.resolve(null), setItem: () => Promise.resolve() } });
+
+test('a battle is painted on the phone canvas', async () => {
+  const require = createRequire(import.meta.url);
+  for (const e of ['.png', '.jpg', '.webp']) require.extensions[e] = (m) => { m.exports = m.filename; };
+  const { LoadSkiaWeb } = require('@shopify/react-native-skia/lib/commonjs/web/LoadSkiaWeb.js');
+  await LoadSkiaWeb();
+  const { JsiSkApi } = require('@shopify/react-native-skia/lib/commonjs/skia/web/index.js');
+  const Skia = JsiSkApi((globalThis as { CanvasKit?: unknown }).CanvasKit);
+  const { SkiaPen, shrink } = await import('../src/ui/skiaPen');
+  const { paintField } = await import('../src/ui/paint');
+  const { Battle } = await import('../src/game/engine');
+  const face = Skia.Typeface.MakeFreeTypeFaceFromData(Skia.Data.fromBytes(readFileSync('node_modules/@expo-google-fonts/saira-condensed/800ExtraBold/SairaCondensed_800ExtraBold.ttf')));
+  const sheets = new Map<unknown, never>();
+  const sheetFor = (src: unknown, cols: number, rows: number, w: number, h: number) => {
+    if (!sheets.has(src)) sheets.set(src, shrink(Skia, Skia.Image.MakeImageFromEncoded(Skia.Data.fromBytes(readFileSync(src as string)))!, cols, rows, w, h) as never);
+    return sheets.get(src)!;
+  };
+  const pen = new SkiaPen(Skia, sheetFor as never, 2, (size) => Skia.Font(face, size));
+  const u = 0.5, stage = { u, w: 1280, h: 720, lawn: { x: 140, y: 100, w: 1120, h: 470, cell: 1120 / 9, row: 94 } } as never;
+  const b = new Battle('campaign', 4);
+  b.nectar = 9000;
+  const put: [string, number, number][] = [['spitter', 0, 1], ['web-weaver', 1, 1], ['ladybug-medic', 2, 1], ['glow-scorpion', 3, 1], ['rhino-beetle', 4, 3]];
+  for (const [id, lane, col] of put) { b.team = [id as never]; b.place(id as never, lane, col); }
+  b.wave = 5; b.startWave();
+  b.spawns = [{ id: 'stag-beetle', lane: 0, at: 0, build: 'alpha' }, { id: 'fly', lane: 1, at: 0, build: 'runt' }, { id: 'armored-rhino', lane: 3, at: 0 }];
+  for (let t = 0; t < 7; t += 1 / 60) b.step(1 / 60);
+  const surface = Skia.Surface.Make(1280, 720)!, c = surface.getCanvas();
+  c.drawColor(Skia.Color('#27451f')); c.scale(2, 2);
+  pen.begin(c);
+  paintField(pen, b, [{ kind: 'text', at: b.time - 0.3, lane: 2, x: 4, text: 'STRONG!', color: '#ffd76a' }] as never, b.units[0].key, b.time - 0.2, stage);
+  surface.flush();
+  const picture = surface.makeImageSnapshot();
+  if (process.env.SHOT) writeFileSync(process.env.SHOT, picture.encodeToBytes());
+  const px = picture.readPixels() as Uint8Array;
+  let painted = 0;
+  for (let i = 0; i < px.length; i += 4) if (Math.abs(px[i] - 0x27) + Math.abs(px[i + 1] - 0x45) + Math.abs(px[i + 2] - 0x1f) > 30) painted++;
+  assert.ok(painted > 30000, `${painted}`);
+});

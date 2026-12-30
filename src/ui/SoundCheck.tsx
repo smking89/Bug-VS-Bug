@@ -4,7 +4,9 @@ import { Platform, View } from 'react-native';
 import { SKIN } from '../art';
 import { checkMusic, checkSound, restartSound, soundState } from '../audio/sfx';
 import { VERSION } from '../version';
+import { drawnWith } from './Surface';
 import { Button, GOLD, SHAPE, SILVER, Skin, T } from './kit';
+import { battleSpeed } from './speed';
 import { useStage } from './stage';
 
 type Test = { ok?: boolean; line: string };
@@ -27,6 +29,7 @@ export function SoundCheck({ muted, onUnmute, onClose }: { muted: boolean; onUnm
     ['Sound system', now.system],
     ['Short sound', short.line, short.ok === false ? '#ff7a63' : short.ok ? '#8dff4a' : undefined],
     ['Music', music.line, music.ok === false ? '#ff7a63' : music.ok ? '#8dff4a' : undefined],
+    ['Last battle', `${battleSpeed()}. ${drawnWith()}`],
     ['Last problem', now.trouble || 'None', now.trouble ? '#ff7a63' : undefined],
   ];
   const help = !tried ? 'Press both test buttons and listen.'
@@ -37,8 +40,8 @@ export function SoundCheck({ muted, onUnmute, onClose }: { muted: boolean; onUnm
     <View accessibilityViewIsModal style={{ position: 'absolute', left: -400 * u, right: -400 * u, top: -400 * u, bottom: -400 * u, backgroundColor: '#050604d0', alignItems: 'center', justifyContent: 'center' }}>
       <View style={{ width: 980 * u, height: (980 / SHAPE.dialog) * u }}>
         <Skin art={SKIN['panel-dialog']}>
-          <View style={{ flex: 1, alignItems: 'center', paddingTop: 238 * u, paddingHorizontal: 110 * u, gap: 2 * u }}>
-            <T size={38} color={GOLD} shade>SOUND CHECK</T>
+          <View style={{ flex: 1, alignItems: 'center', paddingTop: 226 * u, paddingHorizontal: 110 * u, gap: 2 * u }}>
+            <T size={38} color={GOLD} shade>SOUND AND SPEED CHECK</T>
             {rows.map(([name, value, color]) => (
               <View key={name} style={{ flexDirection: 'row', width: '100%', gap: 14 * u }}>
                 <View style={{ width: 190 * u }}><T size={23} color={SILVER} bold={false} lines={1}>{name}</T></View>

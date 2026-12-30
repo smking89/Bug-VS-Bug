@@ -5,7 +5,7 @@ import { BOARD_ART, COIN, EFFECT_ICON, POWER_ICON, SKIN, SKIN_ART } from '../art
 import { playSfx } from '../audio/sfx';
 import { type Power, POWER_SLOTS, POWERS, UNITS } from '../game/data';
 import type { Battle } from '../game/engine';
-import { BOARD_IDS, type BoardId, BOARDS, EFFECT_IDS, type EffectId, EFFECTS, POWER_PRICE, POWER_STOCK, type SkinId, SKIN_IDS, SKINS } from '../game/shop';
+import { BOARD_IDS, type BoardId, BOARDS, EFFECT_IDS, type EffectId, EFFECTS, EFFECTS_ON_SALE, POWER_PRICE, POWER_STOCK, type SkinId, SKIN_IDS, SKINS } from '../game/shop';
 import { getSave, updateSave, useSave } from '../save';
 import { LiveIcon } from './Live';
 import { Button, GOLD, SHAPE, Skin, STEEL, T, Word } from './kit';
@@ -77,7 +77,7 @@ export function ShopScreen({ battle, onClose }: { /** Set when the shop is opene
         <Button label={battle ? 'Fight on' : 'Back'} onPress={onClose} w={180} size={25} art={SKIN[battle ? 'btn-wide-green' : 'btn-wide-red']} />
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 * u }}>
           <Word word="shop" text="Shop" h={60} maxW={130} />
-          {([['power', 'Power-ups'], ['skin', 'Skins'], ['board', 'Boards'], ['effect', 'Effects']] as const).map(([id, label]) => (
+          {([['power', 'Power-ups'], ['skin', 'Skins'], ['board', 'Boards'], ['effect', 'Effects']] as const).filter(([id]) => EFFECTS_ON_SALE || id !== 'effect').map(([id, label]) => (
             <Button key={id} label={label} onPress={() => { playSfx('ui_confirm'); setTab(id); setSeen(GOODS[id][0]); }} w={172} size={22} art={SKIN[tab === id ? 'btn-wide-green' : 'btn-wide-blue']} style={{ opacity: tab === id ? 1 : 0.75 }} />
           ))}
         </View>

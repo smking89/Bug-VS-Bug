@@ -15,6 +15,7 @@ import { Coach, type Spot } from './Guide';
 import { Sky, Tiles } from './Field';
 import { type Fx, lifeOf, SHELL } from './fx';
 import { type Drag, paintField } from './paint';
+import { countFrame, newBattleSpeed } from './speed';
 import { Surface, type SurfaceHandle } from './Surface';
 import { Button, GOLD, Panel, SHAPE, SILVER, Skin, STEEL, T, Word } from './kit';
 import { PowerTray, TRAY } from './Powers';
@@ -72,6 +73,7 @@ export function BattleScreen({ mode, lesson, name, onNext, onSkip, team, onTeam,
   useEffect(() => { pickedAt.current = battle.time; }, [battle, picked]);
   const drag = useRef<Drag | null>(null);
   const fx = useRef<Fx[]>([]);
+  useEffect(newBattleSpeed, []);
   const metAlpha = useRef(false);
   const banner = useRef<{ text: string; until: number; word?: WordId; low?: boolean } | null>(null);
   const lastCall = useRef(0);
@@ -218,6 +220,7 @@ export function BattleScreen({ mode, lesson, name, onNext, onSkip, team, onTeam,
     if (paused) return;
     let raf = 0, last = 0, owed = 0, shaking = false;
     const frame = (ms: number) => {
+      countFrame(ms);
       // A slow frame slows the battle down instead of skipping ahead.
       owed += Math.min(0.1, last ? (ms - last) / 1000 : 0);
       last = ms;
