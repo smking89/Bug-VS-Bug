@@ -5,9 +5,9 @@ import { BOARD_ART, COIN, EFFECT_ICON, POWER_ICON, SKIN, SKIN_ART } from '../art
 import { playSfx } from '../audio/sfx';
 import { type Power, POWER_SLOTS, POWERS, UNITS } from '../game/data';
 import type { Battle } from '../game/engine';
-import { BOARD_IDS, type BoardId, BOARDS, EFFECT_IDS, type EffectId, EFFECTS, EFFECTS_ON_SALE, POWER_PRICE, POWER_STOCK, type SkinId, SKIN_IDS, SKINS } from '../game/shop';
+import { BOARD_IDS, type BoardId, BOARDS, EFFECT_IDS, type EffectId, EFFECTS, EFFECTS_ON_SALE, priceOf, POWER_STOCK, type SkinId, SKIN_IDS, SKINS } from '../game/shop';
 import { getSave, updateSave, useSave } from '../save';
-import { LiveIcon } from './Live';
+import { iconOf, LiveIcon } from './Live';
 import { Button, GOLD, SHAPE, Skin, STEEL, T, Word } from './kit';
 import { useStage } from './stage';
 
@@ -15,7 +15,7 @@ type Item = { key: string; name: string; note: string; price: number; image: num
 type Tab = 'power' | 'skin' | 'board' | 'effect';
 const ROMAN = ['I', 'II', 'III'];
 const GOODS: Record<Tab, Item[]> = {
-  power: POWER_STOCK.map((p) => ({ key: `${p.id}-${p.tier}`, name: `${POWERS[p.id].name} ${ROMAN[p.tier - 1]}`, note: POWERS[p.id].blurb[p.tier - 1], price: POWER_PRICE[p.tier - 1], image: POWER_ICON[p.id][p.tier - 1], power: p })),
+  power: POWER_STOCK.map((p) => ({ key: `${p.id}-${p.tier}`, name: p.id === 'nuke' ? 'Nuke' : `${POWERS[p.id].name} ${ROMAN[p.tier - 1]}`, note: POWERS[p.id].blurb[p.tier - 1], price: priceOf(p), image: POWER_ICON[p.id][p.tier - 1], power: p })),
   skin: SKIN_IDS.map((id) => ({ key: id, name: SKINS[id].name, note: `A new look for the first form of your ${UNITS[SKINS[id].bug].name}.`, price: SKINS[id].price, image: SKIN_ART[id].still as number, skin: id })),
   board: BOARD_IDS.map((id) => ({ key: `board-${id}`, ...BOARDS[id], image: BOARD_ART[id].free, board: id })),
   effect: EFFECT_IDS.map((id) => ({ key: `effect-${id}`, ...EFFECTS[id], image: EFFECT_ICON[id], effect: id })),
@@ -98,7 +98,7 @@ export function ShopScreen({ battle, onClose }: { /** Set when the shop is opene
             >
               <View style={{ width: cw * u, height: ch * u }}>
                 <Skin art={SKIN['panel-shop-card']}>
-                  {item.power ? <View style={{ position: 'absolute', left: cw * 0.17 * u, top: ch * 0.25 * u }}><LiveIcon id={`${item.power.id}-${item.power.tier}`} size={cw * 0.66} /></View> : item.board ? (
+                  {item.power ? <View style={{ position: 'absolute', left: cw * 0.17 * u, top: ch * 0.25 * u }}><LiveIcon id={iconOf(item.power)} size={cw * 0.66} /></View> : item.board ? (
                     <View style={{ position: 'absolute', left: cw * 0.13 * u, top: ch * 0.24 * u, width: cw * 0.74 * u, height: ch * 0.4 * u, overflow: 'hidden', borderRadius: 8 * u }}>
                       <Image source={item.image} resizeMode="stretch" fadeDuration={0} style={{ position: 'absolute', width: cw * 2.2 * u, height: cw * 1.22 * u, left: -cw * 0.24 * u, top: -cw * 0.24 * u }} />
                     </View>

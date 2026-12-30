@@ -241,6 +241,27 @@ export const sfx = {
   nuke_siren: { source: require('./nuke_siren.mp3'), volume: 0.7, loop: false }, // Nuke: the warning siren
   nuke_blast: { source: require('./nuke_blast.mp3'), volume: 1.0, loop: false }, // Nuke: the explosion, with a long tail
   nuke_aftermath: { source: require('./nuke_aftermath.mp3'), volume: 0.4, loop: false }, // Nuke: embers crackle out
+  glass_hit: { source: require('./glass_hit.mp3'), volume: 0.28, loop: false }, // Glass skin: a light hit, no new crack
+  glass_hit_2: { source: require('./glass_hit_2.mp3'), volume: 0.28, loop: false }, // Glass skin: a light hit, no new crack, version 2
+  glass_hit_3: { source: require('./glass_hit_3.mp3'), volume: 0.28, loop: false }, // Glass skin: a light hit, no new crack, version 3
+  glass_crack_small: { source: require('./glass_crack_small.mp3'), volume: 0.38, loop: false }, // Glass skin: first hairline crack
+  glass_crack_small_2: { source: require('./glass_crack_small_2.mp3'), volume: 0.38, loop: false }, // Glass skin: first hairline crack, version 2
+  glass_crack_small_3: { source: require('./glass_crack_small_3.mp3'), volume: 0.38, loop: false }, // Glass skin: first hairline crack, version 3
+  glass_crack_medium: { source: require('./glass_crack_medium.mp3'), volume: 0.48, loop: false }, // Glass skin: the cracks spread
+  glass_crack_medium_2: { source: require('./glass_crack_medium_2.mp3'), volume: 0.48, loop: false }, // Glass skin: the cracks spread, version 2
+  glass_crack_medium_3: { source: require('./glass_crack_medium_3.mp3'), volume: 0.48, loop: false }, // Glass skin: the cracks spread, version 3
+  glass_crack_large: { source: require('./glass_crack_large.mp3'), volume: 0.58, loop: false }, // Glass skin: badly cracked, close to breaking
+  glass_crack_large_2: { source: require('./glass_crack_large_2.mp3'), volume: 0.58, loop: false }, // Glass skin: badly cracked, close to breaking, version 2
+  glass_crack_large_3: { source: require('./glass_crack_large_3.mp3'), volume: 0.58, loop: false }, // Glass skin: badly cracked, close to breaking, version 3
+  glass_shatter: { source: require('./glass_shatter.mp3'), volume: 0.75, loop: false }, // Glass skin: the bug shatters
+  glass_shatter_2: { source: require('./glass_shatter_2.mp3'), volume: 0.75, loop: false }, // Glass skin: the bug shatters, version 2
+  glass_shatter_3: { source: require('./glass_shatter_3.mp3'), volume: 0.75, loop: false }, // Glass skin: the bug shatters, version 3
+  jelly_hit: { source: require('./jelly_hit.mp3'), volume: 0.4, loop: false }, // Jelly skin: a wobbly squish
+  jelly_hit_2: { source: require('./jelly_hit_2.mp3'), volume: 0.4, loop: false }, // Jelly skin: a wobbly squish, version 2
+  jelly_hit_3: { source: require('./jelly_hit_3.mp3'), volume: 0.4, loop: false }, // Jelly skin: a wobbly squish, version 3
+  jelly_splat: { source: require('./jelly_splat.mp3'), volume: 0.62, loop: false }, // Jelly skin: the bug splats
+  jelly_splat_2: { source: require('./jelly_splat_2.mp3'), volume: 0.62, loop: false }, // Jelly skin: the bug splats, version 2
+  jelly_splat_3: { source: require('./jelly_splat_3.mp3'), volume: 0.62, loop: false }, // Jelly skin: the bug splats, version 3
   attack_glow_scorpion: { source: require('./attack_glow_scorpion.mp3'), volume: 0.7, loop: false }, // Glow Scorpion whips its tail and fires venom
   attack_glow_scorpion_2: { source: require('./attack_glow_scorpion_2.mp3'), volume: 0.7, loop: false }, // Glow Scorpion whips its tail and fires venom, version 2
   attack_glow_scorpion_3: { source: require('./attack_glow_scorpion_3.mp3'), volume: 0.7, loop: false }, // Glow Scorpion whips its tail and fires venom, version 3

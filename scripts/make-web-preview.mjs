@@ -8,7 +8,7 @@ const out = process.argv[2] ?? join(root, 'web-preview');
 rmSync(out, { recursive: true, force: true });
 mkdirSync(join(out, 'a'), { recursive: true });
 
-const UNUSED = /^(ui_(?!open|close|confirm)|reveal|status|rank|merge_(?!disc|succ)|login|clan|chat|summon|token|tier|streak|purchase|match|level|equip|diamond|bomb|nuke|powerup_shockwave|buff|debuff|armor|explosion|guardian_merge|upgrade|nectar_(?!collect|make)|lane_alert|enemy_spawn|guardian_spent|countdown_go|card_ready|nest_|score_|weather_thunder)/;
+const UNUSED = /^(glass_|jelly_|ui_(?!open|close|confirm)|reveal|status|rank|merge_(?!disc|succ)|login|clan|chat|summon|token|tier|streak|purchase|match|level|equip|diamond|bomb|buff|debuff|armor|explosion|guardian_merge|upgrade|nectar_(?!collect|make)|lane_alert|enemy_spawn|guardian_spent|countdown_go|card_ready|nest_|score_|weather_thunder)/;
 const js = join(dist, '_expo/static/js/web');
 let code = readFileSync(join(js, readdirSync(js).find((f) => f.endsWith('.js'))), 'utf8');
 // The page may hold 512 files and the game has more, so the small ones travel together in a few

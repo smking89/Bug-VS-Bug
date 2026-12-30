@@ -188,7 +188,7 @@ export function BattleScreen({ mode, lesson, name, onNext, onSkip, team, onTeam,
       case 'won': payOut(lesson ? LESSON_COINS : WIN_COINS); break;
       case 'power':
         if (!lesson) updateSave({ powers: carriedOver(battle) });
-        banner.current = { text: `${POWERS[e.power].name}!`, word: e.power === 'earthquake' ? 'earthquake' : undefined, until: at + 1.4 };
+        banner.current = { text: e.power === 'nuke' ? 'Take cover!' : `${POWERS[e.power].name}!`,  low: e.power === 'nuke', word: e.power === 'earthquake' ? 'earthquake' : undefined, until: at + 1.4 };
         if (e.power === 'earthquake') {
           jolt(9 + e.tier * 4, 0.7 + e.tier * 0.25, 60);
           for (let lane = 0; lane < LANES; lane++) {
@@ -197,9 +197,22 @@ export function BattleScreen({ mode, lesson, name, onNext, onSkip, team, onTeam,
             for (let i = 0; i < 2 + e.tier; i++) add({ kind: 'burst', at: at + 0.1 + ((lane * 7 + i * 5) % 9) * 0.05, lane, x: ((lane * 2.3 + i * (COLS / (2 + e.tier)) + 1) % COLS), art: 'earthquake', scale: 1.5 });
           }
         }
+        if (e.power === 'shockwave') {
+          jolt(4 + e.tier * 2, 0.6);
+          const front = battle.enemies.reduce((a, b) => (b.x < a.x ? b : a), battle.enemies[0]);
+          for (let lane = 0; lane < LANES; lane++) if (battle.isOpen(lane) && (e.tier > 1 || lane === front?.lane)) add({ kind: 'gale', at: at + lane * 0.05, lane, x: e.tier > 1 ? 2.5 : Math.max(1.5, front.x - 1) });
+        }
+        if (e.power === 'nuke') add({ kind: 'bomb', at, lane: 2, x: COLS / 2 });
         if (e.power === 'all-directions') for (const b of battle.units) if (formOf(b.id, b.level).shot) add({ kind: 'burst', at, lane: b.lane, x: b.x, art: 'radial-burst', scale: 1.9 });
         if (e.power === 'mutiny') for (const m of battle.enemies) if ((m.mutinyUntil ?? 0) > at) add({ kind: 'burst', at, lane: m.lane, x: m.x, art: 'mutiny-take', scale: 1.4 });
         if (e.power === 'nectar-rush') for (let i = 0; i < 12; i++) add({ kind: 'coin', at: at + i * 0.05, lane: (i * 3) % LANES, x: (i * 2.7) % COLS });
+        break;
+      case 'nuke':
+        fx.current = fx.current.filter((f) => f.kind === 'text' || f.kind === 'coin').slice(-20);
+        add({ kind: 'mushroom', at, lane: 4, x: COLS / 2 });
+        add({ kind: 'scorch', at: at + 0.1, lane: 0, x: 0 });
+        jolt(26, 1.6, 120);
+        setTimeout(() => playSfx('nuke_aftermath'), 2000);
         break;
       case 'traitor-bite': add({ kind: 'bits', at, lane: e.lane, x: e.x, seed, n: 4, of: 'red', power: 0.7 }); break;
       case 'weather': banner.current = { text: WEATHER[e.weather].name, until: at + 2.4 }; break;

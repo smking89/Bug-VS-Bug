@@ -1,6 +1,6 @@
 // The battle rules. No React, no images, no clock: call step(dt) and read the state.
 import {
-  ALPHAS_FROM, AUTO_MERGE_EVERY, Build, BUILDS, GROWTH, RUNTS_FROM, BugDef, BugId, CAMPAIGN_WAVES, COLS, ENEMIES, EnemyId, BOSS_EVERY, BOSSES, GUARDIANS, GUARDIAN_SPEED, isBoss, MOVE, formOf, GuardianId, isHybrid,
+  ALPHAS_FROM, AUTO_MERGE_EVERY, Build, BUILDS, canMergePower, GALE, NUKE, POWER_GIFTS, GROWTH, RUNTS_FROM, BugDef, BugId, CAMPAIGN_WAVES, COLS, ENEMIES, EnemyId, BOSS_EVERY, BOSSES, GUARDIANS, GUARDIAN_SPEED, isBoss, MOVE, formOf, GuardianId, isHybrid,
   LANES, maxStage, NECTAR, Power, PowerId, POWER_FULL, POWER_IDS, POWER_SLOTS, POWERS, QUAKE_DAMAGE, RECIPES, REFUND, REST_BETWEEN_WAVES, ROLL_SPEED, SHOT_SPEED, ShotId, STARTER_GUARD, STARTER_TEAM, UNITS, UNIT_ORDER, UnitId, ENEMY_WINDUP, windupOf, EnemyDef, turned, ZOMBIES,
 } from './data';
 import type { Lesson } from './lessons';
@@ -23,6 +23,8 @@ export interface Enemy {
   bornAt: number; attackAt: number; hitAt: number; biting: boolean;
   /** When the bite now being swung lands. */
   biteAt: number | null;
+  /** Tiles still to slide back, blown by a gale. */
+  shove?: number;
   /** Shaken by an earthquake: cannot move or bite until then. */
   stunUntil?: number;
   /** Fights its own side until then. */
@@ -63,6 +65,7 @@ export type GameEvent =
   | { type: 'strike'; unit: BugId; level: number; lane: number; x: number }
   | { type: 'merge'; result: BugId; level: number; lane: number; x: number; isNew: boolean; from: { id: BugId; level: number; lane: number; x: number } }
   | { type: 'power'; power: PowerId; tier: number }
+  | { type: 'nuke' }
   | { type: 'power-over'; power: PowerId }
   | { type: 'power-earned'; power: PowerId; tier: number; slot: number }
   | { type: 'power-merged'; power: PowerId; tier: number; slot: number }
@@ -124,6 +127,9 @@ export class Battle {
   /** The power-ups being carried. */
   powers: (Power | null)[] = Array.from({ length: POWER_SLOTS }, () => null);
   /** Powers at work now. */
+  /** One nuke a battle. `nukeAt` is when the falling one lands. */
+  nuked = false;
+  nukeAt: number | null = null;
   active: Partial<Record<PowerId, { tier: 1 | 2 | 3; until: number }>> = {};
   /** Hybrids made in this battle. */
   discovered: BugId[] = [];
@@ -300,17 +306,19 @@ export class Battle {
 
   /** One power-up for each wave held, a better one now and then. With no free slot it merges, or turns into Nectar. */
   private earnPower() {
-    const id = POWER_IDS[Math.floor(this.random() * POWER_IDS.length)];
+    const id = POWER_GIFTS[Math.floor(this.random() * POWER_GIFTS.length)];
     this.givePower({ id, tier: this.wave % 5 === 0 ? 2 : 1 });
+    // Beating a boss also wins a nuke, if there is a free slot for it.
+    if (this.wave % (this.mode === 'zombie' ? ZOMBIES.bossEvery : BOSS_EVERY) === 0 && !this.nuked && this.powers.includes(null) && !this.powers.some((p) => p?.id === 'nuke')) this.givePower({ id: 'nuke', tier: 1 });
   }
 
   /** Is there a free slot, or a twin to merge with? */
-  hasRoomFor(p: Power) { return !this.over && (this.powers.includes(null) || (p.tier < 3 && this.powers.some((q) => q?.id === p.id && q.tier === p.tier))); }
+  hasRoomFor(p: Power) { return !this.over && (this.powers.includes(null) || (canMergePower(p) && this.powers.some((q) => q?.id === p.id && q.tier === p.tier))); }
 
   givePower(p: Power) {
     let slot = this.powers.indexOf(null);
     if (slot < 0) {
-      slot = this.powers.findIndex((q) => q?.id === p.id && q.tier === p.tier && p.tier < 3);
+      slot = this.powers.findIndex((q) => q?.id === p.id && q.tier === p.tier && canMergePower(p));
       if (slot < 0) { this.earn(POWER_FULL); return false; }
       this.powers[slot] = combine(p, this.powers[slot]!);
       this.events.push({ type: 'power-merged', power: p.id, tier: p.tier + 1, slot });
@@ -324,12 +332,12 @@ export class Battle {
   /** The slot this one would merge with, or -1. */
   powerPartner(slot: number) {
     const p = this.powers[slot];
-    return p && p.tier < 3 ? this.powers.findIndex((q, i) => i !== slot && q?.id === p.id && q.tier === p.tier) : -1;
+    return p && canMergePower(p) ? this.powers.findIndex((q, i) => i !== slot && q?.id === p.id && q.tier === p.tier) : -1;
   }
 
   mergePowers(from: number, into: number) {
     const a = this.powers[from], b = this.powers[into];
-    if (this.over || from === into || !a || !b || a.id !== b.id || a.tier !== b.tier || a.tier >= 3) return false;
+    if (this.over || from === into || !a || !b || a.id !== b.id || a.tier !== b.tier || !canMergePower(a)) return false;
     this.powers[from] = null;
     this.powers[into] = combine(a, b);
     this.events.push({ type: 'power-merged', power: b.id, tier: b.tier + 1, slot: into });
@@ -342,9 +350,21 @@ export class Battle {
     const seconds = POWERS[p.id].seconds[p.tier - 1];
     const here = this.enemies.filter((e) => e.hp > 0);
     // These two do nothing without enemies, so they are not wasted on an empty lawn.
-    if ((p.id === 'earthquake' || p.id === 'mutiny') && !here.length) return false;
+    if ((p.id === 'earthquake' || p.id === 'mutiny' || p.id === 'shockwave' || p.id === 'nuke') && !here.length) return false;
+    if (p.id === 'nuke' && this.nuked) return false;
     this.powers[slot] = null;
     this.events.push({ type: 'power', power: p.id, tier: p.tier });
+    if (p.id === 'nuke') { this.nuked = true; this.nukeAt = this.time + NUKE.falls; return true; }
+    if (p.id === 'shockwave') {
+      const front = here.reduce((a, b) => (b.x < a.x ? b : a));
+      for (const e of here) {
+        if (p.tier === 1 && e.lane !== front.lane) continue;
+        e.shove = GALE.push[p.tier - 1] * (isBoss(e.id) ? 0.5 : 1);
+        e.biteAt = null; e.biting = false;
+        if (seconds) { e.slowUntil = this.time + seconds; e.slowFactor = GALE.slow; }
+      }
+      return true;
+    }
     if (p.id === 'earthquake') {
       for (const e of here) { e.hp -= QUAKE_DAMAGE[p.tier - 1]; e.hitAt = this.time; e.stunUntil = this.time + seconds; e.biteAt = null; }
       return true;
@@ -359,7 +379,25 @@ export class Battle {
     return true;
   }
 
+  /** Everything on the lawn goes, on both sides. Guardians stand; bosses lose half their health. */
+  private explode() {
+    this.nukeAt = null;
+    this.shots = [];
+    for (const e of this.enemies) {
+      if (isBoss(e.id)) { e.hp -= e.maxHp * NUKE.boss; e.hitAt = this.time; e.biteAt = null; } else e.hp = 0;
+      e.burnt = true;
+    }
+    for (const u of this.units) {
+      this.nectar = Math.min(NECTAR.max, this.nectar + Math.round(u.spent * REFUND));
+      this.events.push({ type: 'unit-death', unit: u.id, level: u.level, lane: u.lane, x: u.x });
+    }
+    this.units = [];
+    this.graves = [];
+    this.events.push({ type: 'nuke' });
+  }
+
   private stepPowers() {
+    if (this.nukeAt !== null && this.time >= this.nukeAt) this.explode();
     for (const id of POWER_IDS) {
       const p = this.active[id];
       if (p && this.time >= p.until) { delete this.active[id]; this.events.push({ type: 'power-over', power: id }); }
@@ -615,6 +653,12 @@ export class Battle {
         if (e.hp <= 0) continue;
       }
       const def = this.defOf(e);
+      if (e.shove) {
+        const slide = Math.min(e.shove, GALE.speed * dt);
+        e.x = Math.min(COLS + 0.3, e.x + slide);
+        e.shove = e.x >= COLS + 0.3 ? 0 : e.shove - slide;
+        continue;
+      }
       if ((e.stunUntil ?? 0) > this.time) { e.biting = false; continue; }
       if (def.calls && this.time >= (e.callAt ?? Infinity) && e.x <= COLS + 0.1) {
         e.callAt = this.time + def.calls.every;

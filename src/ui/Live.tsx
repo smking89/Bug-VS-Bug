@@ -1,4 +1,5 @@
 // Menu pieces that move: mode buttons and banners built from layers, and icons with their own loop.
+import type { Power } from '../game/data';
 import { useEffect, useState } from 'react';
 import { AccessibilityInfo, Image, View } from 'react-native';
 import { ICON_LIVE, LIVE, type LiveLayer } from '../art';
@@ -43,3 +44,5 @@ export function LiveIcon({ id, size }: { id: keyof typeof ICON_LIVE; size: numbe
   const d = size / (strip.scale ?? 1);
   return <View style={{ width: size * u, height: size * u }}><View style={{ position: 'absolute', left: ((size - d) / 2) * u, top: ((size - d) / 2) * u }}><StripView strip={strip} clock={t} size={d * u} /></View></View>;
 }
+/** The moving icon of a power-up. */
+export const iconOf = (p: Power) => (p.id === 'nuke' ? 'nuke-1' : `${p.id}-${p.tier}`) as keyof typeof ICON_LIVE;

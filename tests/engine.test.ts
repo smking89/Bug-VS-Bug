@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { BugId, BUGS, COLS, formOf, GUARDIAN_IDS, type GuardianId, GUARDIANS, HYBRIDS, isHybrid, LANES, LEVEL_POWER, NECTAR, type Power, RECIPES, TEAM_SIZE, UNIT_ORDER, UNITS, UnitId } from '../src/game/data';
+import { BugId, BUGS, COLS, formOf, GUARDIAN_IDS, type GuardianId, GUARDIANS, HYBRIDS, isHybrid, LANES, LEVEL_POWER, NECTAR, type Power, RECIPES, TEAM_SIZE, UNIT_ORDER, UNITS, type EnemyId, UnitId } from '../src/game/data';
 import { matchup, STRONG_AGAINST, TYPES, WEATHERS, weatherBoost } from '../src/game/types';
 import { Battle } from '../src/game/engine';
 import { LESSONS } from '../src/game/lessons';
@@ -520,4 +520,40 @@ test('waves bring slow Alphas and quick runts, more of them as they go on', () =
   const b = new Battle('campaign', 3);
   const def = (build?: 'alpha' | 'runt') => b.defOf({ id: 'stag-beetle', build });
   assert.ok(def('alpha').speed < def().speed && def('runt').speed > def().speed && def('alpha').bite > def().bite);
+});
+
+const field = (list: [EnemyId, number, number][]) => {
+  const b = new Battle('campaign', 6);
+  b.nectar = 900;
+  b.place('spitter', 0, 0); b.step(20); b.place('rhino-beetle', 3, 2);
+  b.startWave(); b.spawns = [{ at: 1e9, id: 'fly', lane: 0 }];
+  for (const [id, lane, x] of list) { b.spawns.unshift({ at: 0, id, lane }); b.step(DT); b.enemies[b.enemies.length - 1].x = x; }
+  return b;
+};
+test('a gale blows enemies back: one lane, then all, then further; bosses go half as far', () => {
+  for (const [tier, away, other] of [[1, 2, 0], [2, 2, 2], [3, 4, 4]] as const) {
+    const b = field([['armored-rhino', 1, 3], ['armored-rhino', 2, 4], ['boss-tyrant', 4, 4]]);
+    b.powers = [{ id: 'shockwave', tier }, null, null, null, null];
+    assert.ok(b.usePower(0));
+    run(b, 0.7);
+    const at = (lane: number) => b.enemies.find((e) => e.lane === lane)!.x;
+    assert.ok(Math.abs(at(1) - 3 - away) < 0.3, `tier ${tier}: ${at(1)}`);
+    assert.ok(Math.abs(at(2) - 4 - other) < 0.3);
+    assert.ok(Math.abs(at(4) - 4 - other / 2) < 0.3);
+  }
+});
+test('a nuke clears both sides once, pays half back, hurts bosses and spares Guardians', () => {
+  const b = field([['armored-rhino', 1, 5], ['boss-tyrant', 2, 6]]);
+  b.powers = [{ id: 'nuke', tier: 1 }, { id: 'nuke', tier: 1 }, null, null, null];
+  assert.equal(b.mergePowers(0, 1), false, 'nukes do not merge');
+  assert.ok(b.usePower(0));
+  assert.equal(b.units.length, 2, 'it has to fall first');
+  const before = b.nectar;
+  run(b, 1.35);
+  assert.equal(b.units.length, 0);
+  assert.deepEqual(b.enemies.map((e) => e.id), ['boss-tyrant']);
+  assert.ok(b.enemies[0].hp <= b.enemies[0].maxHp / 2 && b.enemies[0].hp > 0);
+  assert.ok(b.nectar >= before + 60, `${before} to ${b.nectar}`);
+  assert.ok(b.guardians.every((g) => g.state === 'ready'));
+  assert.equal(b.usePower(1), false, 'only one a battle');
 });

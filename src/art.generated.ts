@@ -488,6 +488,10 @@ export const ICON_LIVE = {
   'nectar-rush-1': { sheet: require('../assets/art/icons/live/powerups-nectar-rush-1_play.webp'), frames: 16, fps: 12, cols: 6, scale: 0.8194 },
   'nectar-rush-2': { sheet: require('../assets/art/icons/live/powerups-nectar-rush-2_play.webp'), frames: 16, fps: 12, cols: 6, scale: 0.8194 },
   'nectar-rush-3': { sheet: require('../assets/art/icons/live/powerups-nectar-rush-3_play.webp'), frames: 16, fps: 12, cols: 6, scale: 0.8194 },
+  'shockwave-1': { sheet: require('../assets/art/icons/live/powerups-shockwave-1_play.webp'), frames: 16, fps: 12, cols: 6, scale: 0.8194 },
+  'shockwave-2': { sheet: require('../assets/art/icons/live/powerups-shockwave-2_play.webp'), frames: 16, fps: 12, cols: 6, scale: 0.8194 },
+  'shockwave-3': { sheet: require('../assets/art/icons/live/powerups-shockwave-3_play.webp'), frames: 16, fps: 12, cols: 6, scale: 0.8194 },
+  'nuke-1': { sheet: require('../assets/art/icons/live/powerups-nuke_play.webp'), frames: 16, fps: 12, cols: 6, scale: 0.8194 },
 };
 export const COIN = require('../assets/art/icons/coin.webp');
 /** One icon per tier. */
@@ -497,7 +501,11 @@ export const POWER_ICON: Record<PowerId, [number, number, number]> = {
   'earthquake': [require('../assets/art/icons/powerups/earthquake-1.webp'), require('../assets/art/icons/powerups/earthquake-2.webp'), require('../assets/art/icons/powerups/earthquake-3.webp')],
   'mutiny': [require('../assets/art/icons/powerups/mutiny-1.webp'), require('../assets/art/icons/powerups/mutiny-2.webp'), require('../assets/art/icons/powerups/mutiny-3.webp')],
   'nectar-rush': [require('../assets/art/icons/powerups/nectar-rush-1.webp'), require('../assets/art/icons/powerups/nectar-rush-2.webp'), require('../assets/art/icons/powerups/nectar-rush-3.webp')],
+  'shockwave': [require('../assets/art/icons/powerups/shockwave-1.webp'), require('../assets/art/icons/powerups/shockwave-2.webp'), require('../assets/art/icons/powerups/shockwave-3.webp')],
+  'nuke': [require('../assets/art/icons/powerups/nuke.webp'), require('../assets/art/icons/powerups/nuke.webp'), require('../assets/art/icons/powerups/nuke.webp')],
 };
+export const GALE_WIND = { sheet: require('../assets/art/fx/shockwave_play.webp'), frames: 16, fps: 20, cols: 4, trim: [0,11,110,242,0,6,137,249,0,3,162,255,0,0,186,255,0,0,211,255,0,0,236,255,0,3,255,255,0,6,255,255,0,9,255,255,0,18,255,255,0,20,255,255,0,22,255,255,5,15,255,255,0,27,255,255,51,27,255,255,75,27,253,240] };
+export const NUKE_ART = { drop: { sheet: require('../assets/art/fx/nuke-drop.webp'), frames: 8, fps: 16, cols: 8, trim: [72,8,192,248,72,5,193,248,72,2,193,247,79,13,193,246,79,10,192,246,79,6,193,247,77,4,193,247,75,13,193,248] }, blast: { sheet: require('../assets/art/fx/nuke-blast_play.webp'), frames: 24, fps: 18, cols: 6, trim: [64,142,192,255,18,101,237,255,0,67,255,255,0,50,255,255,45,91,207,254,42,76,219,254,42,60,225,254,38,47,227,255,27,0,226,254,19,28,237,253,12,24,244,252,6,12,249,252,3,8,253,252,0,8,255,252,7,3,240,252,10,2,242,253,11,3,244,254,9,7,245,255,7,12,246,255,5,15,247,255,4,15,248,255,5,15,248,254,9,12,248,254,0,0,1,1] }, scorch: require('../assets/art/fx/nuke-scorch.webp') };
 export const MUTINY_MARK = require('../assets/art/fx/mutiny-mark.webp');
 export const GROUND_CRACK = require('../assets/art/fx/ground-crack.webp');
 export const ENEMY_ART: Record<EnemyId, Art> = {
@@ -868,10 +876,13 @@ export const BLADES = {
 export const BOARD_ART: Record<BoardId, { free: number; blue: number; red: number; blades: number | null; background: number | null }> = {
   autumn: { free: require('../assets/art/board/lawn-autumn.jpg'), blue: require('../assets/art/board/lawn-autumn-blue.jpg'), red: require('../assets/art/board/lawn-autumn-red.jpg'), blades: require('../assets/art/fx/grass-blades-autumn.webp'), background: require('../assets/art/board/background-autumn.jpg') },
   desert: { free: require('../assets/art/board/lawn-desert.jpg'), blue: require('../assets/art/board/lawn-desert-blue.jpg'), red: require('../assets/art/board/lawn-desert-red.jpg'), blades: require('../assets/art/fx/grass-blades-desert.webp'), background: require('../assets/art/board/background-desert.jpg') },
-  forge: { free: require('../assets/art/board/lawn-forge.jpg'), blue: require('../assets/art/board/lawn-forge-blue.jpg'), red: require('../assets/art/board/lawn-forge-red.jpg'), blades: null, background: require('../assets/art/board/background-forge.jpg') },
+  forge: { free: require('../assets/art/board/lawn-forge.jpg'), blue: require('../assets/art/board/lawn-forge-blue.jpg'), red: require('../assets/art/board/lawn-forge-red.jpg'), blades: require('../assets/art/fx/grass-blades-forge.webp'), background: require('../assets/art/board/background-forge.jpg') },
   snow: { free: require('../assets/art/board/lawn-snow.jpg'), blue: require('../assets/art/board/lawn-snow-blue.jpg'), red: require('../assets/art/board/lawn-snow-red.jpg'), blades: require('../assets/art/fx/grass-blades-snow.webp'), background: require('../assets/art/board/background-snow.jpg') },
   swamp: { free: require('../assets/art/board/lawn-swamp.jpg'), blue: require('../assets/art/board/lawn-swamp-blue.jpg'), red: require('../assets/art/board/lawn-swamp-red.jpg'), blades: require('../assets/art/fx/grass-blades-swamp.webp'), background: require('../assets/art/board/background-swamp.jpg') },
   volcanic: { free: require('../assets/art/board/lawn-volcanic.jpg'), blue: require('../assets/art/board/lawn-volcanic-blue.jpg'), red: require('../assets/art/board/lawn-volcanic-red.jpg'), blades: require('../assets/art/fx/grass-blades-volcanic.webp'), background: require('../assets/art/board/background-volcanic.jpg') },
+  neon: { free: require('../assets/art/board/lawn-neon.jpg'), blue: require('../assets/art/board/lawn-neon-blue.jpg'), red: require('../assets/art/board/lawn-neon-red.jpg'), blades: require('../assets/art/fx/grass-blades-neon.webp'), background: require('../assets/art/board/background-neon.jpg') },
+  crystal: { free: require('../assets/art/board/lawn-crystal.jpg'), blue: require('../assets/art/board/lawn-crystal-blue.jpg'), red: require('../assets/art/board/lawn-crystal-red.jpg'), blades: require('../assets/art/fx/grass-blades-crystal.webp'), background: require('../assets/art/board/background-crystal.jpg') },
+  candy: { free: require('../assets/art/board/lawn-candy.jpg'), blue: require('../assets/art/board/lawn-candy-blue.jpg'), red: require('../assets/art/board/lawn-candy-red.jpg'), blades: require('../assets/art/fx/grass-blades-candy.webp'), background: require('../assets/art/board/background-candy.jpg') },
 };
 /** Pictures in the shop for the effects: the fullest frame of each. */
 export const EFFECT_ICON: Record<EffectId, number> = {

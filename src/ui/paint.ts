@@ -1,5 +1,5 @@
 // Draws everything that moves on the lawn, straight from the battle's state, once per frame.
-import { type Art, BOULDER, BURST_ART, DEBRIS, foeArt, GRAVE, GROUND_CRACK, GUARDIAN_ART, isPainted, MUTINY_MARK, type Pose, shotOf, SKIN, type Strip, wornArt } from '../art';
+import { type Art, BOULDER, BURST_ART, DEBRIS, foeArt, GRAVE, GROUND_CRACK, GALE_WIND, GUARDIAN_ART, isPainted, MUTINY_MARK, NUKE_ART, type Pose, shotOf, SKIN, type Strip, wornArt } from '../art';
 import { type Build, BUILDS, type BugId, ENEMY_WINDUP, type EnemyId, formOf, isHybrid, windupOf, ZOMBIES } from '../game/data';
 import type { Battle } from '../game/engine';
 import { type Fx, FX_LIFE, GROUNDED, lifeOf, noise } from './fx';
@@ -188,7 +188,7 @@ export function paintField(pen: Pen, battle: Battle, fx: readonly Fx[], selected
 
   fx.forEach((f, i) => {
     if (now < f.at) return;
-    layers.push({ z: f.kind === 'text' || f.kind === 'coin' ? 9 : f.kind === 'crack' ? f.lane + 0.1 : f.lane + 0.8, draw: () => { pen.key(`${f.kind}${f.at}${i}`); effect(pen, f, now, base, s); } });
+    layers.push({ z: f.kind === 'scorch' ? -1 : f.kind === 'bomb' || f.kind === 'mushroom' ? 8 : f.kind === 'text' || f.kind === 'coin' ? 9 : f.kind === 'crack' ? f.lane + 0.1 : f.lane + 0.8, draw: () => { pen.key(`${f.kind}${f.at}${i}`); effect(pen, f, now, base, s); } });
   });
 
   layers.sort((a, b) => a.z - b.z);
@@ -199,6 +199,7 @@ function play(pen: Pen, strip: Strip, clock: number, at: Place, l: number, t: nu
   if (pen.ready(strip, d, d)) pen.frame(strip, frameOf(strip, clock, once), at, l, t, d, d);
 }
 
+const blastSize = (s: Stage) => Math.round(s.lawn.h * 1.25 * s.u);
 function effect(pen: Pen, f: Fx, now: number, size: number, s: Stage) {
   const { u } = s;
   const t = Math.min(1, Math.max(0, (now - f.at) / lifeOf(f)));
@@ -218,6 +219,24 @@ function effect(pen: Pen, f: Fx, now: number, size: number, s: Stage) {
       pen.image(GROUND_CRACK, { x, y: ground - w * 0.03, sx: open, sy: 0.5 + open * 0.5, alpha: t < 0.6 ? 1 : (1 - t) / 0.4 }, -w * 0.525, -w * 0.1, w * 1.05, w * 0.2);
       return;
     }
+    case 'gale': {
+      const w = s.lawn.cell * 4 * u, h = w / 2, go = 1 - (1 - t) ** 2;
+      if (pen.ready(GALE_WIND, w, h)) pen.frame(GALE_WIND, frameOf(GALE_WIND, t * (GALE_WIND.frames / GALE_WIND.fps), true), { x: x + go * s.lawn.cell * 3 * u, y: ground - h * 0.94, alpha: t > 0.75 ? (1 - t) * 4 : 1 }, -w / 2, 0, w, h);
+      return;
+    }
+    case 'bomb': {
+      const w = s.lawn.row * 1.7 * u, h = w * 2, floor = (s.lawn.y + s.lawn.h * 0.9) * u, d = blastSize(s);
+      pen.ready(NUKE_ART.blast, d, d); // on its way while the bomb falls
+      if (pen.ready(NUKE_ART.drop, w, h)) pen.frame(NUKE_ART.drop, frameOf(NUKE_ART.drop, now), { x, y: -h + (floor + h * 0.03) * t * t, sx: 1, sy: 1 }, -w / 2, 0, w, h);
+      return;
+    }
+    case 'mushroom': {
+      const { lawn } = s, d = blastSize(s);
+      if (t < 0.22) pen.box(lawn.x * u - lawn.w * u, -lawn.h * u, lawn.w * 3 * u, lawn.h * 4 * u, 0, `#ffffff${Math.round((1 - t / 0.22) * 255).toString(16).padStart(2, '0')}`);
+      if (pen.ready(NUKE_ART.blast, d, d)) pen.frame(NUKE_ART.blast, frameOf(NUKE_ART.blast, t * (NUKE_ART.blast.frames / NUKE_ART.blast.fps), true), { x, y: (lawn.y + lawn.h * 0.96) * u, alpha: t > 0.85 ? (1 - t) / 0.15 : 1 }, -d / 2, -d * 0.9, d, d);
+      return;
+    }
+    case 'scorch': pen.image(NUKE_ART.scorch, { x: s.lawn.x * u, y: s.lawn.y * u, alpha: Math.min(1, (1 - t) * 1.6) }, 0, 0, s.lawn.w * u, s.lawn.h * u); return;
     case 'text': {
       const pop = t < 0.15 ? 0.6 + (t / 0.15) * 0.6 : 1.2 - Math.min(0.2, (t - 0.15) * 2);
       pen.text(f.text, x, ground - size * 0.95 - t * 34 * u, 30 * u, pop, f.color, 1 - t ** 4);

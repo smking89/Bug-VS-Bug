@@ -176,13 +176,15 @@ export interface LiveLayer { image?: number; strip?: Strip; r: number[]; flip?: 
 /** Icons that move. Drawn only where a few are in view. */
 export const ICON_LIVE = {
 ${await table(WEATHER, async (n) => `  'weather-${n}': ${await strip(`icons/live/weather-${n}_play.png`, 'play')},`)}
-${await table(['auto-merge', 'all-directions', 'earthquake', 'mutiny', 'nectar-rush'].flatMap((n) => [1, 2, 3].map((t) => `${n}-${t}`)), async (n) => `  '${n}': ${await strip(`icons/live/powerups-${n}_play.png`, 'play')},`)}
+${await table(['auto-merge', 'all-directions', 'earthquake', 'mutiny', 'nectar-rush', 'shockwave'].flatMap((n) => [1, 2, 3].map((t) => `${n}-${t}`)).concat('nuke-1'), async (n) => `  '${n}': ${await strip(`icons/live/powerups-${n === 'nuke-1' ? 'nuke' : n}_play.png`, 'play')},`)}
 };
 export const COIN = ${await take('icons/coin.png', { width: 128 })};
 /** One icon per tier. */
 export const POWER_ICON: Record<PowerId, [number, number, number]> = {
-${await table(['auto-merge', 'all-directions', 'earthquake', 'mutiny', 'nectar-rush'], async (n) => `  '${n}': [${(await Promise.all([1, 2, 3].map((t) => take(`icons/powerups/${n}-${t}.png`, { width: 160 })))).join(', ')}],`)}
+${await table(['auto-merge', 'all-directions', 'earthquake', 'mutiny', 'nectar-rush', 'shockwave', 'nuke'], async (n) => `  '${n}': [${(await Promise.all([1, 2, 3].map((t) => take(`icons/powerups/${n === 'nuke' ? n : `${n}-${t}`}.png`, { width: 160 })))).join(', ')}],`)}
 };
+export const GALE_WIND = ${await strip('fx/shockwave_play.png', 'play')};
+export const NUKE_ART = { drop: ${await strip('fx/nuke-drop.png', 'play')}, blast: ${await strip('fx/nuke-blast_play.png', 'play')}, scorch: ${await take('fx/nuke-scorch.png', { width: 1350 })} };
 export const MUTINY_MARK = ${await take('fx/mutiny-mark.png', { width: 128 })};
 export const GROUND_CRACK = ${await take('fx/ground-crack.png', { width: 1200 })};
 export const ENEMY_ART: Record<EnemyId, Art> = {
@@ -234,7 +236,7 @@ ${await table(['green', 'blue', 'red'], async (k) => {
 };
 /** Boards from the shop: the ground as it is, as we hold it and as the enemy holds it, what grows on it, and the view behind. */
 export const BOARD_ART: Record<BoardId, { free: number; blue: number; red: number; blades: number | null; background: number | null }> = {
-${await table(Object.entries({ autumn: [18, 1.1, 1.25], desert: [38, 0.75, 1.5], forge: null, snow: [195, 0.5, 2], swamp: [150, 0.6, 0.8], volcanic: [5, 1.2, 0.9] }), async ([k, grass]) => {
+${await table(Object.entries({ autumn: [18, 1.1, 1.25], desert: [38, 0.75, 1.5], forge: null, snow: [195, 0.5, 2], swamp: [150, 0.6, 0.8], volcanic: [5, 1.2, 0.9], neon: null, crystal: null, candy: null }), async ([k, grass]) => {
   mkdirSync(join(dest, 'board'), { recursive: true });
   const at = (f) => `require('../assets/art/board/${f}')`;
   const free = join(src, `board/lawn-${k}.png`);
@@ -245,7 +247,9 @@ ${await table(Object.entries({ autumn: [18, 1.1, 1.25], desert: [38, 0.75, 1.5],
     else await heldGround(free, side, out);
   }
   let blades = 'null';
-  if (grass) {
+  const own = join(src, `fx/grass-blades-${k}.png`);
+  if (existsSync(own)) blades = await take(`fx/grass-blades-${k}.png`, { width: 1024 });
+  else if (grass) {
     await sharp(join(src, 'fx/grass-blades-green.png')).resize(1024).modulate({ hue: (grass[0] - 105 + 360) % 360, saturation: grass[1], brightness: grass[2] }).webp({ quality: 86, alphaQuality: 90 }).toFile(join(dest, `fx/grass-blades-${k}.webp`));
     blades = `require('../assets/art/fx/grass-blades-${k}.webp')`;
   }

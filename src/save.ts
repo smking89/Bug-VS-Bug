@@ -39,7 +39,7 @@ export function clean(raw: unknown): Save {
   for (const id of STARTER_GUARD) if (guard.length < STARTER_GUARD.length && !guard.includes(id)) guard.push(id);
   const lessons = Number.isInteger(from.lessons) ? Math.max(0, Math.min(LESSONS.length, from.lessons!)) : 0;
   const coins = typeof from.coins === 'number' && from.coins >= 0 ? Math.floor(Math.min(from.coins, 1e9)) : START_COINS;
-  const powers = (Array.isArray(from.powers) ? from.powers : []).filter((p) => p && p.id in POWERS && [1, 2, 3].includes(p.tier)).slice(0, POWER_SLOTS).map(({ id, tier }) => ({ id, tier, bought: true }));
+  const powers = (Array.isArray(from.powers) ? from.powers : []).filter((p) => p && p.id in POWERS && [1, 2, 3].includes(p.tier)).slice(0, POWER_SLOTS).map(({ id, tier }) => ({ id, tier: id === 'nuke' ? 1 as const : tier, bought: true }));
   const skins = [...new Set(Array.isArray(from.skins) ? from.skins : [])].filter((s) => s in SKINS);
   const wearing = Object.fromEntries(Object.entries(from.wearing && typeof from.wearing === 'object' ? from.wearing : {}).filter(([bug, s]) => skins.includes(s) && SKINS[s].bug === bug));
   const boards = [...new Set(Array.isArray(from.boards) ? from.boards : [])].filter((b) => b in BOARDS), bought = [...new Set(Array.isArray(from.effects) ? from.effects : [])].filter((e) => e in EFFECTS);

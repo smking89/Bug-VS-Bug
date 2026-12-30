@@ -1,5 +1,5 @@
 // What the shop sells. Everything is paid with coins earned by playing.
-import { type Power, POWER_IDS, type UnitId } from './data';
+import { type Power, POWER_GIFTS, type UnitId } from './data';
 
 export type SkinId = 'spitter-samurai' | 'spitter-cyber' | 'rhino-knight' | 'rhino-pirate' | 'weaver-pumpkin' | 'weaver-holiday'
   | 'scorpion-pharaoh' | 'scorpion-galaxy' | 'thorn-cowboy' | 'ant-legion' | 'mantis-ninja' | 'mantis-blossom';
@@ -19,7 +19,7 @@ export const SKINS: Record<SkinId, { name: string; bug: UnitId; price: number }>
 };
 export const SKIN_IDS = Object.keys(SKINS) as SkinId[];
 /** Boards change the ground every battle is fought on. */
-export type BoardId = 'autumn' | 'desert' | 'forge' | 'snow' | 'swamp' | 'volcanic';
+export type BoardId = 'autumn' | 'desert' | 'forge' | 'snow' | 'swamp' | 'volcanic' | 'neon' | 'crystal' | 'candy';
 export const BOARDS: Record<BoardId, { name: string; note: string; price: number }> = {
   autumn: { name: 'Red Autumn', note: 'Fight on fallen maple leaves.', price: 300 },
   desert: { name: 'Cracked Desert', note: 'Sun-baked clay and dry straw.', price: 350 },
@@ -27,6 +27,9 @@ export const BOARDS: Record<BoardId, { name: string; note: string; price: number
   snow: { name: 'Frozen Lake', note: 'Snow and cracked blue ice.', price: 500 },
   forge: { name: 'Iron Forge', note: 'Scorched steel plates.', price: 600 },
   volcanic: { name: 'Lava Field', note: 'Glowing lava under black rock.', price: 800 },
+  candy: { name: 'Candy Land', note: 'Sweet, sticky and full of enemies.', price: 900 },
+  crystal: { name: 'Crystal Cave', note: 'Glittering gems deep underground.', price: 1000 },
+  neon: { name: 'Neon City', note: 'Lights that never go out.', price: 1200 },
 };
 export const BOARD_IDS = Object.keys(BOARDS) as BoardId[];
 /** Effects change how beaten enemies go out. `burst` names the painted sheet.
@@ -43,7 +46,10 @@ export const EFFECTS: Record<EffectId, { name: string; note: string; price: numb
 };
 export const EFFECT_IDS = Object.keys(EFFECTS) as EffectId[];
 export const POWER_PRICE = [40, 110, 300];
-export const POWER_STOCK: Power[] = ([1, 2, 3] as const).flatMap((tier) => POWER_IDS.map((id) => ({ id, tier })));
+export const POWER_STOCK: Power[] = ([1, 2, 3] as const).flatMap((tier): Power[] => POWER_GIFTS.map((id) => ({ id, tier }))).concat({ id: 'nuke', tier: 1 });
+export const NUKE_PRICE = 400;
+export const priceOf = (p: Power) => (p.id === 'nuke' ? NUKE_PRICE : POWER_PRICE[p.tier - 1]);
+
 
 /** Coins for playing: something for every wave held, more for later waves, and a bonus for winning. */
 export const START_COINS = 100;

@@ -275,7 +275,7 @@ export function formOf(id: BugId, stage: number): BugDef {
   })());
 }
 
-export type PowerId = 'auto-merge' | 'all-directions' | 'earthquake' | 'mutiny' | 'nectar-rush';
+export type PowerId = 'auto-merge' | 'all-directions' | 'earthquake' | 'mutiny' | 'nectar-rush' | 'shockwave' | 'nuke';
 export interface Power { id: PowerId; tier: 1 | 2 | 3; /** From the shop: kept after the battle if it wasn't used. */ bought?: boolean }
 /** Seconds of effect and what each of the three tiers does. Two of the same power and tier merge into the next tier. */
 export const POWERS: Record<PowerId, { name: string; seconds: [number, number, number]; blurb: [string, string, string] }> = {
@@ -284,8 +284,18 @@ export const POWERS: Record<PowerId, { name: string; seconds: [number, number, n
   earthquake: { name: 'Earthquake', seconds: [2, 3, 4], blurb: ['Shakes every enemy for 120 damage and stuns them.', 'Shakes every enemy for 300 damage and stuns them longer.', 'Tears the lawn open: 700 damage to every enemy.'] },
   mutiny: { name: 'Mutiny', seconds: [8, 10, 12], blurb: ['The three closest enemies turn on their own side.', 'Half of the enemies turn on their own side.', 'Every enemy fights the others.'] },
   'nectar-rush': { name: 'Nectar Rush', seconds: [10, 15, 20], blurb: ['All Nectar counts double.', 'All Nectar counts three times.', 'All Nectar counts four times.'] },
+  shockwave: { name: 'Gale Force', seconds: [0, 0, 5], blurb: ['Blows the lane in most danger two tiles back.', 'Blows every enemy two tiles back.', 'Blows every enemy four tiles back and slows them.'] },
+  nuke: { name: 'Nuke', seconds: [0, 0, 0], blurb: ['Wipes out every bug, yours too. Half their Nectar comes back. Once per battle.', '', ''] },
 };
 export const POWER_IDS = Object.keys(POWERS) as PowerId[];
+/** The ones handed out after a wave. A nuke is only won from a boss, or bought. */
+export const POWER_GIFTS = POWER_IDS.filter((id) => id !== 'nuke');
+/** Whether two of these become a better one. There is only one kind of nuke. */
+export const canMergePower = (p: Power) => p.id !== 'nuke' && p.tier < 3;
+/** Tiles a gale pushes, by tier; bosses go half as far. How fast they slide, in tiles per second. */
+export const GALE = { push: [2, 2, 4], speed: 7, slow: 0.5 };
+/** Seconds a nuke falls, and the share of its health a boss loses. */
+export const NUKE = { falls: 1.3, boss: 0.5 };
 export const POWER_SLOTS = 5;
 export const QUAKE_DAMAGE = [120, 300, 700];
 /** Nectar given for a power that finds no free slot. */

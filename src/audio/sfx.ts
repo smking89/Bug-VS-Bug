@@ -109,7 +109,8 @@ function oneSound(e: GameEvent): string | null {
     case 'place': return 'place_bug';
     case 'recall': return 'remove_bug';
     case 'merge': return e.isNew ? 'merge_discovery' : isHybrid(e.result) ? 'merge_success' : 'evolve';
-    case 'power': return e.power === 'earthquake' ? 'earthquake' : `powerup_${e.power.replace('-', '_')}`;
+    case 'nuke': return 'nuke_blast';
+    case 'power': return e.power === 'earthquake' ? 'earthquake' : e.power === 'nuke' ? 'nuke_siren' : `powerup_${e.power.replace('-', '_')}`;
     case 'power-over': return 'powerup_expire';
     case 'power-earned': return 'powerup_earned';
     case 'power-merged': return 'powerup_merge';

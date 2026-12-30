@@ -5,7 +5,7 @@ import { POWER_ICON, SKIN } from '../art';
 import { playSfx } from '../audio/sfx';
 import { type Power, type PowerId, POWER_IDS, POWERS } from '../game/data';
 import type { Battle } from '../game/engine';
-import { LiveIcon } from './Live';
+import { iconOf, LiveIcon } from './Live';
 import { Pulse } from './motion';
 import { Button, GOLD, SHAPE, SILVER, Skin, T } from './kit';
 import { dragOf, useStage } from './stage';
@@ -42,7 +42,7 @@ export function PowerTray({ battle }: { battle: Battle }) {
         return (
           <View key={id} pointerEvents="none" accessibilityLabel={`${POWERS[id].name}, ${Math.ceil(left)} seconds left`} style={{ position: 'absolute', left: (TRAY.x + i * 92) * u, top: 84 * u, flexDirection: 'row', alignItems: 'center' }}>
             <Pulse from={1} to={left < 2 ? 0.2 : 1} seconds={0.22} style={{ flexDirection: 'row', alignItems: 'center' }}>
-              <LiveIcon id={`${id}-${tier}`} size={46} />
+              <LiveIcon id={iconOf({ id, tier })} size={46} />
               <T size={27} color={GOLD} shade>{Math.ceil(left)}</T>
             </Pulse>
           </View>
@@ -52,8 +52,8 @@ export function PowerTray({ battle }: { battle: Battle }) {
         <View style={{ position: 'absolute', left: (TRAY.x - 40) * u, top: 86 * u, width: 400 * u, height: (400 / SHAPE.info) * u }}>
           <Skin art={SKIN['panel-info']}>
             <View style={{ flex: 1, paddingHorizontal: 44 * u, paddingTop: 58 * u }}>
-              <T size={25} color={GOLD} lines={1}>{`${POWERS[p.id].name.toUpperCase()} ${ROMAN[p.tier - 1]}`}</T>
-              <T size={19} bold={false} color={SILVER} lines={2}>{POWERS[p.id].blurb[p.tier - 1]}</T>
+              <T size={25} color={GOLD} lines={1}>{p.id === 'nuke' ? 'NUKE' : `${POWERS[p.id].name.toUpperCase()} ${ROMAN[p.tier - 1]}`}</T>
+              <T size={19} bold={false} color={SILVER} lines={2}>{p.id === 'nuke' && battle.nuked ? 'You already used one in this battle.' : POWERS[p.id].blurb[p.tier - 1]}</T>
               <View style={{ flexDirection: 'row', justifyContent: 'center', gap: 6 * u, marginTop: 5 * u }}>
                 <Button label="Use" w={132} size={21} onPress={() => { if (battle.usePower(open)) setOpen(null); else playSfx('place_denied'); }} />
                 {twin >= 0 ? <Button label="Merge" w={132} size={21} art={SKIN['btn-wide-blue']} onPress={() => { battle.mergePowers(open, twin); setOpen(twin); }} /> : null}
@@ -99,7 +99,7 @@ function Slot({ i, power, lit, shine, onTap, onDrop }: { i: number; power: Power
               <Image source={POWER_ICON[power.id][power.tier - 1]} tintColor="#8dff4a" style={{ width: '100%', height: '100%', transform: [{ scale: 1.1 }] }} />
             </Pulse>
           ) : null}
-          <LiveIcon id={`${power.id}-${power.tier}`} size={TRAY.slot} />
+          <LiveIcon id={iconOf(power)} size={TRAY.slot} />
         </View>
       ) : null}
     </>
