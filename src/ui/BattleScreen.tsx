@@ -6,6 +6,7 @@ import { attackSound, playSfx, setAmbience, setRolling, soundFor, warmSfx } from
 import { type BugDef, type BugId, COLS, ENEMIES, formOf, kindsOf, LANES, POWER_IDS, POWERS, UNITS, UnitId } from '../game/data';
 import { Battle, GameEvent, Mode } from '../game/engine';
 import type { Lesson } from '../game/lessons';
+import { COMBOS, comboOf } from '../game/combos';
 import { type Level, LEVELS, starsFor } from '../game/campaign';
 import { Stars } from './LevelScreen';
 import { type Habitat, WEATHER } from '../game/types';
@@ -239,6 +240,18 @@ export function BattleScreen({ mode, level, onLevels, lesson, name, onNext, onSk
         won.current += prize.coins;
         setPrize(prize);
         for (let i = 0; i < prize.stars; i++) setTimeout(() => playSfx('reveal_r'), 500 + i * 350);
+        break;
+      }
+      case 'combo': {
+        const name = COMBOS.find((c) => c.id === e.combo)!.name.toUpperCase();
+        if (e.hits) {
+          add({ kind: 'burst', at, lane: e.lane, x: e.x, art: 'muzzle-volt-dragonfly', scale: 1.2 });
+          e.hits.forEach((x, i) => add({ kind: 'burst', at: at + 0.06 + i * 0.08, lane: e.lane, x, art: 'impact-volt-dragonfly', scale: 1.3 }));
+          setTimeout(() => playSfx('hit_electric'), 60);
+        }
+        if (e.combo === 'acid-pools') for (let i = 0; i < 8; i++) add({ kind: 'burst', at: at + 0.5 + i * 0.8, lane: e.lane, x: e.x, art: 'impact-toxic-caterpillar', scale: 1.3 });
+        if (e.amount) add({ kind: 'coin', at, lane: e.lane, x: e.x });
+        add({ kind: 'text', at, lane: e.lane, x: e.x, text: e.amount ? `+${e.amount}` : e.combo === 'clear-shot' ? 'DOUBLE HIT' : name, color: e.amount ? GOLD : '#bfe8ff' });
         break;
       }
       case 'charge-ready':
@@ -495,7 +508,7 @@ export function BattleScreen({ mode, level, onLevels, lesson, name, onNext, onSk
                 <T size={18} color={STEEL} bold={false} lines={1}>{battle.partnersOf(unit).length ? 'Tap a glowing bug to merge' : `Health ${Math.ceil(unit.hp)}/${unit.maxHp}`}</T>
                 <Button label={`Recall for ${battle.refundFor(unit)}`} onPress={() => { battle.recall(unit.key); setPicked(null); }} w={160} h={160 / SHAPE.small} size={15} art={SKIN['btn-small-red']} style={{ alignSelf: 'center' }} />
               </>
-            ) : <T size={18} color={SILVER} bold={false} lines={3}>{about.blurb}</T>}
+            ) : <T size={18} color={card && comboOf(card, weather) ? '#8dff4a' : SILVER} bold={false} lines={3}>{(card && comboOf(card, weather)?.note) || about.blurb}</T>}
           </>
         ) : (
           <T size={19} color={SILVER} bold={false}>{battle.units.length ? 'Two of a kind evolve. Some pairs make hybrids. Tap a bug to start.' : 'Pick a bug card, then tap a tile on the lawn.'}</T>

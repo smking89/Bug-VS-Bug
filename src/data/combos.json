@@ -1,0 +1,8 @@
+[
+  { "id": "live-wire", "weather": "rain", "bugs": ["nectar-firefly"], "name": "Live Wire", "note": "In rain, lightning jumps to three enemies in its lane.", "damage": 45, "jumps": 3 },
+  { "id": "soaked-webs", "weather": "rain", "bugs": ["web-weaver"], "name": "Soaked Webs", "note": "In rain, its webs slow enemies 30% more.", "slow": 0.3 },
+  { "id": "sun-stores", "weather": "clear", "bugs": ["nectar-firefly"], "name": "Sun Stores", "note": "Clear skies: extra Nectar between waves.", "nectar": 15 },
+  { "id": "clear-shot", "weather": "clear", "bugs": ["spitter"], "name": "Clear Shot", "note": "Clear skies: shoots 20% faster, some hits count double.", "faster": 0.2, "crit": 0.15 },
+  { "id": "ambush", "weather": "fog", "bugs": ["blade-centipede"], "name": "Ambush", "note": "Unseen in fog. Its first strike hits three times as hard.", "damage": 3 },
+  { "id": "acid-pools", "weather": "fog", "bugs": ["ant-swarm"], "name": "Acid Pools", "note": "In fog, leaves a pool of poison where it falls.", "damage": 40, "seconds": 7 }
+]

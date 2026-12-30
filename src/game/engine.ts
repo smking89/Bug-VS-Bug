@@ -5,6 +5,7 @@ import {
 } from './data';
 import { better, canWear, fitted, type Gear, type Outfit, type Worn, GEAR_KINDS, FIND_EVERY } from './gear';
 import type { Lesson } from './lessons';
+import { comboOf } from './combos';
 import type { Group, Level } from './campaign';
 import { matchup, Weather, WEATHERS, weatherBoost } from './types';
 
@@ -20,6 +21,8 @@ export interface Unit {
   moveAt?: number;
   /** Weapon and armor, and how many bites the shield has stopped this wave. */
   gear?: Worn; blocked?: number;
+  /** Unseen in the fog until its first strike of a wave. */
+  hidden?: boolean;
 }
 export interface Enemy {
   key: number; id: EnemyId; lane: number; x: number; hp: number; maxHp: number; cooldown: number;
@@ -52,6 +55,8 @@ export interface Enemy {
 }
 /** Zombie mode: something lies here and will climb out. */
 export interface Grave { key: number; lane: number; x: number; at: number; id: EnemyId; hp: number; was?: { id: BugId; level: number }; build?: Build }
+/** Poison on the ground that hurts every enemy crossing it. */
+export interface Pool { key: number; lane: number; x: number; until: number; rate: number }
 export interface Shot { key: number; id: ShotId; from: BugId; level: number; gear?: Worn; boost: number; lane: number; x: number; firedAt: number;
   /** Rolling shots: the enemies already run over. */
   crushed?: number[];
@@ -69,6 +74,8 @@ export type GameEvent =
   | { type: 'boss-call'; lane: number; x: number }
   | { type: 'charge-ready' | 'charge' | 'charge-stopped'; lane: number; x: number }
   | { type: 'charge-hit'; prey: BugId; level: number; lane: number; x: number }
+  /** Weather combos: lightning, extra Nectar, an ambush, a double hit, a new pool. */
+  | { type: 'combo'; combo: string; lane: number; x: number; hits?: number[]; amount?: number }
   | { type: 'hop'; lane: number; x: number }
   | { type: 'recall'; lane: number; x: number }
   | { type: 'attack'; unit: BugId }
@@ -129,6 +136,7 @@ export class Battle {
   enemies: Enemy[] = [];
   shots: Shot[] = [];
   graves: Grave[] = [];
+  pools: Pool[] = [];
   guardians: Guardian[] = STARTER_GUARD.map((id, lane) => ({ id, lane, x: GUARDIAN_HOME, state: 'ready', startedAt: 0 }));
   readyAt: Record<UnitId, number>;
   ground: Ground[] = Array.from({ length: LANES }, () => ({ front: COLS / 2, heat: 0, side: null }));
@@ -221,7 +229,7 @@ export class Battle {
     this.readyAt[id] = this.time + def.recharge;
     this.units.push({
       key: this.nextKey++, id, level: 1, lane, col, x: col + 0.5, spent: def.cost, hp, maxHp: hp, gear,
-      cooldown: def.makes ? def.every / 2 : 0.5, bornAt: this.time, attackAt: -9, hitAt: -9, strikeAt: null,
+      cooldown: def.makes ? def.every / 2 : 0.5, bornAt: this.time, attackAt: -9, hitAt: -9, strikeAt: null, hidden: comboOf(id, this.weather)?.id === 'ambush',
     });
     this.events.push({ type: 'place', unit: id, lane, x: col + 0.5 });
     return 'ok';
@@ -507,6 +515,10 @@ export class Battle {
     this.stepShots(dt);
     this.stepGuardians(dt);
     this.stepEnemies(dt);
+    if (this.pools.length) {
+      this.pools = this.pools.filter((p) => p.until > this.time);
+      for (const p of this.pools) for (const e of this.enemies) if (e.lane === p.lane && Math.abs(e.x - p.x) < 0.6) { if (e.poisonUntil <= this.time) e.poisonRate = 0; e.hp -= p.rate * dt; e.poisonUntil = Math.max(e.poisonUntil, this.time + 0.1); }
+    }
     if (this.testRich) this.nectar = NECTAR.max;
     if (this.testUndying) for (const u of this.units) u.hp = Math.max(1, u.hp);
     this.bury();
@@ -540,6 +552,8 @@ export class Battle {
       if (def.mends) for (const v of this.units) {
         if (v !== u && Math.abs(v.lane - u.lane) <= 1 && Math.abs(v.col - u.col) <= 1) v.hp = Math.min(v.maxHp, v.hp + v.maxHp * def.mends * dt);
       }
+      const combo = comboOf(u.id, this.weather);
+      if (u.hidden && combo?.id !== 'ambush') u.hidden = false;
       if (def.makes) { this.stepMaker(u, def, dt); continue; }
       if (!def.damage) { this.stepHealer(u, def, dt); continue; }
       u.cooldown -= dt;
@@ -551,7 +565,7 @@ export class Battle {
       );
       if (u.strikeAt === null) {
         if (!targets.length) { u.cooldown = 0; continue; }
-        u.cooldown = def.every;
+        u.cooldown = def.every / (1 + (combo?.faster ?? 0));
         u.attackAt = this.time;
         u.strikeAt = this.time + windupOf(def);
         this.events.push({ type: 'attack', unit: u.id });
@@ -559,7 +573,12 @@ export class Battle {
       }
       u.strikeAt = null;
       this.events.push({ type: 'strike', unit: u.id, level: u.level, lane: u.lane, x: u.x });
-      const boost = weatherBoost(this.weather, def.types) * (wide > 2 ? 2 : 1);
+      let boost = weatherBoost(this.weather, def.types) * (wide > 2 ? 2 : 1);
+      if ((u.hidden && targets.length) || (combo?.crit && this.random() < combo.crit)) {
+        boost *= u.hidden ? combo!.damage! : 2;
+        u.hidden = false;
+        this.events.push({ type: 'combo', combo: combo!.id, lane: u.lane, x: u.x });
+      }
       if (def.shot) {
         this.shots.push({ key: this.nextKey++, id: def.shot, from: u.id, level: u.level, gear: u.gear, boost, lane: u.lane, x: u.x + 0.35, firedAt: this.time, crushed: def.rolls ? [] : undefined });
         for (const [dx, dy] of WAYS.slice(0, wide > 1 ? 7 : wide * 2)) {
@@ -597,6 +616,12 @@ export class Battle {
       u.strikeAt = null;
       const amount = this.earn(def.makes!);
       this.events.push({ type: 'nectar-made', unit: u.id, level: u.level, lane: u.lane, x: u.x, amount });
+      const combo = comboOf(u.id, this.weather);
+      if (combo?.jumps) {
+        const hit = this.enemies.filter((e) => e.lane === u.lane && e.hp > 0 && e.x > u.x && e.x <= COLS + 0.1).sort((a, b) => a.x - b.x).slice(0, combo.jumps);
+        for (const e of hit) { e.hp -= combo.damage! * u.level * matchup(['electric'], this.defOf(e).types); e.hitAt = this.time; }
+        if (hit.length) this.events.push({ type: 'combo', combo: combo.id, lane: u.lane, x: u.x, hits: hit.map((e) => e.x) });
+      }
     } else if (u.strikeAt === null && u.cooldown <= 0) {
       u.cooldown = def.every;
       u.attackAt = this.time;
@@ -742,7 +767,7 @@ export class Battle {
       e.cooldown -= dt * pace;
       if (this.quarrel(e, def, mood, pace, dt)) continue;
       if (def.charges && this.stepCharge(e, def.charges, mood, pace, dt)) continue;
-      const prey = e.x > COLS + 0.1 ? undefined : this.units.find((u) => u.lane === e.lane && u.hp > 0 && e.x >= u.x - 0.2 && e.x - u.x <= REACH);
+      const prey = e.x > COLS + 0.1 ? undefined : this.units.find((u) => u.lane === e.lane && u.hp > 0 && !u.hidden && e.x >= u.x - 0.2 && e.x - u.x <= REACH);
       if (prey && def.hops && !e.hopped && !this.unitAt(e.lane, prey.col - 1)) {
         // Over the first bug and on, unless another stands right behind it.
         e.hopped = true; e.hopAt = this.time; e.x = prey.x - 0.55; e.biting = false;
@@ -868,7 +893,7 @@ export class Battle {
     e.burnt = def.types.includes('volcanic');
     // Heavy enemies are harder to shove.
     if (def.push) e.x = Math.min(COLS + 0.3, e.x + def.push * (isBoss(e.id) ? 0.15 : this.defOf(e).metal ? 0.5 : 1));
-    if (def.slow) { e.slowUntil = this.time + def.slow.seconds; e.slowFactor = def.slow.factor; }
+    if (def.slow) { e.slowUntil = this.time + def.slow.seconds; e.slowFactor = def.slow.factor * (1 - (comboOf(by.id, this.weather)?.slow ?? 0)); }
     if (def.poison) { e.poisonUntil = this.time + def.poison.seconds; e.poisonRate = def.poison.perSecond * boost * m; }
     this.events.push({ type: 'hit', by: by.id, level: by.level, main, lane: e.lane, x: e.x, metal: this.defOf(e).metal, matchup: m, shot });
   }
@@ -906,6 +931,8 @@ export class Battle {
     if (this.units.some((u) => u.hp <= 0)) {
       for (const u of this.units) if (u.hp <= 0) {
         this.events.push({ type: 'unit-death', unit: u.id, level: u.level, lane: u.lane, x: u.x, gear: u.gear });
+        const pool = comboOf(u.id, this.weather);
+        if (pool?.seconds) { this.pools.push({ key: this.nextKey++, lane: u.lane, x: u.x, until: this.time + pool.seconds, rate: pool.damage! * u.level }); this.events.push({ type: 'combo', combo: pool.id, lane: u.lane, x: u.x }); }
         const was = { id: u.id, level: u.level };
         if (this.mode === 'zombie' && this.phase === 'wave') this.digIn(u.lane, u.x, 'stag-beetle', turned(u.id, u.level).hp * this.toughness(this.wave), was);
       }
@@ -934,7 +961,16 @@ export class Battle {
     }
     this.phase = 'prep';
     this.rest = REST_BETWEEN_WAVES;
-    if (!this.lesson) { this.earnPower(); this.changeWeather(); }
+    if (!this.lesson) { this.earnPower(); this.changeWeather(); this.gather(); }
+  }
+
+  /** The weather for the coming wave is known: some bugs hide in it, some store Nectar. */
+  private gather() {
+    for (const u of this.units) {
+      const combo = comboOf(u.id, this.weather);
+      u.hidden = combo?.id === 'ambush';
+      if (combo?.nectar) this.events.push({ type: 'combo', combo: combo.id, lane: u.lane, x: u.x, amount: this.earn(combo.nectar * u.level) });
+    }
   }
 
   /** Rolled as a wave ends, so there is time to prepare. Every weather comes up once before any repeats. */

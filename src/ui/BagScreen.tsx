@@ -8,6 +8,7 @@ import { type GuardianId, GUARDIANS, LANES, TEAM_SIZE, type UnitId, UNITS } from
 import { updateSave, useSave } from '../save';
 import { Button, GOLD, SHAPE, Skin, STEEL, T, Word } from './kit';
 import { GearTab, WornBadge } from './GearTab';
+import { COMBOS } from '../game/combos';
 import { LayoutsTab } from './LayoutsTab';
 import { useStage } from './stage';
 
@@ -113,7 +114,8 @@ export function BagScreen({ team, onSwap, onClose, onBattle, during, onGear }: {
         <View style={{ flexDirection: 'row' }}>{def.types.map((t) => <Image key={t} source={TYPE_ICON[t]} accessibilityLabel={t} style={{ width: 40 * u, height: 40 * u }} />)}</View>
         <View style={{ flex: 1 }}>
           <T size={24} bold={false} lines={1}>{def.blurb}</T>
-          <T size={20} bold={false} color={STEEL} lines={1}>{guarding ? 'Pick a lane, then the Guardian that stands in front of it.' : during ? 'Pick a slot, then a bug. A bug you swap in has to recharge first.' : 'Pick a slot, then the bug you want in it.'}</T>
+          {!guarding && COMBOS.some((c) => c.bugs.includes(seen)) ? <T size={19} bold={false} color="#8dff4a" lines={1}>{COMBOS.filter((c) => c.bugs.includes(seen)).map((c) => c.note).join(' ')}</T> :
+          <T size={20} bold={false} color={STEEL} lines={1}>{guarding ? 'Pick a lane, then the Guardian that stands in front of it.' : during ? 'Pick a slot, then a bug. A bug you swap in has to recharge first.' : 'Pick a slot, then the bug you want in it.'}</T>}
         </View>
       </View>
       </>}
