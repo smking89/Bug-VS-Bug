@@ -18,8 +18,18 @@ export const SKINS: Record<SkinId, { name: string; bug: UnitId; price: number }>
   'scorpion-galaxy': { name: 'Galaxy Scorpion', bug: 'glow-scorpion', price: 1200 },
 };
 export const SKIN_IDS = Object.keys(SKINS) as SkinId[];
+/** Coats dress the whole team at once. A bug wearing a skin of its own keeps that on. Glass cracks as the bug is hurt. */
+export type CoatId = 'glass-clear' | 'glass-stained' | 'glass-smoke' | 'glass-prism' | 'jelly';
+export const COATS: Record<CoatId, { name: string; note: string; price: number }> = {
+  jelly: { name: 'Jelly Team', note: 'Every normal bug turns to wobbly jelly.', price: 1000 },
+  'glass-clear': { name: 'Clear Glass Team', note: 'Every normal bug turns to glass that cracks when hurt.', price: 1200 },
+  'glass-smoke': { name: 'Smoked Glass Team', note: 'Dark glass that cracks when hurt.', price: 1400 },
+  'glass-stained': { name: 'Stained Glass Team', note: 'Church window colors. Cracks when hurt.', price: 1600 },
+  'glass-prism': { name: 'Prism Glass Team', note: 'Rainbow glass that cracks when hurt.', price: 2000 },
+};
+export const COAT_IDS = Object.keys(COATS) as CoatId[];
 /** Boards change the ground every battle is fought on. */
-export type BoardId = 'autumn' | 'desert' | 'forge' | 'snow' | 'swamp' | 'volcanic' | 'neon' | 'crystal' | 'candy';
+export type BoardId = 'autumn' | 'desert' | 'forge' | 'snow' | 'swamp' | 'volcanic' | 'neon' | 'crystal' | 'candy' | 'jelly' | 'glass';
 export const BOARDS: Record<BoardId, { name: string; note: string; price: number }> = {
   autumn: { name: 'Red Autumn', note: 'Fight on fallen maple leaves.', price: 300 },
   desert: { name: 'Cracked Desert', note: 'Sun-baked clay and dry straw.', price: 350 },
@@ -29,7 +39,9 @@ export const BOARDS: Record<BoardId, { name: string; note: string; price: number
   volcanic: { name: 'Lava Field', note: 'Glowing lava under black rock.', price: 800 },
   candy: { name: 'Candy Land', note: 'Sweet, sticky and full of enemies.', price: 900 },
   crystal: { name: 'Crystal Cave', note: 'Glittering gems deep underground.', price: 1000 },
+  jelly: { name: 'Jelly Garden', note: 'Wobbly tiles that shine like dessert.', price: 1100 },
   neon: { name: 'Neon City', note: 'Lights that never go out.', price: 1200 },
+  glass: { name: 'Glass House', note: 'Polished panes from fence to fence.', price: 1400 },
 };
 export const BOARD_IDS = Object.keys(BOARDS) as BoardId[];
 /** Effects change how beaten enemies go out. `burst` names the painted sheet.

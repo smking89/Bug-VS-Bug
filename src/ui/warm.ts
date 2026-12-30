@@ -1,6 +1,6 @@
 // Which pictures a battle will need, so they are ready before they show.
 import type { ImageSourcePropType } from 'react-native';
-import { BURST_ART, type BurstId, burstOf, DEBRIS, formArt, GALE_WIND, GUARDIAN_ART, shotOf, type Strip, stripsOf } from '../art';
+import { BURST_ART, type BurstId, burstOf, cracksOf, madeOf, DEBRIS, formArt, GALE_WIND, GUARDIAN_ART, shotOf, type Strip, stripsOf } from '../art';
 import type { BugId } from '../game/data';
 import { EFFECTS } from '../game/shop';
 import { getSave } from '../save';
@@ -19,6 +19,7 @@ export function warm(ask: (src: ImageSourcePropType, cols: number, rows: number,
     ask(art.still, 1, 1, mine, mine);
     for (const s of stripsOf(art)) strip(s, mine / (s.scale ?? 1));
     if (!level) continue;
+    if (madeOf(id as BugId, Number(level)) === 'glass') strip(cracksOf(id as BugId, Number(level)).strip, mine);
     ask(shotOf(id as BugId), 1, 1, size * 0.6, size * 0.6);
     for (const kind of ['muzzle', 'impact'] as const) strip(BURST_ART[burstOf(kind, id as BugId)], size);
   }

@@ -883,6 +883,8 @@ export const BOARD_ART: Record<BoardId, { free: number; blue: number; red: numbe
   neon: { free: require('../assets/art/board/lawn-neon.jpg'), blue: require('../assets/art/board/lawn-neon-blue.jpg'), red: require('../assets/art/board/lawn-neon-red.jpg'), blades: require('../assets/art/fx/grass-blades-neon.webp'), background: require('../assets/art/board/background-neon.jpg') },
   crystal: { free: require('../assets/art/board/lawn-crystal.jpg'), blue: require('../assets/art/board/lawn-crystal-blue.jpg'), red: require('../assets/art/board/lawn-crystal-red.jpg'), blades: require('../assets/art/fx/grass-blades-crystal.webp'), background: require('../assets/art/board/background-crystal.jpg') },
   candy: { free: require('../assets/art/board/lawn-candy.jpg'), blue: require('../assets/art/board/lawn-candy-blue.jpg'), red: require('../assets/art/board/lawn-candy-red.jpg'), blades: require('../assets/art/fx/grass-blades-candy.webp'), background: require('../assets/art/board/background-candy.jpg') },
+  jelly: { free: require('../assets/art/board/lawn-jelly.jpg'), blue: require('../assets/art/board/lawn-jelly-blue.jpg'), red: require('../assets/art/board/lawn-jelly-red.jpg'), blades: require('../assets/art/fx/grass-blades-jelly.webp'), background: require('../assets/art/board/background-jelly.jpg') },
+  glass: { free: require('../assets/art/board/lawn-glass.jpg'), blue: require('../assets/art/board/lawn-glass-blue.jpg'), red: require('../assets/art/board/lawn-glass-red.jpg'), blades: require('../assets/art/fx/grass-blades-glass.webp'), background: require('../assets/art/board/background-glass.jpg') },
 };
 /** Pictures in the shop for the effects: the fullest frame of each. */
 export const EFFECT_ICON: Record<EffectId, number> = {

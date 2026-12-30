@@ -8,7 +8,7 @@ const out = process.argv[2] ?? join(root, 'web-preview');
 rmSync(out, { recursive: true, force: true });
 mkdirSync(join(out, 'a'), { recursive: true });
 
-const UNUSED = /^(glass_|jelly_|ui_(?!open|close|confirm)|reveal|status|rank|merge_(?!disc|succ)|login|clan|chat|summon|token|tier|streak|purchase|match|level|equip|diamond|bomb|buff|debuff|armor|explosion|guardian_merge|upgrade|nectar_(?!collect|make)|lane_alert|enemy_spawn|guardian_spent|countdown_go|card_ready|nest_|score_|weather_thunder)/;
+const UNUSED = /^(ui_(?!open|close|confirm)|reveal|status|rank|merge_(?!disc|succ)|login|clan|chat|summon|token|tier|streak|purchase|match|level|equip|diamond|bomb|buff|debuff|armor|explosion|guardian_merge|upgrade|nectar_(?!collect|make)|lane_alert|enemy_spawn|guardian_spent|countdown_go|card_ready|nest_|score_|weather_thunder)/;
 const js = join(dist, '_expo/static/js/web');
 let code = readFileSync(join(js, readdirSync(js).find((f) => f.endsWith('.js'))), 'utf8');
 // The page may hold 512 files and the game has more, so the small ones travel together in a few
@@ -17,6 +17,8 @@ const SMALL = 200_000, PER_PACK = 150;
 const MIME = { mp3: 'audio/mpeg', wav: 'audio/wav', png: 'image/png', jpg: 'image/jpeg', webp: 'image/webp' };
 const packs = { sounds: [], pictures: [], cards: [] };
 const taken = new Map();
+// The team coats are large and few players wear one, so each has files of its own that come when it is worn.
+const COAT = /\/coats\/((?:glass|jelly)[\w-]*)\//, coats = {};
 code = code.replace(/"\/(assets\/[^"]+?)\.([0-9a-f]{32})\.(\w+)"/g, (_, path, hash, ext) => {
   const file = `${path}.${hash}.${ext}`;
   const base = path.split('/').pop();
@@ -24,10 +26,12 @@ code = code.replace(/"\/(assets\/[^"]+?)\.([0-9a-f]{32})\.(\w+)"/g, (_, path, ha
   let name = `${base}.${ext}`;
   if (taken.has(name) && taken.get(name) !== file) name = `${path.split('/').at(-2)}-${name}`;
   if (path.includes('/cards/')) name = `card-${path.split('/').at(-2)}-${base}.${ext}`;
-  const small = MIME[ext] && !path.includes('/music/') && (path.includes('/sfx/') || statSync(join(dist, file)).size < SMALL);
+  const coat = path.match(COAT)?.[1];
+  if (coat) name = `${coat}/${base}.${ext}`;
+  const small = coat || MIME[ext] && !path.includes('/music/') && (path.includes('/sfx/') || statSync(join(dist, file)).size < SMALL);
   if (!taken.has(name)) {
     taken.set(name, file);
-    if (small) packs[path.includes('/sfx/') ? 'sounds' : path.includes('/cards/') ? 'cards' : 'pictures'].push([name, `data:${MIME[ext]};base64,${readFileSync(join(dist, file)).toString('base64')}`]);
+    if (small) (coat ? (coats[coat] ??= []) : packs[path.includes('/sfx/') ? 'sounds' : path.includes('/cards/') ? 'cards' : 'pictures']).push([name, `data:${MIME[ext]};base64,${readFileSync(join(dist, file)).toString('base64')}`]);
     else copyFileSync(join(dist, file), join(out, 'a', name));
   }
   return small ? `PACK[${JSON.stringify(name)}]` : `"./a/${name}"`;
@@ -38,6 +42,12 @@ for (const [kind, items] of Object.entries(packs)) for (let i = 0; i < items.len
   scripts.push(name);
   writeFileSync(join(out, name), `addPack({\n${items.slice(i, i + PER_PACK).map(([k, v]) => `${JSON.stringify(k)}: "${v}"`).join(',\n')}\n});\n`);
 }
+const later = {};
+for (const [coat, items] of Object.entries(coats)) for (let i = 0; i < items.length; i += 80) {
+  const name = `coat-${coat}-${i / 80 + 1}.js`;
+  (later[coat] ??= []).push(name);
+  writeFileSync(join(out, name), `addPack({\n${items.slice(i, i + 80).map(([k, v]) => `${JSON.stringify(k)}: "${v}"`).join(',\n')}\n});\n`);
+}
 // Short blob addresses keep drawing fast; the contents themselves would be copied into every style.
 const ADD_PACK = `<script>window.PACK = {}; window.PACK_RAW = {};
 function addPack(items) {
@@ -47,6 +57,10 @@ function addPack(items) {
     PACK[name] = URL.createObjectURL(new Blob([bytes], { type: head.slice(5, -7) }));
     if (head.startsWith('data:audio')) PACK_RAW[PACK[name]] = bytes;
   }
+}
+const LATER = ${JSON.stringify(later)};
+function loadPacks(name) {
+  return Promise.all((LATER[name] || []).map((src) => new Promise((done, fail) => document.head.append(Object.assign(document.createElement('script'), { src: './' + src, onload: done, onerror: fail })))));
 }</script>`;
 writeFileSync(join(out, 'game.js'), code);
 copyFileSync(join(dist, 'loading.jpg'), join(out, 'a/boot.jpg'));
@@ -56,4 +70,4 @@ writeFileSync(join(out, 'index.html'), readFileSync(join(dist, 'index.html'), 'u
   .replace(/<link rel="icon"[^>]*>/, '')
   .replace(/<title>.*<\/title>/, `<title>Bug VS Bug battle</title>
 <meta name="claude:search" content="Playable lane tower defense game in the style of Plants vs. Zombies. The player places painted cartoon bugs on a five-lane lawn, spends Nectar, and holds off waves of flies and beetles, with Apex Guardians as the last defense. Has a 12-wave battle, an infinite mode, sound effects and animated enemies.">`));
-console.log(`${readdirSync(join(out, 'a')).length + scripts.length + 2} files in ${out}: ${scripts.join(' ')}`);
+console.log(`${readdirSync(join(out, 'a')).length + scripts.length + Object.values(later).flat().length + 2} files in ${out}: ${scripts.join(' ')}`);

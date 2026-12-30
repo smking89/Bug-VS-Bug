@@ -76,7 +76,7 @@ export type GameEvent =
     /** The enemy a shot struck, rather than one caught in its blast. */
     main: boolean }
   | { type: 'shatter'; unit: BugId; level: number; lane: number; x: number }
-  | { type: 'enemy-bite'; prey: BugId; lane: number; x: number }
+  | { type: 'enemy-bite'; prey: BugId; level: number; lane: number; x: number }
   | { type: 'enemy-death'; enemy: EnemyId; lane: number; x: number; bounty: number; trampled: boolean; risen?: boolean; was?: { id: BugId; level: number }; build?: Build }
   | { type: 'rise'; lane: number; x: number }
   | { type: 'unit-death'; unit: BugId; level: number; lane: number; x: number }
@@ -690,7 +690,7 @@ export class Battle {
           prey.hp -= bite;
           if (def.drains) e.hp = Math.min(e.maxHp, e.hp + bite * def.drains);
           prey.hitAt = this.time;
-          this.events.push({ type: 'enemy-bite', prey: prey.id, lane: prey.lane, x: prey.x });
+          this.events.push({ type: 'enemy-bite', prey: prey.id, level: prey.level, lane: prey.lane, x: prey.x });
         }
         continue;
       }

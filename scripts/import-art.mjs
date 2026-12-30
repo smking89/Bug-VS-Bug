@@ -236,7 +236,7 @@ ${await table(['green', 'blue', 'red'], async (k) => {
 };
 /** Boards from the shop: the ground as it is, as we hold it and as the enemy holds it, what grows on it, and the view behind. */
 export const BOARD_ART: Record<BoardId, { free: number; blue: number; red: number; blades: number | null; background: number | null }> = {
-${await table(Object.entries({ autumn: [18, 1.1, 1.25], desert: [38, 0.75, 1.5], forge: null, snow: [195, 0.5, 2], swamp: [150, 0.6, 0.8], volcanic: [5, 1.2, 0.9], neon: null, crystal: null, candy: null }), async ([k, grass]) => {
+${await table(Object.entries({ autumn: [18, 1.1, 1.25], desert: [38, 0.75, 1.5], forge: null, snow: [195, 0.5, 2], swamp: [150, 0.6, 0.8], volcanic: [5, 1.2, 0.9], neon: null, crystal: null, candy: null, jelly: null, glass: null }), async ([k, grass]) => {
   mkdirSync(join(dest, 'board'), { recursive: true });
   const at = (f) => `require('../assets/art/board/${f}')`;
   const free = join(src, `board/lawn-${k}.png`);

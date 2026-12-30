@@ -1,7 +1,8 @@
 // Draws everything that moves on the lawn, straight from the battle's state, once per frame.
-import { type Art, BOULDER, BURST_ART, DEBRIS, foeArt, GRAVE, GROUND_CRACK, GALE_WIND, GUARDIAN_ART, isPainted, MUTINY_MARK, NUKE_ART, type Pose, shotOf, SKIN, type Strip, wornArt } from '../art';
+import { type Art, BOULDER, cracksOf, GLASS_CHIP, madeOf, BURST_ART, DEBRIS, foeArt, GRAVE, GROUND_CRACK, GALE_WIND, GUARDIAN_ART, isPainted, MUTINY_MARK, NUKE_ART, type Pose, shotOf, SKIN, type Strip, wornArt } from '../art';
 import { type Build, BUILDS, type BugId, ENEMY_WINDUP, type EnemyId, formOf, isHybrid, windupOf, ZOMBIES } from '../game/data';
 import type { Battle } from '../game/engine';
+import { crackStage } from './cracks';
 import { type Fx, FX_LIFE, GROUNDED, lifeOf, noise } from './fx';
 import type { Pen, Place } from './pen';
 import { attackClock, frameOf, GROUND, hasStrip, muzzleOf } from './Sprite';
@@ -51,6 +52,16 @@ function bug(pen: Pen, art: Art, pose: Pose, clock: number, size: number, at: Pl
   draw(1, 1);
   const over = look.flash ? '#fff' : look.wash;
   if (over) draw(look.flash ? 0.75 : look.washAlpha ?? 0.22, 1, over);
+}
+
+/** The cracks of a hurt glass bug, turned and carried along with its shell. */
+function crackLines(pen: Pen, art: Art, pose: 'idle' | 'attack', clock: number, size: number, at: Place, c: ReturnType<typeof cracksOf>, stage: number) {
+  const strip = art[pose];
+  if (!stage || !c || !strip) return;
+  const d = Math.round(size / (strip.scale ?? 1)), [sx, sy, turn] = c[pose][frameOf(strip, clock) % c[pose].length];
+  if (!pen.ready(c.strip, d, d)) return;
+  const px = (-d / 2 + sx * d) * (at.sx ?? 1), py = (-size + (size - d) * GROUND + sy * d) * (at.sy ?? 1), r = at.rot ?? 0;
+  pen.frame(c.strip, stage - 1, { ...at, x: at.x + px * Math.cos(r) - py * Math.sin(r), y: at.y + px * Math.sin(r) + py * Math.cos(r), rot: r + ((turn - c.angle) * Math.PI) / 180 }, -c.pivot[0] * d, -c.pivot[1] * d, d, d);
 }
 
 const shadow = (pen: Pen, left: number, top: number, size: number) => pen.oval(left + size * 0.17, top + size * 0.895, size * 0.66, size * 0.08, '#0004');
@@ -115,9 +126,10 @@ export function paintField(pen: Pen, battle: Battle, fx: readonly Fx[], selected
     const rock = partners.has(b.key) ? Math.sin(now * 7) * 0.07 : tapped < 0.9 ? Math.sin(tapped * 17) * Math.exp(-tapped * 4.5) * 0.12 : 0;
     pen.key(`u${b.key}`);
     shadow(pen, left, top, size);
-    bug(pen, art, attacking ? 'attack' : 'idle', attacking ? attackClock(strike, attack, windup) : now + b.key * 0.37, size,
-      { x: p.left + kick - hurt * 7 * u, y: top + size - fall * fall * 90 * u, rot: rock, sx: ((1 + land * 0.18 + hurt * 0.05) / breathe) * (1 + jelly), sy: (1 - land * 0.22 - hurt * 0.05) * breathe * (1 - jelly) }, -size / 2, -size,
+    const place: Place = { x: p.left + kick - hurt * 7 * u, y: top + size - fall * fall * 90 * u, rot: rock, sx: ((1 + land * 0.18 + hurt * 0.05) / breathe) * (1 + jelly), sy: (1 - land * 0.22 - hurt * 0.05) * breathe * (1 - jelly) };
+    bug(pen, art, attacking ? 'attack' : 'idle', attacking ? attackClock(strike, attack, windup) : now + b.key * 0.37, size, place, -size / 2, -size,
       { flash: now - b.hitAt < 0.05 || (b.level > 1 && age < 0.12), glow: selected === b.key ? '#fff3c4' : partners.has(b.key) ? '#8dff4a' : undefined, glowAlpha: selected === b.key ? 1 : 0.6 + Math.sin(now * 5) * 0.3 });
+    if (madeOf(b.id, b.level) === 'glass') crackLines(pen, art, attacking ? 'attack' : 'idle', attacking ? attackClock(strike, attack, windup) : now + b.key * 0.37, size, place, cracksOf(b.id, b.level), crackStage(b));
     health(pen, left, top, size, b.hp / b.maxHp, '#5fd04a', u);
   } });
 
@@ -214,6 +226,7 @@ function effect(pen: Pen, f: Fx, now: number, size: number, s: Stage) {
       play(pen, strip, t * (strip.frames / strip.fps), { x, y: GROUNDED.includes(f.art) ? ground - d * 0.93 : mid - d / 2, alpha: 1 - t ** 6 }, f.art.startsWith('muzzle') ? -d * 0.06 : -d / 2, 0, d, true);
       return;
     }
+    case 'chips': { const d = Math.round(size * 1.1); play(pen, GLASS_CHIP, t * (GLASS_CHIP.frames / GLASS_CHIP.fps), { x, y: ground - size * 0.4 }, -d / 2, -d / 2, d, true); return; }
     case 'crack': {
       const w = size * 6.2, open = Math.min(1, t * 7);
       pen.image(GROUND_CRACK, { x, y: ground - w * 0.03, sx: open, sy: 0.5 + open * 0.5, alpha: t < 0.6 ? 1 : (1 - t) / 0.4 }, -w * 0.525, -w * 0.1, w * 1.05, w * 0.2);
@@ -265,12 +278,12 @@ function effect(pen: Pen, f: Fx, now: number, size: number, s: Stage) {
       return;
     }
     case 'enemy-corpse': { const { art, flip } = foeArt(f); corpse(pen, art, 1, f.trampled, t, Math.round(size * foeScale(f)), x, ground, u, flip); return; }
-    case 'unit-corpse': corpse(pen, wornArt(f.id, f.level), -1, false, t, size, x, ground, u);
+    case 'unit-corpse': corpse(pen, wornArt(f.id, f.level), -1, false, t, size, x, ground, u, false, lifeOf(f));
   }
 }
 
-function corpse(pen: Pen, art: Art, side: 1 | -1, thrown: boolean, t: number, size: number, x: number, ground: number, u: number, flip?: boolean) {
-  const s = t * FX_LIFE['enemy-corpse'];
+function corpse(pen: Pen, art: Art, side: 1 | -1, thrown: boolean, t: number, size: number, x: number, ground: number, u: number, flip?: boolean, life = 0) {
+  const s = t * (thrown || !art.death ? FX_LIFE['enemy-corpse'] : Math.max(FX_LIFE['enemy-corpse'], life));
   const played = !!art.death && !thrown;
   const turn = thrown ? s * 900 : played ? 0 : side * t * 80;
   bug(pen, art, thrown ? 'idle' : 'death', s, size, { x: x + side * (thrown ? 420 : 40) * s * u, y: ground - size * (GROUND - 0.5) + (thrown ? (-620 * s + 900 * s * s) * u : 0), rot: (turn * Math.PI) / 180, sx: flip ? -1 : 1, alpha: played ? 1 : 1 - t ** 3 }, -size / 2, -size / 2, { once: true, flash: s < 0.06 });

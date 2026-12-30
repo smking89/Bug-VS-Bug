@@ -17,6 +17,8 @@ export type Fx = At & (
   | { kind: 'bits'; seed: number; n: number; of: keyof typeof DEBRIS; power: number }
   | { kind: 'flyer'; id: BugId; level: number; toLane: number; toX: number }
   | { kind: 'coin' }
+  /** Splinters off a glass bug. */
+  | { kind: 'chips' }
   /** A glowing crack along a whole lane. */
   | { kind: 'crack' }
   /** A wall of wind that runs down a lane. */
@@ -24,13 +26,13 @@ export type Fx = At & (
   /** The nuke: falling, going off, and the burnt grass that grows back. */
   | { kind: 'bomb' } | { kind: 'mushroom' } | { kind: 'scorch' }
   | { kind: 'enemy-corpse'; id: EnemyId; trampled: boolean; risen?: boolean; was?: { id: BugId; level: number }; build?: Build }
-  | { kind: 'unit-corpse'; id: BugId; level: number }
+  | { kind: 'unit-corpse'; id: BugId; level: number; /** Longer for glass and jelly, which break apart. */ life?: number }
 );
 export const FX_LIFE: Record<Fx['kind'], number> = {
-  burst: 0.4, text: 0.9, bits: 0.85, flyer: 0.22, coin: 0.7, crack: 1.5, gale: 0.8, bomb: 1.3, mushroom: 1.34, scorch: 9, 'enemy-corpse': 0.9, 'unit-corpse': 0.9,
+  burst: 0.4, text: 0.9, bits: 0.85, flyer: 0.22, coin: 0.7, chips: 0.42, crack: 1.5, gale: 0.8, bomb: 1.3, mushroom: 1.34, scorch: 9, 'enemy-corpse': 0.9, 'unit-corpse': 0.9,
 };
 /** How long an effect lasts. A painted one lasts as long as its frames. */
-export const lifeOf = (f: Fx) => (f.kind === 'burst' ? BURST_ART[f.art].frames / BURST_ART[f.art].fps : FX_LIFE[f.kind]);
+export const lifeOf = (f: Fx) => (f.kind === 'burst' ? BURST_ART[f.art].frames / BURST_ART[f.art].fps : f.kind === 'unit-corpse' && f.life ? f.life : FX_LIFE[f.kind]);
 /** Painted standing on the ground, so they are drawn on the lane instead of around the bug's middle. */
 export const GROUNDED: BurstId[] = ['dust', 'land', 'evolve', 'death-enemy', 'death-unit', 'impact-glow-scorpion', 'impact-crystal-scorpion', 'impact-twin-bombard'];
 export const SHELL: Record<EnemyId, keyof typeof DEBRIS> = {

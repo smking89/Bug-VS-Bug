@@ -2,7 +2,7 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useSyncExternalStore } from 'react';
 import { LESSONS } from './game/lessons';
-import { type BoardId, BOARDS, type EffectId, EFFECTS, EFFECTS_ON_SALE, type SkinId, SKINS, START_COINS } from './game/shop';
+import { type BoardId, BOARDS, type CoatId, COATS, type EffectId, EFFECTS, EFFECTS_ON_SALE, type SkinId, SKINS, START_COINS } from './game/shop';
 import { GUARDIAN_IDS, type GuardianId, type Power, POWER_SLOTS, POWERS, STARTER_GUARD, STARTER_TEAM, TEAM_SIZE, type UnitId, UNITS } from './game/data';
 
 export interface Save {
@@ -19,6 +19,8 @@ export interface Save {
   skins: SkinId[];
   /** The skin each bug wears, if any. */
   wearing: Partial<Record<UnitId, SkinId>>;
+  /** Coats for the whole team, and the one worn, if any. */
+  coats: CoatId[]; coat: CoatId | null;
   /** Boards and effects owned, and the one in use, if any. */
   boards: BoardId[]; board: BoardId | null;
   effects: EffectId[]; effect: EffectId | null;
@@ -27,7 +29,7 @@ export const NAME_MAX = 14;
 /** Letters of any alphabet, digits, spaces and a few marks. */
 export const cleanName = (raw: unknown) => (typeof raw === 'string' ? raw.replace(/[^\p{L}\p{N} ._-]/gu, '').replace(/\s+/g, ' ').trimStart().slice(0, NAME_MAX) : '');
 const KEY = 'bug-vs-bug-save';
-let save: Save = { team: STARTER_TEAM, name: '', lessons: 0, guard: STARTER_GUARD, coins: START_COINS, powers: [], skins: [], wearing: {}, boards: [], board: null, effects: [], effect: null };
+let save: Save = { team: STARTER_TEAM, name: '', lessons: 0, guard: STARTER_GUARD, coins: START_COINS, powers: [], skins: [], wearing: {}, coats: [], coat: null, boards: [], board: null, effects: [], effect: null };
 const listeners = new Set<() => void>();
 
 /** Drops anything a different version saved that no longer makes sense. */
@@ -42,10 +44,11 @@ export function clean(raw: unknown): Save {
   const powers = (Array.isArray(from.powers) ? from.powers : []).filter((p) => p && p.id in POWERS && [1, 2, 3].includes(p.tier)).slice(0, POWER_SLOTS).map(({ id, tier }) => ({ id, tier: id === 'nuke' ? 1 as const : tier, bought: true }));
   const skins = [...new Set(Array.isArray(from.skins) ? from.skins : [])].filter((s) => s in SKINS);
   const wearing = Object.fromEntries(Object.entries(from.wearing && typeof from.wearing === 'object' ? from.wearing : {}).filter(([bug, s]) => skins.includes(s) && SKINS[s].bug === bug));
+  const coats = [...new Set(Array.isArray(from.coats) ? from.coats : [])].filter((c) => c in COATS), coat = coats.find((c) => c === from.coat) ?? null;
   const boards = [...new Set(Array.isArray(from.boards) ? from.boards : [])].filter((b) => b in BOARDS), bought = [...new Set(Array.isArray(from.effects) ? from.effects : [])].filter((e) => e in EFFECTS);
   const effects = EFFECTS_ON_SALE ? bought : [], refund = EFFECTS_ON_SALE ? 0 : bought.reduce((n, e) => n + EFFECTS[e].price, 0);
   const board = boards.find((b) => b === from.board) ?? null, effect = effects.find((e) => e === from.effect) ?? null;
-  return { team, name: cleanName(from.name).trim(), lessons, guard, coins: coins + refund, powers, skins, wearing, boards, board, effects, effect };
+  return { team, name: cleanName(from.name).trim(), lessons, guard, coins: coins + refund, powers, skins, wearing, coats, coat, boards, board, effects, effect };
 }
 
 export async function loadSave() {

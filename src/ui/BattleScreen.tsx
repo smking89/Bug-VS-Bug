@@ -1,7 +1,7 @@
 import { memo, useCallback, useEffect, useRef, useState } from 'react';
 import { Animated, AppState, Image, ImageSourcePropType, Pressable, View } from 'react-native';
 import { musicFor, pauseMusic, setMusic } from '../../assets/music';
-import { wornArt, burstOf, SKIN, TYPE_ICON, UI_ART, WordId } from '../art';
+import { madeOf, wornArt, burstOf, SKIN, TYPE_ICON, UI_ART, WordId } from '../art';
 import { attackSound, playSfx, setAmbience, setRolling, soundFor, warmSfx } from '../audio/sfx';
 import { type BugDef, type BugId, COLS, ENEMIES, formOf, LANES, POWER_IDS, POWERS, UNITS, UnitId } from '../game/data';
 import { Battle, GameEvent, Mode } from '../game/engine';
@@ -17,6 +17,7 @@ import { type Fx, lifeOf, SHELL } from './fx';
 import { type Drag, paintField } from './paint';
 import { countFrame, newBattleSpeed } from './speed';
 import { Surface, type SurfaceHandle } from './Surface';
+import { crackStage } from './cracks';
 import { Button, GOLD, Panel, SHAPE, SILVER, Skin, STEEL, T, Word } from './kit';
 import { PowerTray, TRAY } from './Powers';
 import { carriedOver, Coins, ShopScreen } from './ShopScreen';
@@ -77,6 +78,8 @@ export function BattleScreen({ mode, lesson, name, onNext, onSkip, team, onTeam,
   const metAlpha = useRef(false);
   const banner = useRef<{ text: string; until: number; word?: WordId; low?: boolean } | null>(null);
   const lastCall = useRef(0);
+  /** The crack stage each glass bug last made a sound for. */
+  const crackSeen = useRef(new WeakMap<object, number>());
   const nudge = useRef<{ text: string; until: number } | null>(null);
 
   /** Real-time pause on a heavy impact, in milliseconds. */
@@ -84,7 +87,8 @@ export function BattleScreen({ mode, lesson, name, onNext, onSkip, team, onTeam,
   const shake = useRef({ until: 0, size: 0 });
 
   const react = useCallback((e: GameEvent) => {
-    soundFor(e).forEach(playSfx);
+    const made = e.type === 'unit-death' ? madeOf(e.unit, e.level) : e.type === 'enemy-bite' ? madeOf(e.prey, e.level) : null;
+    if (!made) soundFor(e).forEach(playSfx);
     if (e.type === 'place') warmSfx(attackSound(e.unit));
     if (e.type === 'merge') warmSfx(attackSound(e.result));
     const at = battle.time;
@@ -152,7 +156,20 @@ export function BattleScreen({ mode, lesson, name, onNext, onSkip, team, onTeam,
         add({ kind: 'burst', at, lane: e.lane, x: e.x, art: burstOf('impact', e.unit), scale: 1.2 + e.level * 0.2 });
         jolt(4, 0.2);
         break;
-      case 'enemy-bite': add({ kind: 'bits', at, lane: e.lane, x: e.x + 0.25, seed, n: 3, of: 'gold', power: 0.6 }); break;
+      case 'enemy-bite': {
+        const prey = made && battle.units.find((b) => b.lane === e.lane && b.x === e.x);
+        if (made) playSfx('enemy_bite');
+        if (prey && made === 'glass') {
+          const was = crackSeen.current.get(prey) ?? 0, is = crackStage(prey);
+          crackSeen.current.set(prey, is);
+          playSfx(is > was ? `glass_crack_${['small', 'medium', 'large'][is - 1]}` : 'glass_hit');
+          if (is > was) { add({ kind: 'chips', at, lane: e.lane, x: e.x }); if (is === 3) jolt(1.5, 0.1); }
+          break;
+        }
+        if (made === 'jelly') { playSfx('jelly_hit'); break; }
+        add({ kind: 'bits', at, lane: e.lane, x: e.x + 0.25, seed, n: 3, of: 'gold', power: 0.6 });
+        break;
+      }
       case 'enemy-death':
         add({ kind: 'enemy-corpse', at, lane: e.lane, x: e.x, id: e.enemy, trampled: e.trampled, risen: e.risen, was: e.was, build: e.build });
         if (e.risen) playSfx('zombie_groan');
@@ -169,8 +186,9 @@ export function BattleScreen({ mode, lesson, name, onNext, onSkip, team, onTeam,
         setTimeout(() => playSfx('zombie_groan'), 700);
         break;
       case 'unit-death':
-        add({ kind: 'unit-corpse', at, lane: e.lane, x: e.x, id: e.unit, level: e.level });
-        burstApart('unit', e.lane, e.x, 'gold', 0.5);
+        add({ kind: 'unit-corpse', at, lane: e.lane, x: e.x, id: e.unit, level: e.level, life: made ? 0.9 : undefined });
+        if (made) playSfx(made === 'glass' ? 'glass_shatter' : 'jelly_splat');
+        else burstApart('unit', e.lane, e.x, 'gold', 0.5);
         jolt(4, 0.25);
         break;
       case 'merge': {
@@ -215,7 +233,12 @@ export function BattleScreen({ mode, lesson, name, onNext, onSkip, team, onTeam,
         setTimeout(() => playSfx('nuke_aftermath'), 2000);
         break;
       case 'traitor-bite': add({ kind: 'bits', at, lane: e.lane, x: e.x, seed, n: 4, of: 'red', power: 0.7 }); break;
-      case 'weather': banner.current = { text: WEATHER[e.weather].name, until: at + 2.4 }; break;
+      case 'weather': {
+        const say = () => { banner.current = { text: WEATHER[e.weather].name, until: battle.time + 2.4 }; };
+        // Not over the mushroom cloud.
+        if (fx.current.some((f) => f.kind === 'mushroom')) setTimeout(say, 1400); else say();
+        break;
+      }
       case 'guardian':
         playSfx('guardian_charge');
         jolt(8, 1.2, 90);
@@ -244,7 +267,9 @@ export function BattleScreen({ mode, lesson, name, onNext, onSkip, team, onTeam,
         battle.drainEvents().forEach(react);
         fx.current = fx.current.filter((f) => battle.time - f.at < lifeOf(f));
         surface.current?.draw();
-        const t = battle.time, hard = t < shake.current.until ? shake.current.size * Math.min(1, (shake.current.until - t) * 5) * u : 0;
+        // The nuke's flash fills the canvas, so the lawn holds still until it fades.
+        const blinding = fx.current.some((f) => f.kind === 'mushroom' && battle.time - f.at < 0.3);
+        const t = battle.time, hard = !blinding && t < shake.current.until ? shake.current.size * Math.min(1, (shake.current.until - t) * 5) * u : 0;
         if (hard || shaking) sway.setValue({ x: Math.sin(t * 95) * hard, y: Math.cos(t * 71) * hard * 0.7 });
         shaking = hard > 0;
         const key = barKey(battle) + groundKey(battle.ground) + (banner.current && t < banner.current.until ? banner.current.text : '') + (nudge.current && Date.now() < nudge.current.until ? nudge.current.text : '');
