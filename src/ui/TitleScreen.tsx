@@ -1,19 +1,20 @@
 import { Image, Pressable, View } from 'react-native';
 import { SKIN, UI_ART, WordId } from '../art';
 import type { Mode } from '../game/engine';
-import { SHAPE, Skin, T, Word } from './kit';
+import { Button, SHAPE, Skin, T, Word } from './kit';
 import { useStage } from './stage';
 
-export function TitleScreen({ onPlay }: { onPlay: (mode: Mode) => void }) {
+export function TitleScreen({ onPlay, onCards }: { onPlay: (mode: Mode) => void; onCards: () => void }) {
   const { u, h } = useStage();
   const logo = Math.min(690, h - 30) * u;
   return (
     <View style={{ position: 'absolute', left: 0, top: 0, right: 0, bottom: 0, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 24 * u }}>
       <View style={{ position: 'absolute', left: -600 * u, right: -600 * u, top: -200 * u, bottom: -200 * u, backgroundColor: '#05060455' }} />
       <Image source={UI_ART.logo} accessibilityLabel="Bug VS Bug Infinite Warfare" resizeMode="contain" style={{ width: logo, height: logo }} />
-      <View style={{ gap: 4 * u }}>
+      <View style={{ gap: 4 * u, alignItems: 'center' }}>
         <Plate word="battle" label="Battle" note="Hold five lanes for 12 waves" onPress={() => onPlay('campaign')} />
         <Plate word="infinite-war" label="Infinite war" note="See how many waves you can last" onPress={() => onPlay('infinite')} />
+        <Button label="Cards" onPress={onCards} w={330} size={36} art={SKIN['btn-wide-blue']} />
       </View>
     </View>
   );

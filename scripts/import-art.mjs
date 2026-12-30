@@ -50,7 +50,7 @@ const lookup = (node, name) => {
   }
 };
 
-for (const d of ['units', 'enemies', 'guardians', 'fx', 'board', 'ui-art', 'hybrids', 'icons', 'weather-fx']) rmSync(join(dest, d), { recursive: true, force: true });
+for (const d of ['units', 'enemies', 'guardians', 'fx', 'board', 'ui-art', 'hybrids', 'icons', 'weather-fx', 'cards']) rmSync(join(dest, d), { recursive: true, force: true });
 const missing = [];
 const waiting = [];
 async function take(file, { width, to = file, jpg } = {}) {
@@ -59,6 +59,7 @@ async function take(file, { width, to = file, jpg } = {}) {
   const out = join(dest, to);
   mkdirSync(dirname(out), { recursive: true });
   if (jpg) await sharp(from).flatten({ background: '#6b4526' }).jpeg({ quality: 86 }).toFile(out);
+  else if (to.endsWith('.webp')) await sharp(from).resize(width).webp({ quality: 82 }).toFile(out);
   else if (width) await sharp(from).resize(width).png({ palette: true, quality: 95 }).toFile(out);
   else copyFileSync(from, out);
   return `require('../assets/art/${to}')`;
@@ -85,6 +86,18 @@ async function stages(dir, name, count) {
     forms.push((await body(dir, file, ['idle', 'attack', 'death'])).replace(/^\s*'[^']+': /, '').replace(/,$/, ''));
   }
   return `  '${name}': [${forms.join(', ')}],`;
+}
+const RARITY = ['N', 'R', 'SR', 'SSR', 'UR'];
+/** The character cards, common ones first, with evolved forms after their first form. */
+async function cards() {
+  const file = join(src, 'cards/cards.json');
+  if (!existsSync(file)) return '';
+  const all = Object.values(JSON.parse(readFileSync(file, 'utf8'))).map((c, i) => ({ ...c, i, id: basename(c.file, '.png').replace(/-[23]$/, '') }));
+  all.sort((a, b) => RARITY.indexOf(a.rarity) - RARITY.indexOf(b.rarity) || a.i - b.i);
+  return (await Promise.all(all.map(async (c) => {
+    const image = await take(c.file, { width: 480, to: c.file.replace('.png', '.webp') });
+    return image && `  { id: '${c.id}', kind: '${c.kind}', name: ${JSON.stringify(c.name)}, rarity: '${c.rarity}', types: ${JSON.stringify(c.types)}, stage: ${c.stage}, image: ${image} },`;
+  }))).filter(Boolean).join('\n');
 }
 const table = async (names, fn) => (await Promise.all(names.map(fn))).join('\n');
 
@@ -129,6 +142,10 @@ ${await table(Object.entries(UI), async ([n, old]) => {
   background: ${await take('board/background.jpg')},
   lawn: ${await take('board/lawn.png', { jpg: true, to: 'board/lawn.jpg' })},
 };
+export interface CardArt { id: string; kind: 'bug' | 'hybrid' | 'guardian'; name: string; rarity: 'N' | 'R' | 'SR' | 'SSR' | 'UR'; types: Habitat[]; stage: number; image: number }
+export const CARDS: CardArt[] = [
+${await cards()}
+];
 /** Words painted in the logo's lettering, with their width divided by height. */
 export const WORDS: Partial<Record<'${WORDS.join("' | '")}', { image: number; ratio: number }>> = {
 ${await table(WORDS, async (n) => {

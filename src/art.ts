@@ -1,11 +1,12 @@
 // Every image the game uses. The bugs, lawn and panels come from scripts/import-art.mjs.
 import type { ImageSourcePropType } from 'react-native';
 import {
-  AUTO_MERGE_ICON, BUG_ART, BURST_ART, ENEMY_ART, GUARDIAN_ART, SHOT_ART, SKIN, SKY, TYPE_ICON, WEATHER_ICON, WORDS,
+  AUTO_MERGE_ICON, BUG_ART, BURST_ART, CARDS, ENEMY_ART, GUARDIAN_ART, SHOT_ART, SKIN, SKY, TYPE_ICON, WEATHER_ICON, WORDS,
 } from './art.generated';
 import { type BugId, UNIT_ORDER } from './game/data';
 
-export { AUTO_MERGE_ICON, BURST_ART, ENEMY_ART, GUARDIAN_ART, SHOT_ART, SKIN, SKY, TYPE_ICON, WEATHER_ICON, WORDS };
+export { AUTO_MERGE_ICON, BURST_ART, CARDS, ENEMY_ART, GUARDIAN_ART, SHOT_ART, SKIN, SKY, TYPE_ICON, WEATHER_ICON, WORDS };
+export type { CardArt } from './art.generated';
 export type Pose = 'idle' | 'walk' | 'attack' | 'death' | 'charge';
 /** Square frames in a grid, read left to right and top to bottom. */
 export interface Strip {

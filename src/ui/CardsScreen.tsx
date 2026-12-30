@@ -1,0 +1,117 @@
+// The card collection: every character card in a grid, and one card up close with its details.
+import { memo, useCallback, useMemo, useState } from 'react';
+import { FlatList, Image, Pressable, View } from 'react-native';
+import { type CardArt, CARDS, SKIN } from '../art';
+import { playSfx } from '../audio/sfx';
+import { BUGS, type BugId, formOf, GUARDIANS, RECIPES, UNITS, UNIT_ORDER, type UnitId } from '../game/data';
+import { Button, GOLD, SHAPE, Skin, STEEL, T } from './kit';
+import { useStage } from './stage';
+
+const TABS = [['bug', 'Bugs'], ['hybrid', 'Hybrids'], ['guardian', 'Guardians']] as const;
+const RATIO = 720 / 1020;
+const key = (c: CardArt) => `${c.kind}-${c.id}-${c.stage}`;
+const CardImage = ({ card, w }: { card: CardArt; w: number }) => (
+  <Image source={card.image} accessibilityLabel={card.name} resizeMode="contain" fadeDuration={0} style={{ width: w, height: w / RATIO }} />
+);
+
+export function CardsScreen({ onBack }: { onBack: () => void }) {
+  const { u, w, h } = useStage();
+  const [kind, setKind] = useState<CardArt['kind']>('bug');
+  const [open, setOpen] = useState<CardArt | null>(null);
+  const shown = useMemo(() => CARDS.filter((c) => c.kind === kind), [kind]);
+  const cols = Math.floor((w - 40) / 200);
+  const cardW = (w - 40) / cols;
+  const pick = useCallback((c: CardArt) => { playSfx('card_select'); setOpen(c); }, []);
+
+  return (
+    <View style={{ position: 'absolute', left: 0, top: 0, right: 0, bottom: 0 }}>
+      <View style={{ position: 'absolute', left: -600 * u, right: -600 * u, top: -200 * u, bottom: -200 * u, backgroundColor: '#050604b8' }} />
+      <View style={{ height: 96 * u, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 12 * u }}>
+        <Button label="Back" onPress={onBack} w={200} size={27} art={SKIN['btn-wide-red']} />
+        <View style={{ flexDirection: 'row' }}>
+          {TABS.map(([id, label]) => (
+            <Button key={id} label={label} onPress={() => { playSfx('ui_confirm'); setKind(id); }} w={230} size={27} art={SKIN[kind === id ? 'btn-wide-green' : 'btn-wide-blue']} style={{ opacity: kind === id ? 1 : 0.75 }} />
+          ))}
+        </View>
+        <View style={{ width: 200 * u, alignItems: 'flex-end' }}><T size={30} color={GOLD} shade>{`${shown.length} CARDS`}</T></View>
+      </View>
+      <FlatList
+        key={`${kind}${cols}`}
+        data={shown}
+        numColumns={cols}
+        keyExtractor={key}
+        initialNumToRender={cols * 3}
+        windowSize={5}
+        showsVerticalScrollIndicator={false}
+        style={{ height: (h - 96) * u, flexGrow: 0 }}
+        contentContainerStyle={{ paddingHorizontal: 20 * u, paddingBottom: 30 * u }}
+        renderItem={({ item }) => <Cell card={item} w={cardW * u} onPress={pick} />}
+      />
+      {open ? <Detail card={open} onPick={pick} onClose={() => { playSfx('ui_close'); setOpen(null); }} /> : null}
+    </View>
+  );
+}
+
+const Cell = memo(function Cell({ card, w, onPress }: { card: CardArt; w: number; onPress: (c: CardArt) => void }) {
+  return (
+    <Pressable testID={`cell-${card.id}-${card.stage}`} accessibilityRole="button" accessibilityLabel={`${card.name}, ${card.rarity}`} onPress={() => onPress(card)} style={({ pressed }) => ({ width: w, alignItems: 'center', paddingVertical: w * 0.03, transform: [{ scale: pressed ? 0.95 : 1 }] })}>
+      <CardImage card={card} w={w * 0.94} />
+    </Pressable>
+  );
+});
+
+/** What a card means in the battle today. Many characters are painted before they are playable. */
+function facts(card: CardArt): { lines: string[]; stats: [string, string][] } {
+  if (card.kind === 'guardian') {
+    return (GUARDIANS as string[]).includes(card.id)
+      ? { lines: ['Guards one lane. When an enemy gets past every bug, it charges once and tramples the whole lane.'], stats: [] }
+      : { lines: ['An Apex Guardian. Not in the battle yet.'], stats: [] };
+  }
+  if (!(card.id in BUGS)) return { lines: ['Not in the battle yet.'], stats: [] };
+  const id = card.id as BugId;
+  const def = formOf(id, card.stage);
+  const lines = [def.blurb];
+  const recipe = RECIPES.find((r) => r[2] === id);
+  if (recipe) lines.push(`Merge ${UNITS[recipe[0]].name} with ${UNITS[recipe[1]].name}.`);
+  else if (card.stage > 1) lines.push(`Merge two ${formOf(id, card.stage - 1).name} bugs.`);
+  const stats: [string, string][] = [['Health', `${def.hp}`], ['Damage', `${Math.round(def.damage)}`], ['Attacks every', `${def.every} s`]];
+  if ((UNIT_ORDER as string[]).includes(id) && card.stage === 1) stats.unshift(['Cost', `${UNITS[id as UnitId].cost} Nectar`]);
+  return { lines, stats };
+}
+
+function Detail({ card, onPick, onClose }: { card: CardArt; onPick: (c: CardArt) => void; onClose: () => void }) {
+  const { u, h } = useStage();
+  const family = CARDS.filter((c) => c.kind === card.kind && c.id === card.id);
+  const { lines, stats } = facts(card);
+  const big = Math.min(690, h - 24);
+  return (
+    <Pressable accessibilityLabel="Close card" onPress={onClose} style={{ position: 'absolute', left: -400 * u, right: -400 * u, top: -400 * u, bottom: -400 * u, backgroundColor: '#050604e6', flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 20 * u }}>
+      <CardImage card={card} w={big * RATIO * u} />
+      <View style={{ alignItems: 'center' }}>
+        <View style={{ width: 640 * u, height: (640 / SHAPE.dialog) * u }}>
+          <Skin art={SKIN['panel-dialog']}>
+            <View style={{ flex: 1, paddingTop: 158 * u, paddingHorizontal: 62 * u }}>
+              <T size={40} color={GOLD} shade lines={1}>{card.name.toUpperCase()}</T>
+              {lines.map((l) => <T key={l} size={27} bold={false}>{l}</T>)}
+              <View style={{ flexDirection: 'row', flexWrap: 'wrap', marginTop: 12 * u }}>
+                {stats.map(([k, v]) => (
+                  <View key={k} style={{ width: '50%', flexDirection: 'row', gap: 8 * u }}><T size={27} bold={false} color={STEEL}>{k}</T><T size={27}>{v}</T></View>
+                ))}
+              </View>
+            </View>
+          </Skin>
+        </View>
+        {family.length > 1 ? (
+          <View style={{ flexDirection: 'row', gap: 10 * u, marginTop: -6 * u }}>
+            {family.map((c) => (
+              <Pressable key={c.stage} accessibilityRole="button" accessibilityLabel={`Stage ${c.stage}, ${c.name}`} onPress={() => onPick(c)} style={{ opacity: c === card ? 1 : 0.6, borderRadius: 10 * u, borderWidth: 3 * u, borderColor: c === card ? GOLD : 'transparent' }}>
+                <CardImage card={c} w={112 * u} />
+              </Pressable>
+            ))}
+          </View>
+        ) : null}
+        <Button label="Close" onPress={onClose} w={220} size={27} art={SKIN['btn-wide-red']} />
+      </View>
+    </Pressable>
+  );
+}

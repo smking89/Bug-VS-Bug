@@ -11,6 +11,7 @@ import { PRELOAD, SKIN } from './src/art';
 import { playSfx, setMuted } from './src/audio/sfx';
 import type { Mode } from './src/game/engine';
 import { BattleScreen } from './src/ui/BattleScreen';
+import { CardsScreen } from './src/ui/CardsScreen';
 import { Prewarm } from './src/ui/Sprite';
 import { StageView } from './src/ui/stage';
 import { TitleScreen } from './src/ui/TitleScreen';
@@ -19,6 +20,7 @@ export default function App() {
   const [fonts, fontError] = useFonts({ SairaCondensed_600SemiBold, SairaCondensed_800ExtraBold });
   const [images, imageError] = useAssets(PRELOAD);
   const [game, setGame] = useState<{ mode: Mode; round: number } | null>(null);
+  const [cards, setCards] = useState(false);
   const [mute, setMute] = useState(false);
 
   useEffect(() => {
@@ -49,8 +51,10 @@ export default function App() {
             onRestart={() => setGame({ mode: game.mode, round: game.round + 1 })}
             onQuit={() => setGame(null)}
           />
+        ) : cards ? (
+          <CardsScreen onBack={() => { playSfx('ui_close'); setCards(false); }} />
         ) : (
-          <TitleScreen onPlay={(mode) => { playSfx('ui_confirm'); setGame({ mode, round: 0 }); }} />
+          <TitleScreen onCards={() => { playSfx('ui_open'); setCards(true); }} onPlay={(mode) => { playSfx('ui_confirm'); setGame({ mode, round: 0 }); }} />
         )}
       </StageView>
     </SafeAreaProvider>
