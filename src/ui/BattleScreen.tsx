@@ -3,7 +3,7 @@ import { Animated, AppState, Image, ImageSourcePropType, Pressable, View } from 
 import { musicFor, pauseMusic, setMusic } from '../../assets/music';
 import { madeOf, wornArt, burstOf, SKIN, TYPE_ICON, UI_ART, WordId } from '../art';
 import { attackSound, playSfx, setAmbience, setRolling, soundFor, warmSfx } from '../audio/sfx';
-import { type BugDef, type BugId, COLS, ENEMIES, formOf, LANES, POWER_IDS, POWERS, UNITS, UnitId } from '../game/data';
+import { type BugDef, type BugId, COLS, ENEMIES, formOf, kindsOf, LANES, POWER_IDS, POWERS, UNITS, UnitId } from '../game/data';
 import { Battle, GameEvent, Mode } from '../game/engine';
 import type { Lesson } from '../game/lessons';
 import { type Habitat, WEATHER } from '../game/types';
@@ -22,6 +22,7 @@ import { SpeedLabel, TestTools } from './TestTools';
 import { quality, qualityOf } from '../quality';
 import { buzz } from './buzz';
 import { SettingsScreen } from './SettingsScreen';
+import { mergeShow, rarityOf } from './merges';
 import { crackStage } from './cracks';
 import { Button, GOLD, Panel, SHAPE, SILVER, Skin, STEEL, T, Word } from './kit';
 import { PowerTray, TRAY } from './Powers';
@@ -47,9 +48,11 @@ const WIPE = 24;
 const barKey = (b: Battle) => [
   b.nectar, b.phase, b.wave, Math.round(b.waveProgress * 40), b.weather, b.rest === null ? '' : Math.ceil(b.rest), b.left, b.shots.some((s) => s.crushed) ? 'r' : '',
   b.units.map((x) => `${x.key}:${x.lane}:${x.x}:${Math.ceil((x.hp / x.maxHp) * 20)}`).join(), b.team.map((id) => Math.ceil(b.rechargeLeft(id) * WIPE)).join(),
-  b.powers.map((p) => p && `${p.id}${p.tier}`).join(), POWER_IDS.map((id) => (b.powerOn(id) ? `${b.active[id]!.tier}${Math.ceil(b.active[id]!.until - b.time)}` : '')).join(), b.guardians.map((g) => g.state).join(),
+  b.powers.map((p) => p && `${p.id}${p.with}${p.tier}`).join(), POWER_IDS.map((id) => (b.powerOn(id) ? `${b.active[id]!.tier}${Math.ceil(b.active[id]!.until - b.time)}` : '')).join(), b.guardians.map((g) => g.state).join(),
 ].join('|');
 
+/** How fast time runs during a rare merge. */
+const SLOW = 0.4;
 const noDrag = () => {};
 export function BattleScreen({ mode, lesson, name, onNext, onSkip, team, onTeam, muted, onMute, onRestart, onQuit }: {
   /** Set for one of the first battles, which the guide explains. */
@@ -95,6 +98,8 @@ export function BattleScreen({ mode, lesson, name, onNext, onSkip, team, onTeam,
 
   /** Real-time pause on a heavy impact, in milliseconds. */
   const freeze = useRef(0);
+  /** Battle time runs slower until then. */
+  const slowUntil = useRef(0);
   const shake = useRef({ until: 0, size: 0 });
 
   const react = useCallback((e: GameEvent) => {
@@ -206,19 +211,21 @@ export function BattleScreen({ mode, lesson, name, onNext, onSkip, team, onTeam,
       case 'merge': {
         const name = formOf(e.result, e.level).name;
         add({ kind: 'flyer', at, lane: e.from.lane, x: e.from.x, id: e.from.id, level: e.from.level, toLane: e.lane, toX: e.x });
-        add({ kind: 'burst', at, lane: e.lane, x: e.x, art: 'merge-vortex', scale: 1.7 });
-        add({ kind: 'burst', at: at + 0.12, lane: e.lane, x: e.x, art: 'evolve', scale: 2 });
-        add({ kind: 'bits', at: at + 0.12, lane: e.lane, x: e.x, seed, n: 14, of: 'gold', power: 1.2 });
+        const show = mergeShow(rarityOf(e.result, e.level), at, e.lane, e.x);
+        show.fx.forEach(add);
+        slowUntil.current = Math.max(slowUntil.current, at + show.slow * SLOW);
         if (e.isNew) banner.current = { text: name, until: at + 2, low: e.lane < 3 };
         else add({ kind: 'text', at: at + 0.2, lane: e.lane, x: e.x, text: name.toUpperCase(), color: GOLD });
-        jolt(e.isNew ? 7 : 4, 0.35, 60);
+        jolt(Math.max(show.jolt, e.isNew ? 7 : 0), 0.35 + show.jolt * 0.02, show.hold);
         break;
       }
       case 'power-merged': if (!lesson) updateSave({ powers: carriedOver(battle) }); break;
       case 'won': payOut(lesson ? LESSON_COINS : WIN_COINS); break;
       case 'power':
         if (!lesson) updateSave({ powers: carriedOver(battle) });
-        banner.current = { text: e.power === 'nuke' ? 'Take cover!' : `${POWERS[e.power].name}!`,  low: e.power === 'nuke', word: e.power === 'earthquake' ? 'earthquake' : undefined, until: at + 1.4 };
+        // A mixed one says both names once.
+        if (e.mix) banner.current = { text: kindsOf(e.mix).map((id) => POWERS[id].name).join(' + '), until: at + 1.6 };
+        else if (at >= (banner.current?.until ?? 0) || !banner.current?.text.includes(' + ')) banner.current = { text: e.power === 'nuke' ? 'Take cover!' : `${POWERS[e.power].name}!`,  low: e.power === 'nuke', word: e.power === 'earthquake' ? 'earthquake' : undefined, until: at + 1.4 };
         if (e.power === 'earthquake') {
           jolt(9 + e.tier * 4, 0.7 + e.tier * 0.25, 60);
           for (let lane = 0; lane < LANES; lane++) {
@@ -270,7 +277,7 @@ export function BattleScreen({ mode, lesson, name, onNext, onSkip, team, onTeam,
     const frame = (ms: number) => {
       countFrame(ms);
       // A slow frame slows the battle down instead of skipping ahead.
-      owed += Math.min(0.1, last ? (ms - last) / 1000 : 0) * testing.speed;
+      owed += Math.min(0.1, last ? (ms - last) / 1000 : 0) * testing.speed * (battle.time < slowUntil.current ? SLOW : 1);
       last = ms;
       if (freeze.current > 0) { freeze.current -= 16; owed = 0; raf = requestAnimationFrame(frame); return; }
       let moved = false;

@@ -30,7 +30,7 @@ export const LESSONS: Lesson[] = [
       { say: 'Rhinos are tough. Place it in front of your Spitter, as a shield.', at: 'tile', done: has('rhino-beetle') },
       { say: 'You are ready. Start the first wave!', at: 'ready', done: started },
       { say: 'Beaten enemies drop Nectar, and a little more flows in by itself.' },
-      { say: 'Watch the grass. It turns blue where you are winning, and red where you are losing.' },
+      { say: 'Watch the grass. It turns bright green where you are winning, and red where you are losing.' },
     ],
   },
   {

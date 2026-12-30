@@ -20,6 +20,7 @@ export function sendEnemy(b: Battle, id: EnemyId, build?: Build) {
 export function setWeather(b: Battle, weather: Weather) { b.weather = weather; inside(b).events.push({ type: 'weather', weather }); }
 export function takePower(b: Battle, p: Power) {
   if (p.id === 'nuke') b.nuked = false;
+  if (p.id === 'wizard') b.wizarded = false;
   if (b.hasRoomFor(p)) b.givePower(p); else b.powers[0] = { ...p };
 }
 export const hurtBugs = (b: Battle) => { for (const u of b.units) { u.hp = Math.max(1, u.hp - u.maxHp * 0.25); u.hitAt = b.time; } };

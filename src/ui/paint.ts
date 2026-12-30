@@ -200,7 +200,7 @@ export function paintField(pen: Pen, battle: Battle, fx: readonly Fx[], selected
 
   fx.forEach((f, i) => {
     if (now < f.at) return;
-    layers.push({ z: f.kind === 'scorch' ? -1 : f.kind === 'bomb' || f.kind === 'mushroom' ? 8 : f.kind === 'text' || f.kind === 'coin' ? 9 : f.kind === 'crack' ? f.lane + 0.1 : f.lane + 0.8, draw: () => { pen.key(`${f.kind}${f.at}${i}`); effect(pen, f, now, base, s); } });
+    layers.push({ z: f.kind === 'dusk' ? -0.5 : f.kind === 'scorch' ? -1 : f.kind === 'bomb' || f.kind === 'mushroom' ? 8 : f.kind === 'text' || f.kind === 'coin' ? 9 : f.kind === 'crack' ? f.lane + 0.1 : f.lane + 0.8, draw: () => { pen.key(`${f.kind}${f.at}${i}`); effect(pen, f, now, base, s); } });
   });
 
   layers.sort((a, b) => a.z - b.z);
@@ -227,6 +227,11 @@ function effect(pen: Pen, f: Fx, now: number, size: number, s: Stage) {
       return;
     }
     case 'chips': { const d = Math.round(size * 1.1); play(pen, GLASS_CHIP, t * (GLASS_CHIP.frames / GLASS_CHIP.fps), { x, y: ground - size * 0.4 }, -d / 2, -d / 2, d, true); return; }
+    case 'dusk': {
+      const { x: l, y: top, w, h } = s.lawn, a = Math.round(Math.min(1, t * 6, (1 - t) * 3) * 190).toString(16).padStart(2, '0');
+      pen.box(l * u, top * u, w * u, h * u, 6 * u, f.color + a);
+      return;
+    }
     case 'crack': {
       const w = size * 6.2, open = Math.min(1, t * 7);
       pen.image(GROUND_CRACK, { x, y: ground - w * 0.03, sx: open, sy: 0.5 + open * 0.5, alpha: t < 0.6 ? 1 : (1 - t) / 0.4 }, -w * 0.525, -w * 0.1, w * 1.05, w * 0.2);

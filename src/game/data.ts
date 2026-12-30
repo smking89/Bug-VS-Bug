@@ -275,8 +275,8 @@ export function formOf(id: BugId, stage: number): BugDef {
   })());
 }
 
-export type PowerId = 'auto-merge' | 'all-directions' | 'earthquake' | 'mutiny' | 'nectar-rush' | 'shockwave' | 'nuke';
-export interface Power { id: PowerId; tier: 1 | 2 | 3; /** From the shop: kept after the battle if it wasn't used. */ bought?: boolean }
+export type PowerId = 'auto-merge' | 'all-directions' | 'earthquake' | 'mutiny' | 'nectar-rush' | 'shockwave' | 'nuke' | 'wizard';
+export interface Power { id: PowerId; tier: 1 | 2 | 3; /** Mixed with a second kind: does both at once. */ with?: PowerId; /** From the shop: kept after the battle if it wasn't used. */ bought?: boolean }
 /** Seconds of effect and what each of the three tiers does. Two of the same power and tier merge into the next tier. */
 export const POWERS: Record<PowerId, { name: string; seconds: [number, number, number]; blurb: [string, string, string] }> = {
   'auto-merge': { name: 'Auto-Merge', seconds: [10, 14, 18], blurb: ['Matching bugs in the same lane merge by themselves.', 'Matching bugs merge, even across lanes.', 'Matching bugs merge across lanes, and twice as fast.'] },
@@ -286,16 +286,34 @@ export const POWERS: Record<PowerId, { name: string; seconds: [number, number, n
   'nectar-rush': { name: 'Nectar Rush', seconds: [10, 15, 20], blurb: ['All Nectar counts double.', 'All Nectar counts three times.', 'All Nectar counts four times.'] },
   shockwave: { name: 'Gale Force', seconds: [0, 0, 5], blurb: ['Blows the lane in most danger two tiles back.', 'Blows every enemy two tiles back.', 'Blows every enemy four tiles back and slows them.'] },
   nuke: { name: 'Nuke', seconds: [0, 0, 0], blurb: ['Wipes out every bug, yours too. Half their Nectar comes back. Once per battle.', '', ''] },
+  wizard: { name: 'Grand Wizard', seconds: [0, 0, 0], blurb: ['Flies down, slams his staff and destroys every enemy, bosses too. Your bugs are safe. Once per battle.', '', ''] },
 };
 export const POWER_IDS = Object.keys(POWERS) as PowerId[];
-/** The ones handed out after a wave. A nuke is only won from a boss, or bought. */
-export const POWER_GIFTS = POWER_IDS.filter((id) => id !== 'nuke');
-/** Whether two of these become a better one. There is only one kind of nuke. */
-export const canMergePower = (p: Power) => p.id !== 'nuke' && p.tier < 3;
+/** These have no tiers, mix with nothing and work once a battle. */
+export const isSolo = (id: PowerId) => id === 'nuke' || id === 'wizard';
+/** The ones handed out after a wave. A nuke is only won from a boss, or bought. The wizard is only ever won. */
+export const POWER_GIFTS = POWER_IDS.filter((id) => !isSolo(id));
+/** Whether two of these become a better one. */
+export const canMergePower = (p: Power) => !isSolo(p.id) && p.tier < 3;
+export const kindsOf = (p: Power): PowerId[] => (p.with ? [p.id, p.with] : [p.id]);
+const sameKinds = (a: Power, b: Power) => kindsOf(a).sort().join() === kindsOf(b).sort().join();
+/** Two alike become the next tier. Two different ones of one tier become a single one that does both. */
+export function mergedPower(a: Power, b: Power): Power | null {
+  if (a.tier !== b.tier || isSolo(a.id) || isSolo(b.id)) return null;
+  const bought = a.bought || b.bought ? { bought: true } : null;
+  if (sameKinds(a, b)) return canMergePower(b) ? { ...b, tier: (b.tier + 1) as Power['tier'], ...bought } : null;
+  return a.with || b.with ? null : { id: b.id, tier: b.tier, with: a.id, ...bought };
+}
+export const isTwin = (a: Power, b: Power) => a.tier === b.tier && sameKinds(a, b) && canMergePower(a);
+/** "Earthquake II + Mutiny II" */
+export const powerName = (p: Power) => (isSolo(p.id) ? POWERS[p.id].name : `${kindsOf(p).map((id) => POWERS[id].name).join(' + ')} ${['I', 'II', 'III'][p.tier - 1]}`);
 /** Tiles a gale pushes, by tier; bosses go half as far. How fast they slide, in tiles per second. */
 export const GALE = { push: [2, 2, 4], speed: 7, slow: 0.5 };
 /** Seconds a nuke falls, and the share of its health a boss loses. */
 export const NUKE = { falls: 1.3, boss: 0.5 };
+/** The wizard: seconds until the staff lands, and how rarely he is won, after a boss and after any other wave from the fifth on.
+ * `painted` turns true with his pictures; until then he is never won. */
+export const WIZARD = { lands: 2.2, afterBoss: 0.08, afterWave: 0.01, fromWave: 5, painted: false };
 export const POWER_SLOTS = 5;
 export const QUAKE_DAMAGE = [120, 300, 700];
 /** Nectar given for a power that finds no free slot. */

@@ -557,3 +557,38 @@ test('a nuke clears both sides once, pays half back, hurts bosses and spares Gua
   assert.ok(b.guardians.every((g) => g.state === 'ready'));
   assert.equal(b.usePower(1), false, 'only one a battle');
 });
+
+test('the wizard destroys every enemy, bosses too, spares our bugs, and comes once', () => {
+  const b = field([['armored-rhino', 1, 5], ['boss-tyrant', 2, 6]]);
+  b.powers = [{ id: 'wizard', tier: 1 }, { id: 'wizard', tier: 1 }, null, null, null];
+  assert.equal(b.mergePowers(0, 1), false);
+  const mine = b.units.length;
+  assert.ok(b.usePower(0));
+  run(b, 2);
+  assert.equal(b.enemies.length, 2, 'he has to fly in first');
+  run(b, 0.3);
+  assert.equal(b.enemies.length, 0);
+  assert.equal(b.units.length, mine);
+  assert.equal(b.usePower(1), false);
+  let won = 0;
+  for (let i = 0; i < 2000; i++) { const c = new Battle('campaign', i); c.wave = 6; c.maybeWizard(); if (c.powers.some((p) => p?.id === 'wizard')) won++; }
+  assert.ok(won > 80 && won < 260, `won ${won} of 2000`);
+});
+
+test('two different power-ups of one tier merge into one that does both', () => {
+  const b = new Battle('campaign', 3);
+  b.powers = [{ id: 'earthquake', tier: 2 }, { id: 'mutiny', tier: 2, bought: true }, { id: 'nectar-rush', tier: 1 }, { id: 'nuke', tier: 1 }, { id: 'mutiny', tier: 2 }];
+  assert.equal(b.mergePowers(0, 2), false, 'not across tiers');
+  assert.equal(b.mergePowers(3, 2), false, 'the nuke stays alone');
+  assert.ok(b.mergePowers(0, 1));
+  assert.deepEqual(b.powers[1], { id: 'mutiny', tier: 2, with: 'earthquake', bought: true });
+  assert.equal(b.mergePowers(4, 1), false, 'no third kind');
+  b.powers[0] = { id: 'earthquake', tier: 2, with: 'mutiny' };
+  assert.equal(b.usePower(1), false, 'waits for enemies');
+  assert.ok(b.mergePowers(0, 1));
+  assert.equal(b.powers[1]!.tier, 3);
+  b.startWave(); for (let i = 0; i < 400; i++) b.step(1 / 60);
+  assert.ok(b.usePower(1));
+  assert.ok(b.powerOn('mutiny') === 3 && b.enemies.every((e) => e.stunUntil! > b.time || e.hp <= 0));
+  assert.deepEqual(clean({ powers: [{ id: 'mutiny', tier: 2, with: 'nuke' }, { id: 'mutiny', tier: 2, with: 'earthquake' }] }).powers.map((p) => p.with), [undefined, 'earthquake']);
+});

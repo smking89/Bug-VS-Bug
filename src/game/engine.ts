@@ -1,6 +1,6 @@
 // The battle rules. No React, no images, no clock: call step(dt) and read the state.
 import {
-  ALPHAS_FROM, AUTO_MERGE_EVERY, Build, BUILDS, canMergePower, GALE, NUKE, POWER_GIFTS, GROWTH, RUNTS_FROM, BugDef, BugId, CAMPAIGN_WAVES, COLS, ENEMIES, EnemyId, BOSS_EVERY, BOSSES, GUARDIANS, GUARDIAN_SPEED, isBoss, MOVE, formOf, GuardianId, isHybrid,
+  ALPHAS_FROM, AUTO_MERGE_EVERY, Build, BUILDS, isTwin, kindsOf, mergedPower, GALE, isSolo, NUKE, WIZARD, POWER_GIFTS, GROWTH, RUNTS_FROM, BugDef, BugId, CAMPAIGN_WAVES, COLS, ENEMIES, EnemyId, BOSS_EVERY, BOSSES, GUARDIANS, GUARDIAN_SPEED, isBoss, MOVE, formOf, GuardianId, isHybrid,
   LANES, maxStage, NECTAR, Power, PowerId, POWER_FULL, POWER_IDS, POWER_SLOTS, POWERS, QUAKE_DAMAGE, RECIPES, REFUND, REST_BETWEEN_WAVES, ROLL_SPEED, SHOT_SPEED, ShotId, STARTER_GUARD, STARTER_TEAM, UNITS, UNIT_ORDER, UnitId, ENEMY_WINDUP, windupOf, EnemyDef, turned, ZOMBIES,
 } from './data';
 import type { Lesson } from './lessons';
@@ -64,8 +64,9 @@ export type GameEvent =
   | { type: 'attack'; unit: BugId }
   | { type: 'strike'; unit: BugId; level: number; lane: number; x: number }
   | { type: 'merge'; result: BugId; level: number; lane: number; x: number; isNew: boolean; from: { id: BugId; level: number; lane: number; x: number } }
-  | { type: 'power'; power: PowerId; tier: number }
+  | { type: 'power'; power: PowerId; tier: number; /** The whole of a mixed power-up, told once. */ mix?: Power }
   | { type: 'nuke' }
+  | { type: 'wizard' }
   | { type: 'power-over'; power: PowerId }
   | { type: 'power-earned'; power: PowerId; tier: number; slot: number }
   | { type: 'power-merged'; power: PowerId; tier: number; slot: number }
@@ -89,8 +90,6 @@ export type GameEvent =
   | { type: 'ground'; lane: number; side: 'blue' | 'red' }
   | { type: 'won' }
   | { type: 'lost'; lane: number };
-
-const combine = (a: Power, b: Power): Power => ({ id: b.id, tier: (b.tier + 1) as Power['tier'], ...(a.bought || b.bought ? { bought: true } : null) });
 
 export const GUARDIAN_HOME = -0.65;
 const BREACH_X = -0.1; // reaching this wakes the Guardian
@@ -130,6 +129,9 @@ export class Battle {
   /** One nuke a battle. `nukeAt` is when the falling one lands. */
   nuked = false;
   nukeAt: number | null = null;
+  /** The same for the wizard and his staff. */
+  wizarded = false;
+  wizardAt: number | null = null;
   active: Partial<Record<PowerId, { tier: 1 | 2 | 3; until: number }>> = {};
   /** Hybrids made in this battle. */
   discovered: BugId[] = [];
@@ -318,17 +320,24 @@ export class Battle {
     this.givePower({ id, tier: this.wave % 5 === 0 ? 2 : 1 });
     // Beating a boss also wins a nuke, if there is a free slot for it.
     if (this.wave % (this.mode === 'zombie' ? ZOMBIES.bossEvery : BOSS_EVERY) === 0 && !this.nuked && this.powers.includes(null) && !this.powers.some((p) => p?.id === 'nuke')) this.givePower({ id: 'nuke', tier: 1 });
+    if (WIZARD.painted) this.maybeWizard();
+  }
+  /** Very rarely, a wizard. He never takes the place of something else. */
+  maybeWizard() {
+    if (this.wizarded || this.wave < WIZARD.fromWave || !this.powers.includes(null) || this.powers.some((p) => p?.id === 'wizard')) return;
+    const boss = this.wave % (this.mode === 'zombie' ? ZOMBIES.bossEvery : BOSS_EVERY) === 0;
+    if (this.random() < (boss ? WIZARD.afterBoss : WIZARD.afterWave)) this.givePower({ id: 'wizard', tier: 1 });
   }
 
   /** Is there a free slot, or a twin to merge with? */
-  hasRoomFor(p: Power) { return !this.over && (this.powers.includes(null) || (canMergePower(p) && this.powers.some((q) => q?.id === p.id && q.tier === p.tier))); }
+  hasRoomFor(p: Power) { return !this.over && (this.powers.includes(null) || this.powers.some((q) => q && isTwin(p, q))); }
 
   givePower(p: Power) {
     let slot = this.powers.indexOf(null);
     if (slot < 0) {
-      slot = this.powers.findIndex((q) => q?.id === p.id && q.tier === p.tier && canMergePower(p));
+      slot = this.powers.findIndex((q) => q && isTwin(p, q));
       if (slot < 0) { this.earn(POWER_FULL); return false; }
-      this.powers[slot] = combine(p, this.powers[slot]!);
+      this.powers[slot] = mergedPower(p, this.powers[slot]!)!;
       this.events.push({ type: 'power-merged', power: p.id, tier: p.tier + 1, slot });
       return true;
     }
@@ -340,29 +349,41 @@ export class Battle {
   /** The slot this one would merge with, or -1. */
   powerPartner(slot: number) {
     const p = this.powers[slot];
-    return p && canMergePower(p) ? this.powers.findIndex((q, i) => i !== slot && q?.id === p.id && q.tier === p.tier) : -1;
+    return p ? this.powers.findIndex((q, i) => i !== slot && q && isTwin(p, q)) : -1;
+  }
+  /** The slots this one can be merged with, alike or not. */
+  powerPartners(slot: number) {
+    const p = this.powers[slot];
+    return p ? this.powers.flatMap((q, i) => (i !== slot && q && mergedPower(p, q) ? [i] : [])) : [];
   }
 
   mergePowers(from: number, into: number) {
     const a = this.powers[from], b = this.powers[into];
-    if (this.over || from === into || !a || !b || a.id !== b.id || a.tier !== b.tier || !canMergePower(a)) return false;
+    const both = a && b && from !== into ? mergedPower(a, b) : null;
+    if (this.over || !b || !both) return false;
     this.powers[from] = null;
-    this.powers[into] = combine(a, b);
-    this.events.push({ type: 'power-merged', power: b.id, tier: b.tier + 1, slot: into });
+    this.powers[into] = both;
+    this.events.push({ type: 'power-merged', power: b.id, tier: both.tier, slot: into });
     return true;
   }
 
   usePower(slot: number) {
     const p = this.powers[slot];
     if (this.over || !p) return false;
-    const seconds = POWERS[p.id].seconds[p.tier - 1];
+    const kinds = kindsOf(p);
     const here = this.enemies.filter((e) => e.hp > 0);
     // These two do nothing without enemies, so they are not wasted on an empty lawn.
-    if ((p.id === 'earthquake' || p.id === 'mutiny' || p.id === 'shockwave' || p.id === 'nuke') && !here.length) return false;
-    if (p.id === 'nuke' && this.nuked) return false;
+    if (!here.length && kinds.some((id) => id === 'earthquake' || id === 'mutiny' || id === 'shockwave' || isSolo(id))) return false;
+    if ((p.id === 'nuke' && this.nuked) || (p.id === 'wizard' && this.wizarded)) return false;
     this.powers[slot] = null;
-    this.events.push({ type: 'power', power: p.id, tier: p.tier });
-    if (p.id === 'nuke') { this.nuked = true; this.nukeAt = this.time + NUKE.falls; return true; }
+    kinds.forEach((id, i) => { this.events.push({ type: 'power', power: id, tier: p.tier, ...(p.with && !i ? { mix: p } : null) }); this.unleash({ id, tier: p.tier }, here); });
+    return true;
+  }
+
+  private unleash(p: Power, here: Enemy[]) {
+    const seconds = POWERS[p.id].seconds[p.tier - 1];
+    if (p.id === 'nuke') { this.nuked = true; this.nukeAt = this.time + NUKE.falls; return; }
+    if (p.id === 'wizard') { this.wizarded = true; this.wizardAt = this.time + WIZARD.lands; return; }
     if (p.id === 'shockwave') {
       const front = here.reduce((a, b) => (b.x < a.x ? b : a));
       for (const e of here) {
@@ -371,11 +392,11 @@ export class Battle {
         e.biteAt = null; e.biting = false;
         if (seconds) { e.slowUntil = this.time + seconds; e.slowFactor = GALE.slow; }
       }
-      return true;
+      return;
     }
     if (p.id === 'earthquake') {
       for (const e of here) { e.hp -= QUAKE_DAMAGE[p.tier - 1]; e.hitAt = this.time; e.stunUntil = this.time + seconds; e.biteAt = null; }
-      return true;
+      return;
     }
     if (p.id === 'mutiny') {
       const closest = [...here].sort((a, b) => a.x - b.x);
@@ -384,7 +405,6 @@ export class Battle {
     }
     this.active[p.id] = { tier: p.tier, until: this.time + seconds };
     if (p.id === 'auto-merge') this.nextAutoMerge = this.time;
-    return true;
   }
 
   /** Everything on the lawn goes, on both sides. Guardians stand; bosses lose half their health. */
@@ -404,7 +424,15 @@ export class Battle {
     this.events.push({ type: 'nuke' });
   }
 
+  /** The staff lands: every enemy goes, bosses too, and none rises again. */
+  private smash() {
+    this.wizardAt = null;
+    for (const e of this.enemies) { e.hp = 0; e.burnt = true; }
+    this.events.push({ type: 'wizard' });
+  }
+
   private stepPowers() {
+    if (this.wizardAt !== null && this.time >= this.wizardAt) this.smash();
     if (this.nukeAt !== null && this.time >= this.nukeAt) this.explode();
     for (const id of POWER_IDS) {
       const p = this.active[id];

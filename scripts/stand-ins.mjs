@@ -121,3 +121,23 @@ export async function fullestFrame(sheet, out) {
   }
   await sharp(await sharp(sheet).extract({ left: best[1], top: best[2], width: f, height: f }).trim().png().toBuffer()).resize(320, 320, { fit: 'contain', background: '#0000' }).webp({ quality: 90 }).toFile(out);
 }
+
+/** Our ground is painted blue in the art folder; the logo's green replaces it. The dirt between the lanes stays as it is. */
+export async function logoGreen(from, width, lift = 1) {
+  return recolor(from, width, (r, g, b) => {
+    const top = Math.max(g, b), k = Math.min(1, Math.max(0, (top - r - 4) / 26)), light = Math.min(255, (top * 0.94 + 10) * lift);
+    return [r + (light * (0.2 + 0.32 * (light / 255)) + Math.min(r, g) * 0.12 - r) * k, g + (light - g) * k, b + (light * 0.1 + Math.min(r, g) * 0.12 - b) * k];
+  });
+}
+/** Ground nobody holds: the same grass, dry and dull. */
+export async function dryGrass(from, width) {
+  return recolor(from, width, (r, g, b) => {
+    const k = Math.min(1, Math.max(0, (g - Math.max(r, b)) / 30)), l = g * 0.86 + r * 0.12;
+    return [r + (l * 0.92 - r) * k, g + (l * 0.9 - g) * k, b + (l * 0.34 - b) * k];
+  });
+}
+async function recolor(from, width, paint) {
+  const { data, info } = await sharp(from).resize(width).raw().toBuffer({ resolveWithObject: true });
+  for (let i = 0; i < data.length; i += info.channels) paint(data[i], data[i + 1], data[i + 2]).forEach((v, c) => { data[i + c] = Math.max(0, Math.min(255, v)); });
+  return sharp(data, { raw: { width: info.width, height: info.height, channels: info.channels } });
+}

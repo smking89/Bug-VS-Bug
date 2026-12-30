@@ -5,7 +5,7 @@
 import { copyFileSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { basename, dirname, join } from 'node:path';
 import sharp from 'sharp';
-import { blades, debris, fullestFrame, grave, gust, heldGround, plainLawn } from './stand-ins.mjs';
+import { blades, debris, fullestFrame, grave, gust, dryGrass, heldGround, logoGreen, plainLawn } from './stand-ins.mjs';
 
 const src = process.argv[2];
 if (!src) throw new Error('Give the path of the art folder');
@@ -34,7 +34,7 @@ const SHOOTERS = ['spitter', 'web-weaver', 'glow-scorpion', 'thorn-cannon', 'sco
 const HITTERS = ['rhino-beetle', 'ant-swarm', 'slash', 'magma-beetle', 'steel-stag', 'blade-mantis', 'blade-centipede', 'dune-antlion', 'digger-cricket', 'bombardier', 'gale-cicada', 'toxic-caterpillar', 'ladybug-medic'];
 const BURSTS = [
   ...SHOOTERS.flatMap((id) => [`muzzle-${id}`, `impact-${id}`]), ...HITTERS.map((id) => `impact-${id}`), 'muzzle-bombardier',
-  'explosion-small', 'explosion-big', 'death-enemy', 'death-unit', 'evolve', 'land', 'dust', 'merge-vortex', 'earthquake', 'radial-burst', 'boss-call', 'mutiny-take', 'guardian-roar',
+  'explosion-small', 'explosion-big', 'death-enemy', 'death-unit', 'evolve', 'land', 'dust', 'merge-vortex', 'merge-n', 'merge-r', 'merge-sr', 'merge-ssr', 'merge-ur', 'zombie-rise', 'brain-pop', 'earthquake', 'radial-burst', 'boss-call', 'mutiny-take', 'guardian-roar',
 ].filter((n) => existsSync(join(process.argv[2] ?? '', `fx/${n}_play.png`)));
 // Each piece is painted to the shape it is shown at. The second name is used until the first exists.
 const UI = {
@@ -181,7 +181,7 @@ ${await table(['auto-merge', 'all-directions', 'earthquake', 'mutiny', 'nectar-r
 export const COIN = ${await take('icons/coin.png', { width: 128 })};
 /** One icon per tier. */
 export const POWER_ICON: Record<PowerId, [number, number, number]> = {
-${await table(['auto-merge', 'all-directions', 'earthquake', 'mutiny', 'nectar-rush', 'shockwave', 'nuke'], async (n) => `  '${n}': [${(await Promise.all([1, 2, 3].map((t) => take(`icons/powerups/${n === 'nuke' ? n : `${n}-${t}`}.png`, { width: 160 })))).join(', ')}],`)}
+${await table(['auto-merge', 'all-directions', 'earthquake', 'mutiny', 'nectar-rush', 'shockwave', 'nuke', 'wizard'], async (n) => `  '${n}': [${(await Promise.all([1, 2, 3].map((t) => take(`icons/powerups/${n === 'nuke' ? n : n === 'wizard' ? (existsSync(join(src, 'icons/powerups/wizard.png')) ? n : 'nuke') : `${n}-${t}`}.png`, { width: 160 })))).join(', ')}],`)}
 };
 export const GALE_WIND = ${await strip('fx/shockwave_play.png', 'play')};
 export const NUKE_ART = { drop: ${await strip('fx/nuke-drop.png', 'play')}, blast: ${await strip('fx/nuke-blast_play.png', 'play')}, scorch: ${await take('fx/nuke-scorch.png', { width: 1350 })} };
@@ -215,11 +215,13 @@ ${await table(Object.entries(UI), async ([n, old]) => {
   background: ${await take('board/background.jpg')},
   night: ${await take('board/background-night.jpg')},
 };
-/** The lawn when nobody holds it, when we do, and when the enemy does. Exactly aligned. */
+/** The lawn when nobody holds it (dry), when we do (called blue, shown in the logo's green), and when the enemy does. Exactly aligned. */
 export const LAWN = {
 ${await table(Object.entries({ green: 'lawn', blue: 'lawn-blue-2', red: 'lawn-red-2' }), async ([k, f]) => {
   mkdirSync(join(dest, 'board'), { recursive: true });
-  await plainLawn(join(src, `board/${f}.png`), join(dest, `board/${f}.jpg`));
+  const out = join(dest, `board/${f}.jpg`), from = join(src, `board/${f}.png`);
+  if (k === 'red') await plainLawn(from, out);
+  else await (k === 'blue' ? await logoGreen(from, 1800, 0.92) : await dryGrass(from, 1800)).removeAlpha().jpeg({ quality: 86 }).toFile(out);
   return `  ${k}: require('../assets/art/board/${f}.jpg'),`;
 })}
 };
@@ -227,6 +229,12 @@ ${await table(Object.entries({ green: 'lawn', blue: 'lawn-blue-2', red: 'lawn-re
 export const BLADES = {
 ${await table(['green', 'blue', 'red'], async (k) => {
   const f = `fx/grass-blades-${k}.png`;
+  if (existsSync(join(src, f)) && k !== 'red') {
+    mkdirSync(join(dest, 'fx'), { recursive: true });
+    const out = f.replace('.png', '.webp');
+    await (k === 'blue' ? await logoGreen(join(src, f), 1024, 0.92) : await dryGrass(join(src, f), 1024)).webp({ quality: 86, alphaQuality: 90 }).toFile(join(dest, out));
+    return `  ${k}: require('../assets/art/${out}'),`;
+  }
   if (existsSync(join(src, f))) return `  ${k}: ${await take(f, { width: 1024 })},`;
   waiting.push(`grass-blades-${k}`);
   mkdirSync(join(dest, 'fx'), { recursive: true });
@@ -244,7 +252,8 @@ ${await table(Object.entries({ autumn: [18, 1.1, 1.25], desert: [38, 0.75, 1.5],
   await sharp(free).removeAlpha().resize(520).jpeg({ quality: 84 }).toFile(join(dest, `board/small-${k}.jpg`));
   for (const side of ['blue', 'red']) {
     const painted = join(src, `board/lawn-${k}-${side}-2.png`), out = join(dest, `board/lawn-${k}-${side}.jpg`);
-    if (existsSync(painted)) await sharp(painted).removeAlpha().resize(1500).jpeg({ quality: 82 }).toFile(out);
+    if (existsSync(painted) && side === 'blue') await (await logoGreen(painted, 1500, { autumn: 1.3, forge: 1.3, swamp: 1.35, volcanic: 1.3, glass: 1.25, neon: 1.15, jelly: 1.1, snow: 0.86, candy: 0.92 }[k] ?? 1)).removeAlpha().jpeg({ quality: 82 }).toFile(out);
+    else if (existsSync(painted)) await sharp(painted).removeAlpha().resize(1500).jpeg({ quality: 82 }).toFile(out);
     else await heldGround(free, side, out);
   }
   let blades = 'null';

@@ -504,6 +504,7 @@ export const POWER_ICON: Record<PowerId, [number, number, number]> = {
   'nectar-rush': [require('../assets/art/icons/powerups/nectar-rush-1.webp'), require('../assets/art/icons/powerups/nectar-rush-2.webp'), require('../assets/art/icons/powerups/nectar-rush-3.webp')],
   'shockwave': [require('../assets/art/icons/powerups/shockwave-1.webp'), require('../assets/art/icons/powerups/shockwave-2.webp'), require('../assets/art/icons/powerups/shockwave-3.webp')],
   'nuke': [require('../assets/art/icons/powerups/nuke.webp'), require('../assets/art/icons/powerups/nuke.webp'), require('../assets/art/icons/powerups/nuke.webp')],
+  'wizard': [require('../assets/art/icons/powerups/nuke.webp'), require('../assets/art/icons/powerups/nuke.webp'), require('../assets/art/icons/powerups/nuke.webp')],
 };
 export const GALE_WIND = { sheet: require('../assets/art/fx/shockwave_play.webp'), frames: 16, fps: 20, cols: 4, trim: [0,12,110,241,0,7,137,248,0,4,163,254,0,1,186,255,0,0,211,255,0,1,236,255,0,4,255,255,0,7,255,255,0,9,255,255,0,18,255,255,0,21,255,255,0,22,255,255,5,16,255,255,0,27,255,255,51,28,255,255,75,28,255,249] };
 export const NUKE_ART = { drop: { sheet: require('../assets/art/fx/nuke-drop.webp'), frames: 8, fps: 16, cols: 8, trim: [72,8,192,248,72,5,192,248,73,2,192,247,79,3,192,246,79,10,192,246,80,6,192,247,78,4,192,247,76,11,192,248] }, blast: { sheet: require('../assets/art/fx/nuke-blast_play.webp'), frames: 24, fps: 18, cols: 6, trim: [65,142,192,255,19,101,237,255,0,68,255,255,0,51,255,255,45,91,207,253,42,75,218,253,42,60,225,253,38,47,227,254,27,37,226,253,19,27,237,252,12,24,243,251,6,12,249,252,3,9,252,252,3,9,255,252,7,3,240,252,10,2,242,253,11,3,243,254,10,7,245,255,8,12,246,255,5,15,247,255,4,15,248,255,5,15,248,254,9,12,248,254,0,0,1,1] }, scorch: require('../assets/art/fx/nuke-scorch.webp') };
@@ -862,10 +863,10 @@ export const SKIN = {
   background: require('../assets/art-phone/board/background.jpg'),
   night: require('../assets/art-phone/board/background-night.jpg'),
 };
-/** The lawn when nobody holds it, when we do, and when the enemy does. Exactly aligned. */
+/** The lawn when nobody holds it (dry), when we do (called blue, shown in the logo's green), and when the enemy does. Exactly aligned. */
 export const LAWN = {
-  green: require('../assets/art-phone/board/lawn.jpg'),
-  blue: require('../assets/art-phone/board/lawn-blue-2.jpg'),
+  green: require('../assets/art/board/lawn.jpg'),
+  blue: require('../assets/art/board/lawn-blue-2.jpg'),
   red: require('../assets/art-phone/board/lawn-red-2.jpg'),
 };
 /** Strips of blades that sway over the lawn. */

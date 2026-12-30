@@ -3,7 +3,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { Image, PanResponder, Pressable, View } from 'react-native';
 import { POWER_ICON, SKIN } from '../art';
 import { playSfx } from '../audio/sfx';
-import { type Power, type PowerId, POWER_IDS, POWERS } from '../game/data';
+import { kindsOf, type Power, type PowerId, POWER_IDS, powerName, POWERS } from '../game/data';
 import type { Battle } from '../game/engine';
 import { iconOf, LiveIcon } from './Live';
 import { Pulse } from './motion';
@@ -12,27 +12,47 @@ import { dragOf, useStage } from './stage';
 
 export const TRAY = { x: 434, y: 16, slot: 62, gap: 1 };
 const MENU_MS = 3000;
-const ROMAN = ['I', 'II', 'III'];
+/** A mixed power-up shows half of each. */
+function Icon({ power, size }: { power: Power; size: number }) {
+  const { u } = useStage();
+  if (!power.with) return <LiveIcon id={iconOf(power)} size={size} />;
+  return (
+    <View style={{ width: size * u, height: size * u }}>
+      {kindsOf(power).map((id, i) => (
+        <View key={id} style={{ position: 'absolute', left: (i ? size / 2 : 0) * u, top: 0, width: (size / 2) * u, height: size * u, overflow: 'hidden' }}>
+          <View style={{ position: 'absolute', left: (i ? -size / 2 : 0) * u }}><LiveIcon id={iconOf({ id, tier: power.tier })} size={size} /></View>
+        </View>
+      ))}
+    </View>
+  );
+}
 const reach = TRAY.slot + TRAY.gap;
 
 export function PowerTray({ battle }: { battle: Battle }) {
   const { u } = useStage();
   const [open, setOpen] = useState<number | null>(null);
+  /** The slot whose partner is being chosen. */
+  const [mixing, setMixing] = useState<number | null>(null);
   // Left alone, the little menu closes by itself.
   useEffect(() => {
-    if (open === null) return;
-    const id = setTimeout(() => setOpen(null), MENU_MS);
+    if (open === null && mixing === null) return;
+    const id = setTimeout(() => { setOpen(null); setMixing(null); }, MENU_MS);
     return () => clearTimeout(id);
-  }, [open]);
+  }, [open, mixing]);
   const p = open === null ? null : battle.powers[open];
   const twin = open === null ? -1 : battle.powerPartner(open);
+  const partners = mixing === null ? [] : battle.powerPartners(mixing);
+  const others = open === null ? [] : battle.powerPartners(open).filter((i) => i !== twin);
   const active = POWER_IDS.filter((id) => battle.powerOn(id));
   return (
     <>
       {battle.powers.map((power, i) => (
         <Slot
-          key={i} i={i} power={power} lit={open !== null && (i === open || i === twin)} shine={battle.powerPartner(i) >= 0}
-          onTap={() => { playSfx('ui_open'); setOpen(open === i ? null : i); }}
+          key={i} i={i} power={power} lit={(open !== null && (i === open || i === twin)) || i === mixing || partners.includes(i)} shine={battle.powerPartner(i) >= 0}
+          onTap={() => {
+            if (mixing !== null) { setMixing(null); if (battle.mergePowers(mixing, i)) { setOpen(i); return; } }
+            playSfx('ui_open'); setOpen(open === i ? null : i);
+          }}
           onDrop={(to) => { setOpen(null); return battle.mergePowers(i, to); }}
         />
       ))}
@@ -52,11 +72,12 @@ export function PowerTray({ battle }: { battle: Battle }) {
         <View style={{ position: 'absolute', left: (TRAY.x - 40) * u, top: 86 * u, width: 400 * u, height: (400 / SHAPE.info) * u }}>
           <Skin art={SKIN['panel-info']}>
             <View style={{ flex: 1, paddingHorizontal: 44 * u, paddingTop: 58 * u }}>
-              <T size={25} color={GOLD} lines={1}>{p.id === 'nuke' ? 'NUKE' : `${POWERS[p.id].name.toUpperCase()} ${ROMAN[p.tier - 1]}`}</T>
-              <T size={19} bold={false} color={SILVER} lines={2}>{p.id === 'nuke' && battle.nuked ? 'You already used one in this battle.' : POWERS[p.id].blurb[p.tier - 1]}</T>
+              <T size={p.with ? 18 : 25} color={GOLD} lines={1}>{powerName(p).toUpperCase()}</T>
+              <T size={19} bold={false} color={SILVER} lines={2}>{(p.id === 'nuke' && battle.nuked) || (p.id === 'wizard' && battle.wizarded) ? 'You already used one in this battle.' : p.with ? 'Does both at once.' : POWERS[p.id].blurb[p.tier - 1]}</T>
               <View style={{ flexDirection: 'row', justifyContent: 'center', gap: 6 * u, marginTop: 5 * u }}>
-                <Button label="Use" w={132} size={21} onPress={() => { if (battle.usePower(open)) setOpen(null); else playSfx('place_denied'); }} />
-                {twin >= 0 ? <Button label="Merge" w={132} size={21} art={SKIN['btn-wide-blue']} onPress={() => { battle.mergePowers(open, twin); setOpen(twin); }} /> : null}
+                <Button label="Use" w={twin >= 0 && others.length ? 106 : 132} size={21} onPress={() => { if (battle.usePower(open)) setOpen(null); else playSfx('place_denied'); }} />
+                {twin >= 0 ? <Button label="Merge" w={others.length ? 106 : 132} size={21} art={SKIN['btn-wide-blue']} onPress={() => { battle.mergePowers(open, twin); setOpen(twin); }} /> : null}
+                {others.length ? <Button label="Mix" w={twin >= 0 ? 106 : 132} size={21} art={SKIN['btn-wide-blue']} onPress={() => { playSfx('ui_confirm'); setOpen(null); setMixing(open); }} /> : null}
               </View>
             </View>
           </Skin>
@@ -91,7 +112,7 @@ function Slot({ i, power, lit, shine, onTap, onDrop }: { i: number; power: Power
       <View pointerEvents="none" style={[box, { padding: 7 * u }]}><View style={{ flex: 1, borderRadius: 40 * u, backgroundColor: '#0b0a08b0', borderWidth: 3 * u, borderColor: '#4c3a1c' }} /></View>
       {power ? (
         <View
-          {...pan.panHandlers} testID={`power-${i}`} accessible accessibilityRole="button" accessibilityLabel={`${POWERS[power.id].name}, tier ${power.tier}`}
+          {...pan.panHandlers} testID={`power-${i}`} accessible accessibilityRole="button" accessibilityLabel={power.with ? `${powerName(power)}, mixed` : `${POWERS[power.id].name}, tier ${power.tier}`}
           style={[box, { zIndex: pull ? 5 : 0, transform: [{ translateX: (pull?.x ?? 0) * u }, { translateY: (pull?.y ?? 0) * u }, { scale: lit || pull ? 1.14 : 1 }] }]}
         >
           {shine || lit ? (
@@ -99,7 +120,7 @@ function Slot({ i, power, lit, shine, onTap, onDrop }: { i: number; power: Power
               <Image source={POWER_ICON[power.id][power.tier - 1]} tintColor="#8dff4a" style={{ width: '100%', height: '100%', transform: [{ scale: 1.1 }] }} />
             </Pulse>
           ) : null}
-          <LiveIcon id={iconOf(power)} size={TRAY.slot} />
+          <Icon power={power} size={TRAY.slot} />
         </View>
       ) : null}
     </>
