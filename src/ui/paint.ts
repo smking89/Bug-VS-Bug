@@ -29,6 +29,20 @@ const spot = (s: Stage, lane: number, x: number) => {
 const APART = 0.1;
 /** Turns something painted to point right toward where the enemies come from. */
 const ahead = (s: Stage) => (s.up ? -Math.PI / 2 : 0);
+/** Upright, bugs painted from the side are turned to face the enemy, about the middle of their body. Both sides turn the same way: right becomes up, left becomes down. */
+const TURN = -(75 * Math.PI) / 180;
+const facing = (s: Stage, at: Place, size: number): Place => {
+  if (!s.up) return at;
+  const c = size * 0.5;
+  return { ...at, x: at.x - c * Math.sin(TURN), y: at.y - c + c * Math.cos(TURN), rot: (at.rot ?? 0) + TURN };
+};
+/** Where a bug's shots leave it, from the point it stands on. */
+const mouth = (s: Stage, id: BugId, level: number, size: number) => {
+  const m = muzzleOf(wornArt(id, level), size);
+  if (!m || !s.up) return m;
+  const mid = size * (GROUND - 0.5), y = mid - m.up;
+  return { dx: m.dx * Math.cos(TURN) - y * Math.sin(TURN), up: mid - m.dx * Math.sin(TURN) - y * Math.cos(TURN) };
+};
 const pulse = (since: number, length: number) => (since >= 0 && since < length ? Math.sin((since / length) * Math.PI) : 0);
 /** Painted stages are already drawn bigger. One that borrows the earlier picture is enlarged here. */
 const stageScale = (id: BugId, level: number) => (isHybrid(id) ? 1.12 : 1) * (isPainted(id, level) ? 1 : 1 + (level - 1) * 0.11);
@@ -107,7 +121,7 @@ export function paintField(pen: Pen, battle: Battle, fx: readonly Fx[], selected
       pen.key(`g${g.lane}`);
       if (charging) shadow(pen, left, top, gs);
       const beat = charging && !hasStrip(art, 'charge') ? Math.sin(now * 40) * 4 * u : 0;
-      bug(pen, art, charging ? 'charge' : 'idle', charging ? now - g.startedAt : now, gs, { x: left + gs / 2, y: top + gs / 2 + beat, rot: charging ? 0.105 : 0, sx: charging ? 1.2 : 1, sy: charging ? 1.2 : 1 }, -gs / 2, -gs / 2);
+      bug(pen, art, charging ? 'charge' : 'idle', charging ? now - g.startedAt : now, gs, { x: left + gs / 2, y: top + gs / 2 + beat, rot: charging ? (s.up ? TURN : 0.105) : 0, sx: charging ? 1.2 : 1, sy: charging ? 1.2 : 1 }, -gs / 2, -gs / 2);
     } });
   }
 
@@ -139,7 +153,7 @@ export function paintField(pen: Pen, battle: Battle, fx: readonly Fx[], selected
     const rock = partners.has(b.key) ? Math.sin(now * 7) * 0.07 : tapped < 0.9 ? Math.sin(tapped * 17) * Math.exp(-tapped * 4.5) * 0.12 : 0;
     pen.key(`u${b.key}`);
     shadow(pen, left, top, size);
-    const place: Place = { ...(b.hidden ? { alpha: 0.42 + Math.sin(now * 2 + b.key) * 0.06 } : null), x: p.left + (s.up ? kick * 0.3 : kick) - hurt * 7 * u, y: top + size - (s.up ? kick * 0.9 : 0) - fall * fall * 90 * u, rot: rock, sx: ((1 + land * 0.18 + hurt * 0.05) / breathe) * (1 + jelly), sy: (1 - land * 0.22 - hurt * 0.05) * breathe * (1 - jelly) };
+    const place = facing(s, { ...(b.hidden ? { alpha: 0.42 + Math.sin(now * 2 + b.key) * 0.06 } : null), x: p.left + (s.up ? kick * 0.3 : kick) - hurt * 7 * u, y: top + size - (s.up ? kick * 0.9 : 0) - fall * fall * 90 * u, rot: rock, sx: ((1 + land * 0.18 + hurt * 0.05) / breathe) * (1 + jelly), sy: (1 - land * 0.22 - hurt * 0.05) * breathe * (1 - jelly) }, size);
     wornGear(pen, formName(b.id, b.level), art, attacking ? 'attack' : 'idle', attacking ? attackClock(strike, attack, windup) : now + b.key * 0.37, size, place, -size, b.gear, false, false, true);
     bug(pen, art, attacking ? 'attack' : 'idle', attacking ? attackClock(strike, attack, windup) : now + b.key * 0.37, size, place, -size / 2, -size,
       { flash: now - b.hitAt < 0.05 || (b.level > 1 && age < 0.12), glow: selected === b.key ? '#fff3c4' : partners.has(b.key) ? '#8dff4a' : undefined, glowAlpha: selected === b.key ? 1 : 0.6 + Math.sin(now * 5) * 0.3 });
@@ -158,7 +172,7 @@ export function paintField(pen: Pen, battle: Battle, fx: readonly Fx[], selected
 
   for (const e of battle.enemies) layers.push({ z: depth(e.lane, e.x, 0.5), draw: () => {
     const es = base * foeScale(e);
-    const p = spot(s, e.lane + (s.up ? APART : 0), e.x + (s.up ? 0.4 : 0));
+    const p = spot(s, e.lane + (s.up ? APART : 0), e.x + (s.up ? 0.62 : 0));
     const { art, sick: green, flip } = foeArt(e);
     const attack = now - e.attackAt;
     // Climbs out of the ground, rocking.
@@ -182,7 +196,7 @@ export function paintField(pen: Pen, battle: Battle, fx: readonly Fx[], selected
     pen.key(`e${e.key}`);
     shadow(pen, left, top, es);
     const pose: Pose = biting ? 'attack' : (wind || run) && art.charge ? 'charge' : hasStrip(art, 'walk') ? 'walk' : 'idle', clock = biting ? attack : e.biting || stunned || wind ? 0 : (now - e.bornAt) * (run ? 4 : 1);
-    const at: Place = { x: p.left + (s.up ? lunge * 0.3 : lunge) + flinch * 9 * u + (stunned || wind ? Math.sin(now * 60) * (2 + wind) * u : 0) + wind * 14 * u, y: top + es - (s.up ? lunge * 0.9 : 0) - step * 5 * u, rot: ((step * 3 + flinch * 5) * Math.PI) / 180 + (out < 1 ? Math.sin(now * 22) * 0.09 : 0) + wind * 0.13 - (run ? 0.12 : 0), sx: !!e.turned === !!flip ? 1 : -1, sy: (1 - flinch * 0.07) * (0.08 + 0.92 * out) };
+    const at = facing(s, { x: p.left + (s.up ? lunge * 0.3 : lunge) + flinch * 9 * u + (stunned || wind ? Math.sin(now * 60) * (2 + wind) * u : 0) + wind * 14 * u, y: top + es - (s.up ? lunge * 0.9 : 0) - step * 5 * u, rot: ((step * 3 + flinch * 5) * Math.PI) / 180 + (out < 1 ? Math.sin(now * 22) * 0.09 : 0) + wind * 0.13 - (run ? 0.12 : 0), sx: !!e.turned === !!flip ? 1 : -1, sy: (1 - flinch * 0.07) * (0.08 + 0.92 * out) }, es);
     bug(pen, art, pose, clock, es, at, -es / 2, -es,
       { flash: now - e.hitAt < 0.05, wash: mad ? '#b34dff' : green ? '#3fae2a' : sick ? '#7dff2a' : slowed ? '#9fd8ff' : undefined, washAlpha: green ? 0.45 : undefined, glow: wind || run || e.build === 'alpha' ? '#ff4a1c' : undefined, glowAlpha: 0.6 + Math.sin(now * 4 + e.key) * 0.3 });
     if (e.gear && !e.risen) wornGear(pen, e.id, art, pose, clock, es, at, -es, e.gear, true);
@@ -206,7 +220,7 @@ export function paintField(pen: Pen, battle: Battle, fx: readonly Fx[], selected
     const ss = (SHOT_SIZE[shot.from] ?? 76) * (1 - (shot.level - 1) * 0.06) * u;
     // Leaves from the stinger or barrel, then settles to the lane's height.
     const settle = Math.max(0, 1 - (now - shot.firedAt) / 0.25);
-    const muzzle = settle ? muzzleOf(wornArt(shot.from, shot.level), base * stageScale(shot.from, shot.level)) : null;
+    const muzzle = settle ? mouth(s, shot.from, shot.level, base * stageScale(shot.from, shot.level)) : null;
     const start = 0.35 * s.lawn.cell * u;
     const y = p.ground - base * 0.42 + (muzzle ? base * 0.42 - muzzle.up + (s.up ? start : 0) : 0) * settle;
     const x = p.left + (muzzle ? (s.up ? muzzle.dx - APART * s.lawn.row * u : muzzle.dx - start) : 0) * settle;
@@ -239,7 +253,7 @@ export const galeWidth = (s: Stage) => s.lawn.cell * (s.up ? 3 : 4) * s.u;
 function effect(pen: Pen, f: Fx, now: number, size: number, s: Stage) {
   const { u } = s;
   const t = Math.min(1, Math.max(0, (now - f.at) / lifeOf(f)));
-  const out = f.muzzle && muzzleOf(wornArt(f.muzzle.id, f.muzzle.level), size);
+  const out = f.muzzle && mouth(s, f.muzzle.id, f.muzzle.level, size);
   const { left: bx, ground } = spot(s, f.lane, f.x);
   const x = (out ? bx + out.dx : f.muzzle ? bx + size * 0.4 : bx) - (s.up && f.muzzle ? APART * s.lawn.row * u : 0);
   const mid = ground - (out ? out.up : size * 0.4);
@@ -308,16 +322,16 @@ function effect(pen: Pen, f: Fx, now: number, size: number, s: Stage) {
       if (t <= 0.95) pen.image(SKIN.nectar, { x: x + (44 * u - x) * k, y: mid + (46 * u - mid) * k - Math.sin(t * Math.PI) * 40 * u }, -d / 2, -d / 2, d, d);
       return;
     }
-    case 'enemy-corpse': { const { art, flip } = foeArt(f); corpse(pen, art, 1, f.trampled, t, Math.round(size * foeScale(f)), x, ground, u, flip); return; }
-    case 'unit-corpse': corpse(pen, wornArt(f.id, f.level), -1, false, t, size, x, ground, u, false, lifeOf(f), formName(f.id, f.level), f.gear);
+    case 'enemy-corpse': { const { art, flip } = foeArt(f); corpse(pen, art, 1, f.trampled, t, Math.round(size * foeScale(f)), x, ground, u, flip, 0, '', undefined, s.up); return; }
+    case 'unit-corpse': corpse(pen, wornArt(f.id, f.level), -1, false, t, size, x, ground, u, false, lifeOf(f), formName(f.id, f.level), f.gear, s.up);
   }
 }
 
-function corpse(pen: Pen, art: Art, side: 1 | -1, thrown: boolean, t: number, size: number, x: number, ground: number, u: number, flip?: boolean, life = 0, form = '', gear?: Worn) {
+function corpse(pen: Pen, art: Art, side: 1 | -1, thrown: boolean, t: number, size: number, x: number, ground: number, u: number, flip?: boolean, life = 0, form = '', gear?: Worn, up = false) {
   const s = t * (thrown || !art.death ? FX_LIFE['enemy-corpse'] : Math.max(FX_LIFE['enemy-corpse'], life));
   const played = !!art.death && !thrown;
   const turn = thrown ? s * 900 : played ? 0 : side * t * 80;
-  const at: Place = { x: x + side * (thrown ? 420 : 40) * s * u, y: ground - size * (GROUND - 0.5) + (thrown ? (-620 * s + 900 * s * s) * u : 0), rot: (turn * Math.PI) / 180, sx: flip ? -1 : 1, alpha: played ? 1 : 1 - t ** 3 };
+  const at: Place = { x: x + side * (thrown ? 420 : 40) * s * u, y: ground - size * (GROUND - 0.5) + (thrown ? (-620 * s + 900 * s * s) * u : 0), rot: (turn * Math.PI) / 180 + (up ? TURN : 0), sx: flip ? -1 : 1, alpha: played ? 1 : 1 - t ** 3 };
   if (played && gear) wornGear(pen, form, art, 'death', s, size, { ...at, alpha: Math.max(0, 1 - t * 1.3) }, -size / 2, gear, false, true, true);
   bug(pen, art, thrown ? 'idle' : 'death', s, size, at, -size / 2, -size / 2, { once: true, flash: s < 0.06 });
   if (played && gear) wornGear(pen, form, art, 'death', s, size, { ...at, alpha: Math.max(0, 1 - t * 1.3) }, -size / 2, gear, false, true);
