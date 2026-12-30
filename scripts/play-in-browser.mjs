@@ -44,6 +44,8 @@ await Promise.all(Object.entries(sizes).map(async ([name, viewport]) => {
     await new Promise((r) => setTimeout(r, 80));
   };
   const nectar = () => page.$eval('[aria-label$=" Nectar"]:not([role])', (e) => +e.textContent);
+  // A returning player: the name is chosen and the first lessons are done.
+  await page.evaluateOnNewDocument(() => localStorage.setItem('bug-vs-bug-save', JSON.stringify({ name: 'Tester', lessons: 3 })));
   await page.goto(url, { waitUntil: 'domcontentloaded' });
   await page.waitForSelector('[aria-label="Loading"]', { timeout: 20000 });
   await new Promise((r) => setTimeout(r, 700));
@@ -57,6 +59,9 @@ await Promise.all(Object.entries(sizes).map(async ([name, viewport]) => {
   await new Promise((r) => setTimeout(r, 500));
   await page.screenshot({ path: `${out}/${name}-team.png` });
   await hit('[aria-label="Battle!"]');
+  await new Promise((r) => setTimeout(r, 900));
+  await page.screenshot({ path: `${out}/${name}-rollout.png` });
+  await hit('[aria-label="Skip"]');
   await hit('[data-testid="card-spitter"]');
   await page.screenshot({ path: `${out}/${name}-placing.png` });
   await hit('[data-testid="tile-2-1"]');

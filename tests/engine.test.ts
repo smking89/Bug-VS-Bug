@@ -3,7 +3,8 @@ import { test } from 'node:test';
 import { AUTO_MERGE, BugId, BUGS, COLS, formOf, HYBRIDS, isHybrid, LANES, LEVEL_POWER, NECTAR, RECIPES, TEAM_SIZE, UNIT_ORDER, UNITS, UnitId } from '../src/game/data';
 import { matchup, STRONG_AGAINST, TYPES, WEATHERS, weatherBoost } from '../src/game/types';
 import { Battle } from '../src/game/engine';
-import { clean } from '../src/save';
+import { LESSONS } from '../src/game/lessons';
+import { clean, cleanName } from '../src/save';
 
 const DT = 1 / 30;
 function run(b: Battle, seconds: number, each?: () => void) {
@@ -340,4 +341,28 @@ test('the dung ball rolls over several enemies, hurting each once, then breaks',
   assert.equal(broke, 1);
   assert.equal(b.enemies.filter((e) => e.hp < 900).length, 3);
   assert.ok(hits >= 3);
+});
+
+test('the first lessons open one, three and five lanes, and are won with a few simple bugs', () => {
+  assert.deepEqual(LESSONS.map((l) => l.open), [1, 3, 5]);
+  for (const lesson of LESSONS) {
+    const b = new Battle('lesson', 5, undefined, lesson);
+    const lanes = [0, 1, 2, 3, 4].filter((l) => b.isOpen(l));
+    assert.equal(lanes.length, lesson.open);
+    if (lesson.open < 5) assert.equal(b.place('spitter', 0, 0), 'closed');
+    for (let t = 0; t < 240 && !b.over; t += DT) {
+      // One shooter per lane as Nectar allows, then a shield in front.
+      for (const [id, col] of [['spitter', 1], ['rhino-beetle', 4]] as const) { const l = lanes.find((x) => !b.unitAt(x, col)); if (l !== undefined && b.canAfford(id)) b.place(id, l, col); }
+      if (b.phase === 'prep' && t > 6) b.startWave();
+      b.step(DT);
+      assert.ok(b.enemies.every((e) => b.isOpen(e.lane)));
+    }
+    assert.equal(b.phase, 'won', lesson.title);
+  }
+});
+
+test('names keep letters of any alphabet and drop the rest', () => {
+  assert.equal(cleanName('  <b>José 王!</b>'), 'bJosé 王b');
+  assert.equal(cleanName('x'.repeat(40)).length, 14);
+  assert.deepEqual([clean({ name: 7, lessons: 99 }).name, clean({ lessons: 99 }).lessons], ['', 3]);
 });

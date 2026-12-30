@@ -44,6 +44,7 @@ const UI = {
   'panel-info': 'panel-info', 'panel-dialog': 'panel-dialog', 'panel-menu': 'panel-info',
   'plaque-title': 'plaque-title', 'pill-resource': 'pill-resource',
   'bug-card': 'panel-info', 'bug-card-selected': 'panel-info',
+  'speech-bubble': 'panel-info', 'name-entry': 'panel-dialog', 'name-plate': 'panel-info', lock: 'btn-square',
   'banner-victory': 'banner-victory', 'banner-defeat': 'banner-defeat',
 };
 const WORDS = ['battle', 'infinite-war', 'ready', 'fight', 'paused', 'victory', 'defeat', 'apex-guardian', 'team', 'shop', 'inventory', 'zombie-mode', 'earthquake'];
@@ -171,7 +172,7 @@ export const SKIN = {
 ${await table(Object.entries(UI), async ([n, old]) => {
   const name = existsSync(join(src, `ui/${n}.png`)) ? n : old;
   if (name !== n) waiting.push(n);
-  return `  '${n}': ${name ? await take(`ui/${name}.png`, { width: n === 'nectar' ? 128 : 720, to: `ui-art/${n}.webp` }) : null},`;
+  return `  '${n}': ${name ? await take(`ui/${name}.png`, { width: { nectar: 128, lock: 192, 'name-entry': 1100, 'speech-bubble': 1000 }[n] ?? 720, to: `ui-art/${n}.webp` }) : null},`;
 })}
   background: ${await take('board/background.jpg')},
 };
@@ -212,6 +213,12 @@ export const BOULDER = ${await (async () => {
   await sharp(data, { raw: info }).extract({ left: Math.round(cx - r), top: Math.round(cy - r), width: Math.round(r * 2), height: Math.round(r * 2) }).webp(WEBP).toFile(join(dest, 'fx/boulder.webp'));
   return "require('../assets/art/fx/boulder.webp')";
 })()};
+/** The dung beetle rolling out the lawn: bare ground, the roll of grass, and the beetle that pushes it. */
+export const DIRT = ${await take('board/dirt.jpg')};
+export const SOD = ${await strip('fx/lawn-roll_play.png', 'play')};
+export const PUSHER = ${await strip('units/boulder-dung_push.png', 'play')};
+/** The loading bar, with its measures in the pixels of the painting. */
+export const LOADING_BAR = { frame: ${await take('ui/loading-bar.png', { width: 1200, to: 'ui-art/loading-bar.webp' })}, grass: ${await take('ui/loading-bar-grass.png', { width: 1200, to: 'ui-art/loading-bar-grass.webp' })}, ...${JSON.stringify((({ size, x0, x1, rollBottom, rollStart, rollEnd, beetle }) => ({ size, x0, x1, rollBottom, rollStart, rollEnd, beetle }))(JSON.parse(readFileSync(join(src, 'ui/loading-bar.json'), 'utf8'))))} };
 export const GUST = ${await (async () => { await gust(join(dest, 'fx/gust.png')); return "require('../assets/art/fx/gust.png')"; })()};
 export interface CardArt { id: string; kind: 'bug' | 'hybrid' | 'guardian'; name: string; rarity: 'N' | 'R' | 'SR' | 'SSR' | 'UR'; types: Habitat[]; stage: number; image: number; layers: CardLayer[] }
 /** One piece of a card, in drawing order. Places are x, y, width, height on a 720 by 1020 card. */

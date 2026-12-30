@@ -25,12 +25,13 @@ const spot = (s: Stage, lane: number, x: number) => ({
 });
 
 /** Touch targets, one per tile. Kept still so a frame never rebuilds them. */
-export const Tiles = memo(function Tiles({ placing, taken, onTile }: {
-  placing: string | null; taken: string; onTile: (lane: number, col: number) => void;
+export const Tiles = memo(function Tiles({ placing, taken, open, onTile }: {
+  placing: string | null; open: number; taken: string; onTile: (lane: number, col: number) => void;
 }) {
   const { u, lawn } = useStage();
   const tiles = [];
-  for (let lane = 0; lane < LANES; lane++) for (let col = 0; col < COLS; col++) {
+  const skip = (LANES - open) / 2;
+  for (let lane = skip; lane < LANES - skip; lane++) for (let col = 0; col < COLS; col++) {
     const full = taken[lane * COLS + col] === '1';
     tiles.push(
       <Pressable
@@ -82,7 +83,7 @@ export function Actors({ battle, fx, selected }: { battle: Battle; fx: Fx[]; sel
   const layers: { z: number; node: React.ReactNode }[] = [];
 
   for (const g of battle.guardians) {
-    if (g.state === 'spent') continue;
+    if (g.state === 'spent' || !battle.isOpen(g.lane)) continue;
     const charging = g.state === 'charging';
     const p = spot(s, g.lane, charging ? g.x : 0);
     const gs = Math.min(s.lawn.row * 1.5, 164) * u;

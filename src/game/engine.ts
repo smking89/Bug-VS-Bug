@@ -3,9 +3,10 @@ import {
   AUTO_MERGE, BugDef, BugId, CAMPAIGN_WAVES, COLS, ENEMIES, EnemyId, GUARDIANS, GUARDIAN_SPEED, formOf, GuardianId, isHybrid,
   LANES, maxStage, NECTAR, RECIPES, REFUND, REST_BETWEEN_WAVES, ROLL_SPEED, SHOT_SPEED, ShotId, STARTER_TEAM, UNITS, UNIT_ORDER, UnitId, ENEMY_WINDUP, windupOf,
 } from './data';
+import type { Lesson } from './lessons';
 import { matchup, Weather, WEATHERS, weatherBoost } from './types';
 
-export type Mode = 'campaign' | 'infinite';
+export type Mode = 'campaign' | 'infinite' | 'lesson';
 export type Phase = 'prep' | 'wave' | 'won' | 'lost';
 
 export interface Unit {
@@ -85,6 +86,10 @@ export class Battle {
   autoMergeUntil = -1;
   /** Hybrids made in this battle. */
   discovered: BugId[] = [];
+  /** The lanes with a lawn, counted from the middle: 1, 3 or 5. */
+  readonly open: number = LANES;
+  /** The wave that wins the battle. Infinite battles have none. */
+  readonly lastWave: number | null;
   private nextAutoMerge = 0;
   private forecast: Weather[] = [];
   private spawnTotal = 0;
@@ -93,12 +98,16 @@ export class Battle {
   private nectarIn = NECTAR.tickEvery;
   private seed: number;
 
-  constructor(mode: Mode = 'campaign', seed = Date.now(), team: UnitId[] = STARTER_TEAM) {
-    this.team = [...team];
+  constructor(mode: Mode = 'campaign', seed = Date.now(), team: UnitId[] = STARTER_TEAM, private readonly lesson?: Lesson) {
+    this.team = [...(lesson?.team ?? team)];
     this.mode = mode;
+    this.lastWave = lesson ? lesson.waves.length : mode === 'campaign' ? CAMPAIGN_WAVES : null;
+    if (lesson) { this.open = lesson.open; this.nectar = lesson.nectar; if (lesson.open < LANES) this.autoMerges = 0; }
     this.seed = seed >>> 0;
     this.readyAt = Object.fromEntries(UNIT_ORDER.map((id) => [id, 0])) as Record<UnitId, number>;
   }
+
+  isOpen(lane: number) { return Math.abs(lane - (LANES - 1) / 2) <= (this.open - 1) / 2; }
 
   get over() { return this.phase === 'won' || this.phase === 'lost'; }
 
@@ -124,7 +133,7 @@ export class Battle {
   }
 
   place(id: UnitId, lane: number, col: number): PlaceResult {
-    if (this.over || lane < 0 || lane >= LANES || col < 0 || col >= COLS) return 'closed';
+    if (this.over || lane < 0 || lane >= LANES || !this.isOpen(lane) || col < 0 || col >= COLS) return 'closed';
     if (this.unitAt(lane, col)) return 'taken';
     if (!this.canAfford(id)) return 'poor';
     if (this.time < this.readyAt[id]) return 'recharging';
@@ -240,7 +249,7 @@ export class Battle {
     this.spawnTotal = this.spawns.length;
     this.events.push({
       type: 'wave-start', wave: this.wave,
-      final: this.mode === 'campaign' && this.wave === CAMPAIGN_WAVES,
+      final: this.wave === this.lastWave,
     });
   }
 
@@ -493,7 +502,7 @@ export class Battle {
   private endWave() {
     if (this.phase !== 'wave') return;
     this.events.push({ type: 'wave-clear', wave: this.wave });
-    if (this.mode === 'campaign' && this.wave >= CAMPAIGN_WAVES) {
+    if (this.lastWave && this.wave >= this.lastWave) {
       this.phase = 'won';
       this.events.push({ type: 'won' });
       return;
@@ -501,7 +510,7 @@ export class Battle {
     this.phase = 'prep';
     this.rest = REST_BETWEEN_WAVES;
     if (this.wave % AUTO_MERGE.earnedEvery === 0) this.autoMerges += 1;
-    this.changeWeather();
+    if (!this.lesson) this.changeWeather();
   }
 
   /** Rolled as a wave ends, so there is time to prepare. Every weather comes up once before any repeats. */
@@ -517,6 +526,7 @@ export class Battle {
   }
 
   private planWave(wave: number) {
+    if (this.lesson) return this.sendOff(this.lesson.waves[wave - 1], 4);
     let budget = Math.round(2 + wave * 2 + wave * wave * 0.65);
     const picks: EnemyId[] = [];
     const pool = (Object.keys(ENEMIES) as EnemyId[]).filter((id) => ENEMIES[id].fromWave <= wave);
@@ -527,12 +537,15 @@ export class Battle {
       budget -= ENEMIES[id].cost;
     }
     // Bigger waves arrive faster: a wave takes about half a minute to walk on.
-    const gap = Math.min(3.4, 32 / picks.length);
+    return this.sendOff(picks, Math.min(3.4, 32 / picks.length));
+  }
+
+  private sendOff(picks: EnemyId[], gap: number) {
     let at = this.time + 1.5;
     let bag: number[] = [];
     return picks.map((id) => {
       // Lanes come from a shuffled bag, so no lane is ignored or flooded by bad luck.
-      if (!bag.length) bag = this.shuffle(Array.from({ length: LANES }, (_, i) => i));
+      if (!bag.length) bag = this.shuffle(Array.from({ length: LANES }, (_, i) => i).filter((l) => this.isOpen(l)));
       const spawn = { at, id, lane: bag.pop()! };
       at += gap * (0.6 + this.random() * 0.8);
       return spawn;

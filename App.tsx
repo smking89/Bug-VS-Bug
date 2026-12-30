@@ -11,10 +11,12 @@ import { PRELOAD, SKIN } from './src/art';
 import { playSfx, setMuted } from './src/audio/sfx';
 import type { Mode } from './src/game/engine';
 import type { UnitId } from './src/game/data';
+import { LESSONS } from './src/game/lessons';
 import { loadSave, updateSave, useSave } from './src/save';
 import { BagScreen } from './src/ui/BagScreen';
 import { BattleScreen } from './src/ui/BattleScreen';
 import { CardsScreen } from './src/ui/CardsScreen';
+import { NameScreen } from './src/ui/Guide';
 import { LoadingScreen } from './src/ui/LoadingScreen';
 import { Prewarm } from './src/ui/Sprite';
 import { StageView } from './src/ui/stage';
@@ -23,12 +25,14 @@ import { TitleScreen } from './src/ui/TitleScreen';
 export default function App() {
   const [fonts, fontError] = useFonts({ SairaCondensed_600SemiBold, SairaCondensed_800ExtraBold });
   const [images, imageError] = useAssets(PRELOAD);
-  const [game, setGame] = useState<{ mode: Mode; round: number } | null>(null);
+  const [game, setGame] = useState<{ mode: Mode; round: number; lesson?: number } | null>(null);
+  const [naming, setNaming] = useState(false);
+  const [saved, setSaved] = useState(false);
   const [ready, setReady] = useState(false);
   const [cards, setCards] = useState(false);
   /** Open to pick bugs, and for which battle, if one was chosen. */
   const [picking, setPicking] = useState<{ mode?: Mode } | null>(null);
-  const { team } = useSave();
+  const { team, name, lessons } = useSave();
   const setTeam = useCallback((t: UnitId[]) => updateSave({ team: t }), []);
   const loaded = useCallback(() => setReady(true), []);
   const [mute, setMute] = useState(false);
@@ -38,7 +42,7 @@ export default function App() {
     if (Platform.OS !== 'web') ScreenOrientation.lockAsync(ScreenOrientation.OrientationLock.LANDSCAPE).catch(() => {});
   }, []);
 
-  useEffect(() => { loadSave(); }, []);
+  useEffect(() => { loadSave().then(() => setSaved(true)); }, []);
   const shown = !!(fonts || fontError) && !!(images || imageError);
   useEffect(() => {
     // The page's own loading picture, in a browser, until the game has drawn its first screen.
@@ -60,16 +64,25 @@ export default function App() {
           return <Image source={SKIN.background} resizeMode="stretch" style={{ position: 'absolute', height: bh, width: bw, left: (w * u - bw) / 2, top: -44 * u }} />;
         }}
       >
-        {!ready ? <LoadingScreen onDone={loaded} /> : game ? (
+        {!ready || !saved ? <LoadingScreen onDone={loaded} /> : game ? (
           <BattleScreen
+            lesson={game.lesson === undefined ? undefined : LESSONS[game.lesson]}
+            name={name}
+            onNext={() => { playSfx('ui_confirm'); const done = game.lesson! + 1; updateSave({ lessons: Math.max(lessons, done) }); setGame(done < LESSONS.length ? { mode: 'lesson', round: game.round + 1, lesson: done } : null); }}
             key={game.round}
             mode={game.mode}
             team={team}
             onTeam={setTeam}
             muted={mute}
             onMute={() => { setMuted(!mute); setMute(!mute); }}
-            onRestart={() => setGame({ mode: game.mode, round: game.round + 1 })}
+            onRestart={() => setGame({ ...game, round: game.round + 1 })}
             onQuit={() => setGame(null)}
+          />
+        ) : naming || !name ? (
+          <NameScreen
+            now={name}
+            onCancel={name ? () => { playSfx('ui_close'); setNaming(false); } : undefined}
+            onDone={(n) => { const first = !name; updateSave({ name: n }); setNaming(false); if (first && lessons === 0) setGame({ mode: 'lesson', round: 0, lesson: 0 }); }}
           />
         ) : picking ? (
           <BagScreen
@@ -81,7 +94,11 @@ export default function App() {
         ) : cards ? (
           <CardsScreen onBack={() => { playSfx('ui_close'); setCards(false); }} />
         ) : (
-          <TitleScreen onCards={() => { playSfx('ui_open'); setCards(true); }} onTeam={() => { playSfx('ui_open'); setPicking({}); }} onPlay={(mode) => { playSfx('ui_confirm'); setPicking({ mode }); }} />
+          <TitleScreen
+            name={name} lesson={lessons < LESSONS.length ? lessons : undefined}
+            onName={() => { playSfx('ui_open'); setNaming(true); }}
+            onLesson={() => { playSfx('ui_confirm'); setGame({ mode: 'lesson', round: 0, lesson: lessons }); }}
+            onCards={() => { playSfx('ui_open'); setCards(true); }} onTeam={() => { playSfx('ui_open'); setPicking({}); }} onPlay={(mode) => { playSfx('ui_confirm'); setPicking({ mode }); }} />
         )}
       </StageView>
     </SafeAreaProvider>

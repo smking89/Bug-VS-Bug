@@ -3,15 +3,18 @@ import { AppState, Image, ImageSourcePropType, Pressable, View } from 'react-nat
 import { musicFor, pauseMusic, setMusic } from '../../assets/music';
 import { artOf, AUTO_MERGE_ICON, burstOf, SKIN, TYPE_ICON, UI_ART, WEATHER_ICON, WordId } from '../art';
 import { attackSound, playSfx, setAmbience, setRolling, soundFor, warmSfx } from '../audio/sfx';
-import { type BugDef, type BugId, CAMPAIGN_WAVES, COLS, formOf, LANES, UNITS, UnitId } from '../game/data';
+import { type BugDef, type BugId, COLS, formOf, LANES, UNITS, UnitId } from '../game/data';
 import { Battle, GameEvent, Mode } from '../game/engine';
+import type { Lesson } from '../game/lessons';
 import { type Habitat, WEATHER } from '../game/types';
 import { BagScreen } from './BagScreen';
+import { Coach, type Spot } from './Guide';
 import { Actors, Sky, Tiles } from './Field';
 import { Fx, lifeOf, SHELL } from './fx';
 import { Button, GOLD, Panel, SHAPE, SILVER, Skin, STEEL, T, Word } from './kit';
 import { Warm } from './Sprite';
 import { groundKey, Lawn } from './Lawn';
+import { BareLanes, RollOut } from './RollOut';
 import { useStage } from './stage';
 
 const STEP = 1 / 60;
@@ -24,11 +27,13 @@ const IMPACT_SIZE: Partial<Record<BugId, number>> = {
 };
 const HEAVY: BugId[] = ['thorn-cannon', 'boulder-dung', 'stick-sniper', 'dune-antlion', 'venom-tanker', 'twin-bombard'];
 
-export function BattleScreen({ mode, team, onTeam, muted, onMute, onRestart, onQuit }: {
+export function BattleScreen({ mode, lesson, name, onNext, team, onTeam, muted, onMute, onRestart, onQuit }: {
+  /** Set for one of the first battles, which the guide explains. */
+  lesson?: Lesson; name: string; onNext: () => void;
   mode: Mode; team: UnitId[]; onTeam: (team: UnitId[]) => void; muted: boolean; onMute: () => void; onRestart: () => void; onQuit: () => void;
 }) {
   const { u, w, h, lawn } = useStage();
-  const [battle] = useState(() => new Battle(mode, undefined, team));
+  const [battle] = useState(() => new Battle(mode, undefined, team, lesson));
   const [, redraw] = useState(0);
   const [paused, setPaused] = useState(false);
   const [bag, setBag] = useState(false);
@@ -173,7 +178,7 @@ export function BattleScreen({ mode, team, onTeam, muted, onMute, onRestart, onQ
   }, [battle]);
 
   const weather = battle.weather;
-  const track = musicFor({ phase: battle.phase, wave: battle.wave, lastWave: mode === 'campaign' ? CAMPAIGN_WAVES : undefined });
+  const track = musicFor({ phase: battle.phase, wave: battle.wave, lastWave: battle.lastWave ?? undefined });
   useEffect(() => setMusic(track), [track]);
   useEffect(() => pauseMusic(paused || away), [paused, away]);
   useEffect(() => () => { pauseMusic(false); setMusic(null); }, []);
@@ -193,6 +198,9 @@ export function BattleScreen({ mode, team, onTeam, muted, onMute, onRestart, onQ
     playSfx('place_denied');
     nudge.current = { text, until: Date.now() + 1400 };
   }, []);
+
+  const [rolled, setRolled] = useState(false);
+  const onRolled = useCallback(() => setRolled(true), []);
 
   const chooseCard = useCallback((id: UnitId) => {
     playSfx('card_select');
@@ -226,18 +234,36 @@ export function BattleScreen({ mode, team, onTeam, muted, onMute, onRestart, onQ
   const cardH = (cardW - 4) / SHAPE.card;
   const cardsLeft = cardsX + (w - readyW - 14 - cardsX - cardW * battle.team.length) / 2;
   const barY = h - 6 - cardH;
-  const waveText = mode === 'campaign' ? `Wave ${Math.max(1, battle.wave)}/${CAMPAIGN_WAVES}` : `Wave ${Math.max(1, battle.wave)}`;
+  const waveText = battle.lastWave ? `Wave ${Math.max(1, battle.wave)}/${battle.lastWave}` : `Wave ${Math.max(1, battle.wave)}`;
+
+  /** Where the guide's arrow points. */
+  const point: Spot = (at) => {
+    const on = (lane: number, x: number) => ({ x: lawn.x + x * lawn.cell, y: lawn.y + lane * lawn.row });
+    if (at === 'ready') return battle.phase === 'prep' ? { x: w - readyW / 2 - 4, y: h - readyH } : null;
+    if (at === 'guardian') return { x: lawn.x - 50, y: lawn.y + lawn.row * 0.9 };
+    if (at === 'tile') { for (const c of [1, 2, 3]) if (!battle.unitAt(2, c)) return on(2, c + 0.5); return null; }
+    if (at === 'unit') {
+      const from = battle.units.find((x) => battle.partnersOf(x).length);
+      const to = unit ? battle.partnersOf(unit)[0] : from;
+      return to ? on(to.lane, to.x) : null;
+    }
+    const i = battle.team.indexOf(at.slice(5) as UnitId);
+    if (card === battle.team[i]) return point('tile');
+    return { x: cardsLeft + i * cardW + cardW / 2, y: barY };
+  };
 
   return (
     <View style={{ position: 'absolute', left: 0, top: 0, right: 0, bottom: 0 }}>
       <View style={{ position: 'absolute', left: 0, top: 0, right: 0, bottom: 0, transform: [{ translateX: Math.sin(now * 95) * quake }, { translateY: Math.cos(now * 71) * quake * 0.7 }] }}>
         <Warm forms={battle.formsInReach(card)} />
         <Lawn ground={groundKey(battle.ground)} weather={weather} />
-        <Tiles placing={card} taken={taken} onTile={onTile} />
+        <BareLanes open={battle.open} />
+        <Tiles placing={card} open={battle.open} taken={taken} onTile={onTile} />
         <View pointerEvents="none" style={{ position: 'absolute', left: 0, top: 0, right: 0, bottom: 0 }}>
           <Actors battle={battle} fx={fx.current} selected={picked} />
         </View>
         <Sky weather={weather} time={now} />
+        {rolled ? null : <RollOut open={battle.open} onDone={onRolled} />}
       </View>
 
       {/* Top bar */}
@@ -252,7 +278,7 @@ export function BattleScreen({ mode, team, onTeam, muted, onMute, onRestart, onQ
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 * u }}><T size={17} color="#8dff4a" shade>+25%</T><Types types={WEATHER[weather].helps} size={32} /></View>
         </View>
       </Panel>
-      <Pressable
+      {lesson && lesson.open < LANES ? null : <Pressable
         testID="auto-merge"
         accessibilityRole="button"
         accessibilityLabel={`Auto-Merge, ${battle.autoMerges} left`}
@@ -265,7 +291,7 @@ export function BattleScreen({ mode, team, onTeam, muted, onMute, onRestart, onQ
           <T size={20} shade>AUTO-MERGE</T>
           <T size={26} color={GOLD} shade>{battle.autoMerging ? `${Math.ceil(battle.autoMergeUntil - now)} S` : `X${battle.autoMerges}`}</T>
         </View>
-      </Pressable>
+      </Pressable>}
       <Panel x={w - 396} y={0} w={230} h={230 / SHAPE.plaque} art={SKIN['plaque-title']} style={{ alignItems: 'center', justifyContent: 'center', paddingTop: 34 * u, paddingBottom: 6 * u }}>
         <T size={27} color={GOLD} shade>{waveText.toUpperCase()}</T>
         <View style={{ width: 150 * u, height: 6 * u, borderRadius: 3 * u, backgroundColor: '#000' }}>
@@ -273,7 +299,7 @@ export function BattleScreen({ mode, team, onTeam, muted, onMute, onRestart, onQ
         </View>
       </Panel>
       <Button label={muted ? 'Turn sound on' : 'Turn sound off'} onPress={onMute} w={78} h={78 / SHAPE.square} art={SKIN[muted ? 'btn-sound-off' : 'btn-sound-on']} style={{ position: 'absolute', left: (w - 162) * u, top: 8 * u }}><View /></Button>
-      <Button label="Change team" onPress={() => { playSfx('ui_open'); setPicked(null); setPaused(true); setBag(true); }} w={78} h={78 / SHAPE.square} art={SKIN['btn-bag']} style={{ position: 'absolute', left: (w - 478) * u, top: 8 * u }}><View /></Button>
+      {lesson ? null : <Button label="Change team" onPress={() => { playSfx('ui_open'); setPicked(null); setPaused(true); setBag(true); }} w={78} h={78 / SHAPE.square} art={SKIN['btn-bag']} style={{ position: 'absolute', left: (w - 478) * u, top: 8 * u }}><View /></Button>}
       <Button label="Pause" onPress={() => { playSfx('ui_open'); setPaused(true); }} w={78} h={78 / SHAPE.square} art={SKIN['btn-pause']} style={{ position: 'absolute', left: (w - 82) * u, top: 8 * u }}><View /></Button>
 
       {/* Bottom bar */}
@@ -314,6 +340,8 @@ export function BattleScreen({ mode, team, onTeam, muted, onMute, onRestart, onQ
         </View>
       </Button>
 
+      {lesson && rolled && !paused && !battle.over ? <Coach lesson={lesson} name={name} now={{ battle, card, picked }} spot={point} /> : null}
+
       {/* Messages */}
       {banner.current && now < banner.current.until && !battle.over ? (
         <View pointerEvents="none" style={{ position: 'absolute', left: lawn.x * u, width: lawn.w * u, top: (banner.current.low ? lawn.y + lawn.row * 3.1 : lawn.y - 60) * u, alignItems: 'center' }}>
@@ -352,10 +380,11 @@ export function BattleScreen({ mode, team, onTeam, muted, onMute, onRestart, onQ
       {battle.over ? (
         <Overlay title={battle.phase === 'won' ? 'Victory' : 'Defeat'} word={battle.phase === 'won' ? 'victory' : 'defeat'} ribbon={SKIN[battle.phase === 'won' ? 'banner-victory' : 'banner-defeat']}>
           <T size={30} bold={false} style={{ textAlign: 'center' }}>
-            {`${battle.phase === 'won' ? 'You held all 12 waves' : `You reached wave ${battle.wave}`} and beat ${battle.kills} bugs.\nApex Guardians left: ${battle.guardians.filter((g) => g.state === 'ready').length} of ${LANES}`}
+            {lesson ? battle.phase === 'won' ? `Well fought, ${name || 'friend'}! ${lesson.open < LANES ? 'The next lawn is wider.' : 'You are ready for real battles.'}` : 'They got through. Try again, you nearly had it.' : `${battle.phase === 'won' ? 'You held all 12 waves' : `You reached wave ${battle.wave}`} and beat ${battle.kills} bugs.\nApex Guardians left: ${battle.guardians.filter((g) => g.state === 'ready').length} of ${LANES}`}
           </T>
           <View style={{ flexDirection: 'row' }}>
-            <Button label="Play again" onPress={onRestart} w={280} size={28} />
+            {lesson && battle.phase === 'won' ? <Button label={lesson.open < LANES ? 'Next lesson' : 'Finish'} onPress={onNext} w={280} size={28} />
+              : <Button label="Play again" onPress={onRestart} w={280} size={28} />}
             <Button label="Menu" onPress={onQuit} w={280} size={28} art={SKIN['btn-wide-blue']} />
           </View>
         </Overlay>

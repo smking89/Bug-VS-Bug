@@ -479,6 +479,10 @@ export const SKIN = {
   'pill-resource': require('../assets/art/ui-art/pill-resource.webp'),
   'bug-card': require('../assets/art/ui-art/bug-card.webp'),
   'bug-card-selected': require('../assets/art/ui-art/bug-card-selected.webp'),
+  'speech-bubble': require('../assets/art/ui-art/speech-bubble.webp'),
+  'name-entry': require('../assets/art/ui-art/name-entry.webp'),
+  'name-plate': require('../assets/art/ui-art/name-plate.webp'),
+  'lock': require('../assets/art/ui-art/lock.webp'),
   'banner-victory': require('../assets/art/ui-art/banner-victory.webp'),
   'banner-defeat': require('../assets/art/ui-art/banner-defeat.webp'),
   background: require('../assets/art/board/background.jpg'),
@@ -502,6 +506,12 @@ export const DEBRIS = {
 };
 /** The dung beetle's ball by itself, cut from its shot, so it can turn as it rolls. */
 export const BOULDER = require('../assets/art/fx/boulder.webp');
+/** The dung beetle rolling out the lawn: bare ground, the roll of grass, and the beetle that pushes it. */
+export const DIRT = require('../assets/art/board/dirt.jpg');
+export const SOD = { sheet: require('../assets/art/fx/lawn-roll_play.webp'), frames: 16, fps: 20, cols: 6 };
+export const PUSHER = { sheet: require('../assets/art/units/boulder-dung_push.webp'), frames: 16, fps: 20, cols: 6 };
+/** The loading bar, with its measures in the pixels of the painting. */
+export const LOADING_BAR = { frame: require('../assets/art/ui-art/loading-bar.webp'), grass: require('../assets/art/ui-art/loading-bar-grass.webp'), ...{"size":[1200,230],"x0":144,"x1":1030,"rollBottom":155,"rollStart":150,"rollEnd":70,"beetle":150} };
 export const GUST = require('../assets/art/fx/gust.png');
 export interface CardArt { id: string; kind: 'bug' | 'hybrid' | 'guardian'; name: string; rarity: 'N' | 'R' | 'SR' | 'SSR' | 'UR'; types: Habitat[]; stage: number; image: number; layers: CardLayer[] }
 /** One piece of a card, in drawing order. Places are x, y, width, height on a 720 by 1020 card. */
