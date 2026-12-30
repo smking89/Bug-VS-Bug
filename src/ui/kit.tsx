@@ -70,13 +70,14 @@ export function Panel({ x, y, w, h, art, style, children }: {
   );
 }
 
-export function Button({ label, onPress, w, h = w / SHAPE.wide, size = 32, art = SKIN['btn-wide-green'], disabled, style, children, word }: {
+export function Button({ label, onPress, w, h = w / SHAPE.wide, size = 32, art = SKIN['btn-wide-green'], disabled, style, children, word, testID }: {
   /** The label in the logo's lettering. */ word?: WordId; label: string; onPress: () => void; w: number; h?: number; size?: number; art?: ImageSourcePropType;
-  disabled?: boolean; style?: StyleProp<ViewStyle>; children?: ReactNode;
+  disabled?: boolean; style?: StyleProp<ViewStyle>; children?: ReactNode; testID?: string;
 }) {
   const { u } = useStage();
   return (
     <Pressable
+      testID={testID}
       accessibilityRole="button"
       accessibilityLabel={label}
       disabled={disabled}

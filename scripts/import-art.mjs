@@ -41,7 +41,7 @@ const UI = {
   nectar: 'nectar',
   'btn-wide-green': 'btn-green', 'btn-wide-red': 'btn-red', 'btn-wide-blue': 'btn-blue',
   'btn-ready-green': 'btn-green', 'btn-ready-red': 'btn-red', 'btn-small-red': 'btn-red',
-  'btn-pause': 'btn-pause', 'btn-bag': 'btn-pause', 'btn-shop': 'btn-pause', 'btn-team': 'btn-pause',
+  'btn-pause': 'btn-pause', 'btn-bag': 'btn-pause', 'btn-settings': 'btn-pause', 'btn-shop': 'btn-pause', 'btn-team': 'btn-pause',
   'team-slot': 'bug-card', 'team-slot-empty': 'bug-card', tab: 'btn-blue', 'tab-selected': 'btn-green', 'btn-sound-on': null, 'btn-sound-off': null,
   'panel-info': 'panel-info', 'panel-dialog': 'panel-dialog', 'panel-menu': 'panel-info',
   'plaque-title': 'plaque-title', 'pill-resource': 'pill-resource',

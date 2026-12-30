@@ -9,7 +9,7 @@ import type { Lesson } from '../game/lessons';
 import { type Habitat, WEATHER } from '../game/types';
 import { coinsForWave, LESSON_COINS, WIN_COINS } from '../game/shop';
 import { EFFECTS } from '../game/shop';
-import { addCoins, getSave, updateSave } from '../save';
+import { addCoins, getSave, updateSave, useSave } from '../save';
 import { BagScreen } from './BagScreen';
 import { Coach, type Spot } from './Guide';
 import { Sky, Tiles } from './Field';
@@ -19,6 +19,9 @@ import { countFrame, newBattleSpeed } from './speed';
 import { Surface, type SurfaceHandle } from './Surface';
 import { TEST_TOOLS, testing } from '../testing';
 import { SpeedLabel, TestTools } from './TestTools';
+import { quality } from '../quality';
+import { buzz } from './buzz';
+import { SettingsScreen } from './SettingsScreen';
 import { crackStage } from './cracks';
 import { Button, GOLD, Panel, SHAPE, SILVER, Skin, STEEL, T, Word } from './kit';
 import { PowerTray, TRAY } from './Powers';
@@ -47,6 +50,7 @@ const barKey = (b: Battle) => [
   b.powers.map((p) => p && `${p.id}${p.tier}`).join(), POWER_IDS.map((id) => (b.powerOn(id) ? `${b.active[id]!.tier}${Math.ceil(b.active[id]!.until - b.time)}` : '')).join(), b.guardians.map((g) => g.state).join(),
 ].join('|');
 
+const noDrag = () => {};
 export function BattleScreen({ mode, lesson, name, onNext, onSkip, team, onTeam, muted, onMute, onRestart, onQuit }: {
   /** Set for one of the first battles, which the guide explains. */
   lesson?: Lesson; name: string; onNext: () => void;
@@ -66,6 +70,8 @@ export function BattleScreen({ mode, lesson, name, onNext, onSkip, team, onTeam,
   const [paused, setPaused] = useState(false);
   const [bag, setBag] = useState(false);
   const [shop, setShop] = useState(false);
+  const { settings } = useSave();
+  const [tuning, setTuning] = useState(false);
   const [tools, setTools] = useState(false);
   /** Coins from this battle. */
   const won = useRef(0);
@@ -95,10 +101,11 @@ export function BattleScreen({ mode, lesson, name, onNext, onSkip, team, onTeam,
     if (e.type === 'place') warmSfx(attackSound(e.unit));
     if (e.type === 'merge') warmSfx(attackSound(e.result));
     const at = battle.time;
-    const add = (f: Fx) => { if (fx.current.length < 90) fx.current.push(f); };
+    const add = (f: Fx) => { if (fx.current.length < (quality() === 'high' ? 90 : quality() === 'medium' ? 50 : 28)) fx.current.push(f); };
     const jolt = (size: number, seconds: number, hold = 0) => {
       if (at > shake.current.until || size >= shake.current.size) shake.current = { until: at + seconds, size };
       freeze.current = Math.max(freeze.current, hold);
+      if (size >= 4) buzz(Math.min(400, size * 9));
     };
     const seed = at * 60;
     /** A death: pieces fly at the blow, then the body bursts as it collapses. */
@@ -257,7 +264,7 @@ export function BattleScreen({ mode, lesson, name, onNext, onSkip, team, onTeam,
 
   useEffect(() => {
     if (paused) return;
-    let raf = 0, last = 0, owed = 0, shaking = false;
+    let raf = 0, last = 0, owed = 0, shaking = false, turn = 0;
     const frame = (ms: number) => {
       countFrame(ms);
       // A slow frame slows the battle down instead of skipping ahead.
@@ -269,7 +276,8 @@ export function BattleScreen({ mode, lesson, name, onNext, onSkip, team, onTeam,
       if (moved) {
         battle.drainEvents().forEach(react);
         fx.current = fx.current.filter((f) => battle.time - f.at < lifeOf(f));
-        surface.current?.draw();
+        // The lowest graphics paint every other frame.
+        if (quality() !== 'low' || (turn ^= 1)) surface.current?.draw();
         // The nuke's flash fills the canvas, so the lawn holds still until it fades.
         const blinding = fx.current.some((f) => f.kind === 'mushroom' && battle.time - f.at < 0.3);
         const t = battle.time, hard = !blinding && t < shake.current.until ? shake.current.size * Math.min(1, (shake.current.until - t) * 5) * u : 0;
@@ -359,10 +367,11 @@ export function BattleScreen({ mode, lesson, name, onNext, onSkip, team, onTeam,
 
   const infoW = 272, infoH = infoW / SHAPE.info;
   const readyW = 236, readyH = readyW / SHAPE.ready;
-  const cardsX = infoW + 14;
-  const cardW = Math.min(156, (w - cardsX - readyW - 14) / battle.team.length);
+  const cardsX = settings.hand === 'left' ? readyW + 14 : infoW + 14;
+  const cardW = Math.min(156, (w - infoW - readyW - 28) / battle.team.length);
   const cardH = (cardW - 4) / SHAPE.card;
-  const cardsLeft = cardsX + (w - readyW - 14 - cardsX - cardW * battle.team.length) / 2;
+  const cardsLeft = cardsX + (w - infoW - readyW - 28 - cardW * battle.team.length) / 2;
+  const lefty = settings.hand === 'left';
   const barY = h - 6 - cardH;
   const left = battle.left;
   const waveText = battle.lastWave ? `Wave ${Math.max(1, battle.wave)}/${battle.lastWave}` : `Wave ${Math.max(1, battle.wave)}`;
@@ -370,7 +379,7 @@ export function BattleScreen({ mode, lesson, name, onNext, onSkip, team, onTeam,
   /** Where the guide's arrow points. */
   const point: Spot = (at) => {
     const on = (lane: number, x: number) => ({ x: lawn.x + x * lawn.cell, y: lawn.y + lane * lawn.row });
-    if (at === 'ready') return battle.phase === 'prep' ? { x: w - readyW / 2 - 4, y: h - readyH } : null;
+    if (at === 'ready') return battle.phase === 'prep' ? { x: lefty ? readyW / 2 + 4 : w - readyW / 2 - 4, y: h - readyH } : null;
     if (at === 'power') return { x: TRAY.x + TRAY.slot / 2, y: TRAY.y + 140 };
     if (at === 'guardian') return { x: lawn.x - 50, y: lawn.y + lawn.row * 0.9 };
     if (at === 'tile') { for (const c of card === 'nectar-firefly' ? [0, 1] : [1, 2, 3]) if (!battle.unitAt(2, c)) return on(2, c + 0.5); return null; }
@@ -390,7 +399,7 @@ export function BattleScreen({ mode, lesson, name, onNext, onSkip, team, onTeam,
         <Lawn ground={groundKey(battle.ground)} weather={weather} board={getSave().board} />
         {night ? <View pointerEvents="none" style={{ position: 'absolute', left: lawn.x * u, top: lawn.y * u, width: lawn.w * u, height: lawn.h * u, borderRadius: 6 * u, backgroundColor: '#07143370' }} /> : null}
         <BareLanes open={battle.open} />
-        <Tiles placing={card} open={battle.open} taken={taken} onTile={onTile} onDrag={onDrag} />
+        <Tiles placing={card} open={battle.open} taken={taken} onTile={onTile} onDrag={settings.drag ? onDrag : noDrag} />
         <Surface handle={surface} forms={battle.formsInReach(card)} paint={(pen) => paintField(pen, battle, fx.current, picked, pickedAt.current, stage, drag.current)} />
         <Sky weather={weather} night={night} />
         {rolled ? null : <RollOut open={battle.open} onDone={onRolled} />}
@@ -421,7 +430,7 @@ export function BattleScreen({ mode, lesson, name, onNext, onSkip, team, onTeam,
       <Button label="Pause" onPress={() => { playSfx('ui_open'); setPaused(true); }} w={78} h={78 / SHAPE.square} art={SKIN['btn-pause']} style={{ position: 'absolute', left: (w - 82) * u, top: 8 * u }}><View /></Button>
 
       {/* Bottom bar */}
-      <Panel x={4} y={h - infoH - 4} w={infoW} h={infoH} art={SKIN['panel-info']} style={{ paddingLeft: 35 * u, paddingRight: 32 * u, paddingTop: 41 * u }}>
+      <Panel x={lefty ? w - infoW - 4 : 4} y={h - infoH - 4} w={infoW} h={infoH} art={SKIN['panel-info']} style={{ paddingLeft: 35 * u, paddingRight: 32 * u, paddingTop: 41 * u }}>
         {about ? (
           <>
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 * u }}>
@@ -448,7 +457,7 @@ export function BattleScreen({ mode, lesson, name, onNext, onSkip, team, onTeam,
         disabled={battle.phase !== 'prep'}
         w={readyW} h={battle.phase === 'prep' ? readyH : readyW / SHAPE.info}
         art={battle.phase === 'prep' ? SKIN['btn-ready-green'] : SKIN['panel-info']}
-        style={{ position: 'absolute', left: (w - readyW - 4) * u, bottom: 4 * u }}
+        style={{ position: 'absolute', left: (lefty ? 4 : w - readyW - 4) * u, bottom: 4 * u }}
       >
         <View style={{ alignItems: 'center', paddingTop: (battle.phase === 'prep' ? 0 : 8) * u }}>
           <Word word={battle.phase === 'prep' ? 'ready' : 'fight'} text={battle.phase === 'prep' ? 'Ready!' : 'Fight!'} h={battle.phase === 'prep' ? 58 : 50} maxW={150} />
@@ -481,7 +490,7 @@ export function BattleScreen({ mode, lesson, name, onNext, onSkip, team, onTeam,
       ) : null}
 
       {TEST_TOOLS ? <SpeedLabel /> : null}
-      {tools && !battle.over ? <TestTools battle={battle} onClose={() => { playSfx('ui_close'); setTools(false); setPaused(false); }} /> : shop && !battle.over ? <ShopScreen battle={battle} onClose={() => { playSfx('ui_close'); setShop(false); setPaused(false); }} /> : bag && !battle.over ? (
+      {tuning && !battle.over ? <SettingsScreen battle onClose={() => { playSfx('ui_close'); setTuning(false); }} /> : tools && !battle.over ? <TestTools battle={battle} onClose={() => { playSfx('ui_close'); setTools(false); setPaused(false); }} /> : shop && !battle.over ? <ShopScreen battle={battle} onClose={() => { playSfx('ui_close'); setShop(false); setPaused(false); }} /> : bag && !battle.over ? (
         <BagScreen
           during team={battle.team}
           onSwap={(slot, id) => { if (battle.swap(slot, id)) { onTeam([...battle.team]); setCard(null); redraw((n) => n + 1); } }}
@@ -490,12 +499,13 @@ export function BattleScreen({ mode, lesson, name, onNext, onSkip, team, onTeam,
       ) : paused && !battle.over ? (
         <Overlay title="Paused" word="paused">
           <View style={{ flexDirection: 'row' }}>
-            <Button label="Resume" word="resume" onPress={() => { playSfx('ui_close'); setPaused(false); }} w={270} />
-            {TEST_TOOLS ? <Button label="Test tools" onPress={() => { playSfx('ui_open'); setTools(true); }} w={246} size={26} art={SKIN['btn-wide-blue']} /> : null}
+            <Button label="Resume" word="resume" onPress={() => { playSfx('ui_close'); setPaused(false); }} w={246} size={28} />
+            <Button label="Settings" word="settings" onPress={() => { playSfx('ui_open'); setTuning(true); }} w={246} size={28} art={SKIN['btn-wide-blue']} />
           </View>
           <View style={{ flexDirection: 'row' }}>
-            <Button label="Restart" word="restart" onPress={onRestart} w={246} size={28} art={SKIN['btn-wide-blue']} />
-            <Button label="Quit" word="quit" onPress={onQuit} w={246} size={28} art={SKIN['btn-wide-red']} />
+            <Button label="Restart" word="restart" onPress={onRestart} w={TEST_TOOLS ? 184 : 246} size={TEST_TOOLS ? 22 : 28} art={SKIN['btn-wide-blue']} />
+            {TEST_TOOLS ? <Button label="Test tools" onPress={() => { playSfx('ui_open'); setTools(true); }} w={184} size={20} art={SKIN['btn-wide-blue']} /> : null}
+            <Button label="Quit" word="quit" onPress={onQuit} w={TEST_TOOLS ? 184 : 246} size={TEST_TOOLS ? 22 : 28} art={SKIN['btn-wide-red']} />
           </View>
         </Overlay>
       ) : null}

@@ -3,7 +3,7 @@ import { BugId, isHybrid } from '../game/data';
 import { LOOK } from '../game/look';
 import type { GameEvent } from '../game/engine';
 import type { Weather } from '../game/types';
-import { MUSIC_TEST, setMusicMuted } from '../../assets/music';
+import { MUSIC_TEST, setMusicMuted, setMusicVolume } from '../../assets/music';
 import { sfx } from '../../assets/sfx';
 import * as speakers from './speakers';
 
@@ -17,6 +17,16 @@ const MIN_GAP_MS = 70; // stops a crowd of bugs from stacking the same sound
 const lastPlayed: Record<string, number> = {};
 const lastTake: Record<string, string> = {};
 let muted = false;
+/** How loud the player wants sound effects, from 0 to 1. */
+let effects = 1;
+const heard = <S extends { volume: number }>(s: S): S => (effects === 1 ? s : { ...s, volume: s.volume * effects });
+export function setVolumes(music: number, sounds: number) {
+  setMusicVolume(music);
+  if (sounds === effects) return;
+  effects = sounds;
+  speakers.loop('air', null); speakers.loop('roll', null);
+  setAmbience(air); setRolling(rolling);
+}
 
 const LOOPS: Record<Weather, string> = {
   clear: 'ambience_garden_loop', fog: 'ambience_garden_loop', rain: 'weather_rain_loop', 'toxic-rain': 'weather_rain_loop',
@@ -41,7 +51,7 @@ export function setAmbience(weather: Weather | null, dark = night) {
   night = dark;
   const day = weather && !muted ? LOOPS[weather] : null;
   const name = night && day === 'ambience_garden_loop' ? 'night_loop' : day;
-  speakers.loop('air', name, name ? SFX[name] : undefined);
+  speakers.loop('air', name, name ? heard(SFX[name]) : undefined);
 }
 
 /** For the sound check: what is going on, one test of a short sound and one of the music, and a fresh start. */
@@ -53,7 +63,7 @@ export async function restartSound() { await speakers.restart(); setAmbience(air
 /** The rumble of boulders rolling down the lawn. */
 export function setRolling(on: boolean) {
   rolling = on;
-  speakers.loop('roll', on && !muted ? 'boulder_roll' : null, SFX.boulder_roll);
+  speakers.loop('roll', on && !muted ? 'boulder_roll' : null, heard(SFX.boulder_roll));
 }
 
 const takes: Record<string, string[]> = {};
@@ -62,14 +72,14 @@ for (const key of Object.keys(SFX)) (takes[key.replace(/_\d+$/, '')] ??= []).pus
 /** The one way to make a sound. Unknown names are silent, so files can arrive in any order. */
 export function playSfx(name: string) {
   const options = takes[name] ?? (SFX[name] && [name]);
-  if (muted || !options) return;
+  if (muted || !effects || !options) return;
   const now = Date.now();
   if (now - (lastPlayed[name] ?? 0) < (name.endsWith('_hurt') ? HURT_GAP_MS : MIN_GAP_MS)) return;
   lastPlayed[name] = now;
   const fresh = options.length > 1 ? options.filter((o) => o !== lastTake[name]) : options;
   const key = fresh[Math.floor(Math.random() * fresh.length)];
   lastTake[name] = key;
-  speakers.play(key, SFX[key]);
+  speakers.play(key, heard(SFX[key]));
 }
 
 /** Loads a sound before it is needed, so its first play is on time. */

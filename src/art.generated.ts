@@ -835,6 +835,7 @@ export const SKIN = {
   'btn-small-red': require('../assets/art/ui-art/btn-small-red.webp'),
   'btn-pause': require('../assets/art/ui-art/btn-pause.webp'),
   'btn-bag': require('../assets/art/ui-art/btn-bag.webp'),
+  'btn-settings': require('../assets/art/ui-art/btn-settings.webp'),
   'btn-shop': require('../assets/art/ui-art/btn-shop.webp'),
   'btn-team': require('../assets/art/ui-art/btn-team.webp'),
   'team-slot': require('../assets/art/ui-art/team-slot.webp'),

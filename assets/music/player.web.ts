@@ -18,6 +18,9 @@ const audio = liveContext(() => { ctx = null; for (const k of Object.keys(gains)
 let master: GainNode;
 let t0 = 0;
 let level: MusicLevel | null = null;
+let share = 1;
+/** The volume the player asked for in the settings. */
+const loud = () => MUSIC_VOLUME * share;
 let muted = false;
 let paused = false;
 const buffers: Partial<Record<string, Promise<AudioBuffer>>> = {};
@@ -27,7 +30,7 @@ function context() {
   if (!ctx) {
     ctx = audio.get();
     master = ctx.createGain();
-    master.gain.value = MUSIC_VOLUME;
+    master.gain.value = loud();
     master.connect(ctx.destination);
     t0 = ctx.currentTime + 0.05;
   }
@@ -69,7 +72,7 @@ function playPlain() {
   const old = Object.values(tags).find((t) => t && !t.paused);
   if (level && !quiet) {
     let tag = tags[level];
-    if (!tag) { tag = tags[level] = new Audio(Asset.fromModule(FILES[level]).uri); tag.loop = true; tag.volume = MUSIC_VOLUME; }
+    if (!tag) { tag = tags[level] = new Audio(Asset.fromModule(FILES[level]).uri); tag.loop = true; tag.volume = loud(); }
     if (tag !== old) { tag.currentTime = old?.currentTime ?? 0; void tag.play().catch(() => {}); }
   }
   for (const [k, t] of Object.entries(tags)) if (quiet || k !== level) t!.pause();
@@ -93,3 +96,5 @@ function refresh() { if (plain) playPlain(); audio.hush(muted || paused); }
 export function setMusicMuted(value: boolean) { muted = value; refresh(); }
 /** For the pause menu and when the app goes to the background. */
 export function pauseMusic(value: boolean) { paused = value; refresh(); }
+/** How loud, from 0 to 1. */
+export function setMusicVolume(value: number) { share = value; if (ctx) master.gain.setTargetAtTime(loud(), ctx.currentTime, 0.05); for (const t of Object.values(tags)) t!.volume = loud(); }

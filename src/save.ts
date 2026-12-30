@@ -5,7 +5,17 @@ import { LESSONS } from './game/lessons';
 import { type BoardId, BOARDS, type CoatId, COATS, type EffectId, EFFECTS, EFFECTS_ON_SALE, type SkinId, SKINS, START_COINS } from './game/shop';
 import { GUARDIAN_IDS, type GuardianId, type Power, POWER_SLOTS, POWERS, STARTER_GUARD, STARTER_TEAM, TEAM_SIZE, type UnitId, UNITS } from './game/data';
 
+export interface Settings {
+  /** How loud, from 0 to 1. */
+  music: number; effects: number;
+  quality: 'auto' | 'high' | 'medium' | 'low'; /** How far auto has stepped down. */ reached: 'high' | 'medium' | 'low';
+  /** The side of the Fight button. */ hand: 'right' | 'left';
+  /** Whether a bug can be carried to another tile. */ drag: boolean;
+  vibration: boolean;
+}
+const SETTINGS: Settings = { music: 1, effects: 1, quality: 'auto', reached: 'high', hand: 'right', drag: true, vibration: true };
 export interface Save {
+  settings: Settings;
   team: UnitId[];
   /** What the guide calls the player. Empty until chosen. */
   name: string;
@@ -29,7 +39,7 @@ export const NAME_MAX = 14;
 /** Letters of any alphabet, digits, spaces and a few marks. */
 export const cleanName = (raw: unknown) => (typeof raw === 'string' ? raw.replace(/[^\p{L}\p{N} ._-]/gu, '').replace(/\s+/g, ' ').trimStart().slice(0, NAME_MAX) : '');
 const KEY = 'bug-vs-bug-save';
-let save: Save = { team: STARTER_TEAM, name: '', lessons: 0, guard: STARTER_GUARD, coins: START_COINS, powers: [], skins: [], wearing: {}, coats: [], coat: null, boards: [], board: null, effects: [], effect: null };
+let save: Save = { settings: SETTINGS, team: STARTER_TEAM, name: '', lessons: 0, guard: STARTER_GUARD, coins: START_COINS, powers: [], skins: [], wearing: {}, coats: [], coat: null, boards: [], board: null, effects: [], effect: null };
 const listeners = new Set<() => void>();
 
 /** Drops anything a different version saved that no longer makes sense. */
@@ -48,7 +58,12 @@ export function clean(raw: unknown): Save {
   const boards = [...new Set(Array.isArray(from.boards) ? from.boards : [])].filter((b) => b in BOARDS), bought = [...new Set(Array.isArray(from.effects) ? from.effects : [])].filter((e) => e in EFFECTS);
   const effects = EFFECTS_ON_SALE ? bought : [], refund = EFFECTS_ON_SALE ? 0 : bought.reduce((n, e) => n + EFFECTS[e].price, 0);
   const board = boards.find((b) => b === from.board) ?? null, effect = effects.find((e) => e === from.effect) ?? null;
-  return { team, name: cleanName(from.name).trim(), lessons, guard, coins: coins + refund, powers, skins, wearing, coats, coat, boards, board, effects, effect };
+  const s = { ...SETTINGS, ...(from.settings && typeof from.settings === 'object' ? from.settings : {}) }, part = (n: unknown) => (typeof n === 'number' && n >= 0 && n <= 1 ? n : 1);
+  const settings: Settings = {
+    music: part(s.music), effects: part(s.effects), quality: ['auto', 'high', 'medium', 'low'].includes(s.quality) ? s.quality : 'auto', reached: ['high', 'medium', 'low'].includes(s.reached) ? s.reached : 'high',
+    hand: s.hand === 'left' ? 'left' : 'right', drag: s.drag !== false, vibration: s.vibration !== false,
+  };
+  return { settings, team, name: cleanName(from.name).trim(), lessons, guard, coins: coins + refund, powers, skins, wearing, coats, coat, boards, board, effects, effect };
 }
 
 export async function loadSave() {

@@ -9,6 +9,9 @@ const FADE_MS = 700;
 const players: Partial<Record<MusicLevel, AudioPlayer>> = {};
 let hit: AudioPlayer | null = null;
 let level: MusicLevel | null = null;
+let share = 1;
+/** The volume the player asked for in the settings. */
+const loud = () => MUSIC_VOLUME * share;
 let muted = false;
 let paused = false;
 let fade: ReturnType<typeof setInterval> | null = null;
@@ -52,7 +55,7 @@ async function start(from: MusicLevel | null) {
       p.play();
       if (level === 'final' && from) {
         hit ??= createAudioPlayer(require('./music_to_final.mp3'));
-        hit.volume = MUSIC_VOLUME;
+        hit.volume = loud();
         await hit.seekTo(0);
         if (id !== change) return;
         hit.play();
@@ -64,7 +67,7 @@ async function start(from: MusicLevel | null) {
     fade = setInterval(() => {
       const t = Math.min(1, (Date.now() - t0) / FADE_MS);
       for (const [k, p] of Object.entries(players)) {
-        const to = k === level ? MUSIC_VOLUME : 0;
+        const to = k === level ? loud() : 0;
         p!.volume = Math.sqrt(v0[k] ** 2 + (to ** 2 - v0[k] ** 2) * t); // equal power
         if (t === 1 && !to) p!.pause();
       }
@@ -79,10 +82,12 @@ function stopAll() {
   change++;
   if (fade) { clearInterval(fade); fade = null; }
   hit?.pause();
-  for (const [k, p] of Object.entries(players)) { p!.pause(); p!.volume = k === level ? MUSIC_VOLUME : 0; }
+  for (const [k, p] of Object.entries(players)) { p!.pause(); p!.volume = k === level ? loud() : 0; }
 }
-function resume() { if (level && !muted && !paused) { const p = get(level); p.volume = MUSIC_VOLUME; p.play(); } }
+function resume() { if (level && !muted && !paused) { const p = get(level); p.volume = loud(); p.play(); } }
 
 export function setMusicMuted(value: boolean) { muted = value; if (value) stopAll(); else resume(); }
 /** For the pause menu and when the app goes to the background. */
 export function pauseMusic(value: boolean) { paused = value; if (value) stopAll(); else resume(); }
+/** How loud, from 0 to 1. */
+export function setMusicVolume(value: number) { share = value; const p = level && players[level]; if (p && !muted && !paused && !fade) p.volume = loud(); }

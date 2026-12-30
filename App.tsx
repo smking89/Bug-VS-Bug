@@ -8,7 +8,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { Image, Platform, View } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { BOARD_ART, PRELOAD, SKIN } from './src/art';
-import { playSfx, readySound, setMuted } from './src/audio/sfx';
+import { playSfx, readySound, setMuted, setVolumes } from './src/audio/sfx';
 import type { Mode } from './src/game/engine';
 import type { UnitId } from './src/game/data';
 import { LESSONS } from './src/game/lessons';
@@ -19,6 +19,7 @@ import { BattleScreen } from './src/ui/BattleScreen';
 import { CardsScreen } from './src/ui/CardsScreen';
 import { NameScreen } from './src/ui/Guide';
 import { LoadingScreen } from './src/ui/LoadingScreen';
+import { SettingsScreen } from './src/ui/SettingsScreen';
 import { ShopScreen } from './src/ui/ShopScreen';
 import { Prewarm } from './src/ui/Sprite';
 import { StageView } from './src/ui/stage';
@@ -30,6 +31,7 @@ export default function App() {
   const [fonts, fontError] = useFonts({ SairaCondensed_600SemiBold, SairaCondensed_800ExtraBold });
   const [images, imageError] = useAssets(PRELOAD);
   const [game, setGame] = useState<{ mode: Mode; round: number; lesson?: number } | null>(null);
+  const [tuning, setTuning] = useState(false);
   const [tools, setTools] = useState(false);
   const [shop, setShop] = useState(false);
   const [naming, setNaming] = useState(false);
@@ -38,7 +40,8 @@ export default function App() {
   const [cards, setCards] = useState(false);
   /** Open to pick bugs, and for which battle, if one was chosen. */
   const [picking, setPicking] = useState<{ mode?: Mode } | null>(null);
-  const { team, name, lessons, board } = useSave();
+  const { team, name, lessons, board, settings } = useSave();
+  useEffect(() => setVolumes(settings.music, settings.effects), [settings.music, settings.effects]);
   const setTeam = useCallback((t: UnitId[]) => updateSave({ team: t }), []);
   const loaded = useCallback(() => setReady(true), []);
   const [hearing, setHearing] = useState(false);
@@ -102,6 +105,8 @@ export default function App() {
           />
         ) : hearing ? (
           <SoundCheck muted={mute} onUnmute={() => { setMuted(false); setMute(false); }} onClose={() => { playSfx('ui_close'); setHearing(false); }} />
+        ) : tuning ? (
+          <SettingsScreen onClose={() => { playSfx('ui_close'); setTuning(false); }} onSound={() => setHearing(true)} />
         ) : tools ? (
           <TestTools onClose={() => { playSfx('ui_close'); setTools(false); }} />
         ) : shop ? (
@@ -113,7 +118,7 @@ export default function App() {
             name={name} lesson={lessons < LESSONS.length ? lessons : undefined}
             onName={() => { playSfx('ui_open'); setNaming(true); }}
             onLesson={() => { playSfx('ui_confirm'); setGame({ mode: 'lesson', round: 0, lesson: lessons }); }}
-            onTools={TEST_TOOLS ? () => { playSfx('ui_open'); setTools(true); } : undefined} onSound={() => setHearing(true)} onShop={() => { playSfx('ui_open'); setShop(true); }} onCards={() => { playSfx('ui_open'); setCards(true); }} onTeam={() => { playSfx('ui_open'); setPicking({}); }} onPlay={(mode) => { playSfx('ui_confirm'); setPicking({ mode }); }} />
+            onTools={TEST_TOOLS ? () => { playSfx('ui_open'); setTools(true); } : undefined} onSettings={() => { playSfx('ui_open'); setTuning(true); }} onShop={() => { playSfx('ui_open'); setShop(true); }} onCards={() => { playSfx('ui_open'); setCards(true); }} onTeam={() => { playSfx('ui_open'); setPicking({}); }} onPlay={(mode) => { playSfx('ui_confirm'); setPicking({ mode }); }} />
         )}
       </StageView>
     </SafeAreaProvider>

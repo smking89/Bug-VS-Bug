@@ -7,6 +7,7 @@ import type { Ground } from '../game/engine';
 import type { BoardId } from '../game/shop';
 import type { Weather } from '../game/types';
 import { Slide, Sway } from './motion';
+import { useQuality } from '../quality';
 import { useStage } from './stage';
 
 /** How hard the wind blows: lean in degrees, and seconds per sway. */
@@ -63,17 +64,17 @@ const Row = memo(function Row({ y, h, dim, shift, front, heat, lean, seconds, fr
       </View>
     );
   };
+  const blades = <>{free ? strip('green', 0, COLS, heat > 0.98 ? 0 : 1) : null}{strip('blue', 0, front, heat)}{strip('red', front, COLS, heat)}</>;
+  if (!lean) return <View style={{ position: 'absolute', left: 0, top: y, width: w, height: h, opacity: dim }}>{blades}</View>;
   return (
     <Sway from={lean * 0.45} to={-lean} seconds={seconds} style={{ position: 'absolute', left: 0, top: y, width: w, height: h, opacity: dim, transformOrigin: 'bottom' }}>
-      {free ? strip('green', 0, COLS, heat > 0.98 ? 0 : 1) : null}
-      {strip('blue', 0, front, heat)}
-      {strip('red', front, COLS, heat)}
+      {blades}
     </Sway>
   );
 });
 
 export const Lawn = memo(function Lawn({ ground, weather, board }: { ground: string; weather: Weather; board: BoardId | null }) {
-  const { u, lawn } = useStage();
+  const { u, lawn } = useStage(), drawn = useQuality();
   const [lean, seconds] = WIND[weather];
   const lanes = ground.split('|').map((g) => g.split(',').map(Number));
   const { free, blue, red, blades } = board ? BOARD_ART[board] : { free: LAWN.green, blue: LAWN.blue, red: LAWN.red, blades: BLADES.green };
@@ -84,11 +85,12 @@ export const Lawn = memo(function Lawn({ ground, weather, board }: { ground: str
       {lanes.map(([front, heat], lane) => <LaneGround key={lane} lane={lane} front={front} heat={heat} blue={blue} red={red} />)}
       {Array.from({ length: LANES * 2 }, (_, i) => {
         const lane = i >> 1;
-        return <Row key={i} free={blades} y={row * (lane + (i % 2 ? 0.95 : 0.52)) - h} h={h} dim={i % 2 ? 1 : 0.7} shift={((i * 37) % 100) / 100} front={lanes[lane][0]} heat={lanes[lane][1]} lean={lean} seconds={seconds * 0.5 * (1 + ((i * 2 + lane) % 3) * 0.23)} />;
+        if (drawn !== 'high' && !(i % 2)) return null;
+        return <Row key={i} free={blades} y={row * (lane + (i % 2 ? 0.95 : 0.52)) - h} h={h} dim={i % 2 ? 1 : 0.7} shift={((i * 37) % 100) / 100} front={lanes[lane][0]} heat={lanes[lane][1]} lean={drawn === 'low' ? 0 : lean} seconds={seconds * 0.5 * (1 + ((i * 2 + lane) % 3) * 0.23)} />;
       })}
-      <View style={{ position: 'absolute', top: 0, left: lawn.w * -0.5 * u, width: lawn.w * 0.4 * u, height: lawn.h * u, opacity: 0.3, transform: [{ skewX: '-18deg' }] }}>
+      {drawn === 'high' ? <View style={{ position: 'absolute', top: 0, left: lawn.w * -0.5 * u, width: lawn.w * 0.4 * u, height: lawn.h * u, opacity: 0.3, transform: [{ skewX: '-18deg' }] }}>
         <Slide x={lawn.w * 2.1 * u} y={0} seconds={seconds * 2.2}><Image source={GUST} resizeMode="stretch" style={{ width: lawn.w * 0.4 * u, height: lawn.h * u }} /></Slide>
-      </View>
+      </View> : null}
     </View>
   );
 });

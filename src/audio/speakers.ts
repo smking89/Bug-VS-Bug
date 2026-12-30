@@ -59,7 +59,7 @@ export function play(key: string, s: Sound) {
   try {
     const pool = (pools[key] ??= { players: [], next: 0 });
     let player = pool.players[pool.next];
-    if (player) player.seekTo(0);
+    if (player) { player.volume = s.volume; player.seekTo(0); }
     else player = pool.players[pool.next] = pooled(key, s);
     pool.next = (pool.next + 1) % VOICES;
     player.play();
@@ -91,6 +91,7 @@ export function loop(slot: string, key: string | null, s?: Sound) {
       }) });
       now.player.loop = true;
     }
+    now.player.volume = s.volume;
     now.player.play();
   } catch (e) { trouble(e); }
 }
