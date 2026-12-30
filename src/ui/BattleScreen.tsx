@@ -29,13 +29,13 @@ import { SettingsScreen } from './SettingsScreen';
 import { gearName } from '../game/gear';
 import { mergeShow, rarityOf } from './merges';
 import { crackStage } from './cracks';
-import { Button, GOLD, Panel, SHAPE, SILVER, Skin, STEEL, T, Word } from './kit';
+import { Button, GOLD, Panel, SHAPE, SILVER, Skin, STEEL, T, Word, CardWords, fitSize } from './kit';
 import { PowerTray, trayOf } from './Powers';
 import { carriedOver, Coins, ShopScreen } from './ShopScreen';
 import { LiveIcon } from './Live';
 import { groundKey, Lawn } from './Lawn';
 import { BareLanes, RollOut } from './RollOut';
-import { onLawn, useStage } from './stage';
+import { barOf, onLawn, useStage } from './stage';
 
 const STEP = 1 / 60;
 /** How large each bug's hit is drawn, in tiles. */
@@ -460,16 +460,10 @@ export function BattleScreen({ mode, level, onLevels, lesson, name, onNext, onSk
   /** What the weather or the hour does for the bug on the card right now. */
   const boon = card ? comboOf(card, weather)?.note ?? noteNow(card, battle) : undefined;
 
-  const pill = up ? 180 : 212;
-  const infoW = up ? 310 : 272, infoH = infoW / SHAPE.info;
-  const readyW = up ? 288 : 236, readyH = readyW / SHAPE.ready;
-  // Upright the cards have a row of their own above the panel and the button.
-  const cardsX = up ? 6 : settings.hand === 'left' ? readyW + 14 : infoW + 14, cardsW = up ? w - 12 : w - infoW - readyW - 28;
-  const cardW = Math.min(156, cardsW / battle.team.length);
-  const cardH = (cardW - 4) / SHAPE.card;
-  const cardsLeft = cardsX + (cardsW - cardW * battle.team.length) / 2;
-  const lefty = settings.hand === 'left';
-  const barY = h - 6 - cardH - (up ? readyH + 2 : 0);
+  const pill = up ? 196 : 212;
+  const lefty = settings.hand === 'left', { infoW, infoH, goW: readyW, goH: readyH, cardW, cardH, cardsLeft, barY } = barOf(stage, battle.team.length, lefty);
+  // Narrow tablets keep the smaller buttons, or the top bar would not fit.
+  const nut = !up && w < 1420 ? 78 : 90;
   const left = battle.left;
   const waveText = battle.lastWave ? `Wave ${Math.max(1, battle.wave)}/${battle.lastWave}` : `Wave ${Math.max(1, battle.wave)}`;
 
@@ -511,40 +505,39 @@ export function BattleScreen({ mode, level, onLevels, lesson, name, onNext, onSk
       </Panel>
       <Panel x={pill + 6} y={up ? 2 : 4} w={pill} h={pill / SHAPE.pill} art={SKIN['pill-resource']} style={{ justifyContent: 'center' }}>
         <View style={{ position: 'absolute', left: pill * 0.052 * u, top: pill * 0.118 * u }}><LiveIcon id={`weather-${weather}`} size={pill * 0.19} /></View>
-        <View style={{ marginLeft: pill * 0.3 * u, marginRight: 12 * u, marginTop: pill * 0.057 * u }}>
-          <T size={(up ? 14 : 16) * (night && mode !== 'zombie' && WEATHER[weather].name.length > 9 ? 0.74 : 1)} lines={1} shade>{(night && mode !== 'zombie' ? `${WEATHER[weather].name}, night` : WEATHER[weather].name).toUpperCase()}</T>
-          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 * u }}><T size={17} color="#8dff4a" shade>+25%</T><Types types={WEATHER[weather].helps} size={28} /></View>
+        <View style={{ marginLeft: pill * 0.3 * u, marginRight: 10 * u, alignItems: 'center' }} accessibilityLabel={`${WEATHER[weather].name}${night && mode !== 'zombie' ? ', night' : ''}`}>
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 * u }}><T size={up ? 25 : 28} color="#8dff4a" shade>+25%</T><Types types={WEATHER[weather].helps} size={up ? 30 : 34} /></View>
         </View>
       </Panel>
       {lesson && lesson.open < LANES ? null : <PowerTray battle={battle} />}
-      <Panel x={up ? pill * 2 + 8 : w - 368} y={up ? 2 : 6} w={up ? 192 : 204} h={(up ? 192 : 204) / SHAPE.plaque} art={SKIN['plaque-title']} style={{ alignItems: 'center', justifyContent: 'center', paddingTop: (up ? 27 : 30) * u, paddingBottom: 5 * u }}>
-        <T size={24} color={GOLD} shade>{waveText.toUpperCase()}</T>
+      <Panel x={up ? pill * 2 + 10 : w - nut * 2 - 220} y={up ? 2 : 6} w={up ? 214 : 214} h={214 / SHAPE.plaque} art={SKIN['plaque-title']} style={{ alignItems: 'center', justifyContent: 'center', paddingTop: (up ? 27 : 30) * u, paddingBottom: 5 * u }}>
+        <T size={28} color={GOLD} shade>{waveText.toUpperCase()}</T>
         <View style={{ width: 130 * u, height: 6 * u, borderRadius: 3 * u, backgroundColor: '#000' }}>
           <View style={{ width: `${battle.waveProgress * 100}%`, height: '100%', borderRadius: 3 * u, backgroundColor: '#d8261a' }} />
         </View>
       </Panel>
-      <Button label={muted ? 'Turn sound on' : 'Turn sound off'} onPress={onMute} w={78} h={78 / SHAPE.square} art={SKIN[muted ? 'btn-sound-off' : 'btn-sound-on']} style={{ position: 'absolute', left: (w - (up ? 158 : 162)) * u, top: (up ? 2 : 8) * u }}><View /></Button>
-      {lesson ? null : <Button label="Change team" onPress={() => { playSfx('ui_open'); setPicked(null); setPaused(true); setBag(true); }} w={78} h={78 / SHAPE.square} art={SKIN['btn-bag']} style={{ position: 'absolute', left: (up ? w - 158 : w - 446) * u, top: (up ? 80 : 8) * u }}><View /></Button>}
-      {lesson ? null : <Button label="Shop" onPress={() => { playSfx('ui_open'); setPicked(null); setPaused(true); setShop(true); }} w={78} h={78 / SHAPE.square} art={SKIN['btn-shop']} style={{ position: 'absolute', left: (up ? w - 80 : w - 526) * u, top: (up ? 80 : 8) * u }}><View /></Button>}
-      <Button label="Pause" onPress={() => { playSfx('ui_open'); setPaused(true); }} w={78} h={78 / SHAPE.square} art={SKIN['btn-pause']} style={{ position: 'absolute', left: (w - (up ? 80 : 82)) * u, top: (up ? 2 : 8) * u }}><View /></Button>
+      <Button label={muted ? 'Turn sound on' : 'Turn sound off'} onPress={onMute} w={nut} h={nut / SHAPE.square} art={SKIN[muted ? 'btn-sound-off' : 'btn-sound-on']} style={{ position: 'absolute', left: (w - nut * (up ? 3 : 2) - 4) * u, top: (up ? 88 : 4) * u }}><View /></Button>
+      {lesson ? null : <Button label="Change team" onPress={() => { playSfx('ui_open'); setPicked(null); setPaused(true); setBag(true); }} w={nut} h={nut / SHAPE.square} art={SKIN['btn-bag']} style={{ position: 'absolute', left: (up ? w - nut * 2 - 4 : w - nut * 3 - 224) * u, top: (up ? 88 : 4) * u }}><View /></Button>}
+      {lesson ? null : <Button label="Shop" onPress={() => { playSfx('ui_open'); setPicked(null); setPaused(true); setShop(true); }} w={nut} h={nut / SHAPE.square} art={SKIN['btn-shop']} style={{ position: 'absolute', left: (up ? w - nut - 4 : w - nut * 4 - 224) * u, top: (up ? 88 : 4) * u }}><View /></Button>}
+      <Button label="Pause" onPress={() => { playSfx('ui_open'); setPaused(true); }} w={nut} h={nut / SHAPE.square} art={SKIN['btn-pause']} style={{ position: 'absolute', left: (w - nut - 4) * u, top: (up ? 0 : 4) * u }}><View /></Button>
 
       {/* Bottom bar */}
       <Panel x={lefty ? w - infoW - 4 : 4} y={h - infoH - 4} w={infoW} h={infoH} art={SKIN['panel-info']} style={{ paddingLeft: infoW * 0.129 * u, paddingRight: infoW * 0.118 * u, paddingTop: infoW * (up ? 0.17 : 0.151) * u }}>
         {about ? (
           <>
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 * u }}>
-              <View style={{ flex: 1 }}><T size={about.name.length > 15 ? 18 : 23} color={GOLD} lines={1}>{about.name.toUpperCase()}</T></View>
+              <View style={{ flex: 1 }}><T size={fitSize(about.name, infoW * 0.7 - 36 * about.types.length, 28)} fit color={GOLD} lines={1}>{about.name.toUpperCase()}</T></View>
               <Types types={about.types} size={34} />
             </View>
             {unit ? (
               <>
-                <T size={18} color={STEEL} bold={false} lines={1}>{battle.partnersOf(unit).length ? 'Tap a glowing bug to merge' : `Health ${Math.ceil(unit.hp)}/${unit.maxHp}`}</T>
-                <Button label={`Recall for ${battle.refundFor(unit)}`} onPress={() => { battle.recall(unit.key); setPicked(null); }} w={160} h={160 / SHAPE.small} size={15} art={SKIN['btn-small-red']} style={{ alignSelf: 'center' }} />
+                {up ? <T size={23} color={STEEL} bold={false} lines={1}>{battle.partnersOf(unit).length ? 'Tap a glowing bug to merge' : `Health ${Math.ceil(unit.hp)}/${unit.maxHp}`}</T> : null}
+                <Button label={`Recall for ${battle.refundFor(unit)}`} onPress={() => { battle.recall(unit.key); setPicked(null); }} w={up ? 232 : 210} h={(up ? 232 : 210) / 3.4} art={SKIN['btn-small-red']} style={{ alignSelf: 'center' }} />
               </>
-            ) : <T size={18} color={boon ? '#8dff4a' : SILVER} bold={false} lines={3}>{boon || about.blurb}</T>}
+            ) : <T size={up ? 26 : 23} color={boon ? '#8dff4a' : SILVER} bold={false} lines={3}>{boon || about.blurb}</T>}
           </>
         ) : (
-          <T size={19} color={SILVER} bold={false}>{battle.units.length ? 'Two of a kind evolve. Some pairs make hybrids. Tap a bug to start.' : 'Pick a bug card, then tap a tile on the lawn.'}</T>
+          <T size={up ? 27 : 24} color={SILVER} bold={false} lines={3}>{battle.units.length ? 'Two of a kind evolve. Some pairs make hybrids.' : 'Pick a bug card, then tap a tile on the lawn.'}</T>
         )}
       </Panel>
       {battle.team.map((id, i) => (
@@ -559,8 +552,8 @@ export function BattleScreen({ mode, level, onLevels, lesson, name, onNext, onSk
         style={{ position: 'absolute', left: (lefty ? 4 : w - readyW - 4) * u, bottom: 4 * u }}
       >
         <View style={{ alignItems: 'center', paddingTop: (battle.phase === 'prep' ? 0 : 8) * u }}>
-          <Word word={battle.phase === 'prep' ? 'ready' : 'fight'} text={battle.phase === 'prep' ? 'Ready!' : 'Fight!'} h={battle.phase === 'prep' ? 58 : 50} maxW={150} />
-          <T size={19} shade>
+          <Word word={battle.phase === 'prep' ? 'ready' : 'fight'} text={battle.phase === 'prep' ? 'Ready!' : 'Fight!'} h={battle.phase === 'prep' ? (up ? 62 : 50) : 46} maxW={readyW * 0.64} />
+          <T size={24} shade>
             {battle.phase !== 'prep' ? left === 1 ? '1 bug left' : `${left} bugs left` : battle.rest === null ? 'Start wave 1' : `Next wave in ${Math.ceil(battle.rest)}`}
           </T>
         </View>
@@ -598,13 +591,13 @@ export function BattleScreen({ mode, level, onLevels, lesson, name, onNext, onSk
       ) : paused && !battle.over ? (
         <Overlay title="Paused" word="paused">
           <View style={{ flexDirection: 'row' }}>
-            <Button label="Resume" word="resume" onPress={() => { playSfx('ui_close'); setPaused(false); }} w={246} size={28} />
-            <Button label="Settings" word="settings" onPress={() => { playSfx('ui_open'); setTuning(true); }} w={246} size={28} art={SKIN['btn-wide-blue']} />
+            <Button label="Resume" word="resume" onPress={() => { playSfx('ui_close'); setPaused(false); }} w={270} />
+            <Button label="Settings" word="settings" onPress={() => { playSfx('ui_open'); setTuning(true); }} w={270} art={SKIN['btn-wide-blue']} />
           </View>
           <View style={{ flexDirection: 'row' }}>
-            <Button label="Restart" word="restart" onPress={onRestart} w={TEST_TOOLS ? 184 : 246} size={TEST_TOOLS ? 22 : 28} art={SKIN['btn-wide-blue']} />
-            {TEST_TOOLS ? <Button label="Test tools" onPress={() => { playSfx('ui_open'); setTools(true); }} w={184} size={20} art={SKIN['btn-wide-blue']} /> : null}
-            <Button label="Quit" word="quit" onPress={onQuit} w={TEST_TOOLS ? 184 : 246} size={TEST_TOOLS ? 22 : 28} art={SKIN['btn-wide-red']} />
+            <Button label="Restart" word="restart" onPress={onRestart} w={TEST_TOOLS ? 212 : 270} art={SKIN['btn-wide-blue']} />
+            {TEST_TOOLS ? <Button label="Test tools" onPress={() => { playSfx('ui_open'); setTools(true); }} w={212} art={SKIN['btn-wide-blue']} /> : null}
+            <Button label="Quit" word="quit" onPress={onQuit} w={TEST_TOOLS ? 212 : 270} art={SKIN['btn-wide-red']} />
           </View>
         </Overlay>
       ) : null}
@@ -616,10 +609,10 @@ export function BattleScreen({ mode, level, onLevels, lesson, name, onNext, onSk
           </T>
           {won.current ? <Coins n={won.current} /> : null}
           <View style={{ flexDirection: 'row' }}>
-            {lesson && battle.phase === 'won' ? <Button label={lesson.open < LANES ? 'Next lesson' : 'Finish'} onPress={onNext} w={280} size={28} />
-              : level && battle.phase === 'won' && level.n < LEVELS.length ? <Button label="Next level" onPress={onNext} w={280} size={28} />
-              : <Button label="Play again" word="play-again" onPress={onRestart} w={280} size={28} />}
-            {level ? <Button label="Levels" onPress={onLevels} w={280} size={28} art={SKIN['btn-wide-blue']} /> : <Button label="Menu" word="menu" onPress={onQuit} w={280} size={28} art={SKIN['btn-wide-blue']} />}
+            {lesson && battle.phase === 'won' ? <Button label={lesson.open < LANES ? 'Next lesson' : 'Finish'} onPress={onNext} w={284} />
+              : level && battle.phase === 'won' && level.n < LEVELS.length ? <Button label="Next level" onPress={onNext} w={284} />
+              : <Button label="Play again" word="play-again" onPress={onRestart} w={284} />}
+            {level ? <Button label="Levels" onPress={onLevels} w={284} art={SKIN['btn-wide-blue']} /> : <Button label="Menu" word="menu" onPress={onQuit} w={284} art={SKIN['btn-wide-blue']} />}
           </View>
         </Overlay>
       ) : null}
@@ -642,17 +635,15 @@ export const Card = memo(function Card({ id, x, y, w, h, selected, poor, wait, o
       style={{ position: 'absolute', left: x * u, top: (y - (selected ? 14 : 0)) * u, width: w * u, height: h * u }}
     >
       <Skin art={SKIN[selected ? 'bug-card-selected' : 'bug-card']}>
-        <View style={{ position: 'absolute', left: 8 * u, right: 8 * u, top: h * 0.09 * u, height: h * 0.54 * u, alignItems: 'center', overflow: 'hidden' }}>
-          <Image source={wornArt(id, 1).still} resizeMode="contain" style={{ width: h * 0.84 * u, height: h * 0.84 * u, marginTop: -h * 0.25 * u, opacity: poor ? 0.7 : 1 }} />
+        <View style={{ position: 'absolute', left: 8 * u, right: 8 * u, top: h * 0.07 * u, height: h * 0.45 * u, alignItems: 'center', overflow: 'hidden' }}>
+          <Image source={wornArt(id, 1).still} resizeMode="contain" style={{ width: h * 0.7 * u, height: h * 0.7 * u, marginTop: -h * 0.2 * u, opacity: poor ? 0.7 : 1 }} />
         </View>
-        <View style={{ position: 'absolute', left: w * 0.06 * u, top: h * 0.1 * u, flexDirection: 'row', alignItems: 'center' }}>
-          <Image source={SKIN.nectar} style={{ width: 25 * u, height: 25 * u }} />
-          <T size={25} color={poor ? '#ff7a63' : GOLD} shade>{def.cost}</T>
+        <View style={{ position: 'absolute', left: w * 0.05 * u, top: h * 0.07 * u, flexDirection: 'row', alignItems: 'center' }}>
+          <Image source={SKIN.nectar} style={{ width: 26 * u, height: 26 * u }} />
+          <T size={29} color={poor ? '#ff7a63' : GOLD} shade>{def.cost}</T>
         </View>
-        <View style={{ position: 'absolute', left: 0, right: 0, bottom: h * 0.1 * u, alignItems: 'center' }}>
-          <T size={w < 135 ? 16 : 19} lines={1} shade>{def.name.toUpperCase()}</T>
-        </View>
-        {wait > 0 ? <View pointerEvents="none" style={{ position: 'absolute', left: w * 0.05 * u, right: w * 0.05 * u, top: h * 0.08 * u, height: `${wait * 57}%`, backgroundColor: '#000b' }} /> : null}
+        <CardWords name={def.name} w={w} h={h} />
+        {wait > 0 ? <View pointerEvents="none" style={{ position: 'absolute', left: w * 0.05 * u, right: w * 0.05 * u, top: h * 0.06 * u, height: `${wait * 47}%`, backgroundColor: '#000b' }} /> : null}
       </Skin>
     </Pressable>
   );
@@ -669,7 +660,7 @@ export function Overlay({ title, word, head, ribbon, children }: { title: string
               <Skin art={ribbon}><View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', paddingTop: 66 * u }}><Word word={word} text={title} h={92} maxW={300} rim={word === 'victory' ? '#ffe08a' : undefined} /></View></Skin>
             </View>
           ) : null}
-          <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', gap: 6 * u, paddingTop: 164 * u, paddingBottom: 48 * u }}>
+          <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', gap: 6 * u, paddingTop: 160 * u, paddingBottom: 46 * u, paddingHorizontal: 40 * u }}>
             {head ?? (ribbon || !word ? null : <Word word={word} text={title} h={78} maxW={300} />)}
             {children}
           </View>

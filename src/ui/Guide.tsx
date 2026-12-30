@@ -45,7 +45,7 @@ export function Speech({ text, w, guide, more }: { text: string; w: number; guid
         <Skin art={SKIN['speech-bubble']}>
           <View style={{ position: 'absolute', left: w * 0.2 * u, top: h * 0.33 * u, width: w * 0.73 * u, height: h * 0.55 * u, justifyContent: 'center' }}>
             {/* The hidden rest of the line holds its place, so words never jump to the next row. */}
-            <T size={w * 0.043} bold={false}>{text.slice(0, shown)}<T size={w * 0.043} bold={false} color="transparent">{text.slice(shown)}</T></T>
+            <T size={w * 0.048} bold={false}>{text.slice(0, shown)}<T size={w * 0.048} bold={false} color="transparent">{text.slice(shown)}</T></T>
           </View>
           {more && shown > text.length ? <View style={{ position: 'absolute', right: w * 0.075 * u, bottom: (h * 0.09 + Math.sin(t * 5) * 3) * u }}><Arrow size={16} /></View> : null}
         </Skin>
@@ -71,7 +71,7 @@ export function NameScreen({ now, onDone, onCancel }: { now: string; onDone: (na
   const [name, setName] = useState(now);
   const [typing, setTyping] = useState(false);
   const ok = name.trim().length >= 2;
-  const w = Math.min(760, full - 8), k = w / 1240;
+  const w = Math.min(up ? 760 : 650, full - 8), k = w / 1240;
   const finish = () => { if (ok) { playSfx('name_set'); onDone(name.trim()); } };
   return (
     <View style={{ position: 'absolute', left: 0, top: 0, right: 0, bottom: 0, alignItems: 'center', justifyContent: 'center' }}>
@@ -79,20 +79,20 @@ export function NameScreen({ now, onDone, onCancel }: { now: string; onDone: (na
       {/* A phone's keyboard covers the lower half, so the field moves up while typing. */}
       <View style={{ alignItems: 'center', transform: [{ translateY: typing && Platform.OS !== 'web' ? -230 * u : 0 }] }}>
         <Speech text={now ? 'A new name? What should the swarm call you from now on?' : 'Welcome to the garden! I am Glim. What should the swarm call you?'} w={up ? 510 : 600} guide={up ? 210 : 250} />
-        <View style={{ width: w * u, height: 760 * k * u, marginTop: -16 * u }}>
+        <View style={{ width: w * u, height: 900 * k * u, marginTop: -16 * u }}>
           <Skin art={SKIN['name-entry']}>
             <TextInput
               value={name} onChangeText={(v) => setName(cleanName(v))} onSubmitEditing={finish} onFocus={() => setTyping(true)} onBlur={() => setTyping(false)}
               accessibilityLabel="Your name" placeholder="Your name" placeholderTextColor="#8d8a80" maxLength={NAME_MAX} autoCorrect={false} autoCapitalize="words" returnKeyType="done" allowFontScaling={false}
               style={[{
-                position: 'absolute', left: 175 * k * u, top: 440 * k * u, width: 890 * k * u, height: 110 * k * u, textAlign: 'center', color: '#fff',
+                position: 'absolute', left: 175 * k * u, top: 474 * k * u, width: 890 * k * u, height: 118 * k * u, lineHeight: Platform.OS === 'web' ? 118 * k * u : undefined, textAlign: 'center', textAlignVertical: 'center', color: '#fff',
                 fontFamily: 'SairaCondensed_800ExtraBold', fontSize: 40 * u, padding: 0,
               }, Platform.OS === 'web' ? ({ outlineStyle: 'none' } as object) : null]}
             />
-            <View style={{ position: 'absolute', left: 0, right: 0, top: 575 * k * u, flexDirection: 'row', justifyContent: 'center', gap: 8 * u }}>
-              {onCancel ? <Button label="Back" onPress={onCancel} w={184} size={22} art={SKIN['btn-wide-red']} /> : null}
-              <Button label="Surprise me" onPress={() => { playSfx('ui_open'); setName(pick(FIRST) + pick(LAST)); }} w={onCancel ? 184 : 230} size={onCancel ? 22 : 26} art={SKIN['btn-wide-blue']} />
-              <Button label="That's me!" onPress={finish} disabled={!ok} w={onCancel ? 184 : 230} size={onCancel ? 22 : 26} style={{ opacity: ok ? 1 : 0.5 }} />
+            <View style={{ position: 'absolute', left: 0, right: 0, top: 612 * k * u, flexDirection: 'row', justifyContent: 'center', gap: 8 * u }}>
+              {onCancel ? <Button label="Back" onPress={onCancel} w={184} art={SKIN['btn-wide-red']} /> : null}
+              <Button label="Surprise me" onPress={() => { playSfx('ui_open'); setName(pick(FIRST) + pick(LAST)); }} w={onCancel ? 184 : 230} art={SKIN['btn-wide-blue']} />
+              <Button label="That's me!" onPress={finish} disabled={!ok} w={onCancel ? 184 : 230} style={{ opacity: ok ? 1 : 0.5 }} />
             </View>
           </Skin>
         </View>
@@ -112,7 +112,7 @@ export function Coach({ lesson, name, now, spot, onSkip }: { onSkip: () => void;
   const i = step.i;
   useEffect(() => { if (next) setStep({ i: i + 1, at: t }); }, [next, i]);
   const text = useMemo(() => line?.say.replace('{name}', name || 'friend') ?? '', [line, name]);
-  const skip = <Button label="Skip tutorial" onPress={onSkip} w={210} size={23} art={SKIN['btn-wide-red']} style={{ position: 'absolute', right: 6 * u, top: (up ? 82 : 96) * u }} />;
+  const skip = <Button label="Skip tutorial" onPress={onSkip} w={226} art={SKIN['btn-wide-red']} style={{ position: 'absolute', right: 6 * u, top: (up ? 88 : 96) * u }} />;
   if (!line) return skip;
   const p = line.at ? spot(line.at) : null;
   return (

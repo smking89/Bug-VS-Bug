@@ -41,8 +41,8 @@ export function GearTab({ bug, top, foot, onChange }: { bug: UnitId; top: number
   const on = !!seen && outfit[bug]?.[slot] === seen;
   const canMerge = !!seen && !!nextTier(seen) && gear[seen]! >= 2;
   // The four slots stand beside the list, or upright in a row above it.
-  const rail = up ? 0 : 318, cols = Math.floor((w - rail - 30) / 158), cw = (w - rail - 30) / cols;
-  const slotH = up ? ((w - 44) / 4) / SHAPE.card : Math.min(124, (h - top - foot) / 2 - 34), slotW = slotH * SHAPE.card;
+  const rail = up ? 0 : 318, cols = Math.floor((w - rail - 30) / 172), cw = (w - rail - 30) / cols;
+  const slotH = up ? ((w - 44) / 4) / SHAPE.card : Math.min(124, (h - top - foot) / 2 - 38), slotW = slotH * SHAPE.card;
   const from = up ? top + slotH + 42 : top;
   const put = () => {
     const now = getSave();
@@ -70,7 +70,7 @@ export function GearTab({ bug, top, foot, onChange }: { bug: UnitId; top: number
               <View style={{ width: slotW * u, height: slotH * u, transform: [{ scale: on ? 1.04 : 0.96 }] }}>
                 <Skin art={SKIN[on ? 'team-slot' : 'team-slot-empty']}>
                   <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center' }}>
-                    {has ? <GearPicture gear={has} size={slotH * 0.66} /> : <><View style={{ position: 'absolute', opacity: 0.16 }}><GearPicture gear={s === 'armor' ? 'helmet-3' : s === 'weapon' ? 'scythe-3' : s === 'weapon2' ? 'cannon-3' : 'lance-3'} size={slotH * 0.62} /></View><T size={20} color={STEEL} shade>EMPTY</T>{half ? <T size={16} bold={false} color={STEEL}>half power</T> : null}</>}
+                    {has ? <GearPicture gear={has} size={slotH * 0.66} /> : <><View style={{ position: 'absolute', opacity: 0.16 }}><GearPicture gear={s === 'armor' ? 'helmet-3' : s === 'weapon' ? 'scythe-3' : s === 'weapon2' ? 'cannon-3' : 'lance-3'} size={slotH * 0.62} /></View><T size={20} color={STEEL} shade>EMPTY</T>{half && !up ? <T size={16} bold={false} color={STEEL}>half power</T> : null}</>}
                   </View>
                 </Skin>
               </View>
@@ -107,11 +107,11 @@ export function GearTab({ bug, top, foot, onChange }: { bug: UnitId; top: number
       <View style={{ position: 'absolute', left: 24 * u, right: 12 * u, bottom: 0, height: foot * u, flexDirection: up ? 'column' : 'row', alignItems: up ? 'stretch' : 'center', justifyContent: 'center', gap: (up ? 2 : 10) * u }}>
         <View style={up ? null : { flex: 1 }}>
           <T size={26} color={GOLD} shade lines={1}>{seen ? gearName(seen).toUpperCase() : SLOT_NAME[slot].toUpperCase()}</T>
-          <T size={22} bold={false} lines={1}>{seen ? gearNote(seen, slot === 'weapon' || side === 'armor' ? 1 : EXTRA_WEAPON) : 'Each bug carries three weapons and one armor.'}</T>
+          <T size={24} bold={false} lines={up ? 2 : 1}>{seen ? gearNote(seen, slot === 'weapon' || side === 'armor' ? 1 : EXTRA_WEAPON) : 'Each bug carries three weapons and one armor.'}</T>
         </View>
         <View style={{ flexDirection: 'row', justifyContent: 'center', gap: 10 * u }}>
-        {canMerge ? <Button label="Merge two" onPress={merge} w={204} size={23} art={SKIN['btn-wide-blue']} /> : null}
-        {seen ? <Button label={on ? 'Take off' : 'Put on'} onPress={put} w={204} size={25} art={SKIN[on ? 'btn-wide-red' : 'btn-wide-green']} /> : null}
+        {canMerge ? <Button label="Merge two" onPress={merge} w={226} art={SKIN['btn-wide-blue']} /> : null}
+        {seen ? <Button label={on ? 'Take off' : 'Put on'} onPress={put} w={226} art={SKIN[on ? 'btn-wide-red' : 'btn-wide-green']} /> : null}
         </View>
       </View>
     </>

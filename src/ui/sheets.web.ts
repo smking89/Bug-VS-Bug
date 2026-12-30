@@ -22,7 +22,7 @@ async function load(src: ImageSourcePropType, s: Sheet, cols: number, rows: numb
   s.full = img.naturalWidth / cols;
   const fw = Math.min(Math.round(w), Math.round(s.full)), fh = Math.min(Math.round(h), Math.round(img.naturalHeight / rows));
   let pic: Sheet['pic'] = img;
-  try { pic = await createImageBitmap(img, { resizeWidth: fw * cols, resizeHeight: fh * rows, resizeQuality: 'medium' }); } catch { /* an older browser draws the original */ }
+  try { pic = await createImageBitmap(img, { resizeWidth: fw * cols, resizeHeight: fh * rows, resizeQuality: 'high' }); } catch { /* an older browser draws the original */ }
   const old = s.pic;
   s.pic = pic;
   s.fw = pic === img ? s.full : fw;
@@ -50,7 +50,7 @@ export function sheetFor(src: ImageSourcePropType, cols: number, rows: number, w
   let s = sheets.get(src);
   if (!s) { s = { pic: null, fw: 0, fh: 0, full: Infinity, busy: false, used: 0 }; sheets.set(src, s); }
   s.used = performance.now();
-  if (!s.busy && s.fw < s.full - 1 && s.fw < w * 0.85) {
+  if (!s.busy && s.fw < s.full - 1 && s.fw < w * 0.96) {
     s.busy = true;
     const mine = s;
     // One at a time, so several new bugs never hold up the same frame.

@@ -872,6 +872,7 @@ export const SKIN = {
   'name-entry': require('../assets/art/ui-art/name-entry.webp'),
   'name-plate': require('../assets/art/ui-art/name-plate.webp'),
   'lock': require('../assets/art/ui-art/lock.webp'),
+  'text-field': require('../assets/art/ui-art/text-field.webp'),
   'banner-victory': require('../assets/art/ui-art/banner-victory.webp'),
   'banner-defeat': require('../assets/art/ui-art/banner-defeat.webp'),
   background: require('../assets/art/board/background.jpg'),

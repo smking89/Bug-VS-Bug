@@ -3,15 +3,15 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { Image, PanResponder, Pressable, View } from 'react-native';
 import { POWER_ICON, SKIN } from '../art';
 import { playSfx } from '../audio/sfx';
-import { kindsOf, type Power, type PowerId, POWER_IDS, POWER_SLOTS, powerName, POWERS } from '../game/data';
+import { kindsOf, type Power, type PowerId, POWER_IDS, powerName, POWERS } from '../game/data';
 import type { Battle } from '../game/engine';
 import { iconOf, LiveIcon } from './Live';
 import { Pulse } from './motion';
-import { Button, GOLD, SHAPE, SILVER, Skin, T } from './kit';
+import { Button, fitSize, GOLD, SHAPE, SILVER, Skin, T } from './kit';
 import { dragOf, type Stage, useStage } from './stage';
 
-const SLOT = 62, reach = SLOT + 1;
-export const trayOf = (s: Stage) => ({ x: s.up ? 12 : 434, y: s.up ? 90 : 16, slot: SLOT });
+/** Smaller on narrow tablets, where the top bar has less room. */
+export const trayOf = (s: Stage) => { const slot = s.up || s.w >= 1420 ? 76 : 60; return { x: s.up ? 8 : 432, y: s.up ? 98 : 10, slot }; };
 const MENU_MS = 3000;
 /** A mixed power-up shows half of each. */
 export function Icon({ power, size }: { power: Power; size: number }) {
@@ -60,7 +60,7 @@ export function PowerTray({ battle }: { battle: Battle }) {
         const { tier, until } = battle.active[id]!;
         const left = until - battle.time;
         return (
-          <View key={id} pointerEvents="none" accessibilityLabel={`${POWERS[id].name}, ${Math.ceil(left)} seconds left`} style={{ position: 'absolute', left: (up ? tray.x + reach * POWER_SLOTS + 6 + i * 74 : tray.x + i * 92) * u, top: (up ? 98 : 84) * u, flexDirection: 'row', alignItems: 'center' }}>
+          <View key={id} pointerEvents="none" accessibilityLabel={`${POWERS[id].name}, ${Math.ceil(left)} seconds left`} style={{ position: 'absolute', left: (tray.x + i * 92) * u, top: (up ? 178 : 90) * u, flexDirection: 'row', alignItems: 'center' }}>
             <Pulse from={1} to={left < 2 ? 0.2 : 1} seconds={0.22} style={{ flexDirection: 'row', alignItems: 'center' }}>
               <LiveIcon id={iconOf({ id, tier })} size={46} />
               <T size={27} color={GOLD} shade>{Math.ceil(left)}</T>
@@ -69,15 +69,15 @@ export function PowerTray({ battle }: { battle: Battle }) {
         );
       })}
       {p && open !== null ? (
-        <View style={{ position: 'absolute', left: (up ? 8 : tray.x - 40) * u, top: (up ? 156 : 86) * u, width: 400 * u, height: (400 / SHAPE.info) * u }}>
+        <View style={{ position: 'absolute', left: (up ? 8 : tray.x - 40) * u, top: (up ? 176 : 88) * u, width: 500 * u, height: (500 / SHAPE.info) * u }}>
           <Skin art={SKIN['panel-info']}>
-            <View style={{ flex: 1, paddingHorizontal: 44 * u, paddingTop: 64 * u }}>
-              <T size={p.with ? 18 : 25} color={GOLD} lines={1}>{powerName(p).toUpperCase()}</T>
-              <T size={19} bold={false} color={SILVER} lines={2}>{(p.id === 'nuke' && battle.nuked) || (p.id === 'wizard' && battle.wizarded) ? 'You already used one in this battle.' : p.with ? 'Does both at once.' : POWERS[p.id].blurb[p.tier - 1]}</T>
+            <View style={{ flex: 1, paddingHorizontal: 54 * u, paddingTop: 84 * u }}>
+              <T size={fitSize(powerName(p), 380, 29)} fit color={GOLD} lines={1}>{powerName(p).toUpperCase()}</T>
+              <T size={24} bold={false} color={SILVER} lines={2}>{(p.id === 'nuke' && battle.nuked) || (p.id === 'wizard' && battle.wizarded) ? 'You already used one in this battle.' : p.with ? 'Does both at once.' : POWERS[p.id].blurb[p.tier - 1]}</T>
               <View style={{ flexDirection: 'row', justifyContent: 'center', gap: 6 * u, marginTop: 5 * u }}>
-                <Button label="Use" w={twin >= 0 && others.length ? 106 : 132} size={21} onPress={() => { if (battle.usePower(open)) setOpen(null); else playSfx('place_denied'); }} />
-                {twin >= 0 ? <Button label="Merge" w={others.length ? 106 : 132} size={21} art={SKIN['btn-wide-blue']} onPress={() => { battle.mergePowers(open, twin); setOpen(twin); }} /> : null}
-                {others.length ? <Button label="Mix" w={twin >= 0 ? 106 : 132} size={21} art={SKIN['btn-wide-blue']} onPress={() => { playSfx('ui_confirm'); setOpen(null); setMixing(open); }} /> : null}
+                <Button label="Use" w={twin >= 0 && others.length ? 124 : 140} onPress={() => { if (battle.usePower(open)) setOpen(null); else playSfx('place_denied'); }} />
+                {twin >= 0 ? <Button label="Merge" w={others.length ? 124 : 140} art={SKIN['btn-wide-blue']} onPress={() => { battle.mergePowers(open, twin); setOpen(twin); }} /> : null}
+                {others.length ? <Button label="Mix" w={twin >= 0 ? 124 : 140} art={SKIN['btn-wide-blue']} onPress={() => { playSfx('ui_confirm'); setOpen(null); setMixing(open); }} /> : null}
               </View>
             </View>
           </Skin>
@@ -89,7 +89,7 @@ export function PowerTray({ battle }: { battle: Battle }) {
 
 function Slot({ i, power, lit, shine, onTap, onDrop }: { i: number; power: Power | null; lit: boolean; shine: boolean; onTap: () => void; onDrop: (to: number) => boolean }) {
   const stage = useStage();
-  const { u } = stage;
+  const { u } = stage, SLOT = trayOf(stage).slot;
   const [pull, setPull] = useState<{ x: number; y: number } | null>(null);
   const act = useRef({ onTap, onDrop, stage });
   act.current = { onTap, onDrop, stage };
@@ -101,12 +101,12 @@ function Slot({ i, power, lit, shine, onTap, onDrop }: { i: number; power: Power
       setPull(null);
       const d = dragOf(act.current.stage, g);
       if (Math.hypot(d.x, d.y) < 12) { act.current.onTap(); return; }
-      const to = i + Math.round(d.x / reach);
+      const to = i + Math.round(d.x / trayOf(act.current.stage).slot);
       if (to !== i && Math.abs(d.y) < 60) act.current.onDrop(to);
     },
     onPanResponderTerminate: () => setPull(null),
   }), [i]);
-  const box = { position: 'absolute', left: (trayOf(stage).x + i * reach) * u, top: trayOf(stage).y * u, width: SLOT * u, height: SLOT * u } as const;
+  const box = { position: 'absolute', left: (trayOf(stage).x + i * SLOT) * u, top: trayOf(stage).y * u, width: SLOT * u, height: SLOT * u } as const;
   return (
     <>
       <View pointerEvents="none" style={[box, { padding: 7 * u }]}><View style={{ flex: 1, borderRadius: 40 * u, backgroundColor: '#0b0a08b0', borderWidth: 3 * u, borderColor: '#4c3a1c' }} /></View>

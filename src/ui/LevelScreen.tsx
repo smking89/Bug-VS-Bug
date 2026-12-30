@@ -7,7 +7,7 @@ import { playSfx } from '../audio/sfx';
 import { CHAPTERS, type Level, LEVELS, openUpTo } from '../game/campaign';
 import { ENEMIES, type EnemyId } from '../game/data';
 import { useSave } from '../save';
-import { Button, GOLD, SHAPE, Skin, STEEL, T, Word } from './kit';
+import { Button, CardWords, GOLD, SHAPE, Skin, STEEL, T, Word } from './kit';
 import { Coins } from './ShopScreen';
 import { useStage } from './stage';
 
@@ -40,14 +40,14 @@ export function LevelScreen({ onBack, onPlay }: { onBack: () => void; onPlay: (l
   const open = openUpTo(campaign), chapter = CHAPTERS[0];
   const [n, setN] = useState(open);
   const level = LEVELS[n - 1], done = !!campaign[n - 1];
-  const foot = up ? 262 : 168, top = 92, cols = up ? 2 : 4;
-  const cardH = Math.min((h - top - foot) / (chapter.levels.length / cols) - 6, 290, ((w - 60) / cols - 8) / SHAPE.card), cardW = cardH * SHAPE.card;
+  const foot = up ? 300 : 172, top = 98, cols = up ? 2 : 4;
+  const cardH = Math.min((h - top - foot) / (chapter.levels.length / cols) - 6, 290, ((w - 60) / cols - 8) / SHAPE.bug), cardW = cardH * SHAPE.bug;
   const total = campaign.reduce((a, b) => a + b, 0);
   return (
     <View style={{ position: 'absolute', left: 0, top: 0, right: 0, bottom: 0 }}>
       <View style={{ position: 'absolute', left: -600 * u, right: -600 * u, top: -300 * u, bottom: -300 * u, backgroundColor: '#050604a0' }} />
       <View style={{ height: top * u, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 12 * u }}>
-        <Button label="Back" onPress={onBack} w={190} size={25} art={SKIN['btn-wide-red']} />
+        <Button label="Back" onPress={onBack} w={190} art={SKIN['btn-wide-red']} />
         <View style={{ alignItems: 'center' }}>
           <Word word="campaign" text="Campaign" h={50} maxW={up ? 300 : 420} />
           <T size={25} shade>{`Chapter 1: ${chapter.name}`}</T>
@@ -67,13 +67,13 @@ export function LevelScreen({ onBack, onPlay }: { onBack: () => void; onPlay: (l
                 style={{ width: cardW * u, height: cardH * u, transform: [{ scale: on ? 1.04 : 1 }] }}
               >
                 <Skin art={SKIN[on ? 'bug-card-selected' : 'bug-card']}>
-                  <View style={{ position: 'absolute', left: cardW * 0.07 * u, right: cardW * 0.07 * u, top: cardH * 0.11 * u, height: cardH * 0.54 * u, alignItems: 'center', overflow: 'hidden' }}>
+                  <View style={{ position: 'absolute', left: cardW * 0.07 * u, right: cardW * 0.07 * u, top: cardH * 0.09 * u, height: cardH * 0.43 * u, alignItems: 'center', overflow: 'hidden' }}>
                     <Image source={ENEMY_ART[FACES[l.n] ?? faceOf(l)].still} resizeMode="contain" fadeDuration={0} style={{ width: cardH * (l.boss ? 0.9 : 0.66) * u, height: cardH * (l.boss ? 0.9 : 0.66) * u, marginTop: -cardH * (l.boss ? 0.24 : 0.1) * u }} tintColor={shut ? '#0a0c0a' : undefined} />
                   </View>
                   <View style={{ position: 'absolute', left: cardW * 0.09 * u, top: cardH * 0.12 * u }}><T size={cardH * 0.2} color={shut ? STEEL : GOLD} shade>{l.n}</T></View>
-                  {shut ? <Image source={SKIN.lock} resizeMode="contain" style={{ position: 'absolute', left: (cardW / 2 - cardH * 0.15) * u, top: cardH * 0.22 * u, width: cardH * 0.3 * u, height: cardH * 0.3 * u }} />
-                    : <View style={{ position: 'absolute', left: 0, right: 0, top: cardH * 0.5 * u, alignItems: 'center' }}><Stars n={campaign[l.n - 1] ?? 0} size={cardH * 0.17} /></View>}
-                  <View style={{ position: 'absolute', left: 0, right: 0, bottom: cardH * 0.105 * u, alignItems: 'center' }}><T size={cardH * 0.098} color={shut ? STEEL : undefined} lines={1} shade>{l.name.toUpperCase()}</T></View>
+                  {shut ? <Image source={SKIN.lock} resizeMode="contain" style={{ position: 'absolute', left: (cardW / 2 - cardH * 0.15) * u, top: cardH * 0.17 * u, width: cardH * 0.3 * u, height: cardH * 0.3 * u }} />
+                    : <View style={{ position: 'absolute', left: 0, right: 0, top: cardH * 0.4 * u, alignItems: 'center' }}><Stars n={campaign[l.n - 1] ?? 0} size={cardH * 0.15} /></View>}
+                  <CardWords name={l.name} w={cardW} h={cardH} color={shut ? STEEL : undefined} />
                 </Skin>
               </Pressable>
             </View>
@@ -87,7 +87,7 @@ export function LevelScreen({ onBack, onPlay }: { onBack: () => void; onPlay: (l
             <T size={24} bold={false}>{`${level.waves.length} waves`}</T>
             {[...new Set(level.weather)].map((x) => <Image key={x} source={WEATHER_ICON[x]} accessibilityLabel={x === 'rain' ? 'Rain' : 'Clear skies'} style={{ width: 40 * u, height: 40 * u }} />)}
           </View>
-          <T size={24} bold={false} lines={2}>{level.tip}</T>
+          <T size={26} bold={false} lines={2}>{level.tip}</T>
           <T size={20} bold={false} color={STEEL}>Keep all five Guardians for three stars, three of them for two.</T>
         </View>
         <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-evenly' }}>
@@ -98,7 +98,7 @@ export function LevelScreen({ onBack, onPlay }: { onBack: () => void; onPlay: (l
             {level.reward.gear ? <Image source={GEAR_ART[level.reward.gear].image} resizeMode="contain" style={{ width: 64 * u, height: 64 * u }} /> : null}
           </View>
         </View>
-        <Button label="Pick your team" onPress={() => onPlay(n)} w={300} size={26} />
+        <Button label="Pick your team" onPress={() => onPlay(n)} w={300} />
         </View>
       </View>
     </View>

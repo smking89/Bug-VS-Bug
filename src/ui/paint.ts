@@ -124,7 +124,9 @@ export function paintField(pen: Pen, battle: Battle, fx: readonly Fx[], selected
       pen.key(`g${g.lane}`);
       if (charging) shadow(pen, left, top, gs);
       const beat = charging && !hasStrip(art, 'charge') ? Math.sin(now * 40) * 4 * u : 0;
-      bug(pen, art, charging ? 'charge' : 'idle', charging ? now - g.startedAt : now, gs, { x: left + gs / 2, y: top + gs / 2 + beat, rot: charging ? (s.up ? TURN : 0.105) : 0, sx: charging ? 1.2 : 1, sy: charging ? 1.2 : 1 }, -gs / 2, -gs / 2);
+      // Upright they stand off their pedestals and look up the lane, at what is coming.
+      const ready = s.up && !charging, breath = ready ? Math.sin(now * 2 + g.lane) : 0;
+      bug(pen, ready ? { ...art, still: art.running ?? art.still, idle: undefined } : art, charging ? 'charge' : 'idle', charging ? now - g.startedAt : now, gs, { x: left + gs / 2, y: top + gs / 2 + beat + breath * 2 * u, rot: s.up ? TURN - 0.4 + breath * 0.02 : charging ? 0.105 : 0, sx: charging ? 1.2 : 1, sy: charging ? 1.2 : 1 }, -gs / 2, -gs / 2);
     } });
   }
 

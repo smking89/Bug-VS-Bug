@@ -14,7 +14,7 @@ import { Card, HEAVY, IMPACT_SIZE, Overlay, SLOW, Types } from './BattleScreen';
 import { buzz } from './buzz';
 import { Tiles } from './Field';
 import { type Fx, lifeOf } from './fx';
-import { Button, GOLD, Panel, SHAPE, SILVER, Skin, T, Word } from './kit';
+import { Button, fitSize, GOLD, Panel, SHAPE, SILVER, Skin, T, Word } from './kit';
 import { groundKey, Lawn } from './Lawn';
 import { iconOf, Live, LiveIcon } from './Live';
 import { mergeShow, rarityOf } from './merges';
@@ -24,7 +24,7 @@ import { Icon } from './Powers';
 import { SettingsScreen } from './SettingsScreen';
 import { Coins } from './ShopScreen';
 import { countFrame, newBattleSpeed, spend } from './speed';
-import { type Stage, useStage } from './stage';
+import { barOf, type Stage, useStage } from './stage';
 import { paintsGround, Surface, type SurfaceHandle } from './Surface';
 import { SpeedLabel } from './TestTools';
 
@@ -36,30 +36,26 @@ const barKey = (c: Clash) => [
 ].join('|');
 const clockOf = (s: number) => `${Math.floor(Math.ceil(s) / 60)}:${String(Math.ceil(s) % 60).padStart(2, '0')}`;
 /** Where the scoreboard and the power-ups go. */
-const placesOf = ({ up, w }: Stage) => { const board = up ? 366 : Math.min(500, w - 780); return { board, boardX: up ? 186 : (w - board) / 2, trayX: up ? 12 : 226, trayY: up ? 90 : 16 }; };
+const placesOf = ({ up, w }: Stage) => { const board = up ? 412 : Math.min(500, w - 840); return { board, boardX: up ? 204 : (w - board) / 2 + 10, trayX: up ? 10 : 222, trayY: up ? 100 : 12, slot: up ? 74 : 76 }; };
 
 export function ClashScreen({ team, onRestart, onQuit }: { team: UnitId[]; onRestart: () => void; onQuit: () => void }) {
   const [level, setLevel] = useState<Difficulty | null>(null);
   return level ? <Match key={level} level={level} team={team} onRestart={onRestart} onQuit={onQuit} /> : (
-    <Overlay title="Team deathmatch" head={<Live name="mode-team-deathmatch" w={300} />}>
-      <T size={23} bold={false} style={{ textAlign: 'center' }}>Tap a bug, then a lane, and it marches. First to 50 points.</T>
-      {DIFFICULTIES.map((d) => (
-        <View key={d} style={{ flexDirection: 'row', alignItems: 'center' }}>
-          <Choice d={d} onPress={() => { playSfx('ui_confirm'); setLevel(d); }} />
-        </View>
-      ))}
-      <Button label="Back" onPress={() => { playSfx('ui_close'); onQuit(); }} w={170} size={24} art={SKIN['btn-wide-blue']} />
+    <Overlay title="Team deathmatch" head={<Live name="mode-team-deathmatch" w={290} />}>
+      <T size={25} bold={false} style={{ textAlign: 'center' }}>Tap a bug, then a lane, and it marches. First to 50 points wins.</T>
+      <View style={{ flexDirection: 'row' }}>{DIFFICULTIES.map((d) => <Choice key={d} d={d} onPress={() => { playSfx('ui_confirm'); setLevel(d); }} />)}</View>
+      <Button label="Back" onPress={() => { playSfx('ui_close'); onQuit(); }} w={190} art={SKIN['btn-wide-blue']} />
     </Overlay>
   );
 }
 function Choice({ d, onPress }: { d: Difficulty; onPress: () => void }) {
-  const { u } = useStage(), x = DIFFICULTY[d];
+  const x = DIFFICULTY[d];
   return (
-    <>
-      <Button label={x.name} onPress={onPress} w={184} size={26} art={SKIN[d === 'hard' ? 'btn-wide-red' : 'btn-wide-green']} />
-      <View style={{ width: 200 * u }}><T size={22} bold={false} lines={1}>{x.note}</T></View>
-      <Coins n={x.coins} />
-    </>
+    <View style={{ alignItems: 'center' }}>
+      <Button label={x.name} onPress={onPress} w={206} art={SKIN[d === 'hard' ? 'btn-wide-red' : 'btn-wide-green']} />
+      <T size={23} bold={false} lines={1}>{x.note}</T>
+      <Coins n={x.coins} size={30} />
+    </View>
   );
 }
 
@@ -196,13 +192,11 @@ function Match({ level, team, onRestart, onQuit }: { level: Difficulty; team: Un
     else if (did === 'poor') say(`${name} costs ${cost} Nectar`); else if (did === 'recharging') say(`${name} is still recharging`);
   }, [card, clash, say]);
 
-  const { board, boardX, trayX, trayY } = placesOf(stage), now = clash.time, k = board / 1600;
-  const pill = up ? 180 : 212, infoW = up ? 310 : 272, infoH = infoW / SHAPE.info, sendW = up ? 288 : 236, sendH = sendW / SHAPE.ready, lefty = settings.hand === 'left';
-  const cardsX = up ? 6 : lefty ? sendW + 14 : infoW + 14, cardsW = up ? w - 12 : w - infoW - sendW - 28, cardW = Math.min(156, cardsW / team.length), cardH = (cardW - 4) / SHAPE.card;
-  const cardsLeft = cardsX + (cardsW - cardW * team.length) / 2, barY = h - 6 - cardH - (up ? sendH + 2 : 0);
+  const { board, boardX, trayX, trayY, slot } = placesOf(stage), now = clash.time, k = board / 1600;
+  const pill = up ? 196 : 212, nut = 90, lefty = settings.hand === 'left', { infoW, infoH, goW: sendW, goH: sendH, cardW, cardH, cardsLeft, barY } = barOf(stage, team.length, lefty);
   const about = card && card !== 'guardian' ? UNITS[card] : null, offer = clash.offer.blue, used = clash.guardianUsed.blue;
   const number = (box: number[], text: string, size: number, color = '#fff') => (
-    <View style={{ position: 'absolute', left: box[0] * k * u, top: box[1] * k * u, width: box[2] * k * u, height: box[3] * k * u, alignItems: 'center', justifyContent: 'center' }}><T size={size} color={color} shade lines={1}>{text}</T></View>
+    <View style={{ position: 'absolute', left: box[0] * k * u, top: box[1] * k * u, width: box[2] * k * u, height: box[3] * k * u, alignItems: 'center', justifyContent: 'center' }}><T size={size} fit color={color} shade lines={1}>{text}</T></View>
   );
   const active = POWER_IDS.filter((id) => clash.powerOn('blue', id));
   const tiles = <Tiles placing={card} open={LANES} taken={FREE} onTile={onTile} onDrag={noDrag} />;
@@ -224,30 +218,29 @@ function Match({ level, team, onRestart, onQuit }: { level: Difficulty; team: Un
         <Live name="scoreboard" w={board} />
         {number([266, 130, 330, 160], `${clash.score.blue}`, up ? 34 : 46)}
         {number([1004, 130, 330, 160], `${clash.score.red}`, up ? 34 : 46)}
-        {number([660, 105, 280, 110], clash.left > 0 ? clockOf(clash.left) : 'LAST', up ? 24 : 33, clash.double ? '#ff7a63' : GOLD)}
-        {number([660, 210, 280, 70], `to ${CLASH.goal}`, up ? 14 : 18, SILVER)}
+        {number([660, 105, 280, 180], clash.left > 0 ? clockOf(clash.left) : 'LAST', up ? 33 : 42, clash.double ? '#ff7a63' : GOLD)}
       </View>
-      <Button label="Pause" onPress={() => { playSfx('ui_open'); setPaused(true); }} w={78} h={78 / SHAPE.square} art={SKIN['btn-pause']} style={{ position: 'absolute', left: (w - (up ? 80 : 82)) * u, top: (up ? 2 : 8) * u }}><View /></Button>
+      <Button label="Pause" onPress={() => { playSfx('ui_open'); setPaused(true); }} w={nut} h={nut / SHAPE.square} art={SKIN['btn-pause']} style={{ position: 'absolute', left: (w - nut - 4) * u, top: (up ? 0 : 4) * u }}><View /></Button>
 
       {/* Power-ups: those in hand, and the two on offer */}
       {clash.powers.blue.map((p, i) => (
-        <View key={i} style={{ position: 'absolute', left: (trayX + i * 63) * u, top: trayY * u, width: 62 * u, height: 62 * u }}>
+        <View key={i} style={{ position: 'absolute', left: (trayX + i * slot) * u, top: trayY * u, width: slot * u, height: slot * u }}>
           <View pointerEvents="none" style={{ position: 'absolute', left: 7 * u, top: 7 * u, right: 7 * u, bottom: 7 * u, borderRadius: 40 * u, backgroundColor: '#0b0a08b0', borderWidth: 3 * u, borderColor: '#4c3a1c' }} />
-          {p ? <Pressable testID={`power-${i}`} accessibilityRole="button" accessibilityLabel={`Use ${POWERS[p.id].name}, tier ${p.tier}`} onPress={() => { if (clash.use('blue', i)) redraw((n) => n + 1); else say('No enemies to use it on'); }}><Icon power={p} size={62} /></Pressable> : null}
+          {p ? <Pressable testID={`power-${i}`} accessibilityRole="button" accessibilityLabel={`Use ${POWERS[p.id].name}, tier ${p.tier}`} onPress={() => { if (clash.use('blue', i)) redraw((n) => n + 1); else say('No enemies to use it on'); }}><Icon power={p} size={slot - 2} /></Pressable> : null}
         </View>
       ))}
       {active.map((id, i) => (
-        <View key={id} pointerEvents="none" style={{ position: 'absolute', left: (up ? 12 + i * 74 : trayX + i * 90) * u, top: (up ? 156 : 82) * u, flexDirection: 'row', alignItems: 'center' }}>
+        <View key={id} pointerEvents="none" style={{ position: 'absolute', left: (up ? 12 + i * 74 : trayX + i * 90) * u, top: (up ? 182 : 92) * u, flexDirection: 'row', alignItems: 'center' }}>
           <LiveIcon id={iconOf({ id, tier: clash.active.blue[id]!.tier })} size={44} /><T size={26} color={GOLD} shade>{Math.ceil(clash.active.blue[id]!.until - now)}</T>
         </View>
       ))}
       {offer && !clash.over ? (
-        <View style={{ position: 'absolute', left: (up ? 330 : boardX + board + 6) * u, top: (up ? 82 : 6) * u, flexDirection: 'row', alignItems: 'center', gap: 6 * u }}>
-          <View style={{ width: (up ? 104 : 76) * u, alignItems: 'center' }}><T size={up ? 22 : 20} color={GOLD} shade>PICK ONE</T><T size={20} shade>{Math.max(1, Math.ceil(offer.until - now))}</T></View>
+        <View style={{ position: 'absolute', left: (up ? 300 : boardX + board + 2) * u, top: (up ? 92 : 2) * u, flexDirection: 'row', alignItems: 'center', gap: 6 * u }}>
+          <View style={{ width: (up ? 100 : 66) * u, alignItems: 'center' }}><T size={24} color={GOLD} shade style={{ textAlign: 'center' }}>{up ? 'PICK ONE' : 'PICK\nONE'}</T><T size={24} shade>{Math.max(1, Math.ceil(offer.until - now))}</T></View>
           {offer.two.map((p, i) => (
-            <Pressable key={i} testID={`offer-${i}`} accessibilityRole="button" accessibilityLabel={`Take ${POWERS[p.id].name}, tier ${p.tier}`} onPress={() => { if (clash.pick('blue', i)) redraw((n) => n + 1); }} style={{ alignItems: 'center', width: (up ? 112 : 84) * u }}>
-              <Pulse from={0.9} to={1} seconds={0.6}><Icon power={p} size={up ? 58 : 62} /></Pulse>
-              <T size={14} lines={1} shade>{POWERS[p.id].name}</T>
+            <Pressable key={i} testID={`offer-${i}`} accessibilityRole="button" accessibilityLabel={`Take ${POWERS[p.id].name}, tier ${p.tier}`} onPress={() => { if (clash.pick('blue', i)) redraw((n) => n + 1); }} style={{ alignItems: 'center', width: (up ? 146 : 122) * u }}>
+              <Pulse from={0.9} to={1} seconds={0.6}><Icon power={p} size={up ? 60 : 66} /></Pulse>
+              <T size={fitSize(POWERS[p.id].name, (up ? 146 : 122) * 1.08, 25)} fit lines={1} shade>{POWERS[p.id].name}</T>
             </Pressable>
           ))}
         </View>
@@ -258,20 +251,20 @@ function Match({ level, team, onRestart, onQuit }: { level: Difficulty; team: Un
         {about ? (
           <>
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 * u }}>
-              <View style={{ flex: 1 }}><T size={about.name.length > 15 ? 18 : 23} color={GOLD} lines={1}>{about.name.toUpperCase()}</T></View>
+              <View style={{ flex: 1 }}><T size={fitSize(about.name, infoW * 0.7 - 36 * about.types.length, 28)} fit color={GOLD} lines={1}>{about.name.toUpperCase()}</T></View>
               <Types types={about.types} size={34} />
             </View>
-            <T size={18} color={SILVER} bold={false} lines={3}>{about.makes ? 'Stays at home and makes Nectar.' : 'Tap a lane to send it. Twins that meet merge.'}</T>
+            <T size={23} color={SILVER} bold={false} lines={3}>{about.makes ? 'Stays at home and makes Nectar.' : 'Tap a lane to send it. Twins merge.'}</T>
           </>
-        ) : <T size={19} color={SILVER} bold={false}>{card ? 'Tap a lane. Your Guardian marches once per match.' : 'Beat a bug: 1 to 4 points. Reach the red side: 2 points.'}</T>}
+        ) : <T size={up ? 27 : 24} color={SILVER} bold={false}>{card ? 'Tap a lane. Your Guardian marches once per match.' : 'First to 50 points. Reach the red side for 2.'}</T>}
       </Panel>
       {team.map((id, i) => (
         <Card key={id} id={id} x={cardsLeft + i * cardW} y={barY} w={cardW - 4} h={cardH} selected={card === id} poor={clash.nectar.blue < UNITS[id].cost} wait={Math.ceil(clash.rechargeLeft('blue', id) * 20) / 20} onPress={choose} />
       ))}
       <Button label={`Apex Guardian, ${CLASH.guardianCost} Nectar`} disabled={used} onPress={() => choose('guardian')} w={sendW} h={sendH} art={SKIN[card === 'guardian' ? 'btn-ready-green' : 'btn-ready-red']} style={{ position: 'absolute', left: (lefty ? 4 : w - sendW - 4) * u, top: (h - sendH - 2) * u, opacity: used ? 0.5 : 1 }}>
         <View style={{ alignItems: 'center', paddingTop: 8 * u }}>
-          <Word word="apex-guardian" text="Apex Guardian" h={44} maxW={sendW * 0.62} />
-          <T size={20} color={!used && clash.nectar.blue < CLASH.guardianCost ? '#ff7a63' : GOLD} shade>{used ? 'Already sent' : `${CLASH.guardianCost} Nectar`}</T>
+          <Word word="apex-guardian" text="Apex Guardian" h={up ? 48 : 40} maxW={sendW * 0.64} />
+          <T size={25} color={!used && clash.nectar.blue < CLASH.guardianCost ? '#ff7a63' : GOLD} shade>{used ? 'Already sent' : `${CLASH.guardianCost} Nectar`}</T>
         </View>
       </Button>
 
@@ -292,23 +285,23 @@ function Match({ level, team, onRestart, onQuit }: { level: Difficulty; team: Un
       {tuning && !clash.over ? <SettingsScreen battle onClose={() => { playSfx('ui_close'); setTuning(false); }} /> : paused && !clash.over ? (
         <Overlay title="Paused" word="paused">
           <View style={{ flexDirection: 'row' }}>
-            <Button label="Resume" word="resume" onPress={() => { playSfx('ui_close'); setPaused(false); }} w={246} size={28} />
-            <Button label="Settings" word="settings" onPress={() => { playSfx('ui_open'); setTuning(true); }} w={246} size={28} art={SKIN['btn-wide-blue']} />
+            <Button label="Resume" word="resume" onPress={() => { playSfx('ui_close'); setPaused(false); }} w={270} />
+            <Button label="Settings" word="settings" onPress={() => { playSfx('ui_open'); setTuning(true); }} w={270} art={SKIN['btn-wide-blue']} />
           </View>
           <View style={{ flexDirection: 'row' }}>
-            <Button label="Restart" word="restart" onPress={onRestart} w={246} size={28} art={SKIN['btn-wide-blue']} />
-            <Button label="Quit" word="quit" onPress={onQuit} w={246} size={28} art={SKIN['btn-wide-red']} />
+            <Button label="Restart" word="restart" onPress={onRestart} w={270} art={SKIN['btn-wide-blue']} />
+            <Button label="Quit" word="quit" onPress={onQuit} w={270} art={SKIN['btn-wide-red']} />
           </View>
         </Overlay>
       ) : null}
       {clash.over ? (
         <Overlay title={clash.winner === 'blue' ? 'Victory' : 'Defeat'} word={clash.winner === 'blue' ? 'victory' : 'defeat'} ribbon={SKIN[clash.winner === 'blue' ? 'banner-victory' : 'banner-defeat']}>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 18 * u }}><T size={58} color="#8dff4a" shade>{clash.score.blue}</T><T size={30} color={GOLD} shade>TO</T><T size={58} color="#ff5a45" shade>{clash.score.red}</T></View>
-          <T size={26} bold={false} style={{ textAlign: 'center' }}>{clash.winner === 'blue' ? `Green wins! You beat ${clash.kills.blue} bugs.` : `Red wins this one. You beat ${clash.kills.blue} bugs.\nMerged bugs are worth more, but they hold a lane.`}</T>
+          <T size={25} bold={false} style={{ textAlign: 'center' }}>{clash.winner === 'blue' ? `Green wins! You beat ${clash.kills.blue} bugs.` : `Red wins this one. You beat ${clash.kills.blue} bugs.\nMerged bugs are worth more, but they hold a lane.`}</T>
           <Coins n={clash.winner === 'blue' ? DIFFICULTY[level].coins : LOST_COINS} />
           <View style={{ flexDirection: 'row' }}>
-            <Button label="Play again" word="play-again" onPress={onRestart} w={280} size={28} />
-            <Button label="Menu" word="menu" onPress={onQuit} w={280} size={28} art={SKIN['btn-wide-blue']} />
+            <Button label="Play again" word="play-again" onPress={onRestart} w={284} />
+            <Button label="Menu" word="menu" onPress={onQuit} w={284} art={SKIN['btn-wide-blue']} />
           </View>
         </Overlay>
       ) : null}

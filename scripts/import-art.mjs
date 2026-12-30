@@ -50,7 +50,7 @@ const UI = {
   'plaque-title': 'plaque-title', 'pill-resource': 'pill-resource',
   'bug-card': 'panel-info', 'bug-card-selected': 'panel-info',
   'speech-bubble': 'panel-info', 'panel-shop-card': 'panel-info', 'name-entry': 'panel-dialog', 'name-plate': 'panel-info', lock: 'btn-square',
-  'banner-victory': 'banner-victory', 'banner-defeat': 'banner-defeat',
+  'text-field': null, 'banner-victory': 'banner-victory', 'banner-defeat': 'banner-defeat',
 };
 const WORDS = ['training', 'cards', 'settings', 'campaign', 'play-again', 'resume', 'restart', 'quit', 'menu', 'battle', 'infinite-war', 'ready', 'fight', 'paused', 'victory', 'defeat', 'apex-guardian', 'team', 'shop', 'inventory', 'zombie-mode', 'earthquake'];
 const FPS = { idle: 8, walk: 10, attack: 16, death: 14, charge: 14, play: 20 };
@@ -74,6 +74,24 @@ const WEBP = { quality: 90, alphaQuality: 95, effort: 5 };
 const taken = new Map();
 /** Copies one picture in, once, however often it is asked for. */
 const share = (file, opts) => { const k = opts?.to ?? file; if (!taken.has(k)) taken.set(k, take(file, opts)); return taken.get(k); };
+/** Pieces made taller for thumbs and larger words: [height gained, the part that gives it, how evenly]. Horns and corners keep their shape. */
+const TALLER = { 'ui/btn-wide': [0.32, 0.36, 0.74], 'ui/bug-card': [0.26, 0.765, 0.885], 'ui/panel-dialog': [0.16, 0.42, 0.72] };
+async function tall(from, [gain, a, b]) {
+  const { data, info: { width: w, height: h } } = await sharp(from).ensureAlpha().raw().toBuffer({ resolveWithObject: true });
+  const H = Math.round(h * (1 + gain)), out = Buffer.alloc(w * H * 4), y0 = a * h, y1 = b * h, extra = H - h, span = y1 - y0;
+  // A row's place in the taller picture; the stretch swells smoothly towards the middle of the part.
+  const to = (y) => y + extra * (y <= y0 ? 0 : y >= y1 ? 1 : ((t) => t - Math.sin(2 * Math.PI * t) / (2 * Math.PI))((y - y0) / span));
+  for (let Y = 0, y = 0; Y < H; Y++) {
+    while (y < h - 1.001 && to(y + 0.02) < Y) y += 0.02;
+    const r = Math.floor(y), f = y - r, i = r * w * 4, j = Math.min(h - 1, r + 1) * w * 4, o = Y * w * 4;
+    for (let x = 0; x < w; x++) {
+      const p = data[i + x * 4 + 3] * (1 - f), q = data[j + x * 4 + 3] * f, s = p + q || 1;
+      for (let c = 0; c < 3; c++) out[o + x * 4 + c] = (data[i + x * 4 + c] * p + data[j + x * 4 + c] * q) / s;
+      out[o + x * 4 + 3] = p + q;
+    }
+  }
+  return sharp(out, { raw: { width: w, height: H, channels: 4 } }).png().toBuffer();
+}
 async function take(file, { width, to = file.replace(/\.png$/, '.webp'), jpg } = {}) {
   const from = join(src, file);
   if (!existsSync(from)) { missing.push(file); return null; }
@@ -82,7 +100,11 @@ async function take(file, { width, to = file.replace(/\.png$/, '.webp'), jpg } =
   // The player's team is green now; these were painted when it was blue.
   if (/flag-blue|scoreboard-plate/.test(file)) await (await logoGreen(from, Math.min(width ?? 9999, (await sharp(from).metadata()).width))).webp(WEBP).toFile(out);
   else if (jpg) await sharp(from).flatten({ background: '#6b4526' }).jpeg({ quality: 86 }).toFile(out);
-  else if (to.endsWith('.webp')) await sharp(from).resize({ width, withoutEnlargement: true }).webp(WEBP).toFile(out);
+  else if (to.endsWith('.webp')) {
+    const more = Object.entries(TALLER).find(([k]) => file.startsWith(k))?.[1], pic = sharp(more ? await tall(from, more) : from).resize({ width, withoutEnlargement: true });
+    // Frames, words and buttons are large and still: a light sharpening after the resize keeps their edges crisp.
+    await (file.startsWith('ui/') ? pic.sharpen({ sigma: 0.9, m1: 0.6, m2: 1.6 }) : pic).webp(WEBP).toFile(out);
+  }
   else copyFileSync(from, out);
   return `require('../assets/art/${to}')`;
 }
@@ -107,7 +129,7 @@ async function strip(file, pose) {
   return `{ sheet: ${await share(file)}, frames: ${frames}, fps: ${info?.fps ?? FPS[pose]}${extra}${dirname(file).startsWith('ui') || dirname(file).startsWith('icons') || dirname(file).startsWith('brand') ? '' : `, trim: ${await trimOf(join(src, file), info?.cols ?? frames, frames, width, height)}`} }`;
 }
 async function body(dir, name, poses, extra = {}) {
-  const parts = [`still: ${await take(`${dir}/${name}.png`, { width: 320 })}`];
+  const parts = [`still: ${await take(`${dir}/${name}.png`, { width: 512 })}`];
   for (const [k, f] of Object.entries(extra)) if (existsSync(join(src, f))) parts.push(`${k}: ${await take(f, { width: 320 })}`);
   for (const p of poses) { const s = await strip(`${dir}/${name}_${p}.png`, p); if (s) parts.push(`${p}: ${s}`); }
   return `  '${name}': {\n    ${parts.join(',\n    ')},\n  },`;
@@ -228,7 +250,7 @@ export const SKIN = {
 ${await table(Object.entries(UI), async ([n, old]) => {
   const name = existsSync(join(src, `ui/${n}.png`)) ? n : old;
   if (name !== n) waiting.push(n);
-  return `  '${n}': ${name ? await take(`ui/${name}.png`, { width: { nectar: 128, lock: 192, 'name-entry': 1100, 'speech-bubble': 1000, 'panel-dialog': 1440, 'plaque-title': 960, 'loading-bar': 1500 }[n] ?? 720, to: `ui-art/${n}.webp` }) : null},`;
+  return `  '${n}': ${name ? await take(`ui/${name}.png`, { width: { nectar: 128, lock: 192, 'name-entry': 1240, 'panel-dialog': 1440, 'plaque-title': 1200, 'loading-bar': 1500, 'panel-info': 1000, 'speech-bubble': 1400 }[n] ?? (n.startsWith('btn-wide') ? 900 : 720), to: `ui-art/${n}.webp` }) : null},`;
 })}
   background: ${await take('board/background.jpg')},
   night: ${await take('board/background-night.jpg')},

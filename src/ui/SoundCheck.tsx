@@ -38,9 +38,9 @@ export function SoundCheck({ muted, onUnmute, onClose }: { muted: boolean; onUnm
         : 'Heard nothing? The game is playing. Press volume up while a test plays, since media has its own volume.';
   return (
     <View accessibilityViewIsModal style={{ position: 'absolute', left: -400 * u, right: -400 * u, top: -400 * u, bottom: -400 * u, backgroundColor: '#050604d0', alignItems: 'center', justifyContent: 'center' }}>
-      <View style={{ width: 980 * u, height: (980 / SHAPE.dialog) * u, transform: [{ scale: Math.min(1, (w - 8) / 980) }] }}>
+      <View style={{ width: 880 * u, height: (880 / SHAPE.dialog) * u, transform: [{ scale: Math.min(1, (w - 8) / 880) }] }}>
         <Skin art={SKIN['panel-dialog']}>
-          <View style={{ flex: 1, alignItems: 'center', paddingTop: 226 * u, paddingHorizontal: 110 * u, gap: 2 * u }}>
+          <View style={{ flex: 1, alignItems: 'center', paddingTop: 200 * u, paddingHorizontal: 76 * u, gap: 2 * u }}>
             <T size={38} color={GOLD} shade>SOUND AND SPEED CHECK</T>
             {rows.map(([name, value, color]) => (
               <View key={name} style={{ flexDirection: 'row', width: '100%', gap: 14 * u }}>
@@ -50,11 +50,11 @@ export function SoundCheck({ muted, onUnmute, onClose }: { muted: boolean; onUnm
             ))}
             <T size={21} color={GOLD} bold={false} lines={2} style={{ textAlign: 'center', marginTop: 4 * u }}>{help}</T>
             <View style={{ flexDirection: 'row', marginTop: 4 * u }}>
-              <Button label="Test sound" onPress={() => run(checkSound, setShort)} disabled={busy} w={190} size={23} />
-              <Button label="Test music" onPress={() => run(checkMusic, setMusic)} disabled={busy} w={190} size={23} />
-              {muted ? <Button label="Turn on" onPress={onUnmute} w={190} size={23} art={SKIN['btn-wide-blue']} />
-                : <Button label="Restart" onPress={async () => { await restartSound(); setShort(START); setMusic(START); }} disabled={busy} w={190} size={23} art={SKIN['btn-wide-blue']} />}
-              <Button label="Back" onPress={onClose} w={190} size={23} art={SKIN['btn-wide-red']} />
+              <Button label="Test sound" onPress={() => run(checkSound, setShort)} disabled={busy} w={180} />
+              <Button label="Test music" onPress={() => run(checkMusic, setMusic)} disabled={busy} w={180} />
+              {muted ? <Button label="Turn on" onPress={onUnmute} w={180} art={SKIN['btn-wide-blue']} />
+                : <Button label="Restart" onPress={async () => { await restartSound(); setShort(START); setMusic(START); }} disabled={busy} w={180} art={SKIN['btn-wide-blue']} />}
+              <Button label="Back" onPress={onClose} w={180} art={SKIN['btn-wide-red']} />
             </View>
           </View>
         </Skin>

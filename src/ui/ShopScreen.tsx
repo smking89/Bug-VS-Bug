@@ -10,7 +10,7 @@ import { GEAR_ART } from '../gear.generated';
 import { BOARD_IDS, type BoardId, BOARDS, COAT_IDS, type CoatId, COATS, EFFECT_IDS, type EffectId, EFFECTS, EFFECTS_ON_SALE, priceOf, POWER_STOCK, type SkinId, SKIN_IDS, SKINS } from '../game/shop';
 import { getSave, updateSave, useSave } from '../save';
 import { iconOf, LiveIcon } from './Live';
-import { Button, GOLD, Head, headOf, SHAPE, Skin, STEEL, T, Word } from './kit';
+import { Button, fitSize, GOLD, Head, headOf, SHAPE, Skin, STEEL, T, Word } from './kit';
 import { useStage } from './stage';
 
 type Item = { key: string; name: string; note: string; price: number; image: number; power?: Power; skin?: SkinId; coat?: CoatId; board?: BoardId; effect?: EffectId; gear?: Gear };
@@ -40,8 +40,8 @@ export function ShopScreen({ battle, onClose }: { /** Set when the shop is opene
   const save = useSave(), { coins, powers } = save;
   const [tab, setTab] = useState<Tab>('power');
   const [seen, setSeen] = useState<Item>(GOODS.power[0]);
-  const cols = Math.floor((w - 40) / 200), cardW = (w - 40) / cols;
-  const foot = up ? 176 : 104, top = headOf({ up }) + 4;
+  const cols = Math.floor((w - 40) / 215), cardW = (w - 40) / cols;
+  const foot = up ? 212 : 118, top = headOf({ up }) + 4;
 
   const has = (g: Item) => (g.skin ? save.skins.includes(g.skin) : g.coat ? save.coats.includes(g.coat) : g.board ? save.boards.includes(g.board) : g.effect ? save.effects.includes(g.effect) : false);
   const using = (g: Item) => has(g) && (g.skin ? save.wearing[SKINS[g.skin].bug] === g.skin : g.coat ? save.coat === g.coat : g.board ? save.board === g.board : save.effect === g.effect);
@@ -83,10 +83,10 @@ export function ShopScreen({ battle, onClose }: { /** Set when the shop is opene
     <View accessibilityViewIsModal style={{ position: 'absolute', left: 0, top: 0, right: 0, bottom: 0 }}>
       <View style={{ position: 'absolute', left: -600 * u, right: -600 * u, top: -300 * u, bottom: -300 * u, backgroundColor: battle ? '#050604ee' : '#050604c8' }} />
       <Head
-        left={<Button label={battle ? 'Fight on' : 'Back'} onPress={onClose} w={180} size={25} art={SKIN[battle ? 'btn-wide-green' : 'btn-wide-red']} />}
+        left={<Button label={battle ? 'Fight on' : 'Back'} onPress={onClose} w={180} art={SKIN[battle ? 'btn-wide-green' : 'btn-wide-red']} />}
         title={<Word word="shop" text="Shop" h={60} maxW={130} />}
         tabs={([['power', 'Power-ups'], ['gear', 'Gear'], ['skin', 'Skins'], ['board', 'Boards'], ['effect', 'Effects']] as const).filter(([id]) => EFFECTS_ON_SALE || id !== 'effect').map(([id, label]) => (
-          <Button key={id} label={label} onPress={() => { playSfx('ui_confirm'); setTab(id); setSeen(GOODS[id][0]); }} w={up && !EFFECTS_ON_SALE ? 176 : up ? 142 : 156} size={20} art={SKIN[tab === id ? 'btn-wide-green' : 'btn-wide-blue']} style={{ opacity: tab === id ? 1 : 0.75 }} />
+          <Button key={id} label={label} onPress={() => { playSfx('ui_confirm'); setTab(id); setSeen(GOODS[id][0]); }} w={up && !EFFECTS_ON_SALE ? 176 : up ? 142 : 206} art={SKIN[tab === id ? 'btn-wide-green' : 'btn-wide-blue']} style={{ opacity: tab === id ? 1 : 0.75 }} />
         ))}
         right={<View style={{ minWidth: 150 * u, alignItems: 'flex-end' }}><Coins n={coins} size={32} /></View>}
       />
@@ -110,7 +110,7 @@ export function ShopScreen({ battle, onClose }: { /** Set when the shop is opene
                       <Image source={item.image} resizeMode="stretch" fadeDuration={0} style={{ position: 'absolute', width: cw * 2.2 * u, height: cw * 1.22 * u, left: -cw * 0.24 * u, top: -cw * 0.24 * u }} />
                     </View>
                   ) : <Image source={item.image} resizeMode="contain" fadeDuration={0} style={{ position: 'absolute', left: cw * (item.skin || item.coat ? 0.08 : 0.17) * u, top: ch * (item.skin || item.coat ? 0.18 : 0.25) * u, width: cw * (item.skin || item.coat ? 0.84 : 0.66) * u, height: cw * (item.skin || item.coat ? 0.84 : 0.66) * u }} />}
-                  <View style={{ position: 'absolute', left: cw * 0.08 * u, right: cw * 0.08 * u, top: ch * 0.665 * u, alignItems: 'center' }}><T size={cw * 0.108} lines={1} shade color={seen === item ? GOLD : undefined}>{item.name}</T></View>
+                  <View style={{ position: 'absolute', left: cw * 0.08 * u, right: cw * 0.08 * u, top: ch * 0.665 * u, alignItems: 'center' }}><T size={fitSize(item.name, cw * 0.86, cw * 0.135)} fit lines={1} shade color={seen === item ? GOLD : undefined}>{item.name}</T></View>
                   <View style={{ position: 'absolute', left: 0, right: 0, bottom: ch * 0.075 * u, height: ch * 0.13 * u, alignItems: 'center', justifyContent: 'center' }}>
                     {mine ? <T size={cw * 0.13} color="#241703">{on ? (item.skin || item.coat ? 'WORN' : 'IN USE') : 'OWNED'}</T>
                       : <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 * u }}><Image source={COIN} style={{ width: cw * 0.17 * u, height: cw * 0.17 * u }} /><T size={cw * 0.16} color="#241703">{item.price}</T></View>}
@@ -125,11 +125,11 @@ export function ShopScreen({ battle, onClose }: { /** Set when the shop is opene
       <View style={{ position: 'absolute', left: 24 * u, right: 24 * u, bottom: 0, height: foot * u, flexDirection: 'row', alignItems: 'center', gap: 18 * u }}>
         <View style={{ flex: 1 }}>
           <T size={30} color={GOLD} shade lines={1}>{seen.name.toUpperCase()}</T>
-          <T size={24} bold={false} lines={up ? 2 : 1}>{seen.note}</T>
-          <T size={20} bold={false} color={STEEL} lines={up ? 3 : 1}>{status}</T>
+          <T size={24} bold={false} lines={2}>{seen.note}</T>
+          <T size={22} bold={false} color={STEEL} lines={up ? 3 : 1}>{status}</T>
         </View>
-        {owned ? <Button label={worn ? 'Take off' : seen.skin || seen.coat ? 'Wear it' : 'Use it'} onPress={wear} w={250} size={30} art={SKIN[worn ? 'btn-wide-blue' : 'btn-wide-green']} />
-          : <Button label={short > 0 ? `${short} short` : `Buy for ${seen.price}`} onPress={buy} w={250} size={28} style={{ opacity: short > 0 || !room ? 0.55 : 1 }} />}
+        {owned ? <Button label={worn ? 'Take off' : seen.skin || seen.coat ? 'Wear it' : 'Use it'} onPress={wear} w={250} art={SKIN[worn ? 'btn-wide-blue' : 'btn-wide-green']} />
+          : <Button label={short > 0 ? `${short} short` : `Buy for ${seen.price}`} onPress={buy} w={250} style={{ opacity: short > 0 || !room ? 0.55 : 1 }} />}
       </View>
     </View>
   );

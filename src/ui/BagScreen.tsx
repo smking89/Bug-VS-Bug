@@ -6,7 +6,7 @@ import { GUARDIAN_ART, wornArt, type CardArt, CARDS, SKIN, TYPE_ICON } from '../
 import { playSfx } from '../audio/sfx';
 import { type GuardianId, GUARDIANS, LANES, TEAM_SIZE, type UnitId, UNITS } from '../game/data';
 import { updateSave, useSave } from '../save';
-import { Button, GOLD, Head, headOf, SHAPE, Skin, STEEL, T, Word } from './kit';
+import { Button, CardName, GOLD, Head, headOf, SHAPE, Skin, STEEL, T, Word } from './kit';
 import { GearTab, WornBadge } from './GearTab';
 import { COMBOS } from '../game/combos';
 import { LayoutsTab } from './LayoutsTab';
@@ -50,21 +50,21 @@ export function BagScreen({ team, onSwap, onClose, onBattle, during, onGear }: {
   }, [guard, lane]);
   const def = guarding ? { ...GUARDIANS[guard[lane]], types: [] } : UNITS[seen];
   const slotW = up ? Math.min(146, (w - 50) / TEAM_SIZE) : 146, slotH = slotW / SHAPE.card;
-  const cols = Math.floor((w - 40) / 138);
+  const cols = Math.floor((w - 40) / 215);
   const cardW = (w - 40) / cols;
-  const head = headOf({ up }) + 4, top = head + slotH + 14, foot = up ? 126 : 74, list = tab === 'gear' && up ? 152 : foot;
+  const head = headOf({ up }) + 4, top = head + slotH + 14, foot = up ? 176 : 84, list = tab === 'gear' ? (up ? 184 : 104) : foot;
   return (
     <View accessibilityViewIsModal style={{ position: 'absolute', left: 0, top: 0, right: 0, bottom: 0 }}>
       <View style={{ position: 'absolute', left: -600 * u, right: -600 * u, top: -300 * u, bottom: -300 * u, backgroundColor: during ? '#050604ee' : '#050604c8' }} />
       <Head
-        left={during ? undefined : <Button label="Back" onPress={onClose} w={200} size={27} art={SKIN['btn-wide-red']} />}
+        left={during ? undefined : <Button label="Back" onPress={onClose} w={200} art={SKIN['btn-wide-red']} />}
         title={during ? <Word word="team" text="Team" h={66} maxW={220} /> : null}
         tabs={TABS.filter(([id]) => !during || id === 'bugs' || id === 'gear').map(([id, label]) => (
-          <Button key={id} label={label} onPress={() => { playSfx('ui_confirm'); setTab(id); }} w={up ? 176 : 196} size={up ? 21 : 24} art={SKIN[tab === id ? 'btn-wide-green' : 'btn-wide-blue']} style={{ opacity: tab === id ? 1 : 0.75 }} />
+          <Button key={id} label={label} onPress={() => { playSfx('ui_confirm'); setTab(id); }} w={up ? 176 : 206} art={SKIN[tab === id ? 'btn-wide-green' : 'btn-wide-blue']} style={{ opacity: tab === id ? 1 : 0.75 }} />
         ))}
-        right={onBattle ? <Button label="Battle!" onPress={onBattle} w={230} size={30} /> : <Button label={during ? 'Fight on' : 'Done'} onPress={onClose} w={230} size={29} />}
+        right={onBattle ? <Button label="Battle!" onPress={onBattle} w={230} /> : <Button label={during ? 'Fight on' : 'Done'} onPress={onClose} w={230} />}
       />
-      {tab === 'layouts' ? <LayoutsTab top={head + 4} foot={up ? 92 : foot} /> : <>
+      {tab === 'layouts' ? <LayoutsTab top={head + 4} foot={up ? 112 : 104} /> : <>
       <View style={{ position: 'absolute', left: 0, right: 0, top: head * u, flexDirection: 'row', justifyContent: 'center', gap: (up ? 4 : 8) * u }}>
         {guarding ? guard.map((id, i) => (
           <Pressable
@@ -111,9 +111,9 @@ export function BagScreen({ team, onSwap, onClose, onBattle, during, onGear }: {
           <View style={{ flexDirection: 'row' }}>{def.types.map((t) => <Image key={t} source={TYPE_ICON[t]} accessibilityLabel={t} style={{ width: 40 * u, height: 40 * u }} />)}</View>
         </View>
         <View style={up ? null : { flex: 1 }}>
-          <T size={24} bold={false} lines={1}>{def.blurb}</T>
-          {!guarding && COMBOS.some((c) => c.bugs.includes(seen)) ? <T size={19} bold={false} color="#8dff4a" lines={1}>{COMBOS.filter((c) => c.bugs.includes(seen)).map((c) => c.note).join(' ')}</T> :
-          <T size={20} bold={false} color={STEEL} lines={1}>{guarding ? 'Pick a lane, then the Guardian that stands in front of it.' : during ? 'Pick a slot, then a bug. A bug you swap in has to recharge first.' : 'Pick a slot, then the bug you want in it.'}</T>}
+          <T size={25} bold={false} lines={up ? 2 : 1}>{def.blurb}</T>
+          {!guarding && COMBOS.some((c) => c.bugs.includes(seen)) ? <T size={23} bold={false} color="#8dff4a" lines={up ? 2 : 1}>{COMBOS.filter((c) => c.bugs.includes(seen)).map((c) => c.note).join(' ')}</T> :
+          <T size={23} bold={false} color={STEEL} lines={up ? 2 : 1}>{guarding ? 'Pick a lane, then the Guardian that stands in front of it.' : during ? 'Pick a slot, then a bug. A bug you swap in has to recharge first.' : 'Pick a slot, then the bug you want in it.'}</T>}
         </View>
       </View>
       </>}
@@ -130,6 +130,7 @@ const Owned = memo(function Owned({ card, w, used, seen, onPress, word = 'IN TEA
       style={({ pressed }) => ({ width: w, alignItems: 'center', paddingVertical: w * 0.03, transform: [{ scale: pressed ? 0.94 : seen ? 1.04 : 1 }] })}
     >
       <Image source={card.image} resizeMode="contain" fadeDuration={0} style={{ width: w * 0.93, height: (w * 0.93) / RATIO, opacity: used ? 0.55 : 1 }} />
+      <View pointerEvents="none" style={{ position: 'absolute', left: w * 0.035, width: w * 0.93, top: w * 0.03 }}><CardName name={card.name} w={w * 0.93} /></View>
       {used ? <View pointerEvents="none" style={{ position: 'absolute', left: 0, right: 0, top: 0, bottom: 0, alignItems: 'center', justifyContent: 'center' }}><T size={26} color={GOLD} shade>{word}</T></View> : null}
     </Pressable>
   );

@@ -31,7 +31,7 @@ export function tall(width: number, height: number): Stage {
   const w = h / aspect;
   const u = Math.min(width / w, height / h);
   // Below the lawn the Guardians stand, one at the foot of each lane.
-  const top = 158, bottom = 270, guard = 100;
+  const top = 180, bottom = 308, guard = 100;
   const lawnH = h - top - bottom - guard, lawnW = Math.min(w - 20, lawnH * 0.9);
   return { u, w, h, up: true, lawn: { x: (w - lawnW) / 2, y: top, cell: lawnH / COLS, row: lawnW / LANES, w: lawnW, h: lawnH } };
 }
@@ -50,6 +50,15 @@ export function layout(width: number, height: number): Stage {
   const lawnH = h - top - bottom;
   const x = left + (w - left - right - lawnW) / 2;
   return { u, w, h, lawn: { x, y: top, cell: lawnW / COLS, row: lawnH / LANES, w: lawnW, h: lawnH } };
+}
+
+/** Where the bottom bar's cards, panel and big button go in a battle. */
+export function barOf({ up, w, h }: Stage, count: number, lefty: boolean) {
+  const infoW = up ? 392 : 316, infoH = infoW / 2.01, goW = up ? 312 : 250, goH = goW / 1.84;
+  // Upright the cards have a row of their own above the panel and the button.
+  const cardsX = up ? 6 : lefty ? goW + 10 : infoW + 10, cardsW = up ? w - 12 : w - infoW - goW - 20;
+  const cardW = Math.min(up ? 156 : 134, cardsW / count), cardH = (cardW - 4) / 0.914;
+  return { infoW, infoH, goW, goH, cardW, cardH, cardsLeft: cardsX + (cardsW - cardW * count) / 2, barY: h - 4 - cardH - (up ? 176 : 0) };
 }
 
 const Ctx = createContext<Stage>(layout(1280, 720));
