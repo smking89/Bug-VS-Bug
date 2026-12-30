@@ -20,7 +20,7 @@ export type Fx = At & (
   | { kind: 'coin' }
   /** A glowing crack along a whole lane. */
   | { kind: 'crack' }
-  | { kind: 'enemy-corpse'; id: EnemyId; trampled: boolean }
+  | { kind: 'enemy-corpse'; id: EnemyId; trampled: boolean; risen?: boolean; was?: { id: BugId; level: number } }
   | { kind: 'unit-corpse'; id: BugId; level: number }
 );
 export const FX_LIFE: Record<Fx['kind'], number> = {

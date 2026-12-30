@@ -1,13 +1,13 @@
 // Every image the game uses. The bugs, lawn and panels come from scripts/import-art.mjs.
 import type { ImageSourcePropType } from 'react-native';
 import {
-  BLADES, BOULDER, BUG_ART, BURST_ART, CARD_AIR, CARD_HORNS, CARD_LIGHT, CARDS, COIN, DEBRIS, DIRT, ENEMY_ART, GROUND_CRACK, GUARDIAN_ART, GUST, ICON_LIVE, LAWN, LIVE, LOADING_BAR, MUTINY_MARK, POWER_ICON, PUSHER, SOD, SHOT_ART, SKIN, SKIN_ART, SKY, TYPE_ICON, WEATHER_ICON, WORDS,
+  BLADES, BOULDER, BUG_ART, BURST_ART, CARD_AIR, CARD_HORNS, CARD_LIGHT, CARDS, COIN, DEBRIS, DIRT, ENEMY_ART, FIREFLIES, GRAVE, GROUND_CRACK, GUARDIAN_ART, GUST, ICON_LIVE, LAWN, LIVE, LOADING_BAR, LOGO_LIVE, MUTINY_MARK, POWER_ICON, PUSHER, SOD, SHOT_ART, SKIN, SKIN_ART, SKY, TYPE_ICON, WEATHER_ICON, WORDS, ZOMBIE_ART,
 } from './art.generated';
-import { type BugId, UNIT_ORDER, type UnitId } from './game/data';
+import { type BugId, type EnemyId, UNIT_ORDER, type UnitId } from './game/data';
 import { LOOK } from './game/look';
 import { getSave } from './save';
 
-export { BLADES, BOULDER, BURST_ART, CARD_AIR, CARD_HORNS, CARD_LIGHT, CARDS, COIN, DEBRIS, DIRT, ENEMY_ART, GROUND_CRACK, GUARDIAN_ART, GUST, ICON_LIVE, LAWN, LIVE, LOADING_BAR, MUTINY_MARK, POWER_ICON, PUSHER, SOD, SHOT_ART, SKIN, SKIN_ART, SKY, TYPE_ICON, WEATHER_ICON, WORDS };
+export { BLADES, BOULDER, BURST_ART, CARD_AIR, CARD_HORNS, CARD_LIGHT, CARDS, COIN, DEBRIS, DIRT, ENEMY_ART, FIREFLIES, GRAVE, GROUND_CRACK, GUARDIAN_ART, GUST, ICON_LIVE, LAWN, LIVE, LOADING_BAR, LOGO_LIVE, MUTINY_MARK, POWER_ICON, PUSHER, SOD, SHOT_ART, SKIN, SKIN_ART, SKY, TYPE_ICON, WEATHER_ICON, WORDS };
 export type { CardArt, CardLayer, LiveLayer } from './art.generated';
 export type Pose = 'idle' | 'walk' | 'attack' | 'death' | 'charge';
 /** Square frames in a grid, read left to right and top to bottom. */
@@ -47,6 +47,20 @@ export const wornArt = (id: BugId, stage: number): Art => {
   return skin ? SKIN_ART[skin] : artOf(id, stage);
 };
 
+/** How an enemy looks: `sick` ones have risen but aren't painted as zombies, so they are colored; `flip` ones are ours and face the other way. */
+export function foeArt(e: { id: EnemyId; risen?: boolean; was?: { id: BugId; level: number } }): { art: Art; sick?: boolean; flip?: boolean } {
+  const zombie = e.risen && ZOMBIE_ART[e.was?.id ?? e.id];
+  if (zombie) return { art: zombie };
+  return e.was ? { art: artOf(e.was.id, e.was.level), sick: true, flip: true } : { art: ENEMY_ART[e.id], sick: e.risen };
+}
+/** The art behind an entry of Battle.formsInReach: "spitter:2", "fly" or "zombie-fly". */
+export const formArt = (form: string): Art => {
+  const [id, level] = form.split(':');
+  if (level) return wornArt(id as BugId, Number(level));
+  const dead = id.startsWith('zombie-') ? id.slice(7) : null;
+  return dead ? ZOMBIE_ART[dead as EnemyId] ?? ENEMY_ART[dead as EnemyId] ?? artOf(dead as BugId, 1) : ENEMY_ART[id as EnemyId];
+};
+
 export const UI_ART = {
   logo: require('../assets/art/ui/logo.png'),
   soundOn: require('../assets/art/ui/sound-on.png'),
@@ -66,6 +80,6 @@ export const STRIPS = [...Object.values(BURST_ART)];
 /** What the loading screen itself needs. */
 export const PRELOAD = [require('../assets/brand/loading.jpg'), UI_ART.logo, LOADING_BAR.frame, LOADING_BAR.grass, SOD.sheet, PUSHER.sheet].filter(Boolean) as number[];
 export const LATER = [
-  ...bodies.flatMap((b) => [b.still, b.running]), ...Object.values(SHOT_ART), ...Object.values(TYPE_ICON), ...Object.values(WEATHER_ICON), ...Object.values(POWER_ICON).flat(), MUTINY_MARK, GROUND_CRACK,
+  ...bodies.flatMap((b) => [b.still, b.running]), ...Object.values(SHOT_ART), ...Object.values(TYPE_ICON), ...Object.values(WEATHER_ICON), ...Object.values(POWER_ICON).flat(), MUTINY_MARK, GROUND_CRACK, GRAVE,
   COIN, ...Object.values(SKIN), ...Object.values(LAWN), ...Object.values(BLADES), GUST, BOULDER, DIRT, ...Object.values(DEBRIS).map((d) => d.sheet), ...Object.values(WORDS).map((w) => w.image),
 ].filter(Boolean) as number[];

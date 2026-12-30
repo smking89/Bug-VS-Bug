@@ -1,12 +1,12 @@
 // The battle rules. No React, no images, no clock: call step(dt) and read the state.
 import {
   AUTO_MERGE_EVERY, BugDef, BugId, CAMPAIGN_WAVES, COLS, ENEMIES, EnemyId, BOSS_EVERY, BOSSES, GUARDIANS, GUARDIAN_SPEED, isBoss, MOVE, formOf, GuardianId, isHybrid,
-  LANES, maxStage, NECTAR, Power, PowerId, POWER_FULL, POWER_IDS, POWER_SLOTS, POWERS, QUAKE_DAMAGE, RECIPES, REFUND, REST_BETWEEN_WAVES, ROLL_SPEED, SHOT_SPEED, ShotId, STARTER_GUARD, STARTER_TEAM, UNITS, UNIT_ORDER, UnitId, ENEMY_WINDUP, windupOf,
+  LANES, maxStage, NECTAR, Power, PowerId, POWER_FULL, POWER_IDS, POWER_SLOTS, POWERS, QUAKE_DAMAGE, RECIPES, REFUND, REST_BETWEEN_WAVES, ROLL_SPEED, SHOT_SPEED, ShotId, STARTER_GUARD, STARTER_TEAM, UNITS, UNIT_ORDER, UnitId, ENEMY_WINDUP, windupOf, EnemyDef, turned, ZOMBIES,
 } from './data';
 import type { Lesson } from './lessons';
 import { matchup, Weather, WEATHERS, weatherBoost } from './types';
 
-export type Mode = 'campaign' | 'infinite' | 'lesson';
+export type Mode = 'campaign' | 'infinite' | 'zombie' | 'lesson';
 export type Phase = 'prep' | 'wave' | 'won' | 'lost';
 
 export interface Unit {
@@ -33,7 +33,13 @@ export interface Enemy {
   hopped?: boolean; hopAt?: number;
   /** A boss calls its next followers then. */
   callAt?: number;
+  /** Zombie mode: back from the dead, and the bug of the player's it once was. */
+  risen?: boolean; was?: { id: BugId; level: number };
+  /** Finished off by fire, so it stays down. */
+  burnt?: boolean;
 }
+/** Zombie mode: something lies here and will climb out. */
+export interface Grave { key: number; lane: number; x: number; at: number; id: EnemyId; hp: number; was?: { id: BugId; level: number } }
 export interface Shot { key: number; id: ShotId; from: BugId; level: number; boost: number; lane: number; x: number; firedAt: number;
   /** Rolling shots: the enemies already run over. */
   crushed?: number[];
@@ -65,7 +71,8 @@ export type GameEvent =
     main: boolean }
   | { type: 'shatter'; unit: BugId; level: number; lane: number; x: number }
   | { type: 'enemy-bite'; prey: BugId; lane: number; x: number }
-  | { type: 'enemy-death'; enemy: EnemyId; lane: number; x: number; bounty: number; trampled: boolean }
+  | { type: 'enemy-death'; enemy: EnemyId; lane: number; x: number; bounty: number; trampled: boolean; risen?: boolean; was?: { id: BugId; level: number } }
+  | { type: 'rise'; lane: number; x: number }
   | { type: 'unit-death'; unit: BugId; level: number; lane: number; x: number }
   | { type: 'nectar' }
   | { type: 'mend'; unit: BugId; level: number; lane: number; x: number; healed: { lane: number; x: number }[] }
@@ -103,6 +110,7 @@ export class Battle {
   units: Unit[] = [];
   enemies: Enemy[] = [];
   shots: Shot[] = [];
+  graves: Grave[] = [];
   guardians: Guardian[] = STARTER_GUARD.map((id, lane) => ({ id, lane, x: GUARDIAN_HOME, state: 'ready', startedAt: 0 }));
   readyAt: Record<UnitId, number>;
   ground: Ground[] = Array.from({ length: LANES }, () => ({ front: COLS / 2, heat: 0, side: null }));
@@ -132,7 +140,8 @@ export class Battle {
     this.guardians.forEach((g, i) => { g.id = guard[i] ?? g.id; g.charges = GUARDIANS[g.id].again ? 2 : 1; });
     this.team = [...(lesson?.team ?? team)];
     this.mode = mode;
-    this.lastWave = lesson ? lesson.waves.length : mode === 'campaign' ? CAMPAIGN_WAVES : null;
+    this.lastWave = lesson ? lesson.waves.length : mode === 'campaign' ? CAMPAIGN_WAVES : mode === 'zombie' ? ZOMBIES.waves : null;
+    if (mode === 'zombie') this.nectar = ZOMBIES.start;
     if (lesson) { this.open = lesson.open; this.nectar = lesson.nectar; powers = lesson.powers ?? []; }
     powers.slice(0, POWER_SLOTS).forEach((p, i) => { this.powers[i] = { ...p }; });
     this.seed = seed >>> 0;
@@ -141,12 +150,17 @@ export class Battle {
 
   isOpen(lane: number) { return Math.abs(lane - (LANES - 1) / 2) <= (this.open - 1) / 2; }
 
+  /** What an enemy is made of. A fallen bug of ours that has turned is worked out from what it was. */
+  defOf(e: { id: EnemyId; was?: { id: BugId; level: number } }): EnemyDef { return e.was ? turned(e.was.id, e.was.level) : ENEMIES[e.id]; }
+  /** Enemies still to beat, those under the ground included. */
+  get left() { return this.enemies.length + this.spawns.length + this.graves.length; }
+
   get over() { return this.phase === 'won' || this.phase === 'lost'; }
 
   /** 0 to 1: how much of this wave has been spawned and beaten. */
   get waveProgress() {
     if (this.phase !== 'wave' || !this.spawnTotal) return 0;
-    return 1 - (this.spawns.length + this.enemies.length) / this.spawnTotal;
+    return Math.max(0, 1 - this.left / this.spawnTotal);
   }
 
   drainEvents() {
@@ -233,6 +247,11 @@ export class Battle {
   /** Every bug on the lawn, one merge away or coming this wave, for loading its movement early. */
   formsInReach(card?: UnitId | null): string {
     const forms = new Set<string>([...this.enemies, ...this.spawns].map((e) => e.id));
+    // Those that may rise tonight.
+    if (this.mode === 'zombie') {
+      for (const e of this.enemies) if (!e.risen && e.hp < e.maxHp) forms.add(`zombie-${e.id}`);
+      for (const e of [...this.graves, ...this.enemies.filter((x) => x.risen)]) forms.add(`zombie-${e.was?.id ?? e.id}`);
+    }
     if (card) forms.add(`${card}:1`);
     this.units.forEach((a, i) => {
       forms.add(`${a.id}:${a.level}`);
@@ -380,7 +399,8 @@ export class Battle {
     this.stepEnemies(dt);
     this.bury();
     this.stepGround(dt);
-    if (this.phase === 'wave' && !this.spawns.length && !this.enemies.length) this.endWave();
+    this.stepGraves();
+    if (this.phase === 'wave' && !this.left) this.endWave();
   }
 
   private stepNectar(dt: number) {
@@ -561,6 +581,24 @@ export class Battle {
     if (isBoss(id)) this.events.push({ type: 'boss', enemy: id, lane });
   }
 
+  private stepGraves() {
+    if (!this.graves.some((g) => g.at <= this.time)) return;
+    for (const g of this.graves) {
+      if (g.at > this.time) continue;
+      this.enemies.push({
+        key: this.nextKey++, id: g.id, was: g.was, risen: true, lane: g.lane, x: g.x, hp: g.hp, maxHp: g.hp, cooldown: 0.3, slowUntil: 0, slowFactor: 1, poisonUntil: 0, poisonRate: 0,
+        bornAt: this.time, attackAt: -9, hitAt: -9, biting: false, biteAt: null, stunUntil: this.time + ZOMBIES.climb,
+      });
+      this.events.push({ type: 'rise', lane: g.lane, x: g.x });
+    }
+    this.graves = this.graves.filter((g) => g.at > this.time);
+  }
+
+  private digIn(lane: number, x: number, id: EnemyId, hp: number, was?: Grave['was']) {
+    this.graves.push({ key: this.nextKey++, lane, x: Math.max(0.6, Math.min(COLS - 0.2, x)), at: this.time + ZOMBIES.buried, id, hp: Math.round(hp), was });
+    this.spawnTotal += 1;
+  }
+
   private stepEnemies(dt: number) {
     for (const e of this.enemies) {
       if (e.hp <= 0) continue;
@@ -568,7 +606,7 @@ export class Battle {
         e.hp -= e.poisonRate * dt;
         if (e.hp <= 0) continue;
       }
-      const def = ENEMIES[e.id];
+      const def = this.defOf(e);
       if ((e.stunUntil ?? 0) > this.time) { e.biting = false; continue; }
       if (def.calls && this.time >= (e.callAt ?? Infinity) && e.x <= COLS + 0.1) {
         e.callAt = this.time + def.calls.every;
@@ -577,7 +615,7 @@ export class Battle {
         for (const l of lanes.slice(0, def.calls.many)) { this.spawn(def.calls.id, l); this.spawnTotal += 1; }
       }
       const mood = weatherBoost(this.weather, def.types);
-      const pace = (e.slowUntil > this.time ? e.slowFactor : 1) * (1 + (mood - 1) / 2);
+      const pace = (e.slowUntil > this.time ? e.slowFactor : 1) * (e.risen ? ZOMBIES.pace : 1) * (1 + (mood - 1) / 2);
       e.cooldown -= dt * pace;
       if (this.quarrel(e, def, mood, pace, dt)) continue;
       const prey = e.x > COLS + 0.1 ? undefined : this.units.find((u) => u.lane === e.lane && u.hp > 0 && e.x >= u.x - 0.2 && e.x - u.x <= REACH);
@@ -621,7 +659,7 @@ export class Battle {
   }
 
   /** Mutineers hunt the nearest enemy in their lane, and those they reach bite back. True while this one is busy with that. */
-  private quarrel(e: Enemy, def: (typeof ENEMIES)[EnemyId], mood: number, pace: number, dt: number) {
+  private quarrel(e: Enemy, def: EnemyDef, mood: number, pace: number, dt: number) {
     const mad = (e.mutinyUntil ?? 0) > this.time;
     if (!mad && !this.active.mutiny) { e.turned = false; return false; }
     let foe: Enemy | undefined;
@@ -651,14 +689,15 @@ export class Battle {
   }
 
   private strike(e: Enemy, by: { id: BugId; level: number }, def: BugDef, boost: number, main: boolean, shot?: ShotId) {
-    const m = matchup(def.types, ENEMIES[e.id].types);
+    const m = matchup(def.types, this.defOf(e).types);
     e.hp -= def.damage * boost * m;
     e.hitAt = this.time;
+    e.burnt = def.types.includes('volcanic');
     // Heavy enemies are harder to shove.
-    if (def.push) e.x = Math.min(COLS + 0.3, e.x + def.push * (isBoss(e.id) ? 0.15 : ENEMIES[e.id].metal ? 0.5 : 1));
+    if (def.push) e.x = Math.min(COLS + 0.3, e.x + def.push * (isBoss(e.id) ? 0.15 : this.defOf(e).metal ? 0.5 : 1));
     if (def.slow) { e.slowUntil = this.time + def.slow.seconds; e.slowFactor = def.slow.factor; }
     if (def.poison) { e.poisonUntil = this.time + def.poison.seconds; e.poisonRate = def.poison.perSecond * boost * m; }
-    this.events.push({ type: 'hit', by: by.id, level: by.level, main, lane: e.lane, x: e.x, metal: ENEMIES[e.id].metal, matchup: m, shot });
+    this.events.push({ type: 'hit', by: by.id, level: by.level, main, lane: e.lane, x: e.x, metal: this.defOf(e).metal, matchup: m, shot });
   }
 
   /** The lawn turns our color where we are winning and the enemy's where we are losing. */
@@ -666,7 +705,7 @@ export class Battle {
     this.ground.forEach((g, lane) => {
       let ours = 0, theirs = 0, nearest = COLS + 1;
       for (const u of this.units) if (u.lane === lane) ours += (u.spent * (0.3 + 0.7 * u.hp / u.maxHp));
-      for (const e of this.enemies) if (e.lane === lane) { theirs += ENEMIES[e.id].cost * 60 * (0.3 + 0.7 * e.hp / e.maxHp); nearest = Math.min(nearest, e.x); }
+      for (const e of this.enemies) if (e.lane === lane) { theirs += this.defOf(e).cost * 60 * (0.3 + 0.7 * e.hp / e.maxHp); nearest = Math.min(nearest, e.x); }
       // Enemies that have walked far onto the lawn count for more.
       if (theirs) theirs *= 1 + Math.max(0, COLS - nearest) / 4;
       const heat = Math.min(1, (ours + theirs) / 90);
@@ -683,14 +722,20 @@ export class Battle {
     if (this.enemies.some((e) => e.hp <= 0)) {
       for (const e of this.enemies) {
         if (e.hp > 0) continue;
-        const bounty = this.earn(ENEMIES[e.id].bounty);
+        const trampled = this.guardians[e.lane].state === 'charging';
+        const bounty = this.earn(this.defOf(e).bounty);
         this.kills += 1;
-        this.events.push({ type: 'enemy-death', enemy: e.id, lane: e.lane, x: e.x, bounty, trampled: this.guardians[e.lane].state === 'charging' });
+        this.events.push({ type: 'enemy-death', enemy: e.id, lane: e.lane, x: e.x, bounty, trampled, risen: e.risen, was: e.was });
+        if (this.mode === 'zombie' && !e.risen && !trampled && !e.burnt && !isBoss(e.id) && !(e.mutinyUntil! > this.time) && this.random() < Math.min(ZOMBIES.most, ZOMBIES.chance + this.wave * ZOMBIES.more)) this.digIn(e.lane, e.x, e.id, e.maxHp * ZOMBIES.health);
       }
       this.enemies = this.enemies.filter((e) => e.hp > 0);
     }
     if (this.units.some((u) => u.hp <= 0)) {
-      for (const u of this.units) if (u.hp <= 0) this.events.push({ type: 'unit-death', unit: u.id, level: u.level, lane: u.lane, x: u.x });
+      for (const u of this.units) if (u.hp <= 0) {
+        this.events.push({ type: 'unit-death', unit: u.id, level: u.level, lane: u.lane, x: u.x });
+        const was = { id: u.id, level: u.level };
+        if (this.mode === 'zombie' && this.phase === 'wave') this.digIn(u.lane, u.x, 'stag-beetle', turned(u.id, u.level).hp * this.toughness(this.wave), was);
+      }
       this.units = this.units.filter((u) => u.hp > 0);
     }
   }
@@ -710,7 +755,7 @@ export class Battle {
 
   /** Rolled as a wave ends, so there is time to prepare. Every weather comes up once before any repeats. */
   private changeWeather() {
-    if (!this.forecast.length) this.forecast = this.shuffle(WEATHERS.filter((w) => w !== this.weather));
+    if (!this.forecast.length) this.forecast = this.shuffle(WEATHERS.filter((w) => w !== this.weather && (this.mode !== 'zombie' || w !== 'heatwave')));
     this.weather = this.forecast.pop()!;
     this.events.push({ type: 'weather', weather: this.weather });
   }
@@ -722,9 +767,10 @@ export class Battle {
 
   private planWave(wave: number) {
     if (this.lesson) return this.sendOff(this.lesson.waves[wave - 1], 4);
-    let budget = Math.round(2 + wave * 2 + wave * wave * 0.65);
+    const every = this.mode === 'zombie' ? ZOMBIES.bossEvery : BOSS_EVERY;
+    let budget = Math.round((2 + wave * 2 + wave * wave * 0.65) * (this.mode === 'zombie' ? ZOMBIES.budget : 1));
     const picks: EnemyId[] = [];
-    const boss = wave % BOSS_EVERY ? undefined : BOSSES[(wave / BOSS_EVERY - 1) % BOSSES.length];
+    const boss = wave % every ? undefined : BOSSES[(wave / every - 1) % BOSSES.length];
     // A boss replaces part of its wave.
     if (boss) budget = Math.round(Math.max(4, budget - ENEMIES[boss].cost));
     const pool = (Object.keys(ENEMIES) as EnemyId[]).filter((id) => ENEMIES[id].fromWave <= wave);

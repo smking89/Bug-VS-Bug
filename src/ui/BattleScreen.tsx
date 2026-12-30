@@ -37,7 +37,7 @@ const HEAVY: BugId[] = ['thorn-cannon', 'boulder-dung', 'stick-sniper', 'dune-an
 const WIPE = 24;
 /** Everything the bars show, as text. */
 const barKey = (b: Battle) => [
-  b.nectar, b.phase, b.wave, Math.round(b.waveProgress * 40), b.weather, b.rest === null ? '' : Math.ceil(b.rest), b.enemies.length + b.spawns.length, b.shots.some((s) => s.crushed) ? 'r' : '',
+  b.nectar, b.phase, b.wave, Math.round(b.waveProgress * 40), b.weather, b.rest === null ? '' : Math.ceil(b.rest), b.left, b.shots.some((s) => s.crushed) ? 'r' : '',
   b.units.map((x) => `${x.key}:${x.lane}:${x.x}:${Math.ceil((x.hp / x.maxHp) * 20)}`).join(), b.team.map((id) => Math.ceil(b.rechargeLeft(id) * WIPE)).join(),
   b.powers.map((p) => p && `${p.id}${p.tier}`).join(), POWER_IDS.map((id) => (b.powerOn(id) ? `${b.active[id]!.tier}${Math.ceil(b.active[id]!.until - b.time)}` : '')).join(), b.guardians.map((g) => g.state).join(),
 ].join('|');
@@ -147,12 +147,19 @@ export function BattleScreen({ mode, lesson, name, onNext, team, onTeam, muted, 
         break;
       case 'enemy-bite': add({ kind: 'bits', at, lane: e.lane, x: e.x + 0.25, seed, n: 3, of: 'gold', power: 0.6 }); break;
       case 'enemy-death':
-        add({ kind: 'enemy-corpse', at, lane: e.lane, x: e.x, id: e.enemy, trampled: e.trampled });
+        add({ kind: 'enemy-corpse', at, lane: e.lane, x: e.x, id: e.enemy, trampled: e.trampled, risen: e.risen, was: e.was });
+        if (e.risen) playSfx('zombie_groan');
         burstApart('enemy', e.lane, e.x, SHELL[e.enemy], e.trampled ? 0 : 0.5);
         add({ kind: 'coin', at: at + 0.15, lane: e.lane, x: e.x });
         add({ kind: 'text', at, lane: e.lane, x: e.x, text: `+${e.bounty}`, color: GOLD });
         if (e.trampled) jolt(9, 0.3, 45);
         else if (e.bounty >= 16) jolt(4, 0.2, 40);
+        break;
+      case 'rise':
+        add({ kind: 'burst', at, lane: e.lane, x: e.x, art: 'earthquake', scale: 1.6 });
+        add({ kind: 'bits', at, lane: e.lane, x: e.x, seed, n: 6, of: 'gold', power: 1 });
+        jolt(3, 0.25);
+        setTimeout(() => playSfx('zombie_groan'), 700);
         break;
       case 'unit-death':
         add({ kind: 'unit-corpse', at, lane: e.lane, x: e.x, id: e.unit, level: e.level });
@@ -233,7 +240,8 @@ export function BattleScreen({ mode, lesson, name, onNext, team, onTeam, muted, 
     return () => sub.remove();
   }, [battle]);
 
-  const weather = battle.weather;
+  const weather = battle.weather, night = mode === 'zombie';
+  useEffect(() => { if (night) playSfx('night_fall'); }, [night]);
   const track = musicFor({ phase: battle.phase, wave: battle.wave, lastWave: battle.lastWave ?? undefined });
   useEffect(() => setMusic(track), [track]);
   useEffect(() => pauseMusic(paused || away), [paused, away]);
@@ -242,9 +250,9 @@ export function BattleScreen({ mode, lesson, name, onNext, team, onTeam, muted, 
   const rolling = !quiet && battle.shots.some((s) => s.crushed);
   useEffect(() => { setRolling(rolling); return () => setRolling(false); }, [rolling]);
   useEffect(() => {
-    setAmbience(quiet ? null : weather);
+    setAmbience(quiet ? null : weather, night);
     return () => setAmbience(null);
-  }, [quiet, weather]);
+  }, [quiet, weather, night]);
 
   // Three ticks before a wave starts by itself.
   const tick = battle.rest !== null && battle.rest <= 3 ? Math.ceil(battle.rest) : 0;
@@ -307,6 +315,7 @@ export function BattleScreen({ mode, lesson, name, onNext, team, onTeam, muted, 
   const cardH = (cardW - 4) / SHAPE.card;
   const cardsLeft = cardsX + (w - readyW - 14 - cardsX - cardW * battle.team.length) / 2;
   const barY = h - 6 - cardH;
+  const left = battle.left;
   const waveText = battle.lastWave ? `Wave ${Math.max(1, battle.wave)}/${battle.lastWave}` : `Wave ${Math.max(1, battle.wave)}`;
 
   /** Where the guide's arrow points. */
@@ -330,10 +339,11 @@ export function BattleScreen({ mode, lesson, name, onNext, team, onTeam, muted, 
     <View style={{ position: 'absolute', left: 0, top: 0, right: 0, bottom: 0 }}>
       <Animated.View style={{ position: 'absolute', left: 0, top: 0, right: 0, bottom: 0, transform: sway.getTranslateTransform() }}>
         <Lawn ground={groundKey(battle.ground)} weather={weather} />
+        {night ? <View pointerEvents="none" style={{ position: 'absolute', left: lawn.x * u, top: lawn.y * u, width: lawn.w * u, height: lawn.h * u, borderRadius: 6 * u, backgroundColor: '#07143370' }} /> : null}
         <BareLanes open={battle.open} />
         <Tiles placing={card} open={battle.open} taken={taken} onTile={onTile} onDrag={onDrag} />
         <Surface handle={surface} forms={battle.formsInReach(card)} paint={(pen) => paintField(pen, battle, fx.current, picked, pickedAt.current, stage, drag.current)} />
-        <Sky weather={weather} />
+        <Sky weather={weather} night={night} />
         {rolled ? null : <RollOut open={battle.open} onDone={onRolled} />}
       </Animated.View>
 
@@ -344,9 +354,9 @@ export function BattleScreen({ mode, lesson, name, onNext, team, onTeam, muted, 
       </Panel>
       <Panel x={218} y={4} w={212} h={212 / SHAPE.pill} art={SKIN['pill-resource']} style={{ justifyContent: 'center' }}>
         <View style={{ position: 'absolute', left: 11 * u, top: 25 * u }}><LiveIcon id={`weather-${weather}`} size={40} /></View>
-        <View style={{ marginLeft: 64 * u, marginRight: 14 * u }}>
-          <T size={17} lines={1} shade>{WEATHER[weather].name.toUpperCase()}</T>
-          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 * u }}><T size={17} color="#8dff4a" shade>+25%</T><Types types={WEATHER[weather].helps} size={32} /></View>
+        <View style={{ marginLeft: 64 * u, marginRight: 14 * u, marginTop: 12 * u }}>
+          <T size={16} lines={1} shade>{WEATHER[weather].name.toUpperCase()}</T>
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 * u }}><T size={17} color="#8dff4a" shade>+25%</T><Types types={WEATHER[weather].helps} size={28} /></View>
         </View>
       </Panel>
       {lesson && lesson.open < LANES ? null : <PowerTray battle={battle} />}
@@ -391,10 +401,10 @@ export function BattleScreen({ mode, lesson, name, onNext, team, onTeam, muted, 
         art={battle.phase === 'prep' ? SKIN['btn-ready-green'] : SKIN['panel-info']}
         style={{ position: 'absolute', left: (w - readyW - 4) * u, bottom: 4 * u }}
       >
-        <View style={{ alignItems: 'center', paddingTop: (battle.phase === 'prep' ? 4 : 18) * u }}>
+        <View style={{ alignItems: 'center', paddingTop: (battle.phase === 'prep' ? 0 : 8) * u }}>
           <Word word={battle.phase === 'prep' ? 'ready' : 'fight'} text={battle.phase === 'prep' ? 'Ready!' : 'Fight!'} h={battle.phase === 'prep' ? 58 : 50} maxW={150} />
           <T size={19} shade>
-            {battle.phase !== 'prep' ? `${battle.enemies.length + battle.spawns.length} bugs left` : battle.rest === null ? 'Start wave 1' : `Next wave in ${Math.ceil(battle.rest)}`}
+            {battle.phase !== 'prep' ? left === 1 ? '1 bug left' : `${left} bugs left` : battle.rest === null ? 'Start wave 1' : `Next wave in ${Math.ceil(battle.rest)}`}
           </T>
         </View>
       </Button>
@@ -439,7 +449,7 @@ export function BattleScreen({ mode, lesson, name, onNext, team, onTeam, muted, 
       {battle.over ? (
         <Overlay title={battle.phase === 'won' ? 'Victory' : 'Defeat'} word={battle.phase === 'won' ? 'victory' : 'defeat'} ribbon={SKIN[battle.phase === 'won' ? 'banner-victory' : 'banner-defeat']}>
           <T size={30} bold={false} style={{ textAlign: 'center' }}>
-            {lesson ? battle.phase === 'won' ? `Well fought, ${name || 'friend'}! ${lesson.open < LANES ? 'The next lawn is wider.' : 'You are ready for real battles.'}` : 'They got through. Try again, you nearly had it.' : `${battle.phase === 'won' ? 'You held all 12 waves' : `You reached wave ${battle.wave}`} and beat ${battle.kills} bugs.\nApex Guardians left: ${battle.guardians.filter((g) => g.state === 'ready').length} of ${LANES}`}
+            {lesson ? battle.phase === 'won' ? `Well fought, ${name || 'friend'}! ${lesson.open < LANES ? 'The next lawn is wider.' : 'You are ready for real battles.'}` : 'They got through. Try again, you nearly had it.' : `${battle.phase === 'won' ? night ? 'The sun is up. You lasted all night' : 'You held all 12 waves' : `You reached wave ${battle.wave}`} and beat ${battle.kills} bugs.\nApex Guardians left: ${battle.guardians.filter((g) => g.state === 'ready').length} of ${LANES}`}
           </T>
           {won.current ? <Coins n={won.current} /> : null}
           <View style={{ flexDirection: 'row' }}>

@@ -34,6 +34,7 @@ const LOOPS: Record<Weather, keyof typeof sfx> = {
 };
 let loop: { name: string; player: AudioPlayer } | null = null;
 let loopWanted: Weather | null = null;
+let night = false;
 
 export function setMuted(value: boolean) {
   muted = value;
@@ -42,10 +43,12 @@ export function setMuted(value: boolean) {
 }
 
 /** Background sound of the current weather. Pass null when no battle is being played. */
-export function setAmbience(weather: Weather | null) {
+export function setAmbience(weather: Weather | null, dark = night) {
   loopWanted = weather;
+  night = dark;
   try {
-    const name = weather && LOOPS[weather];
+    const day = weather && LOOPS[weather];
+    const name = night && day === 'ambience_garden_loop' ? 'night_loop' : day;
     if (loop && loop.name !== name && name) { loop.player.remove(); loop = null; }
     if (!name || muted) { loop?.player.pause(); return; }
     prepare();
@@ -183,6 +186,7 @@ export function soundFor(e: GameEvent): string[] {
 function oneSound(e: GameEvent): string | null {
   switch (e.type) {
     case 'move': return 'place_bug';
+    case 'rise': return 'zombie_rise';
     case 'boss': return 'boss_arrive';
     case 'boss-call': return 'enemy_buzz';
     case 'hop': return 'enemy_buzz';

@@ -2350,6 +2350,46 @@
   "recorded": true
  },
  {
+  "name": "powerup_shockwave",
+  "file": "powerup_shockwave.mp3",
+  "category": "features",
+  "use": "Gale: a sudden gust shoves enemies back",
+  "volume": 0.8,
+  "loop": false,
+  "seconds": 1.46,
+  "recorded": true
+ },
+ {
+  "name": "nuke_siren",
+  "file": "nuke_siren.mp3",
+  "category": "features",
+  "use": "Nuke: the warning siren",
+  "volume": 0.7,
+  "loop": false,
+  "seconds": 1.72,
+  "recorded": true
+ },
+ {
+  "name": "nuke_blast",
+  "file": "nuke_blast.mp3",
+  "category": "features",
+  "use": "Nuke: the explosion, with a long tail",
+  "volume": 1.0,
+  "loop": false,
+  "seconds": 3.58,
+  "recorded": true
+ },
+ {
+  "name": "nuke_aftermath",
+  "file": "nuke_aftermath.mp3",
+  "category": "features",
+  "use": "Nuke: embers crackle out",
+  "volume": 0.4,
+  "loop": false,
+  "seconds": 2.55,
+  "recorded": true
+ },
+ {
   "name": "attack_glow_scorpion",
   "file": "attack_glow_scorpion.mp3",
   "category": "weapons",

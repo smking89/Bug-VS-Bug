@@ -1,6 +1,6 @@
 // Draws everything that moves on the lawn, straight from the battle's state, once per frame.
-import { type Art, BOULDER, BURST_ART, DEBRIS, ENEMY_ART, GROUND_CRACK, GUARDIAN_ART, isPainted, MUTINY_MARK, type Pose, shotOf, SKIN, type Strip, wornArt } from '../art';
-import { type BugId, ENEMY_WINDUP, type EnemyId, formOf, isHybrid, windupOf } from '../game/data';
+import { type Art, BOULDER, BURST_ART, DEBRIS, foeArt, GRAVE, GROUND_CRACK, GUARDIAN_ART, isPainted, MUTINY_MARK, type Pose, shotOf, SKIN, type Strip, wornArt } from '../art';
+import { type BugId, ENEMY_WINDUP, type EnemyId, formOf, isHybrid, windupOf, ZOMBIES } from '../game/data';
 import type { Battle } from '../game/engine';
 import { type Fx, FX_LIFE, GROUNDED, lifeOf, noise } from './fx';
 import type { Pen, Place } from './pen';
@@ -23,9 +23,10 @@ const pulse = (since: number, length: number) => (since >= 0 && since < length ?
 const stageScale = (id: BugId, level: number) => (isHybrid(id) ? 1.12 : 1) * (isPainted(id, level) ? 1 : 1 + (level - 1) * 0.11);
 
 /** How large a bug is drawn: one of the player's, at a level, or a wild one. */
-export const sizeOf = (s: Stage, id: string, level?: number) => bodySize(s) * (level ? stageScale(id as BugId, level) : ENEMY_SCALE[id as EnemyId]);
+export const sizeOf = (s: Stage, id: string, level?: number) => bodySize(s) * (level ? stageScale(id as BugId, level) : ENEMY_SCALE[id.replace('zombie-', '') as EnemyId] ?? 1);
+const foeScale = (e: { id: EnemyId; was?: { id: BugId; level: number } }) => (e.was ? 1 + (e.was.level - 1) * 0.11 : ENEMY_SCALE[e.id]);
 
-interface Look { once?: boolean; flash?: boolean; /** Light around the outline. */ glow?: string; glowAlpha?: number; /** Color over a poisoned or slowed bug. */ wash?: string }
+interface Look { once?: boolean; flash?: boolean; /** Light around the outline. */ glow?: string; glowAlpha?: number; /** Color over a poisoned or slowed bug. */ wash?: string; washAlpha?: number }
 /** One bug in the square l, t, size measured from its place. */
 function bug(pen: Pen, art: Art, pose: Pose, clock: number, size: number, at: Place, l: number, t: number, look: Look = {}) {
   const strip = art[pose];
@@ -49,7 +50,7 @@ function bug(pen: Pen, art: Art, pose: Pose, clock: number, size: number, at: Pl
   }
   draw(1, 1);
   const over = look.flash ? '#fff' : look.wash;
-  if (over) draw(look.flash ? 0.75 : 0.22, 1, over);
+  if (over) draw(look.flash ? 0.75 : look.washAlpha ?? 0.22, 1, over);
 }
 
 const shadow = (pen: Pen, left: number, top: number, size: number) => pen.oval(left + size * 0.17, top + size * 0.895, size * 0.66, size * 0.08, '#0004');
@@ -120,17 +121,27 @@ export function paintField(pen: Pen, battle: Battle, fx: readonly Fx[], selected
     health(pen, left, top, size, b.hp / b.maxHp, '#5fd04a', u);
   } });
 
+  for (const g of battle.graves) layers.push({ z: g.lane + 0.15, draw: () => {
+    // A mound that swells and glows, and shakes just before something comes out.
+    const p = spot(s, g.lane, g.x), wait = Math.max(0, g.at - now), full = Math.min(1, (ZOMBIES.buried - wait) * 3);
+    const soon = wait < 0.8, w = base * 0.95;
+    pen.key(`v${g.key}`);
+    pen.image(GRAVE, { x: p.left + (soon ? Math.sin(now * 55) * 3 * u : 0), y: p.ground + base * 0.05, sx: full * (soon ? 1.06 : 1), sy: full * (soon ? 1.2 + Math.sin(now * 40) * 0.08 : 1 + Math.sin(now * 5 + g.key) * 0.03) }, -w / 2, -w * 0.371, w, w * 0.371);
+  } });
+
   for (const e of battle.enemies) layers.push({ z: e.lane + 0.5, draw: () => {
-    const es = base * ENEMY_SCALE[e.id];
+    const es = base * foeScale(e);
     const p = spot(s, e.lane, e.x);
-    const art = ENEMY_ART[e.id];
+    const { art, sick: green, flip } = foeArt(e);
     const attack = now - e.attackAt;
+    // Climbs out of the ground, rocking.
+    const out = e.risen ? Math.min(1, (now - e.bornAt) / ZOMBIES.climb) : 1;
     const swing = art.attack;
     const lunge = swing?.hit ? 0 : -pulse(attack - ENEMY_WINDUP, 0.28) * 20 * u;
     const flinch = pulse(now - e.hitAt, 0.13);
     const mad = (e.mutinyUntil ?? 0) > now, stunned = (e.stunUntil ?? 0) > now;
     const slowed = e.slowUntil > now, sick = e.poisonUntil > now;
-    const step = e.biting || hasStrip(art, 'walk') ? 0 : Math.abs(Math.sin((now - e.bornAt) * (slowed ? 4 : 8)));
+    const step = e.biting || out < 1 || hasStrip(art, 'walk') ? 0 : Math.abs(Math.sin((now - e.bornAt) * (slowed ? 4 : 8)));
     const biting = e.biting && attack < (swing ? swing.frames / swing.fps : 0.6);
     // A flea sails over the bug it hopped.
     const jump = now - (e.hopAt ?? -9) < 0.45 ? 1 - (now - e.hopAt!) / 0.45 : 0;
@@ -139,11 +150,11 @@ export function paintField(pen: Pen, battle: Battle, fx: readonly Fx[], selected
     const left = p.left - es / 2, top = p.ground - es * GROUND;
     pen.key(`e${e.key}`);
     shadow(pen, left, top, es);
-    bug(pen, art, biting ? 'attack' : 'walk', biting ? attack : e.biting || stunned ? 0 : now - e.bornAt, es,
-      { x: p.left + lunge + flinch * 9 * u + (stunned ? Math.sin(now * 60) * 2 * u : 0), y: top + es - step * 5 * u, rot: ((step * 3 + flinch * 5) * Math.PI) / 180, sx: e.turned ? -1 : 1, sy: 1 - flinch * 0.07 }, -es / 2, -es,
-      { flash: now - e.hitAt < 0.05, wash: mad ? '#b34dff' : sick ? '#7dff2a' : slowed ? '#9fd8ff' : undefined });
+    bug(pen, art, biting ? 'attack' : hasStrip(art, 'walk') ? 'walk' : 'idle', biting ? attack : e.biting || stunned ? 0 : now - e.bornAt, es,
+      { x: p.left + lunge + flinch * 9 * u + (stunned ? Math.sin(now * 60) * 2 * u : 0), y: top + es - step * 5 * u, rot: ((step * 3 + flinch * 5) * Math.PI) / 180 + (out < 1 ? Math.sin(now * 22) * 0.09 : 0), sx: !!e.turned === !!flip ? 1 : -1, sy: (1 - flinch * 0.07) * (0.08 + 0.92 * out) }, -es / 2, -es,
+      { flash: now - e.hitAt < 0.05, wash: mad ? '#b34dff' : green ? '#3fae2a' : sick ? '#7dff2a' : slowed ? '#9fd8ff' : undefined, washAlpha: green ? 0.45 : undefined });
     if (mad) pen.image(MUTINY_MARK, { x: left + es * 0.32, y: top + es * 0.02 + Math.sin(now * 5 + e.key) * 3 * u }, 0, 0, es * 0.36, es * 0.36);
-    health(pen, left, top, es, e.hp / e.maxHp, '#e8382a', u);
+    if (out === 1) health(pen, left, top, es, e.hp / e.maxHp, '#e8382a', u);
   } });
 
   for (const shot of battle.shots) layers.push({ z: Math.round(shot.lane) + (shot.crushed ? 0.6 : 0.7), draw: () => {
@@ -235,14 +246,14 @@ function effect(pen: Pen, f: Fx, now: number, size: number, s: Stage) {
       if (t <= 0.95) pen.image(SKIN.nectar, { x: x + (44 * u - x) * k, y: mid + (46 * u - mid) * k - Math.sin(t * Math.PI) * 40 * u }, -d / 2, -d / 2, d, d);
       return;
     }
-    case 'enemy-corpse': corpse(pen, ENEMY_ART[f.id], 1, f.trampled, t, Math.round(size * ENEMY_SCALE[f.id]), x, ground, u); return;
+    case 'enemy-corpse': { const { art, flip } = foeArt(f); corpse(pen, art, 1, f.trampled, t, Math.round(size * foeScale(f)), x, ground, u, flip); return; }
     case 'unit-corpse': corpse(pen, wornArt(f.id, f.level), -1, false, t, size, x, ground, u);
   }
 }
 
-function corpse(pen: Pen, art: Art, side: 1 | -1, thrown: boolean, t: number, size: number, x: number, ground: number, u: number) {
+function corpse(pen: Pen, art: Art, side: 1 | -1, thrown: boolean, t: number, size: number, x: number, ground: number, u: number, flip?: boolean) {
   const s = t * FX_LIFE['enemy-corpse'];
   const played = !!art.death && !thrown;
   const turn = thrown ? s * 900 : played ? 0 : side * t * 80;
-  bug(pen, art, thrown ? 'idle' : 'death', s, size, { x: x + side * (thrown ? 420 : 40) * s * u, y: ground - size * (GROUND - 0.5) + (thrown ? (-620 * s + 900 * s * s) * u : 0), rot: (turn * Math.PI) / 180, alpha: played ? 1 : 1 - t ** 3 }, -size / 2, -size / 2, { once: true, flash: s < 0.06 });
+  bug(pen, art, thrown ? 'idle' : 'death', s, size, { x: x + side * (thrown ? 420 : 40) * s * u, y: ground - size * (GROUND - 0.5) + (thrown ? (-620 * s + 900 * s * s) * u : 0), rot: (turn * Math.PI) / 180, sx: flip ? -1 : 1, alpha: played ? 1 : 1 - t ** 3 }, -size / 2, -size / 2, { once: true, flash: s < 0.06 });
 }

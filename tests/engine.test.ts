@@ -469,3 +469,45 @@ test('every Guardian does its own thing', () => {
     assert.equal(b.guardians[2].state, id === 'diamond' ? 'ready' : 'spent', id);
   }
 });
+
+test('zombie mode: the beaten rise once, our fallen turn on us, and fire keeps them down', () => {
+  const night = (seed: number) => { const b = new Battle('zombie', seed); b.wave = 9; b.phase = 'wave'; return b; };
+  let rose = 0, burnt = 0;
+  for (let s = 0; s < 40; s++) for (const fire of [false, true]) {
+    const b = night(s);
+    b.spawns = [{ id: 'fly', lane: 0, at: 0 }, { id: 'fly', lane: 4, at: 1e9 }];
+    b.step(DT); b.enemies[0].x = 5; b.enemies[0].hp = 0; b.enemies[0].burnt = fire;
+    b.step(DT);
+    if (!b.graves.length) continue;
+    if (fire) { burnt++; continue; }
+    rose++;
+    run(b, 2.6);
+    assert.ok(b.enemies[0].risen && b.enemies[0].x === 5, 'climbing out');
+    b.enemies[0].hp = 0; b.step(DT);
+    assert.equal(b.graves.length + b.enemies.length, 0, 'only once');
+  }
+  assert.ok(rose > 18 && rose < 36, `${rose}`);
+  assert.equal(burnt, 0);
+  const b = night(1);
+  b.place('spitter', 2, 3); b.units[0].hp = 0;
+  run(b, 3.6);
+  assert.deepEqual(b.enemies.map((e) => e.was), [{ id: 'spitter', level: 1 }]);
+  assert.ok(b.enemies[0].x < 3.5 && b.phase === 'wave');
+  const day = new Battle('campaign', 1); day.wave = 9; day.phase = 'wave'; day.place('spitter', 2, 3); day.units[0].hp = 0; day.step(DT);
+  assert.equal(day.graves.length, 0);
+});
+
+test('balance: a night can be survived, but not by everyone', () => {
+  let merging = 0, plain = 0, minutes = 0;
+  const waves: number[] = [];
+  for (let s = 0; s < 40; s++) {
+    const b = new Battle('zombie', s * 7919);
+    b.place('spitter', 2, 0); b.startWave();
+    run(b, 3600, player(b, s % 2 === 0));
+    assert.ok(b.over);
+    minutes += b.time / 60;
+    if (b.phase === 'won') { if (s % 2) plain++; else merging++; } else waves.push(b.wave);
+  }
+  console.log(`zombie: merging ${merging}/20, not ${plain}/20, ${(minutes / 40).toFixed(1)} min, lost at ${waves.join()}`);
+  assert.ok(merging >= 14 && plain <= 14);
+});

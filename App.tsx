@@ -64,7 +64,7 @@ export default function App() {
           // Its fence ends just above the lawn.
           const bh = h * u * 1.08, bw = Math.max((bh * 1600) / 720, w * u * 1.2);
           if (!ready) return <View style={{ position: 'absolute', left: -w * u, top: -h * u, width: w * u * 3, height: h * u * 3, backgroundColor: '#0a0c08' }} />;
-          return <Image source={SKIN.background} resizeMode="stretch" style={{ position: 'absolute', height: bh, width: bw, left: (w * u - bw) / 2, top: -44 * u }} />;
+          return <Image source={game?.mode === 'zombie' ? SKIN.night : SKIN.background} resizeMode="stretch" style={{ position: 'absolute', height: bh, width: bw, left: (w * u - bw) / 2, top: -44 * u }} />;
         }}
       >
         {!ready || !saved ? <LoadingScreen onDone={loaded} /> : game ? (

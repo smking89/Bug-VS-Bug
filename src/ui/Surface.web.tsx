@@ -1,8 +1,8 @@
 // The battlefield in a browser: one canvas, painted once per frame.
 import { createElement, type RefObject, useEffect, useImperativeHandle, useLayoutEffect, useRef } from 'react';
 import type { ImageSourcePropType } from 'react-native';
-import { BURST_ART, type BurstId, burstOf, DEBRIS, ENEMY_ART, GUARDIAN_ART, shotOf, type Strip, stripsOf, wornArt } from '../art';
-import type { BugId, EnemyId } from '../game/data';
+import { BURST_ART, type BurstId, burstOf, DEBRIS, formArt, GUARDIAN_ART, shotOf, type Strip, stripsOf } from '../art';
+import type { BugId } from '../game/data';
 import { bodySize, sizeOf } from './paint';
 import type { Pen, Place } from './pen';
 import { getSave } from '../save';
@@ -117,7 +117,7 @@ export function Surface({ paint, handle, forms }: { paint: (pen: Pen) => void; h
     for (const f of forms.split(',').filter(Boolean)) {
       const [id, level] = f.split(':');
       const mine = sizeOf(stage, id, Number(level) || undefined) * sharp();
-      const art = level ? wornArt(id as BugId, Number(level)) : ENEMY_ART[id as EnemyId];
+      const art = formArt(f);
       sheetFor(art.still, 1, 1, mine, mine);
       for (const s of stripsOf(art)) warm(s, mine / (s.scale ?? 1));
       if (!level) continue;

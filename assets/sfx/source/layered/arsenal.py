@@ -265,6 +265,23 @@ def _(v,p):return mix((0,cut(402189,.1,.14,1.2,lo=400,a=.01,snap=False),.35),(.0
 def _(v,p):return mix(*[(t,thud(1,.2,.62,lo=60),k) for t,k in((0,.8),(.16,.55),(.5,.9),(.66,.6))],(0,cut(375555,.05,1.1,.8,lo=90,r=.9),.8),(0,cut(326838,0,.4,.7,lo=500,r=.35),.25),(.0,rev(cut(411370,.33,.5,1.1,lo=200,r=.45)),.4),(.5,cut(411370,.33,.7,.9,lo=120,r=.6),.7))
 @make('score_up','One point scored',.4,1)
 def _(v,p):return mix((0,cut(271010,.69,.03,1.2,lo=700),.5),(0,cut(97373,.23,.12,1.5,lo=1200,r=.1),.7))
+@make('powerup_shockwave','Gale: a sudden gust shoves enemies back',.8,1)
+def _(v,p):
+    def env(x,a,b):t=np.arange(len(x))/SR;return x*np.interp(t,[0,.06,.16,.5,1.,1.5],a)*b
+    E=[.05,.6,1.,.75,.3,0]
+    return mix((0,env(glide(cut(407025,9.3-7.05,1.9,1.1,lo=150,a=.02,r=.5,snap=False),1.6,.8),E,1.),1.1),(0,env(cut(407011,1.2,1.5,1.7,lo=300,a=.02,r=.5,snap=False),E,1.),.7),(0,env(cut(407025,2.2,1.5,.5,lo=80,hi=900,a=.02,r=.5,snap=False),E,1.),.7),
+      (.1,thud(1,.26,.7),.8),(.08,cut(402189,.1,.3,.6,lo=150,a=.05,r=.2,snap=False),.6),(.25,cut(48248,3.6,.9,1.1,lo=700,a=.1,r=.6,snap=False),.3))
+@make('nuke_siren','Nuke: the warning siren',.7,1)
+def _(v,p):return mix((0,cut(371179,.2,1.5,.85,lo=180,hi=5000,a=.08,r=.35,snap=False),1.),(.03,cut(371179,.2,1.47,.64,lo=150,hi=3500,a=.1,r=.35,snap=False),.6),(.06,cut(371179,.2,1.42,.857,lo=300,hi=4000,a=.1,r=.4,snap=False),.35))
+@make('nuke_blast','Nuke: the explosion, with a long tail',1.,1)
+def _(v,p):
+    def tail(i,at,z,lo,hi):x=cut(i,at,3.5,z,lo=lo,hi=hi,a=.25,r=1.8,snap=False);return x*np.exp(-np.arange(len(x))/SR/1.5)
+    return mix((0,cut(388054,0,.2,.8,lo=300),.5),(0,cut(435415,.46,1.9,.7,lo=40,r=1.3),1.),(0,cut(67464,0,1.6,.75,lo=40,r=1.2),.8),(0,thud(1,.3,.5),.8),(.13,cut(94185,.18,2.2,.6,lo=40,r=1.7),1.),(.35,cut(95058,.02,3.,.6,lo=40,r=2.2),.8),
+      (.1,tail(397952,5.8,.7,45,1200),1.2),(.2,tail(234736,2.5,.8,60,1800),.6),(.45,tail(407025,2.2,.6,150,2500),.35),(.5,cut(394859,.4,1.6,.6,lo=300,a=.2,r=1.2,snap=False),.3),(1.2,cut(394859,.9,1.4,.75,lo=400,a=.3,r=1.,snap=False),.15))
+@make('nuke_aftermath','Nuke: embers crackle out',.4,1)
+def _(v,p):
+    e=lambda x:x*np.interp(np.arange(len(x))/SR,[0,.3,1.4,2.7],[.4,1,.7,0])
+    return mix((0,e(cut(422741,0,2.7,.85,lo=300,a=.15,r=1.2,snap=False)),1.),(0,e(cut(422742,0,2.4,1.,lo=500,a=.15,r=1.2,snap=False)),.7),(0,e(cut(87168,13.4,2.7,.9,lo=450,hi=6000,a=.3,r=1.4,snap=False)),.45),(0,e(cut(407014,4.,2.7,.7,lo=200,hi=1200,a=.4,r=1.5,snap=False)),.12))
 OUT='/tmp/work/out2'
 def one(k):
     layer.NOW=k;USED.clear();x=S[k]()

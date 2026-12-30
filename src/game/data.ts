@@ -321,6 +321,15 @@ export const ENEMIES: Record<EnemyId, EnemyDef> = {
 export const BOSS_EVERY = 6;
 export const BOSSES: EnemyId[] = ['boss-hornet-queen', 'boss-tyrant'];
 
+/** Zombie mode: what falls may claw its way back up, once. Bugs finished off by a volcanic bug, a Guardian or their own side stay down. */
+export const ZOMBIES = {
+  waves: 10, start: 325, /** Seconds in the ground, and to climb out. */ buried: 2.4, climb: 0.9,
+  /** How likely a beaten enemy is to rise, in the first wave and more with each one after. */ chance: 0.35, more: 0.04, most: 0.7,
+  health: 0.45, pace: 0.8, /** Smaller waves, since many of them come twice. */ budget: 0.95, bossEvery: 5,
+};
+/** A fallen bug that has turned: slower than the living, as tough as it was brave. */
+export const turned = (id: BugId, level: number): EnemyDef => ({ name: `Zombie ${BUGS[id].name}`, types: BUGS[id].types, hp: Math.min(1500, 160 + formOf(id, level).hp * 0.22), speed: 0.27, bite: 55 + level * 15, every: 1.1, bounty: 10, cost: 3, fromWave: 99, metal: false });
+
 /** Every Apex Guardian tramples its own lane once. Each also does one thing of its own as it charges. */
 export const GUARDIANS: Record<GuardianId, { name: string; blurb: string; /** In the lanes beside it too. */ damage?: number; stun?: number; slow?: number; push?: number; poison?: number; nectar?: number; mends?: number; again?: boolean; all?: boolean }> = {
   gold: { name: 'Gold', blurb: 'Leaves 150 Nectar behind.', nectar: 150 },
@@ -344,7 +353,7 @@ export const STARTER_GUARD: GuardianId[] = ['gold', 'frost', 'moss', 'violet', '
 /** After it has been moved, a bug needs this long to dig in before it attacks, and before it can move again. */
 export const MOVE = { settle: 0.8, again: 3 };
 
-export const NECTAR = { start: 225, perTick: 25, tickEvery: 5.5, max: 9990 };
+export const NECTAR = { start: 325, perTick: 25, tickEvery: 5.5, max: 9990 };
 export const REST_BETWEEN_WAVES = 12;
 export const REFUND = 0.5;
 export const SHOT_SPEED = 7;

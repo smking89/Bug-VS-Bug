@@ -8,22 +8,23 @@ Sounds not listed here are generated from code.
 |---|---|---|---|
 | 9508 | SPLASH.wav | petenice | hit_tide_strider |
 | 37596 | Sword.wav | hello_flowers | attack_blade_mantis, attack_slash |
-| 48248 | footstepswetgrass.WAV | stomachache | nest_open, sod_roll |
+| 48248 | footstepswetgrass.WAV | stomachache | nest_open, powerup_shockwave, sod_roll |
 | 48980 | Metal Door Slam_SoundSmith.wav | Lunardrive | hit_rhino_beetle, hit_steel_stag |
 | 50053 | rain_session_thunder1_2006.wav | vibe_crc | weather_thunder |
 | 50404 | chimes_part_5.wav | dADDoiT | powerup_mutiny |
 | 51164 | Scissors Cutting Air.wav | RutgerMuller | attack_blade_centipede |
 | 60010 | Multi-Swing Bamboo Staff Weapon Attack | qubodup | attack_frost_moth |
-| 67464 | explosion_7.flac | qubodup | bomb_explode, explosion_big, explosion_small, hit_dragon_emperor, hit_thorn_cannon, hit_twin_bombard, hit_venom_tanker |
+| 67464 | explosion_7.flac | qubodup | bomb_explode, explosion_big, explosion_small, hit_dragon_emperor, hit_thorn_cannon, hit_twin_bombard, hit_venom_tanker, nuke_blast |
 | 72189 | whip01.wav | snowflakes | attack_crystal_scorpion, attack_digger_cricket, attack_glow_scorpion, attack_rhino_beetle, attack_spitter, powerup_merge |
 | 72718 | Tawny Owl (echoed).wav | nigelcoop | night_fall |
 | 80448 | LowerCrunchyHammerGavel.WAV | TurtleLG | name_set |
 | 85645 | Coins.wav | yabeloko | coin_gain |
+| 87168 | fire.wav | RytmenPinnen | nuke_aftermath |
 | 90143 | steam_burst.wav | pengo_au | attack_frost_moth, hit_magmafrost_beetle |
 | 90801 | Ripping Paper.wav | fotoshop | attack_leaf_archer, hit_leaf_archer |
 | 93346 | Fabric Rip.wav | fotoshop | hit_leaf_archer |
-| 94185 | Explosion.wav | Nbs Dark | bomb_explode, explosion_big, explosion_small, hit_thorn_cannon, hit_twin_bombard |
-| 95058 | explosion.aif | plamdi1 | bomb_explode, explosion_big, hit_venom_tanker |
+| 94185 | Explosion.wav | Nbs Dark | bomb_explode, explosion_big, explosion_small, hit_thorn_cannon, hit_twin_bombard, nuke_blast |
+| 95058 | explosion.aif | plamdi1 | bomb_explode, explosion_big, hit_venom_tanker, nuke_blast |
 | 96079 | ThunderRoll03.wav | higginsdj | attack_voltwasp, weather_thunder |
 | 97373 | coin.wav | TheDJoe93 | coin_gain, score_up |
 | 115608 | eagle-owl.wav | greither | nest_loop, night_loop |
@@ -54,7 +55,7 @@ Sounds not listed here are generated from code.
 | 204946 | Hammering_Wood.wav | CapsLok | nest_upgrade |
 | 214456 | HQ Flamethrower - Burning | Quaker540 | attack_bombardier |
 | 233175 | Pig - Grunt and Squeal 2 - 96kHz.wav | JarredGibb | glow_scorpion_death, glow_scorpion_hurt, guide_talk |
-| 234736 | thunder rumble 1.wav | FenrirFangs | earthquake |
+| 234736 | thunder rumble 1.wav | FenrirFangs | earthquake, nuke_blast |
 | 243044 | evening cicadas.MP3 | Phinster | attack_gale_cicada, hit_gale_cicada |
 | 244238 | Glass Smash.wav | chewiesmissus | attack_crystal_scorpion, hit_ice, hit_magmafrost_beetle |
 | 244926 | fire-whoosh.wav | hnhnh | attack_bombardier, attack_magma_beetle, attack_magmafrost_beetle, hit_magma_beetle |
@@ -77,7 +78,7 @@ Sounds not listed here are generated from code.
 | 336623 | shell crunch - wide 03.wav | Anthousai | glow_scorpion_hurt |
 | 336624 | shell crunch - wide 02.wav | Anthousai | attack_ant_swarm, attack_glow_scorpion, boulder_crush, bug_burst, hit_ant_swarm, hit_blade_centipede, hit_steel_stag, hit_toxic |
 | 336975 | Arrow-3.wav | shnur_ | attack_web_weaver, hit_leaf_archer, hit_thorn_cannon |
-| 338181 | Jimmy's Low hit comp | jimmygu3 | attack_bombardier, attack_boulder_dung, attack_glow_scorpion, attack_thorn_cannon, attack_twin_bombard, bomb_explode, boulder_crush, bug_burst, earthquake, explosion_big, explosion_small, guardian_merge, hit_boulder_dung, hit_dragon_emperor, hit_dune_antlion, hit_electric, hit_gale_cicada, hit_ice, hit_magma_beetle, hit_magmafrost_beetle, hit_rhino_beetle, hit_scorpwasp, hit_spitter, hit_toxic, hit_twin_bombard, match_point, name_set, powerup_all_directions, powerup_merge, powerup_mutiny, zombie_rise |
+| 338181 | Jimmy's Low hit comp | jimmygu3 | attack_bombardier, attack_boulder_dung, attack_glow_scorpion, attack_thorn_cannon, attack_twin_bombard, bomb_explode, boulder_crush, bug_burst, earthquake, explosion_big, explosion_small, guardian_merge, hit_boulder_dung, hit_dragon_emperor, hit_dune_antlion, hit_electric, hit_gale_cicada, hit_ice, hit_magma_beetle, hit_magmafrost_beetle, hit_rhino_beetle, hit_scorpwasp, hit_spitter, hit_toxic, hit_twin_bombard, match_point, name_set, nuke_blast, powerup_all_directions, powerup_merge, powerup_mutiny, powerup_shockwave, zombie_rise |
 | 341609 | Electricity 1 | PureAudioNinja | hit_electric |
 | 341612 | Electricity 4 | PureAudioNinja | attack_voltwasp, hit_volt_dragonfly, powerup_all_directions |
 | 342546 | Ice cracking | timbreknight | attack_crystal_scorpion, attack_magmafrost_beetle, attack_rhino_beetle, earthquake, hit_boulder_dung, hit_frost_moth, hit_ice |
@@ -101,6 +102,7 @@ Sounds not listed here are generated from code.
 | 369321 | Lifting a Keychain.wav | Sheyvan | attack_steel_centistag |
 | 370304 | Single Gunshot 2.wav | morganpurkis | attack_thorn_cannon, attack_twin_bombard, attack_venom_tanker, bomb_explode, explosion_big, weather_thunder |
 | 371041 | Single Gunshot 3.wav | morganpurkis | attack_thorn_cannon, attack_twin_bombard, attack_venom_tanker, bomb_explode, explosion_big, weather_thunder |
+| 371179 | siren | SamsterBirdies | nuke_siren |
 | 371544 | ckracking a hazelnut stereo.wav | rolle Andersson | attack_ant_swarm, attack_glow_scorpion, boulder_crush, bug_burst, glow_scorpion_death, glow_scorpion_hurt, hit_ant_swarm, hit_digger_cricket, hit_rhino_beetle, hit_spitter, hit_steel_stag |
 | 375555 | Gong (gong_smack_3.wav) | Samulis | attack_ladybug_medic, match_point |
 | 376195 | toy ratchet.wav | monotraum | attack_steel_centistag |
@@ -115,7 +117,7 @@ Sounds not listed here are generated from code.
 | 386384 | Torch - Gas flow | ldezem | hit_spitter |
 | 386845 | Single Gunshot 5.2.wav | morganpurkis | attack_stick_sniper |
 | 387957 | Metal sound 9 (knife unsheathed) | giddster | attack_steel_stag |
-| 388054 | Single Gunshot 6.wav | morganpurkis | attack_thorn_cannon, attack_twin_bombard, attack_venom_tanker, bomb_explode, explosion_big, weather_thunder |
+| 388054 | Single Gunshot 6.wav | morganpurkis | attack_thorn_cannon, attack_twin_bombard, attack_venom_tanker, bomb_explode, explosion_big, nuke_blast, weather_thunder |
 | 390124 | Door Creak 01 | XPLOman | nest_loop |
 | 391180 | Single Gunshot 5.3.wav | morganpurkis | attack_stick_sniper |
 | 392055 | METAL SFX & FOLEY, Long light Screeching metal scrapes on stone.wav | Alexbuk | guardian_merge |
@@ -124,18 +126,18 @@ Sounds not listed here are generated from code.
 | 394178 | Longbow Release 1.wav | saturdaysoundguy | attack_leaf_archer, attack_spitter |
 | 394180 | Arrow Loose and Flyby | saturdaysoundguy | attack_leaf_archer |
 | 394185 | Arrow  Loose.wav | saturdaysoundguy | attack_leaf_archer, attack_web_weaver |
-| 394859 | tlf-walking_running_gravel_02.wav | islandan | attack_boulder_dung, bomb_explode, boulder_crush, boulder_roll, earthquake, explosion_big, explosion_small, guardian_merge, hit_boulder_dung, hit_twin_bombard, zombie_rise |
+| 394859 | tlf-walking_running_gravel_02.wav | islandan | attack_boulder_dung, bomb_explode, boulder_crush, boulder_roll, earthquake, explosion_big, explosion_small, guardian_merge, hit_boulder_dung, hit_twin_bombard, nuke_blast, zombie_rise |
 | 394877 | Single Clean Light Sword Whoosh | deleted_user_6479820 | attack_blade_mantis, attack_slash, attack_spider_commander |
 | 395264 | Sword Movement Single 3 | deleted_user_6479820 | attack_blade_mantis, attack_slash, attack_spider_commander |
 | 396240 | Welding_Electric Sparks.wav | weaveofkev | attack_volt_dragonfly, attack_voltwasp, guardian_merge, hit_electric, hit_volt_dragonfly, powerup_all_directions, powerup_merge, weather_thunder |
-| 397952 | Thunder Clap And Rumble | Kinoton | attack_stick_sniper, attack_volt_dragonfly, attack_voltwasp, bomb_explode, boulder_roll, earthquake, hit_electric, night_fall, powerup_all_directions, sod_roll, weather_thunder |
+| 397952 | Thunder Clap And Rumble | Kinoton | attack_stick_sniper, attack_volt_dragonfly, attack_voltwasp, bomb_explode, boulder_roll, earthquake, hit_electric, night_fall, nuke_blast, powerup_all_directions, sod_roll, weather_thunder |
 | 398077 | Steam.wav | SukritSen | attack_toxic_caterpillar |
 | 398746 | creak - front door 03.wav | Anthousai | nest_open |
 | 398768 | chips - crunch - wide.wav | Anthousai | hit_frost_moth |
 | 398774 | chips - crunch - with plate rattle.wav | Anthousai | hit_dune_antlion |
 | 400663 | Cricket Chirp | Sojan | night_loop |
 | 402181 | Live Swoosh_09.wav | s-cheremisinov | attack_blade_centipede, attack_needle_mosquito |
-| 402189 | Live Swoosh_07.wav | s-cheremisinov | attack_boulder_dung, attack_glow_scorpion, attack_ladybug_medic, attack_rhino_beetle, attack_steel_centistag, attack_steel_stag, attack_web_weaver, coin_spend, powerup_all_directions, powerup_earned, powerup_nectar_rush |
+| 402189 | Live Swoosh_07.wav | s-cheremisinov | attack_boulder_dung, attack_glow_scorpion, attack_ladybug_medic, attack_rhino_beetle, attack_steel_centistag, attack_steel_stag, attack_web_weaver, coin_spend, powerup_all_directions, powerup_earned, powerup_nectar_rush, powerup_shockwave |
 | 402236 | Live Swoosh_31.wav | s-cheremisinov | attack_gale_cicada, hit_gale_cicada |
 | 402402 | splatter.wav | MattLeschuck | bug_burst, hit_toxic |
 | 403294 | Crickets | bruce965 | nest_loop, night_fall, night_loop |
@@ -146,6 +148,9 @@ Sounds not listed here are generated from code.
 | 405432 | open_bottle_gas_2.wav | joseph.larralde | attack_toxic_caterpillar, hit_frost_moth |
 | 405705 | found matress hit.wav | apinasaundi | attack_glow_scorpion, attack_venom_tanker, bug_burst, explosion_small, glow_scorpion_hurt, hit_digger_cricket, hit_electric, hit_ice, hit_scorpwasp, hit_spitter, hit_steel_centistag, hit_tide_strider, hit_toxic, hit_volt_dragonfly, hit_web_weaver |
 | 406197 | door metal big heavy close kinda slam thud echo offmic.wav | kyles | guardian_merge |
+| 407011 | Wind_Arctic_Storm_Breeze-003.wav | erothebest | powerup_shockwave |
+| 407014 | Wind_Arctic_Storm_Breeze-008.wav | erothebest | nuke_aftermath |
+| 407025 | Wind_Arctic_Storm_Breeze-019.wav | erothebest | nuke_blast, powerup_shockwave |
 | 408561 | 14.Scissors.wav | miguelab1998 | attack_steel_stag, hit_steel_stag |
 | 409232 | rip 1 | baryy | attack_web_weaver, hit_web_weaver |
 | 409233 | rip 1 Take 2.wav | baryy | attack_web_weaver |
@@ -165,6 +170,8 @@ Sounds not listed here are generated from code.
 | 417786 | Water splash, emptying a bucket 7 | wormer2 | hit_tide_strider |
 | 420061 | sand paper.wav | 14FPanskaPavlik_Filip | attack_dune_antlion, hit_dune_antlion |
 | 421726 | Bees swarming | FedeFrede | nectar_make |
+| 422741 | Fire_Crackle_2.wav | KieranKeegan | nuke_aftermath |
+| 422742 | Fire_Crackle_1.wav | KieranKeegan | nuke_aftermath |
 | 423491 | windchimes2.wav | swordofkings128 | attack_ladybug_medic, coin_gain, name_set, nectar_make, nest_upgrade, powerup_earned, powerup_merge, powerup_nectar_rush |
 | 423492 | windchimes1.wav | swordofkings128 | attack_ladybug_medic, nest_upgrade, powerup_all_directions |
 | 423809 | Match strike 01 | scalywhale | attack_spitter, hit_bombardier, hit_magma_beetle, hit_magmafrost_beetle, hit_spider_commander, hit_spitter |
@@ -180,4 +187,4 @@ Sounds not listed here are generated from code.
 | 432056 | Wind deep blow | otreck | attack_gale_cicada, nest_loop |
 | 433018 | Wings of insects.wav | Aleks41 | attack_volt_dragonfly |
 | 435414 | explosion11.wav | V-ktor | bomb_explode, explosion_big, explosion_small, hit_dragon_emperor, hit_thorn_cannon, hit_twin_bombard |
-| 435415 | explosion10.wav | V-ktor | bomb_explode, explosion_big, hit_dragon_emperor, hit_twin_bombard, hit_venom_tanker |
+| 435415 | explosion10.wav | V-ktor | bomb_explode, explosion_big, hit_dragon_emperor, hit_twin_bombard, hit_venom_tanker, nuke_blast |

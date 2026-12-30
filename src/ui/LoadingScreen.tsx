@@ -2,8 +2,9 @@
 import { Asset } from 'expo-asset';
 import { useEffect, useState } from 'react';
 import { Image, View } from 'react-native';
-import { LATER, UI_ART } from '../art';
+import { LATER } from '../art';
 import { T } from './kit';
+import { LiveLogo } from './LiveLogo';
 import { GrassBar } from './RollOut';
 import { useStage } from './stage';
 
@@ -38,7 +39,7 @@ export function LoadingScreen({ onDone }: { onDone: () => void }) {
   return (
     <View accessibilityLabel="Loading" style={{ position: 'absolute', left: 0, top: 0, right: 0, bottom: 0, alignItems: 'center', justifyContent: 'flex-end' }}>
       <Image source={LOADING_ART} resizeMode="cover" fadeDuration={0} style={{ position: 'absolute', left: -w * 0.08 * u, top: -h * 0.08 * u, width: w * 1.16 * u, height: h * 1.16 * u }} />
-      <Image source={UI_ART.logo} accessibilityLabel="Bug VS Bug Infinite Warfare" resizeMode="contain" fadeDuration={0} style={{ width: 380 * u, height: 380 * u, marginBottom: 26 * u }} />
+      <View style={{ marginBottom: 26 * u }}><LiveLogo size={380 * u} /></View>
       <GrassBar done={done} w={620} />
       <View style={{ backgroundColor: '#0b0a0899', paddingHorizontal: 20 * u, paddingVertical: 6 * u, marginTop: 10 * u, marginBottom: 34 * u }}><T size={25} bold={false} shade>{tip}</T></View>
     </View>

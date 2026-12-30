@@ -1,7 +1,8 @@
-import { Image, Pressable, View } from 'react-native';
-import { SKIN, UI_ART } from '../art';
+import { Pressable, View } from 'react-native';
+import { SKIN } from '../art';
 import type { Mode } from '../game/engine';
 import { Button, GOLD, Skin, T, Word } from './kit';
+import { LiveLogo } from './LiveLogo';
 import { Live } from './Live';
 import { useStage } from './stage';
 
@@ -13,7 +14,7 @@ export function TitleScreen({ name, lesson, onName, onLesson, onPlay, onTeam, on
   return (
     <View style={{ position: 'absolute', left: 0, top: 0, right: 0, bottom: 0, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 24 * u }}>
       <View style={{ position: 'absolute', left: -600 * u, right: -600 * u, top: -200 * u, bottom: -200 * u, backgroundColor: '#05060455' }} />
-      <Image source={UI_ART.logo} accessibilityLabel="Bug VS Bug Infinite Warfare" resizeMode="contain" style={{ width: logo, height: logo }} />
+      <LiveLogo size={logo} />
       <Pressable accessibilityRole="button" accessibilityLabel={`${name}. Change your name`} onPress={onName} style={{ position: 'absolute', left: 8 * u, top: -4 * u, width: 290 * u, height: 126 * u }}>
         <Skin art={SKIN['name-plate']}><View style={{ position: 'absolute', left: 40 * u, right: 40 * u, top: 60 * u, height: 48 * u, alignItems: 'center', justifyContent: 'center' }}><T size={name.length > 10 ? 25 : 31} color={GOLD} shade lines={1}>{name}</T></View></Skin>
       </Pressable>
@@ -23,6 +24,7 @@ export function TitleScreen({ name, lesson, onName, onLesson, onPlay, onTeam, on
         </Button>}
         <Plate mode="mode-battle" label="Battle" note="Hold five lanes for 12 waves" onPress={() => onPlay('campaign')} />
         <Plate mode="mode-infinite" label="Infinite war" note="See how many waves you can last" onPress={() => onPlay('infinite')} />
+        <Plate mode="mode-zombie" label="Zombie mode" note="The fallen rise again. Last until dawn" onPress={() => onPlay('zombie')} />
         <View style={{ flexDirection: 'row', gap: 2 * u }}>
           <Button label="Team" word="team" onPress={onTeam} w={184} size={27} />
           <Button label="Cards" word="cards" onPress={onCards} w={184} size={27} art={SKIN['btn-wide-blue']} />
@@ -33,12 +35,12 @@ export function TitleScreen({ name, lesson, onName, onLesson, onPlay, onTeam, on
   );
 }
 
-function Plate({ mode, label, note, onPress }: { mode: 'mode-battle' | 'mode-infinite'; label: string; note: string; onPress: () => void }) {
+function Plate({ mode, label, note, onPress }: { mode: 'mode-battle' | 'mode-infinite' | 'mode-zombie'; label: string; note: string; onPress: () => void }) {
   const { u } = useStage();
   return (
     <Pressable accessibilityRole="button" accessibilityLabel={label} onPress={onPress} style={({ pressed }) => ({ alignItems: 'center', transform: [{ scale: pressed ? 0.96 : 1 }] })}>
-      <Live name={mode} w={540} />
-      <T size={23} bold={false} shade>{note}</T>
+      <Live name={mode} w={410} />
+      <T size={20} bold={false} shade>{note}</T>
     </Pressable>
   );
 }

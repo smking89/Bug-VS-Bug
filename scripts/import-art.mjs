@@ -5,7 +5,7 @@
 import { copyFileSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { basename, dirname, join } from 'node:path';
 import sharp from 'sharp';
-import { blades, debris, gust, plainLawn } from './stand-ins.mjs';
+import { blades, debris, grave, gust, plainLawn } from './stand-ins.mjs';
 
 const src = process.argv[2];
 if (!src) throw new Error('Give the path of the art folder');
@@ -61,7 +61,7 @@ const lookup = (node, name) => {
   }
 };
 
-for (const d of ['units', 'enemies', 'guardians', 'fx', 'board', 'ui-art', 'hybrids', 'icons', 'weather-fx', 'cards', 'skins']) rmSync(join(dest, d), { recursive: true, force: true });
+for (const d of ['units', 'enemies', 'guardians', 'fx', 'board', 'ui-art', 'hybrids', 'icons', 'weather-fx', 'cards', 'skins', 'brand']) rmSync(join(dest, d), { recursive: true, force: true });
 const missing = [];
 const waiting = [];
 // Paintings are saved as WebP: a third of the size of PNG, and every target can show it.
@@ -97,7 +97,7 @@ async function strip(file, pose) {
   const info = lookup(manifest, basename(file, '.png'));
   const frames = info?.frames ?? Math.round(width / height);
   const extra = ['cols', 'hit', 'muzzle', 'scale'].filter((k) => info?.[k] !== undefined && !(k === 'scale' && info[k] === 1)).map((k) => `, ${k}: ${JSON.stringify(info[k])}`).join('');
-  return `{ sheet: ${await share(file)}, frames: ${frames}, fps: ${info?.fps ?? FPS[pose]}${extra}${dirname(file).startsWith('ui') || dirname(file).startsWith('icons') ? '' : `, trim: ${await trimOf(join(src, file), info?.cols ?? frames, frames, width, height)}`} }`;
+  return `{ sheet: ${await share(file)}, frames: ${frames}, fps: ${info?.fps ?? FPS[pose]}${extra}${dirname(file).startsWith('ui') || dirname(file).startsWith('icons') || dirname(file).startsWith('brand') ? '' : `, trim: ${await trimOf(join(src, file), info?.cols ?? frames, frames, width, height)}`} }`;
 }
 async function body(dir, name, poses, extra = {}) {
   const parts = [`still: ${await take(`${dir}/${name}.png`, { width: 320 })}`];
@@ -186,6 +186,12 @@ export const GROUND_CRACK = ${await take('fx/ground-crack.png', { width: 1200 })
 export const ENEMY_ART: Record<EnemyId, Art> = {
 ${await table(ENEMIES, (n) => body('enemies', n, ['walk', 'attack', 'death']))}
 };
+/** Risen bugs, wild ones and the player's. All face left. */
+export const ZOMBIE_ART: Partial<Record<EnemyId | BugId, Art>> = {
+${await table([...ENEMIES, ...UNITS].filter((n) => existsSync(join(src, `enemies/zombie-${n}.png`))), async (n) => (await body('enemies', `zombie-${n}`, ['walk', 'attack', 'death'])).replace("'zombie-", "'"))}
+};
+export const GRAVE = ${await (async () => { await grave(join(dest, 'fx/grave.webp')); return "require('../assets/art/fx/grave.webp')"; })()};
+export const FIREFLIES = ${await take('weather-fx/fireflies.png', { width: 768 })};
 export const GUARDIAN_ART: Record<GuardianId, Art> = {
 ${await table(GUARDIANS, (n) => body('guardians', n, ['idle', 'charge'], { running: `guardians/${n}-charging.png` }))}
 };
@@ -203,6 +209,7 @@ ${await table(Object.entries(UI), async ([n, old]) => {
   return `  '${n}': ${name ? await take(`ui/${name}.png`, { width: { nectar: 128, lock: 192, 'name-entry': 1100, 'speech-bubble': 1000, 'panel-dialog': 1440, 'plaque-title': 960, 'loading-bar': 1500 }[n] ?? 720, to: `ui-art/${n}.webp` }) : null},`;
 })}
   background: ${await take('board/background.jpg')},
+  night: ${await take('board/background-night.jpg')},
 };
 /** The lawn when nobody holds it, when we do, and when the enemy does. Exactly aligned. */
 export const LAWN = {
@@ -271,6 +278,16 @@ export const CARD_AIR: Record<Habitat, { sheet: number; dx: number; dy: number; 
 /** Great horns that reach out from behind the rarest frames. */
 export const CARD_HORNS = { image: ${await take(living.horns.file)}, r: [${living.horns.rect}] };`;
 })()}
+/** The logo in moving pieces, on a square of LOGO_LIVE.size. Bugs also have a lunge, played now and then with sparks and a glint. */
+export const LOGO_LIVE = {
+${await (async () => {
+  const live = JSON.parse(readFileSync(join(src, 'brand/logo-live.json'), 'utf8'));
+  await sharp(join(src, 'brand/logo.png')).resize(1024).png({ palette: true, quality: 95 }).toFile(join(dest, 'ui/logo.png'));
+  const layers = await Promise.all(live.layers.map(async (l) => `    { name: '${l.layer}', ${l.file ? `image: ${await share(l.file)}` : `strip: ${await strip(`${l.sheet}.png`, 'play')}`}, r: [${l.rect}] },`));
+  const lunge = await Promise.all(Object.entries(live.events.lunge).map(async ([k, f]) => `    'bug-${k}': ${await strip(`${f}.png`, 'play')},`));
+  return `  size: ${live.size[0]}, every: [${live.events.every}], sparksAt: ${live.events.sparksAt}, glintAt: ${live.events.glintAt},\n  layers: [\n${layers.join('\n')}\n  ],\n  lunge: {\n${lunge.join('\n')}\n  },`.replaceAll('\\n', '\n');
+})()}
+} as { size: number; every: number[]; sparksAt: number; glintAt: number; layers: { name: string; image?: number; strip?: Strip; r: number[] }[]; lunge: Record<string, Strip> };
 /** Words painted in the logo's lettering, with their width divided by height. */
 export const WORDS: Partial<Record<'${WORDS.join("' | '")}', { image: number; ratio: number }>> = {
 ${await table(WORDS, async (n) => {

@@ -574,6 +574,83 @@ export const ENEMY_ART: Record<EnemyId, Art> = {
     death: { sheet: require('../assets/art/enemies/boss-tyrant_death.webp'), frames: 8, fps: 12, cols: 8, trim: [21,69,233,242,27,43,224,237,23,12,192,227,48,24,197,217,19,79,233,231,36,93,218,242,36,93,218,242,36,93,218,242] },
   },
 };
+/** Risen bugs, wild ones and the player's. All face left. */
+export const ZOMBIE_ART: Partial<Record<EnemyId | BugId, Art>> = {
+  'fly': {
+    still: require('../assets/art/enemies/zombie-fly.webp'),
+    walk: { sheet: require('../assets/art/enemies/zombie-fly_walk.webp'), frames: 16, fps: 20, cols: 6, trim: [26,94,234,240,26,94,236,240,23,94,234,239,19,93,220,239,15,91,233,239,16,90,236,239,18,91,234,240,18,93,223,240,18,94,234,240,19,94,236,240,21,94,234,240,23,92,220,240,26,90,233,240,27,90,236,240,27,90,234,240,27,92,223,240] },
+    attack: { sheet: require('../assets/art/enemies/zombie-fly_attack.webp'), frames: 16, fps: 24, cols: 6, hit: 5, trim: [22,94,234,240,23,93,239,240,28,90,240,240,31,90,226,240,16,91,231,240,11,101,220,240,11,100,219,240,11,100,212,240,15,98,224,240,20,95,230,240,22,94,232,240,22,93,220,240,23,92,235,240,23,92,238,240,22,92,235,240,22,93,221,240] },
+    death: { sheet: require('../assets/art/enemies/zombie-fly_death.webp'), frames: 18, fps: 20, cols: 6, trim: [22,94,234,240,26,89,243,237,30,85,249,233,30,86,242,234,27,90,245,235,22,98,245,236,15,108,243,238,11,119,240,242,7,124,236,243,7,126,235,244,7,125,235,243,7,125,235,243,7,126,235,244,7,126,235,244,7,126,235,244,7,126,235,244,7,126,235,243,8,127,234,242] },
+  },
+  'crimson-hornet': {
+    still: require('../assets/art/enemies/zombie-crimson-hornet.webp'),
+    walk: { sheet: require('../assets/art/enemies/zombie-crimson-hornet_walk.webp'), frames: 16, fps: 20, cols: 6, scale: 0.922, trim: [15,48,206,234,15,39,205,236,15,51,208,238,15,81,208,240,15,52,205,240,15,43,205,240,15,51,208,239,15,81,208,237,15,50,206,236,15,39,205,234,15,47,208,232,15,76,208,231,15,46,206,230,15,36,205,230,15,46,208,231,15,76,208,232] },
+    attack: { sheet: require('../assets/art/enemies/zombie-crimson-hornet_attack.webp'), frames: 16, fps: 24, cols: 6, hit: 5, scale: 0.922, trim: [15,54,208,240,18,47,211,240,25,59,217,240,29,78,220,240,5,46,215,241,0,43,189,225,0,52,193,224,0,82,194,224,3,53,195,228,7,44,201,233,11,54,207,237,13,84,208,237,16,54,209,236,16,45,209,236,15,54,210,237,15,84,209,239] },
+    death: { sheet: require('../assets/art/enemies/zombie-crimson-hornet_death.webp'), frames: 18, fps: 20, cols: 6, scale: 0.922, trim: [15,56,208,240,21,45,212,242,30,52,220,241,29,71,219,241,25,66,216,244,23,86,226,248,22,113,240,245,21,129,249,242,23,133,254,243,24,133,255,242,23,133,252,243,23,133,252,243,24,133,255,242,24,133,255,242,24,133,255,242,24,133,255,242,24,133,254,242,25,134,254,241] },
+  },
+  'stag-beetle': {
+    still: require('../assets/art/enemies/zombie-stag-beetle.webp'),
+    walk: { sheet: require('../assets/art/enemies/zombie-stag-beetle_walk.webp'), frames: 16, fps: 20, cols: 6, trim: [22,98,228,239,23,94,228,240,24,90,228,240,25,88,230,239,24,87,231,238,23,90,232,237,22,93,234,239,21,94,236,240,21,94,238,240,21,91,240,240,22,89,241,240,23,87,242,240,23,89,239,239,22,92,234,240,22,96,230,240,22,98,229,240] },
+    attack: { sheet: require('../assets/art/enemies/zombie-stag-beetle_attack.webp'), frames: 16, fps: 24, cols: 6, hit: 5, trim: [22,95,233,240,24,96,235,240,30,98,238,240,34,98,241,240,16,86,238,240,12,83,224,240,12,82,224,240,12,82,224,240,15,83,227,240,18,86,230,240,19,89,232,240,20,90,232,240,23,93,233,240,23,94,234,240,23,94,233,240,22,95,233,240] },
+    death: { sheet: require('../assets/art/enemies/zombie-stag-beetle_death.webp'), frames: 18, fps: 20, cols: 6, trim: [23,94,233,240,31,69,235,237,40,45,236,233,39,48,236,234,35,59,236,235,33,73,239,236,31,92,240,236,29,117,243,240,25,137,244,242,24,142,244,242,23,141,244,242,23,141,244,242,24,142,244,242,24,142,244,242,24,142,244,242,24,142,244,242,24,142,244,242,24,143,244,241] },
+  },
+  'shield-termite': {
+    still: require('../assets/art/enemies/zombie-shield-termite.webp'),
+    walk: { sheet: require('../assets/art/enemies/zombie-shield-termite_walk.webp'), frames: 16, fps: 20, cols: 6, trim: [22,87,233,238,22,88,232,238,23,86,232,236,23,84,232,237,23,82,232,237,23,82,233,237,22,82,233,237,22,85,233,240,21,86,232,240,22,86,232,240,23,86,232,240,23,83,232,240,23,82,233,239,23,82,234,237,22,83,235,237,21,86,235,237] },
+    attack: { sheet: require('../assets/art/enemies/zombie-shield-termite_attack.webp'), frames: 16, fps: 24, cols: 6, hit: 5, trim: [22,86,233,240,27,86,236,240,37,87,240,240,43,88,241,240,10,80,239,240,3,77,217,237,3,77,217,237,4,77,217,237,8,78,221,238,14,81,227,239,19,82,230,240,20,83,232,240,23,85,234,240,24,86,235,240,23,86,234,240,22,86,233,240] },
+    death: { sheet: require('../assets/art/enemies/zombie-shield-termite_death.webp'), frames: 18, fps: 20, cols: 6, trim: [23,86,233,240,32,81,238,236,42,79,241,238,40,79,241,238,38,84,240,239,36,95,240,243,33,107,241,242,29,117,240,243,27,125,239,242,26,129,238,242,26,128,237,243,26,128,237,243,26,129,238,242,26,129,238,242,26,129,237,242,26,129,237,242,27,129,237,242,27,130,236,241] },
+  },
+  'black-widow': {
+    still: require('../assets/art/enemies/zombie-black-widow.webp'),
+    walk: { sheet: require('../assets/art/enemies/zombie-black-widow_walk.webp'), frames: 16, fps: 20, cols: 6, trim: [22,64,221,236,21,64,223,236,15,60,225,236,11,57,228,236,10,55,231,236,12,56,233,236,15,59,236,236,18,63,239,238,20,65,241,240,16,64,244,240,11,64,246,240,9,64,243,240,11,63,238,240,14,63,232,240,16,63,226,240,19,63,222,240] },
+    attack: { sheet: require('../assets/art/enemies/zombie-black-widow_attack.webp'), frames: 16, fps: 24, cols: 6, hit: 5, trim: [22,64,233,240,22,64,233,240,22,64,233,240,22,65,234,239,22,64,233,240,22,68,233,240,22,68,233,240,22,67,233,240,22,66,233,240,22,64,233,240,22,64,233,240,22,63,233,240,22,63,233,240,22,63,233,240,22,63,233,240,22,64,233,240] },
+    death: { sheet: require('../assets/art/enemies/zombie-black-widow_death.webp'), frames: 18, fps: 20, cols: 6, trim: [22,64,233,240,22,61,233,236,22,59,234,233,22,59,233,234,21,61,235,235,19,64,239,235,15,69,244,236,11,79,249,238,9,90,253,241,8,93,255,242,9,92,253,242,9,92,253,242,8,93,255,242,8,93,255,242,8,93,255,242,8,93,254,242,8,93,254,242,9,94,253,241] },
+  },
+  'armored-rhino': {
+    still: require('../assets/art/enemies/zombie-armored-rhino.webp'),
+    walk: { sheet: require('../assets/art/enemies/zombie-armored-rhino_walk.webp'), frames: 16, fps: 20, cols: 6, trim: [21,62,221,239,23,60,222,240,26,57,225,240,26,54,228,240,25,54,231,240,23,55,232,240,22,58,233,240,21,61,235,240,22,62,237,240,23,60,238,237,23,58,240,237,23,56,240,237,21,56,237,236,19,58,232,234,18,61,225,235,19,62,221,237] },
+    attack: { sheet: require('../assets/art/enemies/zombie-armored-rhino_attack.webp'), frames: 16, fps: 24, cols: 6, hit: 5, trim: [22,60,233,240,22,67,232,240,23,82,235,240,23,90,240,240,23,47,234,240,20,41,218,240,20,41,217,240,21,40,218,240,24,43,222,240,23,47,228,240,22,54,231,240,21,56,232,240,20,62,233,240,20,63,233,240,20,62,233,240,21,60,232,240] },
+    death: { sheet: require('../assets/art/enemies/zombie-armored-rhino_death.webp'), frames: 18, fps: 20, cols: 6, trim: [22,59,233,240,35,45,232,236,45,34,232,231,44,35,232,232,42,43,233,235,37,54,236,236,32,70,240,241,24,86,243,242,16,100,245,242,13,107,246,242,14,105,246,242,14,105,246,242,13,107,246,242,13,107,246,242,13,107,246,242,13,107,246,242,13,107,246,242,14,107,245,241] },
+  },
+  'rhino-beetle': {
+    still: require('../assets/art/enemies/zombie-rhino-beetle.webp'),
+    walk: { sheet: require('../assets/art/enemies/zombie-rhino-beetle_walk.webp'), frames: 16, fps: 20, cols: 6, trim: [21,86,228,238,23,82,228,236,24,79,228,236,24,77,230,236,23,76,231,236,23,78,232,236,22,82,234,236,21,84,236,239,22,85,238,240,23,83,240,240,23,81,240,240,23,79,241,240,21,79,237,240,20,82,234,239,19,85,231,238,20,86,230,238] },
+    attack: { sheet: require('../assets/art/enemies/zombie-rhino-beetle_attack.webp'), frames: 16, fps: 24, cols: 6, hit: 5, trim: [22,83,233,240,24,91,236,240,28,104,242,240,31,105,247,240,22,66,242,240,24,58,219,236,24,57,219,236,23,57,220,236,21,62,224,236,19,69,228,236,20,77,232,240,20,79,232,240,22,86,233,240,22,86,234,240,21,85,233,240,21,84,233,240] },
+    death: { sheet: require('../assets/art/enemies/zombie-rhino-beetle_death.webp'), frames: 18, fps: 20, cols: 6, trim: [22,82,233,240,32,66,235,237,46,53,236,233,43,55,236,234,39,63,236,235,35,78,239,236,31,98,241,236,26,124,243,238,22,145,244,242,20,144,245,242,20,145,244,243,20,145,244,243,20,144,245,242,20,144,245,242,20,144,245,242,20,144,245,242,20,144,245,242,21,145,244,242] },
+  },
+  'spitter': {
+    still: require('../assets/art/enemies/zombie-spitter.webp'),
+    walk: { sheet: require('../assets/art/enemies/zombie-spitter_walk.webp'), frames: 16, fps: 20, cols: 6, scale: 0.906, trim: [41,59,231,236,44,52,220,237,48,62,230,238,48,97,237,239,43,63,231,239,39,54,221,238,39,63,232,237,43,97,239,236,46,62,232,236,43,51,222,235,39,59,232,234,38,93,239,233,43,58,232,232,48,49,221,233,47,58,232,234,43,93,237,236] },
+    attack: { sheet: require('../assets/art/enemies/zombie-spitter_attack.webp'), frames: 16, fps: 24, cols: 6, hit: 5, muzzle: [0.984,0.787], scale: 0.906, trim: [35,67,236,241,40,61,227,244,54,78,248,246,60,117,255,247,14,62,251,245,0,58,217,242,0,67,228,241,7,102,236,240,17,67,232,240,24,58,222,239,27,67,236,239,29,102,243,239,39,66,238,239,45,57,225,239,43,66,237,240,37,102,242,240] },
+    death: { sheet: require('../assets/art/enemies/zombie-spitter_death.webp'), frames: 18, fps: 20, cols: 6, scale: 0.906, trim: [34,68,237,240,29,57,229,242,29,64,244,243,28,86,246,243,32,75,240,245,44,90,235,252,62,98,244,242,74,113,244,243,74,116,244,243,73,118,243,244,73,116,243,244,73,116,243,244,73,118,243,244,73,118,243,244,74,118,243,243,74,118,243,243,74,118,243,243,74,119,242,242] },
+  },
+  'ant-swarm': {
+    still: require('../assets/art/enemies/zombie-ant-swarm.webp'),
+    walk: { sheet: require('../assets/art/enemies/zombie-ant-swarm_walk.webp'), frames: 16, fps: 20, cols: 6, trim: [26,140,229,239,26,141,231,239,26,141,232,239,26,140,234,238,27,139,236,237,27,137,236,239,27,137,237,240,27,138,239,240,27,140,240,240,27,141,241,240,26,141,243,240,26,140,243,239,25,138,240,237,25,137,236,236,25,137,232,237,25,138,230,239] },
+    attack: { sheet: require('../assets/art/enemies/zombie-ant-swarm_attack.webp'), frames: 16, fps: 24, cols: 6, hit: 5, trim: [25,140,237,240,31,141,237,240,40,142,237,240,46,143,237,240,11,140,237,240,0,139,233,239,0,139,233,239,1,139,233,239,7,139,235,239,15,139,236,239,22,139,236,240,23,139,236,240,27,139,237,240,27,139,237,240,26,139,237,240,25,140,237,240] },
+    death: { sheet: require('../assets/art/enemies/zombie-ant-swarm_death.webp'), frames: 18, fps: 20, cols: 6, trim: [25,140,237,240,35,136,237,237,48,127,237,233,46,129,237,233,42,135,237,235,39,146,239,236,36,156,241,242,32,158,243,242,30,153,245,242,30,145,246,242,29,146,245,242,29,146,245,242,30,145,246,242,30,145,246,242,30,145,245,242,30,145,245,242,30,145,245,242,31,145,245,241] },
+  },
+  'web-weaver': {
+    still: require('../assets/art/enemies/zombie-web-weaver.webp'),
+    walk: { sheet: require('../assets/art/enemies/zombie-web-weaver_walk.webp'), frames: 16, fps: 20, cols: 6, trim: [27,98,232,240,31,98,235,240,35,98,234,240,30,98,231,240,25,94,232,240,23,95,233,240,26,95,234,240,27,97,236,236,27,98,237,232,31,98,239,228,35,98,240,228,29,97,240,231,24,96,236,236,23,95,233,236,26,95,231,238,27,96,230,240] },
+    attack: { sheet: require('../assets/art/enemies/zombie-web-weaver_attack.webp'), frames: 16, fps: 24, cols: 6, hit: 5, muzzle: [0.581,0.525], trim: [27,98,233,240,37,99,233,240,51,101,233,240,51,102,233,240,23,88,235,240,18,75,236,239,22,75,236,239,20,78,236,238,22,85,235,240,28,94,234,240,34,97,233,240,28,97,233,240,24,97,233,240,23,97,233,240,26,97,233,240,27,98,233,240] },
+    death: { sheet: require('../assets/art/enemies/zombie-web-weaver_death.webp'), frames: 18, fps: 20, cols: 6, trim: [27,98,233,240,42,86,235,237,58,67,238,232,56,70,237,232,53,81,237,235,57,98,237,236,54,118,238,236,49,130,240,241,45,127,243,243,44,125,243,243,45,125,243,244,45,125,243,244,44,125,243,243,44,125,243,243,44,125,243,243,44,125,243,243,44,125,243,243,45,126,242,242] },
+  },
+  'glow-scorpion': {
+    still: require('../assets/art/enemies/zombie-glow-scorpion.webp'),
+    walk: { sheet: require('../assets/art/enemies/zombie-glow-scorpion_walk.webp'), frames: 16, fps: 20, cols: 6, trim: [21,48,232,240,21,52,232,240,22,55,232,240,22,58,232,240,22,59,232,240,22,59,232,239,21,60,232,240,20,60,231,240,20,60,232,240,20,58,232,240,20,56,233,240,19,52,235,240,19,48,236,240,20,45,236,240,20,44,234,240,20,45,232,240] },
+    attack: { sheet: require('../assets/art/enemies/zombie-glow-scorpion_attack.webp'), frames: 16, fps: 24, cols: 6, hit: 5, muzzle: [0.871,0.557], trim: [21,48,232,240,23,43,236,240,24,34,244,240,26,30,250,240,10,38,243,242,3,90,216,248,3,89,216,246,3,86,217,244,7,78,220,240,13,66,222,240,18,58,228,240,19,54,231,240,21,48,235,240,22,46,235,240,21,46,233,240,21,46,232,240] },
+    death: { sheet: require('../assets/art/enemies/zombie-glow-scorpion_death.webp'), frames: 18, fps: 20, cols: 6, trim: [21,48,232,240,20,29,242,236,22,8,255,233,22,11,252,233,22,26,248,235,22,51,245,236,23,83,248,241,26,97,248,242,24,97,244,242,24,96,243,242,24,95,244,242,24,95,244,242,24,96,243,242,24,96,243,242,24,96,243,242,24,97,243,242,24,97,243,241,25,97,242,241] },
+  },
+  'thorn-cannon': {
+    still: require('../assets/art/enemies/zombie-thorn-cannon.webp'),
+    walk: { sheet: require('../assets/art/enemies/zombie-thorn-cannon_walk.webp'), frames: 16, fps: 20, cols: 6, trim: [23,54,224,240,24,53,226,240,25,51,228,240,24,47,229,240,23,46,231,240,21,46,232,240,19,48,234,240,19,51,236,240,20,52,237,240,21,53,238,235,23,51,239,234,23,49,240,234,23,48,238,233,22,48,233,233,22,51,229,238,22,52,226,240] },
+    attack: { sheet: require('../assets/art/enemies/zombie-thorn-cannon_attack.webp'), frames: 16, fps: 24, cols: 6, hit: 5, muzzle: [0.608,0.256], trim: [23,52,233,240,22,55,233,240,19,62,233,240,16,66,233,240,19,47,236,240,36,41,236,240,36,41,236,240,36,41,236,240,33,43,236,240,27,46,235,240,24,48,234,240,23,50,233,240,21,51,232,240,21,52,232,240,23,52,233,240,23,52,233,240] },
+    death: { sheet: require('../assets/art/enemies/zombie-thorn-cannon_death.webp'), frames: 18, fps: 20, cols: 6, trim: [23,51,233,240,29,34,234,237,31,16,235,234,31,19,235,234,31,29,236,235,31,44,238,236,34,63,241,237,27,87,244,241,23,103,247,242,21,108,248,242,21,107,247,242,21,107,247,242,21,108,248,242,21,108,248,242,21,109,248,242,21,109,248,241,21,109,248,241,22,109,247,241] },
+  },
+};
+export const GRAVE = require('../assets/art/fx/grave.webp');
+export const FIREFLIES = require('../assets/art/weather-fx/fireflies.webp');
 export const GUARDIAN_ART: Record<GuardianId, Art> = {
   'gold': {
     still: require('../assets/art/guardians/gold.webp'),
@@ -770,6 +847,7 @@ export const SKIN = {
   'banner-victory': require('../assets/art/ui-art/banner-victory.webp'),
   'banner-defeat': require('../assets/art/ui-art/banner-defeat.webp'),
   background: require('../assets/art/board/background.jpg'),
+  night: require('../assets/art/board/background-night.jpg'),
 };
 /** The lawn when nobody holds it, when we do, and when the enemy does. Exactly aligned. */
 export const LAWN = {
@@ -958,6 +1036,23 @@ export const CARD_AIR: Record<Habitat, { sheet: number; dx: number; dy: number; 
 };
 /** Great horns that reach out from behind the rarest frames. */
 export const CARD_HORNS = { image: require('../assets/art/cards/layers/horns-UR.webp'), r: [-15,-70,750,340] };
+/** The logo in moving pieces, on a square of LOGO_LIVE.size. Bugs also have a lunge, played now and then with sparks and a glint. */
+export const LOGO_LIVE = {
+  size: 1400, every: [4.5,7], sparksAt: 0.25, glintAt: 1.3,
+  layers: [
+    { name: 'base', image: require('../assets/art/brand/logo-live/base.webp'), r: [102,10,1201,1386] },
+    { name: 'bug-left', strip: { sheet: require('../assets/art/brand/logo-live/bug-left_play.webp'), frames: 16, fps: 10, cols: 5 }, r: [0,280,451,800] },
+    { name: 'bug-right', strip: { sheet: require('../assets/art/brand/logo-live/bug-right_play.webp'), frames: 16, fps: 10, cols: 5 }, r: [949,280,451,800] },
+    { name: 'line', image: require('../assets/art/brand/logo-live/line.webp'), r: [393,1086,616,46] },
+    { name: 'light', strip: { sheet: require('../assets/art/brand/logo-live/light_play.webp'), frames: 16, fps: 8, cols: 4 }, r: [0,0,1400,1400] },
+    { name: 'glint', strip: { sheet: require('../assets/art/brand/logo-live/glint_play.webp'), frames: 14, fps: 16, cols: 5 }, r: [0,0,1400,1400] },
+    { name: 'sparks', strip: { sheet: require('../assets/art/brand/logo-live/sparks_play.webp'), frames: 20, fps: 24, cols: 5 }, r: [205,294,990,793] },
+  ],
+  lunge: {
+    'bug-left': { sheet: require('../assets/art/brand/logo-live/bug-left_lunge.webp'), frames: 10, fps: 20, cols: 5 },
+    'bug-right': { sheet: require('../assets/art/brand/logo-live/bug-right_lunge.webp'), frames: 10, fps: 20, cols: 5 },
+  },
+} as { size: number; every: number[]; sparksAt: number; glintAt: number; layers: { name: string; image?: number; strip?: Strip; r: number[] }[]; lunge: Record<string, Strip> };
 /** Words painted in the logo's lettering, with their width divided by height. */
 export const WORDS: Partial<Record<'training' | 'cards' | 'settings' | 'campaign' | 'play-again' | 'resume' | 'restart' | 'quit' | 'menu' | 'battle' | 'infinite-war' | 'ready' | 'fight' | 'paused' | 'victory' | 'defeat' | 'apex-guardian' | 'team' | 'shop' | 'inventory' | 'zombie-mode' | 'earthquake', { image: number; ratio: number }>> = {
   'training': { image: require('../assets/art/ui-art/word-training.webp'), ratio: 3.770 },

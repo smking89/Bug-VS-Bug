@@ -237,6 +237,10 @@ export const sfx = {
   coin_spend: { source: require('./coin_spend.mp3'), volume: 0.55, loop: false }, // Spend coins
   match_point: { source: require('./match_point.mp3'), volume: 0.75, loop: false }, // The last 30 seconds begin
   score_up: { source: require('./score_up.mp3'), volume: 0.4, loop: false }, // One point scored
+  powerup_shockwave: { source: require('./powerup_shockwave.mp3'), volume: 0.8, loop: false }, // Gale: a sudden gust shoves enemies back
+  nuke_siren: { source: require('./nuke_siren.mp3'), volume: 0.7, loop: false }, // Nuke: the warning siren
+  nuke_blast: { source: require('./nuke_blast.mp3'), volume: 1.0, loop: false }, // Nuke: the explosion, with a long tail
+  nuke_aftermath: { source: require('./nuke_aftermath.mp3'), volume: 0.4, loop: false }, // Nuke: embers crackle out
   attack_glow_scorpion: { source: require('./attack_glow_scorpion.mp3'), volume: 0.7, loop: false }, // Glow Scorpion whips its tail and fires venom
   attack_glow_scorpion_2: { source: require('./attack_glow_scorpion_2.mp3'), volume: 0.7, loop: false }, // Glow Scorpion whips its tail and fires venom, version 2
   attack_glow_scorpion_3: { source: require('./attack_glow_scorpion_3.mp3'), volume: 0.7, loop: false }, // Glow Scorpion whips its tail and fires venom, version 3

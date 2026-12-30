@@ -71,3 +71,26 @@ export async function debris(from, out) {
   }));
   await sharp({ create: { width: 384, height: 192, channels: 4, background: '#0000' } }).composite(cells).png().toFile(out);
 }
+
+/** A mound of broken earth, lit green from the cracks: something is under it. */
+export async function grave(out) {
+  let seed = 11;
+  const r = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+  const tones = ['#1a110b', '#2a1b11', '#3b2718', '#523722', '#6d4b2e'];
+  // Rocks from the back row to the front, each a lump with a lit top, a side and a dark foot.
+  let rocks = '';
+  for (let row = 0; row < 4; row++) {
+    const n = [4, 6, 8, 9][row], wide = [150, 235, 315, 380][row], y = [66, 92, 120, 146][row];
+    for (let i = 0; i < n; i++) {
+      const x = 256 + ((i + 0.5) / n - 0.5) * 2 * (wide / 1.72) + (r() - 0.5) * 16, s = 24 + r() * 17, up = y - (1 - Math.abs(x - 256) / 230) * 14 + r() * 9;
+      const p = Array.from({ length: 7 }, (_, k) => { const a = (k / 7) * Math.PI * 2 - 1.6 + (r() - 0.5) * 0.5, d = s * (0.78 + r() * 0.35); return [x + Math.cos(a) * d * 1.2, up + Math.sin(a) * d * 0.82]; });
+      const c = [x + (r() - 0.5) * 10, up - s * 0.1], poly = (pts, f) => `<polygon points="${pts.map((q) => q.map((v) => v.toFixed(1)).join()).join(' ')}" fill="${f}"/>`;
+      rocks += `<polygon points="${p.map((q) => q.map((v) => v.toFixed(1)).join()).join(' ')}" fill="${tones[1]}" stroke="#0b0705" stroke-width="5" stroke-linejoin="round"/>`;
+      p.forEach((q, k) => { const next = p[(k + 1) % 7], high = -((q[1] + next[1]) / 2 - c[1]) / s, left = -((q[0] + next[0]) / 2 - c[0]) / s; rocks += poly([c, q, next], tones[Math.max(0, Math.min(4, Math.round(1.7 + high * 2.2 + left * 0.8 + (r() - 0.5))))]); });
+    }
+  }
+  const crack = 'M118 142l38-21 26 12 31-34 28 17 21-43 25 41 34-13 24 32 33-9 31 20M213 99l-9-23M262 73l7-26M321 101l17-21M182 133l-6 20M345 133l9 19';
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="512" height="190"><defs><filter id="b" x="-30%" y="-60%" width="160%" height="220%"><feGaussianBlur stdDeviation="9"/></filter><radialGradient id="g"><stop offset="0" stop-color="#6dff4a" stop-opacity=".55"/><stop offset="1" stop-color="#3fd02a" stop-opacity="0"/></radialGradient></defs>
+  <ellipse cx="256" cy="112" rx="250" ry="76" fill="url(#g)"/>${rocks}<path d="${crack}" fill="none" stroke="#4dff2e" stroke-width="15" filter="url(#b)"/><path d="${crack}" fill="none" stroke="#0c1a06" stroke-width="9" stroke-linejoin="bevel"/><path d="${crack}" fill="none" stroke="#7dff4c" stroke-width="4.5" stroke-linejoin="bevel"/><path d="${crack}" fill="none" stroke="#e9ffc4" stroke-width="1.6" stroke-linejoin="bevel"/></svg>`;
+  await sharp(Buffer.from(svg)).webp({ quality: 92 }).toFile(out);
+}
