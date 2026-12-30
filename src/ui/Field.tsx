@@ -71,7 +71,7 @@ function Shadow({ size }: { size: number }) {
 function Health({ ratio, size, color, u }: { ratio: number; size: number; color: string; u: number }) {
   if (ratio >= 1) return null;
   return (
-    <View style={{ position: 'absolute', left: size * 0.22, top: size * 0.06, width: size * 0.56, height: 9 * u, backgroundColor: '#1c120c', borderRadius: 3 * u, padding: 2 * u }}>
+    <View style={{ position: 'absolute', left: size * 0.22, top: size * 0.17, width: size * 0.56, height: 9 * u, backgroundColor: '#1c120c', borderRadius: 3 * u, padding: 2 * u }}>
       <View style={{ width: `${Math.max(0, ratio) * 100}%`, flex: 1, backgroundColor: color, borderRadius: 2 * u }} />
     </View>
   );
