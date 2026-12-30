@@ -2190,6 +2190,166 @@
   "recorded": true
  },
  {
+  "name": "boulder_roll",
+  "file": "boulder_roll.wav",
+  "category": "features",
+  "use": "The dung ball rolls down the lane, loops",
+  "volume": 0.5,
+  "loop": true,
+  "seconds": 4.0,
+  "recorded": true
+ },
+ {
+  "name": "boulder_crush",
+  "file": "boulder_crush.mp3",
+  "category": "features",
+  "use": "The dung ball rolls over an enemy",
+  "volume": 0.7,
+  "loop": false,
+  "seconds": 0.31,
+  "recorded": true
+ },
+ {
+  "name": "boulder_crush_2",
+  "file": "boulder_crush_2.mp3",
+  "category": "features",
+  "use": "The dung ball rolls over an enemy, version 2",
+  "volume": 0.7,
+  "loop": false,
+  "seconds": 0.33,
+  "recorded": true
+ },
+ {
+  "name": "boulder_crush_3",
+  "file": "boulder_crush_3.mp3",
+  "category": "features",
+  "use": "The dung ball rolls over an enemy, version 3",
+  "volume": 0.7,
+  "loop": false,
+  "seconds": 0.32,
+  "recorded": true
+ },
+ {
+  "name": "sod_roll",
+  "file": "sod_roll.mp3",
+  "category": "features",
+  "use": "Turf unrolls along a lane",
+  "volume": 0.5,
+  "loop": false,
+  "seconds": 1.66,
+  "recorded": true
+ },
+ {
+  "name": "guide_talk",
+  "file": "guide_talk.mp3",
+  "category": "features",
+  "use": "The guide bug mumbles",
+  "volume": 0.45,
+  "loop": false,
+  "seconds": 0.52,
+  "recorded": true
+ },
+ {
+  "name": "guide_talk_2",
+  "file": "guide_talk_2.mp3",
+  "category": "features",
+  "use": "The guide bug mumbles, version 2",
+  "volume": 0.45,
+  "loop": false,
+  "seconds": 0.65,
+  "recorded": true
+ },
+ {
+  "name": "guide_talk_3",
+  "file": "guide_talk_3.mp3",
+  "category": "features",
+  "use": "The guide bug mumbles, version 3",
+  "volume": 0.45,
+  "loop": false,
+  "seconds": 0.56,
+  "recorded": true
+ },
+ {
+  "name": "name_set",
+  "file": "name_set.mp3",
+  "category": "features",
+  "use": "A name is stamped into its plate",
+  "volume": 0.7,
+  "loop": false,
+  "seconds": 0.68,
+  "recorded": true
+ },
+ {
+  "name": "nest_open",
+  "file": "nest_open.mp3",
+  "category": "features",
+  "use": "The nest opens, creaking wood",
+  "volume": 0.55,
+  "loop": false,
+  "seconds": 0.61,
+  "recorded": true
+ },
+ {
+  "name": "nest_upgrade",
+  "file": "nest_upgrade.mp3",
+  "category": "features",
+  "use": "The nest is built bigger",
+  "volume": 0.75,
+  "loop": false,
+  "seconds": 1.55,
+  "recorded": true
+ },
+ {
+  "name": "nest_loop",
+  "file": "nest_loop.wav",
+  "category": "features",
+  "use": "Inside the tree-stump nest at dusk, loops",
+  "volume": 0.3,
+  "loop": true,
+  "seconds": 8.0,
+  "recorded": true
+ },
+ {
+  "name": "coin_gain",
+  "file": "coin_gain.mp3",
+  "category": "features",
+  "use": "Earn coins",
+  "volume": 0.55,
+  "loop": false,
+  "seconds": 0.42,
+  "recorded": true
+ },
+ {
+  "name": "coin_spend",
+  "file": "coin_spend.mp3",
+  "category": "features",
+  "use": "Spend coins",
+  "volume": 0.55,
+  "loop": false,
+  "seconds": 0.43,
+  "recorded": true
+ },
+ {
+  "name": "match_point",
+  "file": "match_point.mp3",
+  "category": "features",
+  "use": "The last 30 seconds begin",
+  "volume": 0.75,
+  "loop": false,
+  "seconds": 1.33,
+  "recorded": true
+ },
+ {
+  "name": "score_up",
+  "file": "score_up.mp3",
+  "category": "features",
+  "use": "One point scored",
+  "volume": 0.4,
+  "loop": false,
+  "seconds": 0.3,
+  "recorded": true
+ },
+ {
   "name": "attack_glow_scorpion",
   "file": "attack_glow_scorpion.mp3",
   "category": "weapons",

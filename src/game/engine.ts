@@ -1,7 +1,7 @@
 // The battle rules. No React, no images, no clock: call step(dt) and read the state.
 import {
   AUTO_MERGE, BugDef, BugId, CAMPAIGN_WAVES, COLS, ENEMIES, EnemyId, GUARDIANS, GUARDIAN_SPEED, formOf, GuardianId, isHybrid,
-  LANES, maxStage, NECTAR, RECIPES, REFUND, REST_BETWEEN_WAVES, SHOT_SPEED, ShotId, STARTER_TEAM, UNITS, UNIT_ORDER, UnitId, ENEMY_WINDUP, windupOf,
+  LANES, maxStage, NECTAR, RECIPES, REFUND, REST_BETWEEN_WAVES, ROLL_SPEED, SHOT_SPEED, ShotId, STARTER_TEAM, UNITS, UNIT_ORDER, UnitId, ENEMY_WINDUP, windupOf,
 } from './data';
 import { matchup, Weather, WEATHERS, weatherBoost } from './types';
 
@@ -21,7 +21,9 @@ export interface Enemy {
   /** When the bite now being swung lands. */
   biteAt: number | null;
 }
-export interface Shot { key: number; id: ShotId; from: BugId; level: number; boost: number; lane: number; x: number; firedAt: number }
+export interface Shot { key: number; id: ShotId; from: BugId; level: number; boost: number; lane: number; x: number; firedAt: number;
+  /** Rolling shots: the enemies already run over. */
+  crushed?: number[] }
 /** Who holds a lane. `front` is where our ground ends, in tiles; `heat` is how strongly it is held, 0 to 1. */
 export interface Ground { front: number; heat: number; side: 'blue' | 'red' | null }
 export interface Guardian { id: GuardianId; lane: number; x: number; state: 'ready' | 'charging' | 'spent'; startedAt: number }
@@ -38,6 +40,7 @@ export type GameEvent =
     level: number;
     /** The enemy a shot struck, rather than one caught in its blast. */
     main: boolean }
+  | { type: 'shatter'; unit: BugId; level: number; lane: number; x: number }
   | { type: 'enemy-bite'; prey: BugId; lane: number; x: number }
   | { type: 'enemy-death'; enemy: EnemyId; lane: number; x: number; bounty: number; trampled: boolean }
   | { type: 'unit-death'; unit: BugId; level: number; lane: number; x: number }
@@ -313,7 +316,7 @@ export class Battle {
       this.events.push({ type: 'strike', unit: u.id, level: u.level, lane: u.lane, x: u.x });
       const boost = weatherBoost(this.weather, def.types);
       if (def.shot) {
-        this.shots.push({ key: this.nextKey++, id: def.shot, from: u.id, level: u.level, boost, lane: u.lane, x: u.x + 0.35, firedAt: this.time });
+        this.shots.push({ key: this.nextKey++, id: def.shot, from: u.id, level: u.level, boost, lane: u.lane, x: u.x + 0.35, firedAt: this.time, crushed: def.rolls ? [] : undefined });
       } else {
         for (const e of targets) this.strike(e, u, def, boost, true);
       }
@@ -355,6 +358,7 @@ export class Battle {
   private stepShots(dt: number) {
     const live: Shot[] = [];
     for (const s of this.shots) {
+      if (s.crushed) { if (this.rollOn(s, dt)) live.push(s); continue; }
       const from = s.x;
       s.x += SHOT_SPEED * dt;
       let target: Enemy | undefined;
@@ -373,6 +377,20 @@ export class Battle {
       for (const e of hits) this.strike(e, { id: s.from, level: s.level }, def, s.boost, e === target, s.id);
     }
     this.shots = live;
+  }
+
+  /** Moves a boulder and hurts what it runs over. False once it has broken apart or left the lawn. */
+  private rollOn(s: Shot, dt: number) {
+    const def = formOf(s.from, s.level);
+    const from = s.x;
+    s.x += ROLL_SPEED * dt;
+    const under = this.enemies.filter((e) => e.lane === s.lane && e.hp > 0 && !s.crushed!.includes(e.key) && e.x >= from - 0.45 && e.x <= s.x + 0.25);
+    for (const e of under.sort((a, b) => a.x - b.x)) {
+      s.crushed!.push(e.key);
+      this.strike(e, { id: s.from, level: s.level }, def, s.boost, true, s.id);
+      if (s.crushed!.length >= def.rolls!) { this.events.push({ type: 'shatter', unit: s.from, level: s.level, lane: s.lane, x: s.x }); return false; }
+    }
+    return s.x < COLS + 0.8;
   }
 
   private stepGuardians(dt: number) {

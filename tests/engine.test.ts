@@ -325,3 +325,19 @@ test('a damaged or old save still gives a full team', () => {
   }
   assert.equal(clean({ team: ['blade-mantis'] }).team[0], 'blade-mantis');
 });
+
+test('the dung ball rolls over several enemies, hurting each once, then breaks', () => {
+  const b = new Battle('campaign', 1, ['boulder-dung']);
+  b.phase = 'wave'; b.spawns = [{ at: 1e9, id: 'stag-beetle', lane: 0 }] as never;
+  b.nectar = 999;
+  b.place('boulder-dung', 2, 0);
+  for (const x of [5, 5.8, 6.6, 7.4]) b.enemies.push({ key: 900 + x * 10, id: 'stag-beetle', lane: 2, x, hp: 900, maxHp: 900, cooldown: 9, slowUntil: 0, slowFactor: 1, poisonUntil: 0, poisonRate: 0, bornAt: 0, attackAt: -9, hitAt: -9, biting: false, biteAt: null } as never);
+  let hits = 0, broke = 0;
+  for (let i = 0; i < 60 * 9 && !broke; i++) {
+    b.step(1 / 60);
+    for (const e of b.drainEvents()) { if (e.type === 'hit') hits++; if (e.type === 'shatter') broke++; }
+  }
+  assert.equal(broke, 1);
+  assert.equal(b.enemies.filter((e) => e.hp < 900).length, 3);
+  assert.ok(hits >= 3);
+});

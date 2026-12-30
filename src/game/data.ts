@@ -33,6 +33,8 @@ export interface BugDef {
   slow?: { factor: number; seconds: number };
   poison?: { perSecond: number; seconds: number };
   splash?: number;
+  /** The shot rolls along the ground through this many enemies before it breaks. */
+  rolls?: number;
   /** Seconds from starting an attack to the strike landing, when it isn't the usual. */
   windup?: number;
   /** Share of full health healed per second. */
@@ -98,8 +100,8 @@ export const UNITS: Record<UnitId, UnitDef> = {
     cost: 100, recharge: 6, hp: 300, damage: 34, every: 1.5, range: 20, shot: 'thorn',
   },
   'boulder-dung': {
-    name: 'Boulder Dung', types: ['earth'], role: 'Artillery', blurb: 'Rolls boulders that burst over close groups.',
-    cost: 125, recharge: 9, hp: 600, damage: 44, every: 2.5, range: 20, shot: 'thorn', splash: 0.7,
+    name: 'Boulder Dung', types: ['earth'], role: 'Artillery', blurb: 'Rolls its boulder down the lane, over up to three enemies.',
+    cost: 125, recharge: 9, hp: 600, damage: 40, every: 3, range: 20, shot: 'thorn', rolls: 3,
   },
   'tide-strider': {
     name: 'Tide Strider', types: ['water'], role: 'Control', blurb: 'Water blasts that shove enemies back.',
@@ -224,7 +226,7 @@ export const EVOLUTIONS: Record<UnitId, { names: [string, string]; ability: stri
   'toxic-caterpillar': { names: ['Plague Crawler', 'Blight Emperor'], ability: 'The cloud reaches three and a half tiles.', gains: { range: 3.5 } },
   'ladybug-medic': { names: ['Field Surgeon', 'Saint of Shells'], ability: 'Heals almost twice as fast.', gains: { mends: 0.09 }, second: { mends: 0.05 } },
   'leaf-archer': { names: ['Thornwood Ranger', 'Verdant Marksman'], ability: 'Leaves burst into cutting shards.', gains: { splash: 0.8 } },
-  'boulder-dung': { names: ['Rockroller', 'Meteor Scarab'], ability: 'Meteors with a huge blast that shoves enemies back.', gains: { splash: 1.5, push: 0.15 } },
+  'boulder-dung': { names: ['Rockroller', 'Meteor Scarab'], ability: 'The boulder flattens six enemies and knocks them back.', gains: { rolls: 6, push: 0.15 } },
   'tide-strider': { names: ['Wave Rider', 'Tsunami Lord'], ability: 'Waves push back whole groups.', gains: { splash: 1.2, push: 0.22 } },
   bombardier: { names: ['Fire Belcher', 'Inferno Bomber'], ability: 'The fire reaches four tiles.', gains: { range: 4 } },
   'stick-sniper': { names: ['Longshot Mantid', 'Deadeye Phantom'], ability: 'Fires almost twice as often.', gains: { every: 2.3 } },
@@ -279,6 +281,7 @@ export const NECTAR = { start: 225, perTick: 25, tickEvery: 5.5, max: 9990 };
 export const REST_BETWEEN_WAVES = 12;
 export const REFUND = 0.5;
 export const SHOT_SPEED = 7;
+export const ROLL_SPEED = 3.4;
 /** Seconds between a bug starting its attack and the strike landing. Matches the attack animations. */
 export const WINDUP = 0.22;
 export const ENEMY_WINDUP = 0.21;

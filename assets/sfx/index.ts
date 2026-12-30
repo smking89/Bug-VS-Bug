@@ -221,6 +221,22 @@ export const sfx = {
   hit_dragon_emperor: { source: require('./hit_dragon_emperor.mp3'), volume: 0.8, loop: false }, // Dragon fire crashes down
   hit_dragon_emperor_2: { source: require('./hit_dragon_emperor_2.mp3'), volume: 0.8, loop: false }, // Dragon fire crashes down, version 2
   hit_dragon_emperor_3: { source: require('./hit_dragon_emperor_3.mp3'), volume: 0.8, loop: false }, // Dragon fire crashes down, version 3
+  boulder_roll: { source: require('./boulder_roll.wav'), volume: 0.5, loop: true }, // The dung ball rolls down the lane, loops
+  boulder_crush: { source: require('./boulder_crush.mp3'), volume: 0.7, loop: false }, // The dung ball rolls over an enemy
+  boulder_crush_2: { source: require('./boulder_crush_2.mp3'), volume: 0.7, loop: false }, // The dung ball rolls over an enemy, version 2
+  boulder_crush_3: { source: require('./boulder_crush_3.mp3'), volume: 0.7, loop: false }, // The dung ball rolls over an enemy, version 3
+  sod_roll: { source: require('./sod_roll.mp3'), volume: 0.5, loop: false }, // Turf unrolls along a lane
+  guide_talk: { source: require('./guide_talk.mp3'), volume: 0.45, loop: false }, // The guide bug mumbles
+  guide_talk_2: { source: require('./guide_talk_2.mp3'), volume: 0.45, loop: false }, // The guide bug mumbles, version 2
+  guide_talk_3: { source: require('./guide_talk_3.mp3'), volume: 0.45, loop: false }, // The guide bug mumbles, version 3
+  name_set: { source: require('./name_set.mp3'), volume: 0.7, loop: false }, // A name is stamped into its plate
+  nest_open: { source: require('./nest_open.mp3'), volume: 0.55, loop: false }, // The nest opens, creaking wood
+  nest_upgrade: { source: require('./nest_upgrade.mp3'), volume: 0.75, loop: false }, // The nest is built bigger
+  nest_loop: { source: require('./nest_loop.wav'), volume: 0.3, loop: true }, // Inside the tree-stump nest at dusk, loops
+  coin_gain: { source: require('./coin_gain.mp3'), volume: 0.55, loop: false }, // Earn coins
+  coin_spend: { source: require('./coin_spend.mp3'), volume: 0.55, loop: false }, // Spend coins
+  match_point: { source: require('./match_point.mp3'), volume: 0.75, loop: false }, // The last 30 seconds begin
+  score_up: { source: require('./score_up.mp3'), volume: 0.4, loop: false }, // One point scored
   attack_glow_scorpion: { source: require('./attack_glow_scorpion.mp3'), volume: 0.7, loop: false }, // Glow Scorpion whips its tail and fires venom
   attack_glow_scorpion_2: { source: require('./attack_glow_scorpion_2.mp3'), volume: 0.7, loop: false }, // Glow Scorpion whips its tail and fires venom, version 2
   attack_glow_scorpion_3: { source: require('./attack_glow_scorpion_3.mp3'), volume: 0.7, loop: false }, // Glow Scorpion whips its tail and fires venom, version 3

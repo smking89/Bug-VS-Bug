@@ -52,6 +52,19 @@ export function setAmbience(weather: Weather | null) {
   }
 }
 
+/** The rumble of boulders rolling down the lawn. */
+export function setRolling(on: boolean) {
+  try {
+    if (!on || muted) { rumble?.pause(); return; }
+    prepare();
+    if (!rumble) { rumble = voice('boulder_roll'); rumble.loop = true; }
+    rumble.play();
+  } catch {
+    // Silence is fine; see playSfx.
+  }
+}
+let rumble: AudioPlayer | null = null;
+
 function prepare() {
   if (modeSet) return;
   modeSet = true;
@@ -131,7 +144,8 @@ function oneSound(e: GameEvent): string | null {
     case 'auto-merge': return e.on ? 'powerup_auto_merge' : 'powerup_expire';
     case 'weather': return 'weather_change';
     // Every weapon lands with its own sound.
-    case 'hit': return (takes[`hit_${e.by.replaceAll('-', '_')}`] ? soundOf('hit', e.by) : HIT[e.by]) ?? soundOf('hit', e.by) ?? (e.metal ? 'hit_metal' : 'hit_chitin');
+    case 'shatter': return soundOf('hit', e.unit) ?? 'hit_chitin';
+    case 'hit': return e.by === 'boulder-dung' ? 'boulder_crush' : (takes[`hit_${e.by.replaceAll('-', '_')}`] ? soundOf('hit', e.by) : HIT[e.by]) ?? soundOf('hit', e.by) ?? (e.metal ? 'hit_metal' : 'hit_chitin');
     case 'enemy-death': return 'enemy_death';
     case 'nectar': return 'nectar_collect';
     case 'wave-start': return e.final ? 'wave_final' : 'wave_start';

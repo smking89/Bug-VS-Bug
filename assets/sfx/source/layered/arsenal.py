@@ -212,6 +212,59 @@ def _(v,p):return mix((0,thud(1,.24,.75*p),.8),(0,c3(v,GLS,.32,1.05*p,lo=900,r=.
 def _(v,p):return mix((0,cut([185069,320345,185069][v],[4.3,5.45,4.4][v],.75,.85*p,lo=110,a=.01,r=.5),.95),(.04,cut(323496,.65,.65,.75*p,lo=100,a=.03,r=.5),.75))
 @make('hit_dragon_emperor','Dragon fire crashes down',.8)
 def _(v,p):return mix((0,g(BOOM,v+1,.6,.95*p,lo=60,r=.5),.7),(0,thud(1,.28,.6*p),.8),(0,cut(249811,3.18,.2,.65*p,lo=150),.55),(.04,cut(276577,1.3,.5,1.*p,lo=200,r=.42),.5))
+@make('boulder_roll','The dung ball rolls down the lane, loops',.5,1)
+def _(v,p):
+    d=4.4;k=n(.4);t=np.arange(n(d))/SR
+    def bed(i,at,pt,lo,hi):
+        y=cut(i,at,1.8,pt,lo=lo,hi=hi,a=.25,r=.3,snap=False);y=y/(np.sqrt((y**2).mean())+1e-9)*.2;o=np.zeros(n(d)+len(y))
+        for j in range(0,n(d),n(1.5)):o[j:j+len(y)]+=y
+        return o[:n(d)]
+    x=bed(397952,6.4,.8,60,900)*.9+bed(394859,.5,.62,150,3500)*.9+bed(278930,21.,.7,120,2500)*.5
+    x=x*(.62+.38*np.sin(2*np.pi*2.5*t)**2)                       # the lumpy ball turns: two bumps a turn
+    q=np.random.default_rng(4)
+    for i in range(int(d*5)):
+        b=cut([183450,386007,183451][i%3],[.08,.62,.58][i%3],.13,.5+.12*q.uniform(),lo=80,hi=2600);j=n(i*.2);e=min(len(x),j+len(b));x[j:e]+=b[:e-j]*(.16+.12*q.uniform())
+    w=np.linspace(0,1,k);o=x[:-k].copy();o[:k]=x[:k]*np.sqrt(w)+x[-k:]*np.sqrt(1-w);return o
+LOOP.add('boulder_roll')
+@make('boulder_crush','The dung ball rolls over an enemy',.7)
+def _(v,p):return mix((0,thud(1,.24,.7*p,lo=80),.7),(0,cut([249811,336624,379010][v],[3.18,.78,11.7][v],.26,.75*p,lo=200),1.),(.05,c3(v+1,CRK2,.14,.95*p,lo=350),.7),(.03,cut([159663,361030,360942][v],[.1,0,0][v],.24,.8*p,lo=120),.6),(.1,cut(394859,.5+.3*v,.24,.75*p,lo=300),.4))
+CRK2=[(371544,.55),(378288,1.28),(249811,3.18)]
+@make('sod_roll','Turf unrolls along a lane',.5,1)
+def _(v,p):
+    def b(i,at,pt,d,**o):return cut(i,at,d,pt,a=.12,r=.2,snap=False,**o)
+    x=mix((0,b(48248,3.6,.85,1.4,lo=300,hi=6500),.6),(0,b(411148,1.2,.9,1.4,lo=400,hi=7000),.6),(0,b(397952,6.4,.8,1.4,lo=70,hi=600),.7),(.02,b(278930,20.9,.8,1.35,lo=150,hi=3000),.4))
+    t=np.arange(len(x))/SR;x=x*(.55+.45*np.sin(np.pi*(3.*t+.9*t*t))**2)      # turns quicken as the roll gets thinner
+    return mix((0,x,1.),(1.32,cut(386007,.62,.24,.85,lo=80,hi=2500),.75),(1.32,cut(127955,1.9,.26,1.,lo=600,r=.22),.35))
+SYL=[(427972,.0),(196723,.37),(196720,.22)]
+@make('guide_talk','The guide bug mumbles',.45)
+def _(v,p):
+    q=np.random.default_rng(v+11);o=[];t=0.
+    for i in range([3,4,3][v]):
+        d=q.uniform(.09,.15);z=q.uniform(1.15,1.6)*p;y=glide(cut(*TALK[(i+v)%len(TALK)],d*1.2,z,lo=180,hi=4200,a=.012,r=.06),q.uniform(.95,1.2),q.uniform(.85,1.1))
+        m=np.arange(len(y))/SR;y=y*(.7+.3*np.sin(2*np.pi*46*m));o+=[(t,y,q.uniform(.75,1.)),(t+.01,cut(352633,3.9+.13*i,.07,.9*p,lo=700,r=.05),.18)];t+=d+q.uniform(.02,.05)
+    return mix(*o)
+TALK=[(233175,.85),(427972,6.8),(196723,.37),(427972,6.8)]
+@make('name_set','A name is stamped into its plate',.7,1)
+def _(v,p):return mix((0,cut(80448,3.05,.16,.85,lo=90),1.),(0,cut(414848,0,.22,1.35,lo=400,r=.18),.55),(0,thud(1,.18,.8),.5),(.1,cut(423491,2.58,.65,1.05,lo=800,r=.55),.6),(.14,cut(361427,.65,.55,1.5,lo=1200,r=.5),.35))
+@make('nest_open','The nest opens, creaking wood',.55,1)
+def _(v,p):return mix((0,cut(173941,1.2,.1,1.1,lo=150),.45),(.03,cut(398746,7.05,.5,1.05,lo=200,a=.03,r=.25,snap=False),1.),(.3,cut(48248,4.65,.25,1.1,lo=500,a=.05),.2),(.42,cut(173941,1.2,.14,.75,lo=90),.6))
+@make('nest_upgrade','The nest is built bigger',.75,1)
+def _(v,p):return mix(*[(t,mix((0,cut(204946,8.2,.14,z,lo=120),1.),(0,cut(173941,1.2,.1,z*.9,lo=100),.5)),k) for t,z,k in((0,1.,.8),(.19,1.05,.85),(.38,1.1,1.))],(.42,glide(cut(352987,.4,.55,.9,lo=200,a=.08,r=.2,snap=False),.85,1.35),.55),(.5,cut(354099,.66,.35,.9,lo=400,r=.28),.35),
+   (.9,cut(204946,8.2,.16,.8,lo=90),.8),(.9,cut(423491,2.58,.75,1.2,lo=800,r=.65),.8),(.93,cut(361427,.65,.6,1.7,lo=1300,r=.55),.5),(.96,cut(423492,3.32,.6,1.5,lo=1200,r=.5),.35))
+@make('nest_loop','Inside the tree-stump nest at dusk, loops',.3,1)
+def _(v,p):
+    d=9.;k=n(1.);h=lambda i,at,z,g,**o:(0,cut(i,at,d,z,a=.001,r=.001,snap=False,**o),g)
+    x=mix(h(403294,1.6,1.,.22,lo=1500,hi=6000),h(268955,4.,1.,.12,lo=900,hi=5000),h(432056,.5,.7,.3,lo=80,hi=700),(1.9,cut(323564,.4,.5,.7,lo=120,hi=1800,a=.08,r=.3,snap=False),.09),(5.3,cut(390124,.02,.6,.65,lo=120,hi=1600,a=.1,r=.35,snap=False),.08),(3.8,cut(115608,9.2,1.5,.95,lo=200,hi=1400,a=.1,r=.6,snap=False),.08),(7.1,cut(411883,1.38,.06,.7,lo=200,hi=2500),.06))
+    x=np.pad(x,(0,max(0,n(d)-len(x))))[:n(d)];w=np.linspace(0,1,k);o=x[:-k].copy();o[:k]=x[:k]*np.sqrt(w)+x[-k:]*np.sqrt(1-w);return o
+LOOP.add('nest_loop')
+@make('coin_gain','Earn coins',.55,1)
+def _(v,p):return mix((0,cut(85645,4.18,.3,1.15,lo=500,r=.22),1.),(.07,cut(97373,.23,.3,1.2,lo=700,r=.26),.6),(.1,cut(423491,2.58,.35,1.5,lo=1200,r=.3),.3))
+@make('coin_spend','Spend coins',.55,1)
+def _(v,p):return mix((0,cut(402189,.1,.14,1.2,lo=400,a=.01,snap=False),.35),(.03,cut(410798,.72,.34,.95,lo=350,r=.26),1.),(.2,cut(173941,1.2,.1,1.,lo=150),.5))
+@make('match_point','The last 30 seconds begin',.75,1)
+def _(v,p):return mix(*[(t,thud(1,.2,.62,lo=60),k) for t,k in((0,.8),(.16,.55),(.5,.9),(.66,.6))],(0,cut(375555,.05,1.1,.8,lo=90,r=.9),.8),(0,cut(326838,0,.4,.7,lo=500,r=.35),.25),(.0,rev(cut(411370,.33,.5,1.1,lo=200,r=.45)),.4),(.5,cut(411370,.33,.7,.9,lo=120,r=.6),.7))
+@make('score_up','One point scored',.4,1)
+def _(v,p):return mix((0,cut(271010,.69,.03,1.2,lo=700),.5),(0,cut(97373,.23,.12,1.5,lo=1200,r=.1),.7))
 OUT='/tmp/work/out2'
 def one(k):
     layer.NOW=k;USED.clear();x=S[k]()

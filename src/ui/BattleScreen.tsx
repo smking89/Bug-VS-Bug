@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { AppState, Image, ImageSourcePropType, Pressable, View } from 'react-native';
 import { musicFor, pauseMusic, setMusic } from '../../assets/music';
 import { artOf, AUTO_MERGE_ICON, burstOf, SKIN, TYPE_ICON, UI_ART, WEATHER_ICON, WordId } from '../art';
-import { attackSound, playSfx, setAmbience, soundFor, warmSfx } from '../audio/sfx';
+import { attackSound, playSfx, setAmbience, setRolling, soundFor, warmSfx } from '../audio/sfx';
 import { type BugDef, type BugId, CAMPAIGN_WAVES, COLS, formOf, LANES, UNITS, UnitId } from '../game/data';
 import { Battle, GameEvent, Mode } from '../game/engine';
 import { type Habitat, WEATHER } from '../game/types';
@@ -68,7 +68,7 @@ export function BattleScreen({ mode, team, onTeam, muted, onMute, onRestart, onQ
         break;
       case 'recall': add({ kind: 'burst', at, lane: e.lane, x: e.x, art: 'dust', scale: 0.8 }); break;
       case 'strike': {
-        if (!formOf(e.unit, e.level).shot) break;
+        if (!formOf(e.unit, e.level).shot && e.unit !== 'bombardier') break;
         const big = HEAVY.includes(e.unit);
         add({ kind: 'burst', at, lane: e.lane, x: e.x, art: burstOf('muzzle', e.unit), scale: (big ? 1.05 : 0.75) + e.level * 0.08, muzzle: { id: e.unit, level: e.level } });
         if (big) jolt(1.5, 0.1);
@@ -77,11 +77,14 @@ export function BattleScreen({ mode, team, onTeam, muted, onMute, onRestart, onQ
       case 'hit': {
         const x = e.x - 0.1;
         const def = formOf(e.by, e.level);
-        if (e.main) {
+        if (e.by === 'boulder-dung') {
+          add({ kind: 'burst', at, lane: e.lane, x, art: 'impact-rhino-beetle', scale: 0.9 });
+          jolt(2, 0.12);
+        } else if (e.main) {
           add({ kind: 'burst', at, lane: e.lane, x, art: burstOf('impact', e.by), scale: (IMPACT_SIZE[e.by] ?? 1) * (0.9 + e.level * 0.12) });
           // The last stage of some bugs explodes on top of its usual hit.
           if (e.level === 3 && e.by === 'spitter') add({ kind: 'burst', at, lane: e.lane, x, art: 'explosion-small', scale: 1.5 });
-          if (e.level === 3 && e.by === 'thorn-cannon') add({ kind: 'burst', at, lane: e.lane, x, art: 'explosion-big', scale: 1.9 });
+          if (e.level === 3 && e.by === 'thorn-cannon') add({ kind: 'burst', at, lane: e.lane, x, art: 'explosion-big', scale: 2.6 });
           if (HEAVY.includes(e.by)) jolt(3 + e.level, 0.2);
         }
         if (!def.slow || HEAVY.includes(e.by)) add({ kind: 'bits', at, lane: e.lane, x, seed, n: e.matchup > 1 ? 5 : 3, of: e.metal ? 'gold' : 'red', power: 0.7 });
@@ -92,8 +95,7 @@ export function BattleScreen({ mode, team, onTeam, muted, onMute, onRestart, onQ
         break;
       }
       case 'mend':
-        for (const v of e.healed) add({ kind: 'text', at, lane: v.lane, x: v.x, text: '+', color: '#8dff4a' });
-        add({ kind: 'ring', at, lane: e.lane, x: e.x, color: '#8dff4a', size: 2.6 });
+        for (const v of e.healed) add({ kind: 'burst', at, lane: v.lane, x: v.x, art: 'impact-ladybug-medic', scale: 1.5 });
         break;
       case 'nectar-made': {
         const muzzle = { id: e.unit, level: e.level };
@@ -102,6 +104,10 @@ export function BattleScreen({ mode, team, onTeam, muted, onMute, onRestart, onQ
         add({ kind: 'text', at, lane: e.lane, x: e.x, text: `+${e.amount}`, color: GOLD });
         break;
       }
+      case 'shatter':
+        add({ kind: 'burst', at, lane: e.lane, x: e.x, art: burstOf('impact', e.unit), scale: 1.2 + e.level * 0.2 });
+        jolt(4, 0.2);
+        break;
       case 'enemy-bite': add({ kind: 'bits', at, lane: e.lane, x: e.x + 0.25, seed, n: 3, of: 'gold', power: 0.6 }); break;
       case 'enemy-death':
         add({ kind: 'enemy-corpse', at, lane: e.lane, x: e.x, id: e.enemy, trampled: e.trampled });
@@ -172,6 +178,8 @@ export function BattleScreen({ mode, team, onTeam, muted, onMute, onRestart, onQ
   useEffect(() => pauseMusic(paused || away), [paused, away]);
   useEffect(() => () => { pauseMusic(false); setMusic(null); }, []);
   const quiet = paused || away || battle.over;
+  const rolling = !quiet && battle.shots.some((s) => s.crushed);
+  useEffect(() => { setRolling(rolling); return () => setRolling(false); }, [rolling]);
   useEffect(() => {
     setAmbience(quiet ? null : weather);
     return () => setAmbience(null);

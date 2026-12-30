@@ -1,6 +1,6 @@
 // Turns dist/ into a small folder that runs from any address: relative paths, short file
 // names, and only the sounds the battle plays today.   npm run build:web && node scripts/make-web-preview.mjs
-import { copyFileSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { copyFileSync, mkdirSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 const root = join(import.meta.dirname, '..');
 const dist = join(root, 'dist');
@@ -8,9 +8,14 @@ const out = process.argv[2] ?? join(root, 'web-preview');
 rmSync(out, { recursive: true, force: true });
 mkdirSync(join(out, 'a'), { recursive: true });
 
-const UNUSED = /^(ui_(?!open|close|confirm)|reveal|status|rank|powerup_(?!auto|expire)|merge_(?!disc|succ)|login|clan|chat|summon|token|tier|streak|purchase|match|level|equip|diamond|boss|bomb|buff|debuff|armor|explosion|zombie|night|earthquake|guardian_merge|upgrade|nectar_(?!collect|make)|lane_alert|enemy_(buzz|spawn)|guardian_spent|countdown_go|card_ready|weather_thunder)/;
+const UNUSED = /^(ui_(?!open|close|confirm)|reveal|status|rank|powerup_(?!auto|expire)|merge_(?!disc|succ)|login|clan|chat|summon|token|tier|streak|purchase|match|level|equip|diamond|boss|bomb|buff|debuff|armor|explosion|zombie|night|earthquake|guardian_merge|upgrade|nectar_(?!collect|make)|lane_alert|enemy_(buzz|spawn)|guardian_spent|countdown_go|card_ready|sod_|guide_|name_|nest_|coin_|score_|weather_thunder)/;
 const js = join(dist, '_expo/static/js/web');
 let code = readFileSync(join(js, readdirSync(js).find((f) => f.endsWith('.js'))), 'utf8');
+// The page may hold 512 files and the game has more, so the small ones travel together in a few
+// scripts, each a table of names and contents. Large sheets stay files and load when needed.
+const SMALL = 200_000, PER_PACK = 150;
+const MIME = { mp3: 'audio/mpeg', wav: 'audio/wav', png: 'image/png', jpg: 'image/jpeg', webp: 'image/webp' };
+const packs = { sounds: [], pictures: [], cards: [] };
 const taken = new Map();
 code = code.replace(/"\/(assets\/[^"]+?)\.([0-9a-f]{32})\.(\w+)"/g, (_, path, hash, ext) => {
   const file = `${path}.${hash}.${ext}`;
@@ -18,16 +23,35 @@ code = code.replace(/"\/(assets\/[^"]+?)\.([0-9a-f]{32})\.(\w+)"/g, (_, path, ha
   if (path.includes('/sfx/') && UNUSED.test(base)) return '""';
   let name = `${base}.${ext}`;
   if (taken.has(name) && taken.get(name) !== file) name = `${path.split('/').at(-2)}-${name}`;
-  taken.set(name, file);
-  copyFileSync(join(dist, file), join(out, 'a', name));
-  return `"./a/${name}"`;
+  if (path.includes('/cards/')) name = `card-${name}`;
+  const small = MIME[ext] && !path.includes('/music/') && statSync(join(dist, file)).size < SMALL;
+  if (!taken.has(name)) {
+    taken.set(name, file);
+    if (small) packs[path.includes('/sfx/') ? 'sounds' : path.includes('/cards/') ? 'cards' : 'pictures'].push([name, `data:${MIME[ext]};base64,${readFileSync(join(dist, file)).toString('base64')}`]);
+    else copyFileSync(join(dist, file), join(out, 'a', name));
+  }
+  return small ? `PACK[${JSON.stringify(name)}]` : `"./a/${name}"`;
 });
+const scripts = [];
+for (const [kind, items] of Object.entries(packs)) for (let i = 0; i < items.length; i += PER_PACK) {
+  const name = `${kind}-${i / PER_PACK + 1}.js`;
+  scripts.push(name);
+  writeFileSync(join(out, name), `addPack({\n${items.slice(i, i + PER_PACK).map(([k, v]) => `${JSON.stringify(k)}: "${v}"`).join(',\n')}\n});\n`);
+}
+// Short blob addresses keep drawing fast; the contents themselves would be copied into every style.
+const ADD_PACK = `<script>window.PACK = {};
+function addPack(items) {
+  for (const [name, uri] of Object.entries(items)) {
+    const [head, body] = uri.split(',');
+    PACK[name] = URL.createObjectURL(new Blob([Uint8Array.from(atob(body), (c) => c.charCodeAt(0))], { type: head.slice(5, -7) }));
+  }
+}</script>`;
 writeFileSync(join(out, 'game.js'), code);
 copyFileSync(join(dist, 'loading.jpg'), join(out, 'a/boot.jpg'));
 writeFileSync(join(out, 'index.html'), readFileSync(join(dist, 'index.html'), 'utf8')
-  .replace(/<script src="[^"]+" defer>/, '<script src="./game.js" defer>')
+  .replace(/<script src="[^"]+" defer>/, `${ADD_PACK}${scripts.map((n) => `<script src="./${n}" defer></script>`).join('')}<script src="./game.js" defer>`)
   .replace('url(/loading.jpg)', 'url(./a/boot.jpg)')
   .replace(/<link rel="icon"[^>]*>/, '')
   .replace(/<title>.*<\/title>/, `<title>Bug VS Bug battle</title>
 <meta name="claude:search" content="Playable lane tower defense game in the style of Plants vs. Zombies. The player places painted cartoon bugs on a five-lane lawn, spends Nectar, and holds off waves of flies and beetles, with Apex Guardians as the last defense. Has a 12-wave battle, an infinite mode, sound effects and animated enemies.">`));
-console.log(`${taken.size + 2} files in ${out}`);
+console.log(`${readdirSync(join(out, 'a')).length + scripts.length + 2} files in ${out}: ${scripts.join(' ')}`);

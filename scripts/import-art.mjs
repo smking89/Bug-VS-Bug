@@ -31,7 +31,7 @@ const GUARDIANS = ['gold', 'frost', 'moss', 'violet', 'magma'];
 const SHOOTERS = ['spitter', 'web-weaver', 'glow-scorpion', 'thorn-cannon', 'scorpwasp', 'voltwasp', 'crystal-scorpion', 'venom-tanker', 'twin-bombard', 'leaf-archer', 'needle-mosquito', 'frost-moth', 'volt-dragonfly', 'stick-sniper', 'boulder-dung', 'tide-strider'];
 const HITTERS = ['rhino-beetle', 'ant-swarm', 'slash', 'magma-beetle', 'steel-stag', 'blade-mantis', 'blade-centipede', 'dune-antlion', 'digger-cricket', 'bombardier', 'gale-cicada', 'toxic-caterpillar', 'ladybug-medic'];
 const BURSTS = [
-  ...SHOOTERS.flatMap((id) => [`muzzle-${id}`, `impact-${id}`]), ...HITTERS.map((id) => `impact-${id}`),
+  ...SHOOTERS.flatMap((id) => [`muzzle-${id}`, `impact-${id}`]), ...HITTERS.map((id) => `impact-${id}`), 'muzzle-bombardier',
   'explosion-small', 'explosion-big', 'death-enemy', 'death-unit', 'evolve', 'land', 'dust', 'merge-vortex',
 ].filter((n) => existsSync(join(process.argv[2] ?? '', `fx/${n}_play.png`)));
 // Each piece is painted to the shape it is shown at. The second name is used until the first exists.
@@ -63,15 +63,16 @@ const lookup = (node, name) => {
 for (const d of ['units', 'enemies', 'guardians', 'fx', 'board', 'ui-art', 'hybrids', 'icons', 'weather-fx', 'cards']) rmSync(join(dest, d), { recursive: true, force: true });
 const missing = [];
 const waiting = [];
-async function take(file, { width, to = file, jpg, sheet } = {}) {
+// Paintings are saved as WebP: a third of the size of PNG, and every target can show it.
+const WEBP = { quality: 86, alphaQuality: 92, effort: 5 };
+async function take(file, { width, to = file.replace(/\.png$/, '.webp'), jpg, sheet } = {}) {
   const from = join(src, file);
   if (!existsSync(from)) { missing.push(file); return null; }
   const out = join(dest, to);
   mkdirSync(dirname(out), { recursive: true });
   if (jpg) await sharp(from).flatten({ background: '#6b4526' }).jpeg({ quality: 86 }).toFile(out);
   else if (sheet) await shrink(from, sheet, out);
-  else if (to.endsWith('.webp')) await sharp(from).resize(width).webp({ quality: 82 }).toFile(out);
-  else if (width) await sharp(from).resize(width).png({ palette: true, quality: 95 }).toFile(out);
+  else if (to.endsWith('.webp')) await sharp(from).resize(width).webp(WEBP).toFile(out);
   else copyFileSync(from, out);
   return `require('../assets/art/${to}')`;
 }
@@ -81,8 +82,7 @@ async function shrink(from, { frameWidth: f, cols, frames }, out) {
     input: await sharp(from).extract({ left: (i % cols) * f, top: Math.floor(i / cols) * f, width: f, height: f }).resize(256).png().toBuffer(),
     left: (i % cols) * 256, top: Math.floor(i / cols) * 256,
   })));
-  const sheet = await sharp({ create: { width: cols * 256, height: Math.ceil(frames / cols) * 256, channels: 4, background: '#0000' } }).composite(cells).png().toBuffer();
-  await sharp(sheet).png({ palette: true, quality: 95 }).toFile(out);
+  await sharp({ create: { width: cols * 256, height: Math.ceil(frames / cols) * 256, channels: 4, background: '#0000' } }).composite(cells).webp(WEBP).toFile(out);
 }
 async function strip(file, pose) {
   if (!existsSync(join(src, file))) return null;
@@ -95,8 +95,8 @@ async function strip(file, pose) {
   return `{ sheet: ${await take(file, big ? { sheet: info } : {})}, frames: ${frames}, fps: ${info?.fps ?? FPS[pose]}${extra} }`;
 }
 async function body(dir, name, poses, extra = {}) {
-  const parts = [`still: ${await take(`${dir}/${name}.png`)}`];
-  for (const [k, f] of Object.entries(extra)) if (existsSync(join(src, f))) parts.push(`${k}: ${await take(f)}`);
+  const parts = [`still: ${await take(`${dir}/${name}.png`, { width: 320 })}`];
+  for (const [k, f] of Object.entries(extra)) if (existsSync(join(src, f))) parts.push(`${k}: ${await take(f, { width: 320 })}`);
   for (const p of poses) { const s = await strip(`${dir}/${name}_${p}.png`, p); if (s) parts.push(`${p}: ${s}`); }
   return `  '${name}': {\n    ${parts.join(',\n    ')},\n  },`;
 }
@@ -117,7 +117,7 @@ async function cards() {
   const all = Object.values(JSON.parse(readFileSync(file, 'utf8'))).map((c, i) => ({ ...c, i, id: basename(c.file, '.png').replace(/-[23]$/, '') }));
   all.sort((a, b) => RARITY.indexOf(a.rarity) - RARITY.indexOf(b.rarity) || a.i - b.i);
   return (await Promise.all(all.map(async (c) => {
-    const image = await take(c.file, { width: 480, to: c.file.replace('.png', '.webp') });
+    const image = await take(c.file, { width: 440, to: c.file.replace('.png', '.webp') });
     return image && `  { id: '${c.id}', kind: '${c.kind}', name: ${JSON.stringify(c.name)}, rarity: '${c.rarity}', types: ${JSON.stringify(c.types)}, stage: ${c.stage}, image: ${image} },`;
   }))).filter(Boolean).join('\n');
 }
@@ -160,7 +160,7 @@ export const SKIN = {
 ${await table(Object.entries(UI), async ([n, old]) => {
   const name = existsSync(join(src, `ui/${n}.png`)) ? n : old;
   if (name !== n) waiting.push(n);
-  return `  '${n}': ${name ? await take(`ui/${name}.png`, { width: n === 'nectar' ? 128 : 720, to: `ui-art/${n}.png` }) : null},`;
+  return `  '${n}': ${name ? await take(`ui/${name}.png`, { width: n === 'nectar' ? 128 : 720, to: `ui-art/${n}.webp` }) : null},`;
 })}
   background: ${await take('board/background.jpg')},
 };
@@ -190,6 +190,17 @@ ${await table(Object.entries({ gold: 'chitin-shards', red: 'crimson-shards' }), 
   return `  ${k}: { sheet: require('../assets/art/fx/debris-${k}.png'), frames: 8, fps: 1, cols: 4 },`;
 })}
 };
+/** The dung beetle's ball by itself, cut from its shot, so it can turn as it rolls. */
+export const BOULDER = ${await (async () => {
+  const { data, info } = await sharp(join(src, 'fx/shot-boulder-dung.png')).resize(512, 512).ensureAlpha().raw().toBuffer({ resolveWithObject: true });
+  // The ball is the round end of the picture: its right edge, and as tall as it is wide.
+  let right = 0; for (let i = 0; i < 512 * 512; i++) if (data[i * 4 + 3] > 128) right = Math.max(right, i % 512);
+  const rows = [...Array(512).keys()].filter((y) => data[(y * 512 + right - 110) * 4 + 3] > 200);
+  const r = (rows.at(-1) - rows[0]) / 2 - 2, cy = (rows.at(-1) + rows[0]) / 2, cx = right - r - 1;
+  for (let i = 0; i < 512 * 512; i++) if (Math.hypot(i % 512 - cx, ((i / 512) | 0) - cy) > r) data[i * 4 + 3] = 0;
+  await sharp(data, { raw: info }).extract({ left: Math.round(cx - r), top: Math.round(cy - r), width: Math.round(r * 2), height: Math.round(r * 2) }).webp(WEBP).toFile(join(dest, 'fx/boulder.webp'));
+  return "require('../assets/art/fx/boulder.webp')";
+})()};
 export const GUST = ${await (async () => { await gust(join(dest, 'fx/gust.png')); return "require('../assets/art/fx/gust.png')"; })()};
 export interface CardArt { id: string; kind: 'bug' | 'hybrid' | 'guardian'; name: string; rarity: 'N' | 'R' | 'SR' | 'SSR' | 'UR'; types: Habitat[]; stage: number; image: number }
 export const CARDS: CardArt[] = [
@@ -201,7 +212,7 @@ ${await table(WORDS, async (n) => {
   const f = `ui/words/${n}.png`;
   if (!existsSync(join(src, f))) { waiting.push(n); return ''; }
   const { width, height } = await sharp(join(src, f)).metadata();
-  return `  '${n}': { image: ${await take(f, { width: 640, to: `ui-art/word-${n}.png` })}, ratio: ${(width / height).toFixed(3)} },`;
+  return `  '${n}': { image: ${await take(f, { width: 640, to: `ui-art/word-${n}.webp` })}, ratio: ${(width / height).toFixed(3)} },`;
 })}
 };
 `;

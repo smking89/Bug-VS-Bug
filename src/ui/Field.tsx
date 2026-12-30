@@ -1,7 +1,7 @@
 // The lawn and everything that moves on it. Redrawn every frame from the battle state.
 import { memo } from 'react';
 import { Image, Pressable, View } from 'react-native';
-import { artOf, ENEMY_ART, GUARDIAN_ART, isPainted, shotOf, SKIN, SKY } from '../art';
+import { artOf, BOULDER, ENEMY_ART, GUARDIAN_ART, isPainted, shotOf, SKIN, SKY } from '../art';
 import { BugId, COLS, ENEMIES, ENEMY_WINDUP, EnemyId, formOf, isHybrid, LANES, ShotId, windupOf } from '../game/data';
 import { Battle } from '../game/engine';
 import type { Weather } from '../game/types';
@@ -159,6 +159,22 @@ export function Actors({ battle, fx, selected }: { battle: Battle; fx: Fx[]; sel
 
   for (const shot of battle.shots) {
     const p = spot(s, shot.lane, shot.x);
+    if (shot.crushed) {
+      // A ball that turns exactly as far as it travels.
+      const d = Math.round(size * (0.52 + shot.level * 0.07));
+      const turn = ((shot.x * s.lawn.cell * u) / (d / 2)) * (180 / Math.PI);
+      const hop = Math.abs(Math.sin(shot.x * 5)) * 3 * u;
+      layers.push({
+        z: shot.lane + 0.6,
+        node: (
+          <View key={shot.key} pointerEvents="none" style={{ position: 'absolute', left: p.left - d / 2, top: p.ground - d - hop, width: d, height: d }}>
+            <Shadow size={d} />
+            <Image source={BOULDER} fadeDuration={0} style={{ width: d, height: d, transform: [{ rotate: `${turn}deg` }] }} />
+          </View>
+        ),
+      });
+      continue;
+    }
     const ss = (SHOT_SIZE[shot.from] ?? 76) * (1 + (shot.level - 1) * 0.15) * u;
     // Leaves from the stinger or barrel, then settles to the lane's height.
     const settle = Math.max(0, 1 - (now - shot.firedAt) / 0.25);
