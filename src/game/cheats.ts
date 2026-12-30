@@ -1,4 +1,5 @@
 // What the test tools do to a battle. Nothing else may use these.
+import { CLASH, type Clash, type Side } from './clash';
 import { type BugId, BUGS, UNITS, type UnitId, type Build, type EnemyId, formOf, isBoss, isHybrid, NECTAR, type Power } from './data';
 import type { Battle, GameEvent } from './engine';
 import type { Weather } from './types';
@@ -41,3 +42,29 @@ export function tryBug(b: Battle, id: BugId) {
 }
 export const setNight = (b: Battle, night: boolean | null) => { b.testNight = night; inside(b).events.push({ type: 'night', night: b.night }); };
 export const newGuardians = (b: Battle) => { for (const g of b.guardians) { g.state = 'ready'; g.x = -0.65; } };
+
+// The same for team deathmatch.
+type InMatch = { finish: (winner: Side) => void; bot: Partial<Record<Side, unknown>>; thinkAt: Record<Side, number>; giftAt: number };
+const match = (c: Clash) => c as unknown as InMatch;
+export const fillClash = (c: Clash) => { c.nectar.blue = CLASH.max; c.ready.blue = {}; };
+export function takeClashPower(c: Clash, p: Power) { const free = c.powers.blue.indexOf(null); c.powers.blue[free < 0 ? 0 : free] = { ...p }; }
+/** Any bug for either side, without its price. Free lanes first. */
+export function sendFighter(c: Clash, side: Side, id: BugId) {
+  const lanes = [2, 1, 3, 0, 4], lane = lanes.find((l) => !c.fighters.some((f) => f.lane === l && f.side === side)) ?? lanes[Math.floor(Math.random() * lanes.length)];
+  const team = c.teams[side], nectar = c.nectar[side], ready = c.ready[side];
+  c.teams[side] = ['spitter']; c.nectar[side] = CLASH.max; c.ready[side] = {};
+  const sent = c.send(side, 'spitter', lane) === 'ok' ? c.fighters[c.fighters.length - 1] : undefined;
+  c.teams[side] = team; c.nectar[side] = nectar; c.ready[side] = ready;
+  if (sent) { sent.id = id; sent.gear = undefined; sent.hp = sent.maxHp = formOf(id, 1).hp; sent.cost = UNITS[id as UnitId]?.cost ?? 300; }
+}
+const each = (c: Clash, does: (f: Clash['fighters'][number]) => void) => c.fighters.filter((f) => f.side === 'blue').forEach(does);
+export const evolveFighters = (c: Clash) => each(c, (f) => { if (f.id !== 'guardian' && f.level < (isHybrid(f.id) ? 2 : 3)) { f.level += 1; f.hp = f.maxHp = formOf(f.id, f.level).hp; f.bornAt = c.time; } });
+export const healFighters = (c: Clash) => each(c, (f) => { f.hp = f.maxHp; });
+export const hurtFighters = (c: Clash) => each(c, (f) => { f.hp = Math.max(1, f.hp - f.maxHp * 0.25); f.hitAt = c.time; });
+export const guardianAgain = (c: Clash) => { c.guardianUsed.blue = false; };
+export const isRivalAwake = (c: Clash) => !!match(c).bot.red;
+export const wakeRival = (c: Clash, awake: boolean) => { if (awake) { match(c).bot.red = c.difficulty; match(c).thinkAt.red = c.time; } else delete match(c).bot.red; };
+export const offerNow = (c: Clash) => { match(c).giftAt = c.time; };
+export const setScore = (c: Clash, blue: number, red: number) => { c.score = { blue, red }; };
+export const lastSeconds = (c: Clash) => { c.time = Math.max(c.time, CLASH.seconds - CLASH.doubleFor - 1); };
+export const endClash = (c: Clash, winner: Side) => match(c).finish(winner);

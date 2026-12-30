@@ -267,3 +267,8 @@ export const WINDUP = 0.22;
 export const ENEMY_WINDUP = 0.21;
 export const windupOf = (def: BugDef) => Math.min(def.windup ?? WINDUP, def.every / 2);
 export const GUARDIAN_SPEED = 7;
+
+export interface Running { tier: 1 | 2 | 3; until: number }
+/** A power-up used while the same one runs. A stronger one takes over; any other adds its time, a weaker one less of it. */
+export const running = (was: Running | undefined, p: { tier: 1 | 2 | 3 }, now: number, seconds: number): Running =>
+  (was && now < was.until && was.tier >= p.tier ? { tier: was.tier, until: was.until + (seconds * p.tier) / was.tier } : { tier: p.tier, until: now + seconds });

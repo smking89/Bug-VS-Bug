@@ -24,9 +24,10 @@ import { Icon } from './Powers';
 import { SettingsScreen } from './SettingsScreen';
 import { Coins } from './ShopScreen';
 import { countFrame, newBattleSpeed, spend } from './speed';
+import { useBack, useLater } from './back';
 import { barOf, type Stage, useStage } from './stage';
 import { paintsGround, Surface, type SurfaceHandle } from './Surface';
-import { SpeedLabel } from './TestTools';
+import { SpeedLabel, TestTools } from './TestTools';
 
 const STEP = 1 / 60, noDrag = () => {}, FREE = '0'.repeat(LANES * COLS);
 /** Everything the bars show. They are redrawn only when this changes. */
@@ -40,6 +41,7 @@ const placesOf = ({ up, w }: Stage) => { const board = up ? 412 : Math.min(500, 
 
 export function ClashScreen({ team, onRestart, onQuit }: { team: UnitId[]; onRestart: () => void; onQuit: () => void }) {
   const [level, setLevel] = useState<Difficulty | null>(null);
+  useBack(level ? undefined : onQuit);
   return level ? <Match key={level} level={level} team={team} onRestart={onRestart} onQuit={onQuit} /> : (
     <Overlay title="Team deathmatch" head={<Live name="mode-team-deathmatch" w={290} />}>
       <T size={25} bold={false} style={{ textAlign: 'center' }}>Tap a bug, then a lane, and it marches. First to 50 points wins.</T>
@@ -65,7 +67,8 @@ function Match({ level, team, onRestart, onQuit }: { level: Difficulty; team: Un
   useState(() => (globalThis as { benchClash?: (c: Clash) => void }).benchClash?.(clash));
   const { settings } = useSave();
   const [, redraw] = useState(0);
-  const [paused, setPaused] = useState(false), [away, setAway] = useState(false), [tuning, setTuning] = useState(false);
+  const [paused, setPaused] = useState(false), [away, setAway] = useState(false), [tuning, setTuning] = useState(false), [tools, setTools] = useState(false);
+  useBack(() => { if (clash.over) onQuit(); else { playSfx(paused ? 'ui_close' : 'ui_open'); setPaused(!paused); } });
   const [canvas, setCanvas] = useState(paintsGround);
   const [card, setCard] = useState<UnitId | 'guardian' | null>(null);
   const surface = useRef<SurfaceHandle>(null), shown = useRef(''), fx = useRef<Fx[]>([]);
@@ -74,6 +77,7 @@ function Match({ level, team, onRestart, onQuit }: { level: Difficulty; team: Un
   const freeze = useRef(0), slowUntil = useRef(0), shake = useRef({ until: 0, size: 0 });
   useEffect(newBattleSpeed, []);
 
+  const later = useLater();
   const react = useCallback((e: ClashEvent) => {
     const at = clash.time, seed = at * 60, red = 'side' in e && e.side === 'red';
     const add = (f: Fx) => { if (fx.current.length < (quality() === 'high' ? 90 : quality() === 'medium' ? 50 : 28)) fx.current.push(f); };
@@ -90,7 +94,7 @@ function Match({ level, team, onRestart, onQuit }: { level: Difficulty; team: Un
         const won = e.winner === 'blue';
         playSfx(won ? 'victory' : 'defeat');
         addCoins(won ? DIFFICULTY[level].coins : LOST_COINS);
-        if (won) setTimeout(() => playSfx('coin_gain'), 900);
+        if (won) later(() => playSfx('coin_gain'), 900);
         return;
       }
       default:
@@ -139,16 +143,17 @@ function Match({ level, team, onRestart, onQuit }: { level: Difficulty; team: Un
         break;
       }
     }
-  }, [clash, level]);
+  }, [clash, level, later]);
 
   useEffect(() => {
     if (paused || away) return;
     let raf = 0, last = 0, owed = 0, barsAt = 0, turn = 0, shaking = false;
     const frame = (ms: number) => {
       countFrame(ms);
-      owed += Math.min(0.1, last ? (ms - last) / 1000 : 0) * testing.speed * (clash.time < slowUntil.current ? SLOW : 1);
+      const gap = last ? ms - last : 0;
+      owed += Math.min(0.1, gap / 1000) * testing.speed * (clash.time < slowUntil.current ? SLOW : 1);
       last = ms;
-      if (freeze.current > 0) { freeze.current -= 16; owed = 0; raf = requestAnimationFrame(frame); return; }
+      if (freeze.current > 0) { freeze.current -= gap; owed = 0; raf = requestAnimationFrame(frame); return; }
       const began = performance.now(); let moved = false;
       while (owed >= STEP) { clash.step(STEP); owed -= STEP; moved = true; }
       if (moved) {
@@ -282,15 +287,16 @@ function Match({ level, team, onRestart, onQuit }: { level: Difficulty; team: Un
       ) : null}
 
       {TEST_TOOLS ? <SpeedLabel /> : null}
-      {tuning && !clash.over ? <SettingsScreen battle onClose={() => { playSfx('ui_close'); setTuning(false); }} /> : paused && !clash.over ? (
+      {tuning && !clash.over ? <SettingsScreen battle onClose={() => { playSfx('ui_close'); setTuning(false); }} /> : tools && !clash.over ? <TestTools clash={clash} onClose={() => { playSfx('ui_close'); setTools(false); setPaused(false); }} /> : paused && !clash.over ? (
         <Overlay title="Paused" word="paused">
           <View style={{ flexDirection: 'row' }}>
             <Button label="Resume" word="resume" onPress={() => { playSfx('ui_close'); setPaused(false); }} w={270} />
             <Button label="Settings" word="settings" onPress={() => { playSfx('ui_open'); setTuning(true); }} w={270} art={SKIN['btn-wide-blue']} />
           </View>
           <View style={{ flexDirection: 'row' }}>
-            <Button label="Restart" word="restart" onPress={onRestart} w={270} art={SKIN['btn-wide-blue']} />
-            <Button label="Quit" word="quit" onPress={onQuit} w={270} art={SKIN['btn-wide-red']} />
+            <Button label="Restart" word="restart" onPress={onRestart} w={TEST_TOOLS ? 212 : 270} art={SKIN['btn-wide-blue']} />
+            {TEST_TOOLS ? <Button label="Test tools" onPress={() => { playSfx('ui_open'); setTools(true); }} w={212} art={SKIN['btn-wide-blue']} /> : null}
+            <Button label="Quit" word="quit" onPress={onQuit} w={TEST_TOOLS ? 212 : 270} art={SKIN['btn-wide-red']} />
           </View>
         </Overlay>
       ) : null}

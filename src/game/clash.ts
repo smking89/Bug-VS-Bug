@@ -1,6 +1,6 @@
 // Team deathmatch: two teams send bugs at each other from both ends of the lawn. No React, no clock: call step(dt).
 // The player's side is called blue here, as on the lawn, and is shown in green.
-import { isComing, type BugDef, type BugId, COLS, formOf, type GuardianId, isHybrid, LANES, maxStage, RECIPES, SHOT_SPEED, STARTER_GUARD, UNIT_ORDER, type UnitId, UNITS, windupOf, type Power, POWER_GIFTS, type PowerId } from './data';
+import { isComing, running, type BugDef, type BugId, COLS, formOf, type GuardianId, isHybrid, LANES, maxStage, RECIPES, SHOT_SPEED, STARTER_GUARD, UNIT_ORDER, type UnitId, UNITS, windupOf, type Power, POWER_GIFTS, type PowerId } from './data';
 import { better, fitted, type Outfit, type Worn } from './gear';
 import type { GameEvent, Ground } from './engine';
 import { matchup, type Weather } from './types';
@@ -59,6 +59,8 @@ export class Clash {
   powers: Record<Side, (Power | null)[]> = { blue: Array(CLASH.slots).fill(null), red: Array(CLASH.slots).fill(null) };
   offer: Record<Side, { two: Power[]; until: number } | null> = { blue: null, red: null };
   active: Record<Side, Partial<Record<PowerId, { tier: 1 | 2 | 3; until: number }>>> = { blue: {}, red: {} };
+  /** Test tools: green never runs out of Nectar or has to wait. */
+  testRich = false;
   private giftAt = 14;
   private events: ClashEvent[] = [];
   private nextKey = 1;
@@ -107,6 +109,7 @@ export class Clash {
     const wasDouble = this.double;
     this.time += dt;
     if (!wasDouble && this.double) this.events.push({ type: 'double' });
+    if (this.testRich) { this.nectar.blue = CLASH.max; this.ready.blue = {}; }
     this.tick -= dt;
     if (this.tick <= 0) { this.tick += CLASH.tickEvery; for (const s of SIDES) this.pay(s, CLASH.perTick * (this.bot[s] ? DIFFICULTY[this.bot[s]].income : 1) * (1 + this.powerOn(s, 'nectar-rush'))); }
     for (const s of SIDES) {
@@ -139,7 +142,8 @@ export class Clash {
   }
   /** Both sides get to choose one of the same two. The later it is, the stronger; whoever is far behind gets one tier more. */
   private gift() {
-    const pool = [...POWER_GIFTS].sort(() => this.random() - 0.5).slice(0, 2), tier = this.time < 85 ? 1 : this.time < 175 ? 2 : 3;
+    const first = Math.floor(this.random() * POWER_GIFTS.length), second = (first + 1 + Math.floor(this.random() * (POWER_GIFTS.length - 1))) % POWER_GIFTS.length;
+    const pool = [POWER_GIFTS[first], POWER_GIFTS[second]], tier = this.time < 85 ? 1 : this.time < 175 ? 2 : 3;
     for (const s of SIDES) {
       const behind = this.score[other(s)] - this.score[s] >= 12 ? 1 : 0;
       this.offer[s] = { two: pool.map((id) => ({ id, tier: Math.min(3, tier + behind) as 1 | 2 | 3 })), until: this.time + CLASH.giftOpen };
@@ -168,10 +172,10 @@ export class Clash {
     foes.sort((a, b) => Math.abs(a.x - home) - Math.abs(b.x - home));
     this.events.push({ type: 'power', power: p.id, tier: p.tier, side });
     const seconds = Clash.seconds(p);
-    if (p.id === 'earthquake') for (const f of foes) { f.hp -= [150, 340, 700][p.tier - 1] * (f.id === 'guardian' ? 0.6 : 1); f.hitAt = this.time; f.stunUntil = this.time + 1 + p.tier * 0.5; f.strikeAt = null; }
+    if (p.id === 'earthquake') for (const f of foes) { f.hp -= [150, 340, 700][p.tier - 1] * (f.id === 'guardian' ? 0.6 : 1); f.hitAt = this.time; f.stunUntil = Math.max(f.stunUntil ?? 0, this.time + 1 + p.tier * 0.5); f.strikeAt = null; }
     else if (p.id === 'shockwave') for (const f of foes) { if (p.tier === 1 && f.lane !== foes[0].lane) continue; f.x = side === 'blue' ? Math.min(COLS - 0.2, f.x + (p.tier === 3 ? 4 : 2.5)) : Math.max(0.2, f.x - (p.tier === 3 ? 4 : 2.5)); f.strikeAt = null; if (p.tier === 3) { f.slowUntil = this.time + 5; f.slowFactor = 0.5; } }
     else if (p.id === 'mutiny') for (const f of foes.filter((x) => x.id !== 'guardian' && x.turnedUntil === undefined).slice(0, [3, Math.max(3, Math.ceil(foes.length / 2)), 99][p.tier - 1])) { f.side = side; f.turnedUntil = this.time + seconds; f.strikeAt = null; }
-    else this.active[side][p.id] = { tier: p.tier, until: this.time + seconds };
+    else this.active[side][p.id] = running(this.active[side][p.id], p, this.time, seconds);
     return true;
   }
 

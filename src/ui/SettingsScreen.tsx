@@ -6,6 +6,7 @@ import { playSfx } from '../audio/sfx';
 import { qualityOf } from '../quality';
 import { type Settings, updateSave, useSave } from '../save';
 import { Button, GOLD, Skin, T, Word } from './kit';
+import { useBack } from './back';
 import { CAN_STAND, useStage } from './stage';
 
 const LEVELS = [[0, 'Off'], [0.25, 'Low'], [0.6, 'Medium'], [1, 'Full']] as const;
@@ -13,6 +14,7 @@ const DRAWN = { high: 'full detail', medium: 'less moving grass', low: 'still gr
 
 export function SettingsScreen({ battle, onClose, onSound }: { battle?: boolean; onClose: () => void; /** To the sound and speed check. */ onSound?: () => void }) {
   const { u, up } = useStage();
+  useBack(onClose);
   const { settings } = useSave();
   const set = (change: Partial<Settings>) => { updateSave({ settings: { ...settings, ...change } }); playSfx('ui_confirm'); };
   const pick = <V,>(options: readonly (readonly [V, string])[], now: V, choose: (v: V) => void, what: string) => options.map(([v, label]) => (

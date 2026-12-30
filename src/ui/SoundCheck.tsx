@@ -7,6 +7,7 @@ import { VERSION } from '../version';
 import { drawnWith } from './Surface';
 import { Button, GOLD, SHAPE, SILVER, Skin, T } from './kit';
 import { battleSpeed } from './speed';
+import { useBack } from './back';
 import { useStage } from './stage';
 
 type Test = { ok?: boolean; line: string };
@@ -15,6 +16,7 @@ const device = () => (Platform.OS === 'web' ? (navigator.userAgent.match(/(Firef
 
 export function SoundCheck({ muted, onUnmute, onClose }: { muted: boolean; onUnmute: () => void; onClose: () => void }) {
   const { u, w } = useStage();
+  useBack(onClose);
   const [short, setShort] = useState(START);
   const [music, setMusic] = useState(START);
   const [busy, setBusy] = useState(false);

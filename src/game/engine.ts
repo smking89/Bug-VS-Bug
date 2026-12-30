@@ -3,7 +3,7 @@ import {
   ALPHAS_FROM, AUTO_MERGE_EVERY, Build, BUILDS, isTwin, kindsOf, mergedPower, GALE, isSolo, NUKE, WIZARD, POWER_GIFTS, GROWTH, RUNTS_FROM, BugDef, BugId, BUGS, EVOLUTIONS, isComing, CAMPAIGN_WAVES, COLS, ENEMIES, EnemyId, BOSS_EVERY, BOSSES, GUARDIANS, GUARDIAN_SPEED, isBoss, MOVE, formOf, GuardianId, isHybrid,
   LANES, maxStage, NECTAR, Power, PowerId, POWER_FULL, POWER_IDS, POWER_SLOTS, POWERS, QUAKE_DAMAGE, RECIPES, REFUND, REST_BETWEEN_WAVES, ROLL_SPEED, SHOT_SPEED, ShotId, STARTER_GUARD, STARTER_TEAM, UNITS, UNIT_ORDER, UnitId, ENEMY_WINDUP, windupOf, EnemyDef, turned, ZOMBIES,
 } from './data';
-import { NIGHT_EVERY, LEVEL_POWER } from './data';
+import { NIGHT_EVERY, LEVEL_POWER, running } from './data';
 import { other, tuned } from './tuned';
 import { better, canWear, fitted, type Gear, type Outfit, type Worn, GEAR_KINDS, FIND_EVERY } from './gear';
 import type { Lesson } from './lessons';
@@ -472,15 +472,15 @@ export class Battle {
       return;
     }
     if (p.id === 'earthquake') {
-      for (const e of here) { e.hp -= QUAKE_DAMAGE[p.tier - 1]; e.hitAt = this.time; e.stunUntil = this.time + seconds; e.biteAt = null; }
+      for (const e of here) { e.hp -= QUAKE_DAMAGE[p.tier - 1]; e.hitAt = this.time; this.hold(e, seconds); }
       return;
     }
     if (p.id === 'mutiny') {
       const closest = [...here].sort((a, b) => a.x - b.x);
       const many = p.tier === 1 ? 3 : p.tier === 2 ? Math.ceil(closest.length / 2) : closest.length;
-      for (const e of closest.slice(0, many)) { e.mutinyUntil = this.time + seconds; e.biteAt = null; }
+      for (const e of closest.slice(0, many)) { e.mutinyUntil = Math.max(e.mutinyUntil ?? 0, this.time + seconds); e.biteAt = null; }
     }
-    this.active[p.id] = { tier: p.tier, until: this.time + seconds };
+    this.active[p.id] = running(this.active[p.id], p, this.time, seconds);
     if (p.id === 'auto-merge') this.nextAutoMerge = this.time;
   }
 
@@ -496,7 +496,10 @@ export class Battle {
       this.nectar = Math.min(NECTAR.max, this.nectar + Math.round(u.spent * REFUND));
       this.events.push({ type: 'unit-death', unit: u.id, level: u.level, lane: u.lane, x: u.x, gear: u.gear });
     }
+    for (const t of this.troops) this.feat('soldier-death', t, t.lane, t.x);
     this.units = [];
+    this.troops = [];
+    this.pools = [];
     this.graves = [];
     this.events.push({ type: 'nuke' });
   }
@@ -672,9 +675,11 @@ export class Battle {
   private isHeavy(e: Enemy) { return isBoss(e.id) || e.build === 'alpha' || (!e.was && (ENEMIES[e.id].metal || ENEMIES[e.id].hp >= 400)); }
   private fits(e: Enemy, health: number) { return !isBoss(e.id) && e.build !== 'alpha' && (!!e.was || ENEMIES[e.id].hp <= health); }
   /** Stops an enemy where it is. Bosses shake it off sooner. */
-  private daze(e: Enemy, seconds: number, ice = false) {
-    e.frozen = ice;
-    e.stunUntil = Math.max(e.stunUntil ?? 0, this.time + seconds * (isBoss(e.id) ? 0.25 : 1));
+  private daze(e: Enemy, seconds: number, ice = false) { this.hold(e, seconds * (isBoss(e.id) ? 0.25 : 1), ice); }
+  /** A shorter stop never cuts a longer one short, nor thaws it. */
+  private hold(e: Enemy, seconds: number, ice = false) {
+    const until = this.time + seconds;
+    if (until > (e.stunUntil ?? 0)) { e.stunUntil = until; e.frozen = ice; }
     e.biteAt = null;
   }
   /** Poison on the ground. A second puddle in the same spot only makes the first last. */
@@ -832,7 +837,7 @@ export class Battle {
     for (const e of this.enemies) {
       if (!near(e.lane) || e.lane === g.lane || e.hp <= 0) continue;
       if (d.damage) { e.hp -= d.damage; e.hitAt = this.time; }
-      if (d.stun) { e.frozen = false; e.stunUntil = this.time + d.stun; e.biteAt = null; }
+      if (d.stun) this.hold(e, d.stun);
       if (d.slow) { e.slowUntil = this.time + d.slow; e.slowFactor = 0.4; }
       if (d.push) e.x = Math.min(COLS + 0.3, e.x + d.push * (isBoss(e.id) ? 0.3 : 1));
       if (d.poison) { e.poisonUntil = this.time + 6; e.poisonRate = d.poison; }

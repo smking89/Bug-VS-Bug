@@ -1,6 +1,6 @@
 // A bug as it fights right now: its stage and gear, changed by the weather and by day or night.
 import { type BugDef, type BugId, BUGS, type When } from './data';
-import { type Fitted, fitted, type Worn } from './gear';
+import { type Fitted, fitted, SLOTS, type Worn } from './gear';
 import type { Weather } from './types';
 
 export interface Sky { weather: Weather; night: boolean }
@@ -15,7 +15,7 @@ export function tuned(id: BugId, level: number, worn: Worn | undefined, sky: Sky
   const now = BUGS[id].when?.filter((w) => holds(w, sky));
   const def = fitted(id, level, worn);
   if (!now?.length) return def;
-  const key = `${id}${level}${worn ? Object.values(worn) : ''}${sky.weather}${sky.night}`;
+  const key = `${id}${level}${worn ? SLOTS.map((s) => worn[s] ?? '-') : ''}${sky.weather}${sky.night}`;
   return (known[key] ??= now.reduce<Fitted>((d, w) => {
     const next: Fitted = { ...d, ...w.set };
     next.damage *= w.power ?? 1;

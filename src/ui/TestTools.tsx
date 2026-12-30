@@ -1,12 +1,13 @@
 // Test tools: everything unlocked, any power-up, wave, enemy or weather, to try each part of the game.
 // Shown only when TEST_TOOLS is on. Inside a battle it also changes that battle.
-import { type ReactNode, useEffect, useState } from 'react';
+import { Fragment, type ReactNode, useEffect, useState } from 'react';
 import { Pressable, ScrollView, View } from 'react-native';
 import { SKIN } from '../art';
 import { playSfx } from '../audio/sfx';
-import { setNight, tryBug, beatWave, evolveBugs, fillNectar, healBugs, hurtBugs, jumpToWave, loseNow, newGuardians, sendEnemy, setWeather, takePower, winNow } from '../game/cheats';
-import { type BugId, BUGS, ENEMIES, type EnemyId, isBoss, isComing } from '../game/data';
+import { endClash, evolveFighters, fillClash, guardianAgain, healFighters, hurtFighters, isRivalAwake, lastSeconds, offerNow, sendFighter, setScore, takeClashPower, wakeRival, setNight, tryBug, beatWave, evolveBugs, fillNectar, healBugs, hurtBugs, jumpToWave, loseNow, newGuardians, sendEnemy, setWeather, takePower, winNow } from '../game/cheats';
+import { type BugId, BUGS, ENEMIES, type EnemyId, isBoss, isComing, isSolo } from '../game/data';
 import type { Battle } from '../game/engine';
+import { CLASH, type Clash, type Side } from '../game/clash';
 import { LEVELS } from '../game/campaign';
 import { LESSONS } from '../game/lessons';
 import { ALL_GEAR, STARTER_GEAR } from '../game/gear';
@@ -17,10 +18,12 @@ import { testing } from '../testing';
 import { iconOf, LiveIcon } from './Live';
 import { Button, GOLD, Skin, T } from './kit';
 import { battleSpeed } from './speed';
+import { useBack } from './back';
 import { useStage } from './stage';
 
-export function TestTools({ battle, onClose }: { battle?: Battle; onClose: () => void }) {
+export function TestTools({ battle, clash, onClose }: { battle?: Battle; /** A team deathmatch. */ clash?: Clash; onClose: () => void }) {
   const { u, h, up } = useStage();
+  useBack(onClose);
   const save = useSave();
   const [said, setSaid] = useState('Pick anything. Changes work right away.');
   const [, redraw] = useState(0);
@@ -33,7 +36,7 @@ export function TestTools({ battle, onClose }: { battle?: Battle; onClose: () =>
     <View accessibilityViewIsModal style={{ position: 'absolute', left: 0, top: 0, right: 0, bottom: 0 }}>
       <View style={{ position: 'absolute', left: -600 * u, right: -600 * u, top: -300 * u, bottom: -300 * u, backgroundColor: '#050604ee' }} />
       <View style={{ height: 92 * u, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 12 * u }}>
-        <Button label={battle ? 'Fight on' : 'Back'} onPress={onClose} w={190} art={SKIN[battle ? 'btn-wide-green' : 'btn-wide-red']} />
+        <Button label={battle || clash ? 'Fight on' : 'Back'} onPress={onClose} w={190} art={SKIN[battle || clash ? 'btn-wide-green' : 'btn-wide-red']} />
         <T size={42} color={GOLD} shade>TEST TOOLS</T>
         <View style={{ width: (up ? 220 : 300) * u, alignItems: 'flex-end' }}><T size={20} bold={false} lines={2}>{said}</T></View>
       </View>
@@ -45,16 +48,16 @@ export function TestTools({ battle, onClose }: { battle?: Battle; onClose: () =>
           <B label="Own nothing" does={() => updateSave({ skins: [], wearing: {}, boards: [], board: null, coats: [], coat: null, powers: [] })} />
           <B label="All gear, 4 each" does={() => { updateSave({ gear: Object.fromEntries(ALL_GEAR.map((g) => [g, 4])) }); }} />
           <B label="Starter gear" does={() => { updateSave({ gear: STARTER_GEAR, outfit: {} }); battle?.wear({}); }} />
-          {battle ? null : <B label="Open all levels" does={() => updateSave({ campaign: LEVELS.map((_, i) => save.campaign[i] || 1) })} />}
-          {battle ? null : <B label="Campaign again" does={() => updateSave({ campaign: [] })} />}
-          {battle ? null : <B label="Tutorial again" does={() => updateSave({ lessons: 0 })} />}
-          {battle ? null : <B label="Skip tutorial" does={() => updateSave({ lessons: LESSONS.length })} />}
+          {battle || clash ? null : <B label="Open all levels" does={() => updateSave({ campaign: LEVELS.map((_, i) => save.campaign[i] || 1) })} />}
+          {battle || clash ? null : <B label="Campaign again" does={() => updateSave({ campaign: [] })} />}
+          {battle || clash ? null : <B label="Tutorial again" does={() => updateSave({ lessons: 0 })} />}
+          {battle || clash ? null : <B label="Skip tutorial" does={() => updateSave({ lessons: LESSONS.length })} />}
         </Part>
         <Part title="Battle speed">
           {[0.5, 1, 2, 4].map((s) => <B key={s} label={s === 1 ? 'Normal' : `${s}x`} on={testing.speed === s} does={() => { testing.speed = s; }} />)}
           <B label="Show frames" on={testing.showSpeed} does={() => { testing.showSpeed = !testing.showSpeed; }} />
         </Part>
-        {!battle ? <T size={22} bold={false} style={{ marginTop: 16 * u }}>Start a battle and press Pause, then Test tools, for power-ups, waves, enemies and weather.</T> : (
+        {clash ? <MatchTools clash={clash} B={B} take={(name, does) => act(name, does)()} /> : !battle ? <T size={22} bold={false} style={{ marginTop: 16 * u }}>Start a battle and press Pause, then Test tools, for power-ups, waves, enemies and weather.</T> : (
           <>
             <Part title="Power-ups">
               {POWER_STOCK.map((p) => (
@@ -96,6 +99,48 @@ export function TestTools({ battle, onClose }: { battle?: Battle; onClose: () =>
         )}
       </ScrollView>
     </View>
+  );
+}
+
+type ToolButton = (p: { label: string; on?: boolean; does: () => void; leave?: boolean }) => ReactNode;
+/** What can be tried in the middle of a team deathmatch. */
+function MatchTools({ clash, B, take }: { clash: Clash; B: ToolButton; take: (name: string, does: () => void) => void }) {
+  const { u } = useStage();
+  const [side, setSide] = useState<Side>('blue');
+  return (
+    <>
+      <Part title="Power-ups">
+        {POWER_STOCK.filter((p) => !isSolo(p.id)).map((p) => (
+          <Pressable key={iconOf(p)} accessibilityRole="button" accessibilityLabel={`Take ${iconOf(p)}`} onPress={() => take(`${iconOf(p)}: in your slots`, () => takeClashPower(clash, p))} style={({ pressed }) => ({ width: 92 * u, height: 92 * u, margin: 4 * u, transform: [{ scale: pressed ? 0.9 : 1 }] })}>
+            <LiveIcon id={iconOf(p)} size={92} />
+          </Pressable>
+        ))}
+        {B({ label: 'Offer two now', leave: true, does: () => offerNow(clash) })}
+      </Part>
+      <Part title="Your bugs">
+        {B({ label: 'Full Nectar', does: () => fillClash(clash) })}
+        {B({ label: 'Endless Nectar', on: clash.testRich, does: () => { clash.testRich = !clash.testRich; } })}
+        {B({ label: 'Evolve all', leave: true, does: () => evolveFighters(clash) })}
+        {B({ label: 'Hurt all 25%', leave: true, does: () => hurtFighters(clash) })}
+        {B({ label: 'Heal all', does: () => healFighters(clash) })}
+        {B({ label: 'Guardian again', does: () => guardianAgain(clash) })}
+      </Part>
+      <Part title={`Match: ${clash.score.blue} to ${clash.score.red}`}>
+        {B({ label: 'Red team plays', on: isRivalAwake(clash), does: () => wakeRival(clash, !isRivalAwake(clash)) })}
+        {B({ label: 'Green match point', leave: true, does: () => setScore(clash, CLASH.goal - 1, clash.score.red) })}
+        {B({ label: 'Red match point', leave: true, does: () => setScore(clash, clash.score.blue, CLASH.goal - 1) })}
+        {B({ label: 'Score 0 to 0', does: () => setScore(clash, 0, 0) })}
+        {B({ label: 'Last 30 seconds', leave: true, does: () => lastSeconds(clash) })}
+        {B({ label: 'Win', leave: true, does: () => endClash(clash, 'blue') })}
+        {B({ label: 'Lose', leave: true, does: () => endClash(clash, 'red') })}
+      </Part>
+      <Part title="Send a bug, new ones too">
+        {B({ label: 'For green', on: side === 'blue', does: () => setSide('blue') })}
+        {B({ label: 'For red', on: side === 'red', does: () => setSide('red') })}
+        <View style={{ width: '100%', height: 6 * u }} />
+        {(Object.keys(BUGS) as BugId[]).map((id) => <Fragment key={id}>{B({ label: BUGS[id].name, does: () => sendFighter(clash, side, id) })}</Fragment>)}
+      </Part>
+    </>
   );
 }
 

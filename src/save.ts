@@ -48,7 +48,11 @@ export interface Save {
 export const LAYOUT_NAME_MAX = 16;
 export const NAME_MAX = 14;
 /** Letters of any alphabet, digits, spaces and a few marks. */
-export const cleanName = (raw: unknown, most = NAME_MAX) => (typeof raw === 'string' ? raw.replace(/[^\p{L}\p{N} ._-]/gu, '').replace(/\s+/g, ' ').trimStart().slice(0, most) : '');
+export const cleanName = (raw: unknown, most = NAME_MAX) => (typeof raw === 'string' ? cut(raw.replace(/[^\p{L}\p{N} ._-]/gu, '').replace(/\s+/g, ' ').trimStart(), most) : '');
+/** At most this many letters, never half of one. */
+function cut(s: string, most: number) { let out = ''; for (const c of s) { if (out.length + c.length > most) break; out += c; } return out; }
+/** Is it one of ours? `in` would also say yes to "constructor". */
+const knows = <T extends object>(table: T, key: unknown): key is keyof T => typeof key === 'string' && Object.hasOwn(table, key);
 const KEY = 'bug-vs-bug-save';
 let save: Save = { settings: SETTINGS, team: STARTER_TEAM, name: '', lessons: 0, guard: STARTER_GUARD, coins: START_COINS, powers: [], skins: [], wearing: {}, coats: [], coat: null, boards: [], board: null, effects: [], effect: null, gear: STARTER_GEAR, outfit: {}, campaign: [], layout: 0, layouts: [{ name: 'Layout 1', team: STARTER_TEAM, guard: STARTER_GUARD, outfit: {} }] };
 const listeners = new Set<() => void>();
@@ -60,15 +64,15 @@ export function clean(raw: unknown): Save {
   // Saves from before layouts have one team, which becomes the first.
   const kept = (Array.isArray(from.layouts) && from.layouts.length ? from.layouts : [{ name: '', team: from.team, guard: from.guard, outfit: {} }]).slice(0, LAYOUTS_MAX);
   const layouts: Layout<GuardianId>[] = [];
-  for (const l of kept) layouts.push({ name: cleanName(l?.name, LAYOUT_NAME_MAX).trim() || freshName(layouts.map((x) => x.name)), team: sixOf(l?.team), guard: fiveOf(l?.guard), outfit: affordable(Object.fromEntries(Object.entries(l?.outfit && typeof l.outfit === 'object' ? l.outfit : {}).filter(([b]) => b in UNITS)), gear) });
+  for (const l of kept) layouts.push({ name: cleanName(l?.name, LAYOUT_NAME_MAX).trim() || freshName(layouts.map((x) => x.name)), team: sixOf(l?.team), guard: fiveOf(l?.guard), outfit: affordable(Object.fromEntries(Object.entries(l?.outfit && typeof l.outfit === 'object' ? l.outfit : {}).filter(([b]) => knows(UNITS, b))), gear) });
   const layout = Number.isInteger(from.layout) && layouts[from.layout!] ? from.layout! : 0, { team, guard, outfit } = layouts[layout];
   const lessons = Number.isInteger(from.lessons) ? Math.max(0, Math.min(LESSONS.length, from.lessons!)) : 0;
   const coins = typeof from.coins === 'number' && from.coins >= 0 ? Math.floor(Math.min(from.coins, 1e9)) : START_COINS;
-  const powers = (Array.isArray(from.powers) ? from.powers : []).filter((p) => p && p.id in POWERS && [1, 2, 3].includes(p.tier)).slice(0, POWER_SLOTS).map(({ id, tier, with: other }) => ({ id, tier: isSolo(id) ? 1 as const : tier, ...(other && other in POWERS && other !== id && other !== 'nuke' && id !== 'nuke' ? { with: other } : null), bought: true }));
-  const skins = [...new Set(Array.isArray(from.skins) ? from.skins : [])].filter((s) => s in SKINS);
+  const powers = (Array.isArray(from.powers) ? from.powers : []).filter((p) => p && knows(POWERS, p.id) && [1, 2, 3].includes(p.tier)).slice(0, POWER_SLOTS).map(({ id, tier, with: other }) => ({ id, tier: isSolo(id) ? 1 as const : tier, ...(knows(POWERS, other) && other !== id && !isSolo(other) && !isSolo(id) ? { with: other } : null), bought: true }));
+  const skins = [...new Set(Array.isArray(from.skins) ? from.skins : [])].filter((s) => knows(SKINS, s));
   const wearing = Object.fromEntries(Object.entries(from.wearing && typeof from.wearing === 'object' ? from.wearing : {}).filter(([bug, s]) => skins.includes(s) && SKINS[s].bug === bug));
-  const coats = [...new Set(Array.isArray(from.coats) ? from.coats : [])].filter((c) => c in COATS), coat = coats.find((c) => c === from.coat) ?? null;
-  const boards = [...new Set(Array.isArray(from.boards) ? from.boards : [])].filter((b) => b in BOARDS), bought = [...new Set(Array.isArray(from.effects) ? from.effects : [])].filter((e) => e in EFFECTS);
+  const coats = [...new Set(Array.isArray(from.coats) ? from.coats : [])].filter((c) => knows(COATS, c)), coat = coats.find((c) => c === from.coat) ?? null;
+  const boards = [...new Set(Array.isArray(from.boards) ? from.boards : [])].filter((b) => knows(BOARDS, b)), bought = [...new Set(Array.isArray(from.effects) ? from.effects : [])].filter((e) => knows(EFFECTS, e));
   const effects = EFFECTS_ON_SALE ? bought : [], refund = EFFECTS_ON_SALE ? 0 : bought.reduce((n, e) => n + EFFECTS[e].price, 0);
   const board = boards.find((b) => b === from.board) ?? null, effect = effects.find((e) => e === from.effect) ?? null;
   const s = { ...SETTINGS, ...(from.settings && typeof from.settings === 'object' ? from.settings : {}) }, part = (n: unknown) => (typeof n === 'number' && n >= 0 && n <= 1 ? n : 1);
@@ -80,7 +84,7 @@ export function clean(raw: unknown): Save {
   return { settings, campaign, team, name: cleanName(from.name).trim(), lessons, guard, coins: coins + refund, powers, skins, wearing, coats, coat, boards, board, effects, effect, gear, layouts, layout, outfit };
 }
 function sixOf(raw: unknown) {
-  const team = [...new Set((Array.isArray(raw) ? raw : []).filter((id): id is UnitId => typeof id === 'string' && id in UNITS))].slice(0, TEAM_SIZE);
+  const team = [...new Set((Array.isArray(raw) ? raw : []).filter((id): id is UnitId => knows(UNITS, id)))].slice(0, TEAM_SIZE);
   for (const id of STARTER_TEAM) if (team.length < TEAM_SIZE && !team.includes(id)) team.push(id);
   return team;
 }
@@ -100,11 +104,14 @@ export function winLevel(level: Level, stars: number) {
 }
 
 export async function loadSave() {
+  let found: string | null = null;
   try {
-    save = clean(JSON.parse((await AsyncStorage.getItem(KEY)) ?? 'null'));
+    found = await AsyncStorage.getItem(KEY);
+    save = clean(JSON.parse(found ?? 'null'));
     listeners.forEach((l) => l());
   } catch {
-    // Start fresh.
+    // Start fresh, but keep what couldn't be read: the next change would write over it.
+    if (found) await AsyncStorage.setItem(`${KEY}-unreadable`, found).catch(() => {});
   }
 }
 export function updateSave(change: Partial<Save>) {

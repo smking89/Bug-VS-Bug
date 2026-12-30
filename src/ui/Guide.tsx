@@ -7,6 +7,7 @@ import { type Lesson, LINE_S, type LessonNow } from '../game/lessons';
 import { cleanName, NAME_MAX } from '../save';
 import { Button, GOLD, Skin, T } from './kit';
 import { Sprite, Warm } from './Sprite';
+import { useBack } from './back';
 import { useStage } from './stage';
 
 const GUIDE = artOf('nectar-firefly', 1);
@@ -68,6 +69,7 @@ const pick = (a: string[]) => a[Math.floor(Math.random() * a.length)];
 
 export function NameScreen({ now, onDone, onCancel }: { now: string; onDone: (name: string) => void; onCancel?: () => void }) {
   const { u, up, w: full } = useStage();
+  useBack(onCancel);
   const [name, setName] = useState(now);
   const [typing, setTyping] = useState(false);
   const ok = name.trim().length >= 2;

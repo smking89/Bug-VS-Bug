@@ -9,6 +9,7 @@ import { ENEMIES, type EnemyId } from '../game/data';
 import { useSave } from '../save';
 import { Button, CardWords, GOLD, SHAPE, Skin, STEEL, T, Word } from './kit';
 import { Coins } from './ShopScreen';
+import { useBack } from './back';
 import { useStage } from './stage';
 
 export function Stars({ n, size, pop }: { n: number; size: number; /** One after the other. */ pop?: boolean }) {
@@ -36,6 +37,7 @@ const FACES: Partial<Record<number, EnemyId>> = { 1: 'fly', 3: 'crimson-hornet',
 
 export function LevelScreen({ onBack, onPlay }: { onBack: () => void; onPlay: (level: number) => void }) {
   const { u, w, h, up } = useStage();
+  useBack(onBack);
   const { campaign } = useSave();
   const open = openUpTo(campaign), chapter = CHAPTERS[0];
   const [n, setN] = useState(open);

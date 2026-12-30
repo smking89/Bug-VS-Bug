@@ -37,7 +37,8 @@ function context() {
   return ctx;
 }
 const load = (k: MusicLevel | 'hit') => (buffers[k] ??= fetch(Asset.fromModule(FILES[k]).uri)
-  .then((r) => r.arrayBuffer()).then((b) => context().decodeAudioData(b)));
+  .then((r) => r.arrayBuffer()).then((b) => context().decodeAudioData(b))
+  .catch((e) => { delete buffers[k]; throw e; })); // asked for again next time
 
 async function track(l: MusicLevel) {
   const buffer = await load(l);

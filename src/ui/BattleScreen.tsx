@@ -35,6 +35,7 @@ import { carriedOver, Coins, ShopScreen } from './ShopScreen';
 import { LiveIcon } from './Live';
 import { groundKey, Lawn } from './Lawn';
 import { BareLanes, RollOut } from './RollOut';
+import { useBack, useLater } from './back';
 import { barOf, onLawn, useStage } from './stage';
 
 const STEP = 1 / 60;
@@ -92,6 +93,8 @@ export function BattleScreen({ mode, level, onLevels, lesson, name, onNext, onSk
   const [away, setAway] = useState(false);
   const [card, setCard] = useState<UnitId | null>(null);
   const [picked, setPicked] = useState<number | null>(null);
+  // Android's Back button pauses and goes on again; after the battle it leaves.
+  useBack(() => { if (battle.over) (level ? onLevels : onQuit)(); else { playSfx(paused ? 'ui_close' : 'ui_open'); setPaused(!paused); } });
   const pickedAt = useRef(0);
   useEffect(() => { pickedAt.current = battle.time; }, [battle, picked]);
   const drag = useRef<Drag | null>(null);
@@ -110,6 +113,7 @@ export function BattleScreen({ mode, level, onLevels, lesson, name, onNext, onSk
   const slowUntil = useRef(0);
   const shake = useRef({ until: 0, size: 0 });
 
+  const later = useLater();
   const react = useCallback((e: GameEvent) => {
     const made = e.type === 'unit-death' ? madeOf(e.unit, e.level) : e.type === 'enemy-bite' ? madeOf(e.prey, e.level) : null;
     if (!made) soundFor(e).forEach(playSfx);
@@ -124,12 +128,12 @@ export function BattleScreen({ mode, level, onLevels, lesson, name, onNext, onSk
     };
     const seed = at * 60;
     /** A death: pieces fly at the blow, then the body bursts as it collapses. */
-    const burstApart = (side: 'enemy' | 'unit', lane: number, x: number, of: 'gold' | 'red', later: number) => {
+    const burstApart = (side: 'enemy' | 'unit', lane: number, x: number, of: 'gold' | 'red', wait: number) => {
       const own = side === 'enemy' ? getSave().effect : null;
       add({ kind: 'bits', at, lane, x, seed, n: 5, of, power: 1 });
-      add({ kind: 'burst', at: at + later, lane, x, art: own ? EFFECTS[own].burst : `death-${side}`, scale: own ? 2.1 : 1.7 });
-      add({ kind: 'bits', at: at + later + 0.05, lane, x, seed: seed + 11, n: 7, of, power: 1.35 });
-      setTimeout(() => playSfx('bug_burst'), later * 1000);
+      add({ kind: 'burst', at: at + wait, lane, x, art: own ? EFFECTS[own].burst : `death-${side}`, scale: own ? 2.1 : 1.7 });
+      add({ kind: 'bits', at: at + wait + 0.05, lane, x, seed: seed + 11, n: 7, of, power: 1.35 });
+      later(() => playSfx('bug_burst'), wait * 1000);
     };
     switch (e.type) {
       case 'place':
@@ -208,7 +212,7 @@ export function BattleScreen({ mode, level, onLevels, lesson, name, onNext, onSk
         add({ kind: 'burst', at, lane: e.lane, x: e.x, art: 'earthquake', scale: 1.6 });
         add({ kind: 'bits', at, lane: e.lane, x: e.x, seed, n: 6, of: 'gold', power: 1 });
         jolt(3, 0.25);
-        setTimeout(() => playSfx('zombie_groan'), 700);
+        later(() => playSfx('zombie_groan'), 700);
         break;
       case 'unit-death':
         add({ kind: 'unit-corpse', at, lane: e.lane, x: e.x, id: e.unit, level: e.level, gear: e.gear, life: made ? 0.9 : undefined });
@@ -233,7 +237,7 @@ export function BattleScreen({ mode, level, onLevels, lesson, name, onNext, onSk
         break;
       case 'gear-found':
         gainGear(e.gear);
-        setTimeout(() => { banner.current = { text: `Found: ${gearName(e.gear)}`, until: battle.time + 2.2 }; }, 1900);
+        later(() => { banner.current = { text: `Found: ${gearName(e.gear)}`, until: battle.time + 2.2 }; }, 1900);
         break;
       case 'power-merged': if (!lesson) updateSave({ powers: carriedOver(battle) }); break;
       case 'won': {
@@ -241,7 +245,7 @@ export function BattleScreen({ mode, level, onLevels, lesson, name, onNext, onSk
         const prize = winLevel(level, starsFor(battle.guardians.filter((g) => g.state === 'ready').length));
         won.current += prize.coins;
         setPrize(prize);
-        for (let i = 0; i < prize.stars; i++) setTimeout(() => playSfx('reveal_r'), 500 + i * 350);
+        for (let i = 0; i < prize.stars; i++) later(() => playSfx('reveal_r'), 500 + i * 350);
         break;
       }
       case 'combo': {
@@ -249,13 +253,13 @@ export function BattleScreen({ mode, level, onLevels, lesson, name, onNext, onSk
         if (e.hits) {
           add({ kind: 'burst', at, lane: e.lane, x: e.x, art: 'muzzle-volt-dragonfly', scale: 1.2 });
           e.hits.forEach((x, i) => add({ kind: 'burst', at: at + 0.06 + i * 0.08, lane: e.lane, x, art: 'impact-volt-dragonfly', scale: 1.3 }));
-          setTimeout(() => playSfx('hit_electric'), 60);
+          later(() => playSfx('hit_electric'), 60);
         }
         if (e.amount) add({ kind: 'coin', at, lane: e.lane, x: e.x });
         add({ kind: 'text', at, lane: e.lane, x: e.x, text: e.amount ? `+${e.amount}` : e.combo === 'clear-shot' ? 'DOUBLE HIT' : name, color: e.amount ? GOLD : '#bfe8ff' });
         break;
       }
-      case 'night': banner.current = { text: e.night ? 'Night falls' : 'The sun is up', until: at + 2 }; setTimeout(() => { if (!battle.over) banner.current = { text: WEATHER[battle.weather].name, until: battle.time + 2 }; }, 1900); break;
+      case 'night': banner.current = { text: e.night ? 'Night falls' : 'The sun is up', until: at + 2 }; later(() => { if (!battle.over) banner.current = { text: WEATHER[battle.weather].name, until: battle.time + 2 }; }, 1900); break;
       case 'feat': {
         const { lane, x } = e, big = 0.9 + e.level * 0.12;
         const shout = (text: string, color: string) => { if (at - lastCall.current > 0.6) { lastCall.current = at; add({ kind: 'text', at, lane, x, text, color }); } };
@@ -324,13 +328,13 @@ export function BattleScreen({ mode, level, onLevels, lesson, name, onNext, onSk
         add({ kind: 'mushroom', at, lane: 4, x: COLS / 2 });
         add({ kind: 'scorch', at: at + 0.1, lane: 0, x: 0 });
         jolt(26, 1.6, 120);
-        setTimeout(() => playSfx('nuke_aftermath'), 2000);
+        later(() => playSfx('nuke_aftermath'), 2000);
         break;
       case 'traitor-bite': add({ kind: 'bits', at, lane: e.lane, x: e.x, seed, n: 4, of: 'red', power: 0.7 }); break;
       case 'weather': {
         const say = () => { banner.current = { text: WEATHER[e.weather].name, until: battle.time + 2.4 }; };
         // Not over the mushroom cloud.
-        if (fx.current.some((f) => f.kind === 'mushroom')) setTimeout(say, 1400); else say();
+        if (fx.current.some((f) => f.kind === 'mushroom')) later(say, 1400); else say();
         break;
       }
       case 'guardian':
@@ -344,7 +348,7 @@ export function BattleScreen({ mode, level, onLevels, lesson, name, onNext, onSk
         if (!lesson) { payOut(coinsForWave(e.wave)); playSfx('coin_gain'); }
         banner.current = { text: `Wave ${e.wave} cleared`, until: at + 1.8 }; break;
     }
-  }, [battle, lesson, level, payOut, up]);
+  }, [battle, lesson, level, payOut, up, later]);
 
   useEffect(() => {
     if (paused) return;
@@ -352,9 +356,10 @@ export function BattleScreen({ mode, level, onLevels, lesson, name, onNext, onSk
     const frame = (ms: number) => {
       countFrame(ms);
       // A slow frame slows the battle down instead of skipping ahead.
-      owed += Math.min(0.1, last ? (ms - last) / 1000 : 0) * testing.speed * (battle.time < slowUntil.current ? SLOW : 1);
+      const gap = last ? ms - last : 0;
+      owed += Math.min(0.1, gap / 1000) * testing.speed * (battle.time < slowUntil.current ? SLOW : 1);
       last = ms;
-      if (freeze.current > 0) { freeze.current -= 16; owed = 0; raf = requestAnimationFrame(frame); return; }
+      if (freeze.current > 0) { freeze.current -= gap; owed = 0; raf = requestAnimationFrame(frame); return; }
       let moved = false;
       const began = performance.now();
       while (owed >= STEP) { battle.step(STEP); owed -= STEP; moved = true; }

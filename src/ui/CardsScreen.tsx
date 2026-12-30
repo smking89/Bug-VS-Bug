@@ -7,6 +7,7 @@ import { BUGS, type BugId, formOf, type GuardianId, GUARDIANS, RECIPES, UNITS, U
 import { notesFor } from '../game/tuned';
 import { Button, CardName, GOLD, Head, headOf, SHAPE, Skin, STEEL, T } from './kit';
 import { CARD_RATIO, GridLight, LivingCard } from './LivingCard';
+import { useBack } from './back';
 import { useStage } from './stage';
 
 const RANK = ['UR', 'SSR', 'SR', 'R', 'N'];
@@ -19,6 +20,7 @@ const CardImage = ({ card, w }: { card: CardArt; w: number }) => (
 
 export function CardsScreen({ onBack }: { onBack: () => void }) {
   const { u, w, h, up } = useStage();
+  useBack(onBack);
   const [kind, setKind] = useState<CardArt['kind'] | 'UR'>('bug');
   const [open, setOpen] = useState<CardArt | null>(null);
   const shown = useMemo(() => CARDS.filter((c) => (kind === 'UR' ? c.rarity === 'UR' : c.kind === kind)).sort((a, b) => RANK.indexOf(a.rarity) - RANK.indexOf(b.rarity)), [kind]);
@@ -87,6 +89,7 @@ function facts(card: CardArt): { lines: string[]; stats: [string, string][] } {
 
 function Detail({ card, onPick, onClose }: { card: CardArt; onPick: (c: CardArt) => void; onClose: () => void }) {
   const { u, h, up } = useStage();
+  useBack(onClose);
   const family = CARDS.filter((c) => c.kind === card.kind && c.id === card.id);
   const { lines, stats } = facts(card);
   // The rarest cards have horns that reach above the frame.

@@ -10,6 +10,7 @@ import { Button, CardName, GOLD, Head, headOf, SHAPE, Skin, STEEL, T, Word } fro
 import { GearTab, WornBadge } from './GearTab';
 import { COMBOS } from '../game/combos';
 import { LayoutsTab } from './LayoutsTab';
+import { useBack } from './back';
 import { useStage } from './stage';
 
 const OWNED = CARDS.filter((c) => c.kind === 'bug' && c.stage === 1 && c.id in UNITS);
@@ -26,6 +27,7 @@ export function BagScreen({ team, onSwap, onClose, onBattle, during, onGear }: {
   during?: boolean;
 }) {
   const { u, w, h, up } = useStage();
+  useBack(onClose);
   const [slot, setSlot] = useState(0);
   const [seen, setSeen] = useState<UnitId>(team[0]);
   const choose = useCallback((id: UnitId) => {

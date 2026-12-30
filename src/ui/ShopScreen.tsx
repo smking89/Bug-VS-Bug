@@ -11,6 +11,7 @@ import { BOARD_IDS, type BoardId, BOARDS, COAT_IDS, type CoatId, COATS, EFFECT_I
 import { getSave, updateSave, useSave } from '../save';
 import { iconOf, LiveIcon } from './Live';
 import { Button, fitSize, GOLD, Head, headOf, SHAPE, Skin, STEEL, T, Word } from './kit';
+import { useBack } from './back';
 import { useStage } from './stage';
 
 type Item = { key: string; name: string; note: string; price: number; image: number; power?: Power; skin?: SkinId; coat?: CoatId; board?: BoardId; effect?: EffectId; gear?: Gear };
@@ -37,6 +38,7 @@ export function Coins({ n, size = 36 }: { n: number; size?: number }) {
 
 export function ShopScreen({ battle, onClose }: { /** Set when the shop is opened in the middle of a battle. */ battle?: Battle; onClose: () => void }) {
   const { u, w, h, up } = useStage();
+  useBack(onClose);
   const save = useSave(), { coins, powers } = save;
   const [tab, setTab] = useState<Tab>('power');
   const [seen, setSeen] = useState<Item>(GOODS.power[0]);
@@ -56,9 +58,10 @@ export function ShopScreen({ battle, onClose }: { /** Set when the shop is opene
   }, [seen, room, carried, owned, worn, save.gear]);
 
   const buy = () => {
-    if (short > 0 || !room) { playSfx('place_denied'); return; }
+    // Asked again here: a second quick tap comes before the screen has caught up.
+    const now = getSave(), kept: readonly string[] = [...now.skins, ...now.coats, ...now.boards, ...now.effects], once = seen.skin ?? seen.coat ?? seen.board ?? seen.effect;
+    if (now.coins < seen.price || (once && kept.includes(once)) || (seen.power && !(battle ? battle.hasRoomFor(seen.power) : now.powers.length < POWER_SLOTS))) { playSfx('place_denied'); return; }
     playSfx('coin_spend');
-    const now = getSave();
     if (seen.power) {
       const p: Power = { ...seen.power, bought: true };
       if (battle) { battle.givePower(p); updateSave({ coins: now.coins - seen.price, powers: carriedOver(battle) }); }
