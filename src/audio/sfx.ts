@@ -1,3 +1,5 @@
+import { Asset } from 'expo-asset';
+import { Platform } from 'react-native';
 import { AudioPlayer, AudioSource, createAudioPlayer, setAudioModeAsync } from 'expo-audio';
 import { BugId, isHybrid } from '../game/data';
 import { LOOK } from '../game/look';
@@ -14,8 +16,14 @@ const SFX: Record<string, { source: AudioSource; volume: number; loop: boolean }
 const VOICES = 3; // copies of one sound that may overlap
 const HURT_GAP_MS = 400; // fast bites on one bug should not pile up its cries
 const MIN_GAP_MS = 70; // stops a crowd of bugs from stacking the same sound
+/** A phone only has room for so many ready sounds. The one unheard for longest gives up its place. */
+const MOST = Platform.OS === 'web' ? 400 : 28;
 const pools: Record<string, { players: AudioPlayer[]; next: number }> = {};
 const lastPlayed: Record<string, number> = {};
+const heard: string[] = [];
+/** What went wrong last, for the test tools. */
+export let soundTrouble = '';
+const trouble = (e: unknown) => { soundTrouble = e instanceof Error ? e.message : String(e); };
 const lastTake: Record<string, string> = {};
 let muted = false;
 let modeSet = false;
@@ -68,7 +76,25 @@ let rumble: AudioPlayer | null = null;
 function prepare() {
   if (modeSet) return;
   modeSet = true;
-  setAudioModeAsync({ playsInSilentMode: true, interruptionMode: 'mixWithOthers' }).catch(() => {});
+  // Played even when a phone is silenced, like other games. The player has a sound button for quiet.
+  setAudioModeAsync({ playsInSilentMode: true, interruptionMode: 'mixWithOthers', allowsRecording: false, shouldPlayInBackground: false }).catch(trouble);
+}
+
+const files: Record<string, string> = {};
+/** Gets the sound system ready, and on a phone copies the short sounds onto it, so none has to travel over Wi-Fi in a battle. */
+export async function readySound() {
+  prepare();
+  if (Platform.OS === 'web') return;
+  const names = Object.keys(SFX);
+  const next = async () => {
+    for (let name = names.shift(); name; name = names.shift()) {
+      try {
+        const file = await Asset.fromModule(SFX[name].source as number).downloadAsync();
+        if (file.localUri) files[name] = file.localUri;
+      } catch (e) { trouble(e); }
+    }
+  };
+  await Promise.all([next(), next(), next(), next()]);
 }
 
 const takes: Record<string, string[]> = {};
@@ -92,15 +118,29 @@ export function playSfx(name: string) {
     else player = pool.players[pool.next] = voice(key);
     pool.next = (pool.next + 1) % VOICES;
     player.play();
-  } catch {
+    makeRoom(key);
+  } catch (e) {
+    trouble(e);
     // A sound that fails must never stop the battle.
   }
 }
 
 function voice(key: string) {
-  const player = createAudioPlayer(SFX[key].source);
+  const player = createAudioPlayer(files[key] ? { uri: files[key] } : SFX[key].source);
   player.volume = SFX[key].volume;
   return player;
+}
+
+function makeRoom(key: string) {
+  const i = heard.indexOf(key);
+  if (i >= 0) heard.splice(i, 1);
+  heard.push(key);
+  let total = Object.values(pools).reduce((n, p) => n + p.players.filter(Boolean).length, 0);
+  while (total > MOST && heard.length > 6) {
+    const old = pools[heard.shift()!];
+    for (const p of old.players) if (p) { p.remove(); total--; }
+    old.players = []; old.next = 0;
+  }
 }
 
 /** Loads a sound before it is needed, so its first play is on time. */
@@ -108,7 +148,11 @@ export function warmSfx(name: string) {
   if (muted) return;
   try {
     prepare();
-    for (const key of takes[name] ?? []) (pools[key] ??= { players: [voice(key)], next: 0 });
+    for (const key of takes[name] ?? []) {
+      const pool = (pools[key] ??= { players: [], next: 0 });
+      if (!pool.players.length) pool.players[0] = voice(key);
+      makeRoom(key);
+    }
   } catch {
     // It will load when first played.
   }

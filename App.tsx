@@ -8,7 +8,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { Image, Platform, View } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { PRELOAD, SKIN } from './src/art';
-import { playSfx, setMuted } from './src/audio/sfx';
+import { playSfx, readySound, setMuted } from './src/audio/sfx';
 import type { Mode } from './src/game/engine';
 import type { UnitId } from './src/game/data';
 import { LESSONS } from './src/game/lessons';
@@ -44,6 +44,7 @@ export default function App() {
     if (Platform.OS !== 'web') ScreenOrientation.lockAsync(ScreenOrientation.OrientationLock.LANDSCAPE).catch(() => {});
   }, []);
 
+  useEffect(() => { void readySound(); }, []);
   useEffect(() => { loadSave().then(() => setSaved(true)); }, []);
   const shown = !!(fonts || fontError) && !!(images || imageError);
   useEffect(() => {
