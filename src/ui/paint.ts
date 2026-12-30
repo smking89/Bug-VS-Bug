@@ -1,13 +1,13 @@
 // Draws everything that moves on the lawn, straight from the battle's state, once per frame.
 import { type Art, BOULDER, formName, cracksOf, GLASS_CHIP, madeOf, BURST_ART, DEBRIS, foeArt, GRAVE, GROUND_CRACK, GALE_WIND, GUARDIAN_ART, isPainted, MUTINY_MARK, NUKE_ART, type Pose, shotOf, SKIN, type Strip, wornArt } from '../art';
-import { type Build, BUILDS, type BugId, ENEMY_WINDUP, type EnemyId, formOf, isHybrid, windupOf, ZOMBIES } from '../game/data';
+import { type Build, BUILDS, type BugId, COLS, ENEMY_WINDUP, type EnemyId, formOf, isHybrid, windupOf, ZOMBIES } from '../game/data';
 import type { Battle } from '../game/engine';
 import { fitted, type Worn } from '../game/gear';
 import { crackStage } from './cracks';
 import { type Fx, FX_LIFE, GROUNDED, lifeOf, noise } from './fx';
 import type { Pen, Place } from './pen';
 import { attackClock, frameOf, GROUND, hasStrip, muzzleOf } from './Sprite';
-import type { Stage } from './stage';
+import { onLawn, type Stage } from './stage';
 import { wornGear } from './worn';
 
 /** How large each shot is drawn. */
@@ -18,9 +18,17 @@ const SHOT_SIZE: Partial<Record<BugId, number>> = {
 const ENEMY_SCALE: Record<EnemyId, number> = { fly: 0.95, 'crimson-hornet': 0.98, 'black-widow': 1.02, 'shield-termite': 1.05, 'stag-beetle': 1.08, 'armored-rhino': 1.22, 'spring-flea': 0.95, 'spike-locust': 1.08, 'tin-roach': 1.08, 'blood-tick': 1.12, 'boss-hornet-queen': 1.75, 'boss-tyrant': 1.95, 'boss-goliath-stag': 1.95 };
 
 /** How large a bug is drawn, in pixels. */
-export const bodySize = (s: Stage) => Math.min(s.lawn.row * 1.62, s.lawn.cell * 1.32) * s.u;
+export const bodySize = (s: Stage) => (s.up ? Math.min(s.lawn.row * 1.2, s.lawn.cell * 1.5) : Math.min(s.lawn.row * 1.62, s.lawn.cell * 1.32)) * s.u;
 /** Screen position of a point on the lawn; ground is the line a lane's bugs stand on. */
-const spot = (s: Stage, lane: number, x: number) => ({ left: (s.lawn.x + x * s.lawn.cell) * s.u, ground: (s.lawn.y + (lane + 0.9) * s.lawn.row) * s.u });
+const spot = (s: Stage, lane: number, x: number) => {
+  // Upright, a bug's feet are near the lower edge of its tile.
+  const p = s.up ? onLawn(s, lane + 0.5, x - 0.4) : onLawn(s, lane + 0.9, x);
+  return { left: p.x * s.u, ground: p.y * s.u };
+};
+/** Upright, the two sides stand a little apart, so that a biting bug and its victim can both be seen. */
+const APART = 0.1;
+/** Turns something painted to point right toward where the enemies come from. */
+const ahead = (s: Stage) => (s.up ? -Math.PI / 2 : 0);
 const pulse = (since: number, length: number) => (since >= 0 && since < length ? Math.sin((since / length) * Math.PI) : 0);
 /** Painted stages are already drawn bigger. One that borrows the earlier picture is enlarged here. */
 const stageScale = (id: BugId, level: number) => (isHybrid(id) ? 1.12 : 1) * (isPainted(id, level) ? 1 : 1 + (level - 1) * 0.11);
@@ -84,14 +92,17 @@ export function paintField(pen: Pen, battle: Battle, fx: readonly Fx[], selected
   const chosen = selected === null ? undefined : battle.units.find((x) => x.key === selected);
   const partners = new Set(chosen ? battle.partnersOf(chosen).map((x) => x.key) : []);
   const layers: { z: number; draw: () => void }[] = [];
+  /** What is lower on the screen is in front. `over` orders what stands in the same place. */
+  const depth = (lane: number, x: number, over: number) => (s.up ? ((COLS - x) / COLS) * 5 + over * 0.2 : lane + over);
 
   for (const g of battle.guardians) {
     if (g.state === 'spent' || !battle.isOpen(g.lane)) continue;
     const charging = g.state === 'charging';
-    layers.push({ z: g.lane + (charging ? 0.9 : 0), draw: () => {
+    layers.push({ z: depth(g.lane, charging ? g.x : 0, charging ? 0.9 : 0), draw: () => {
       const p = spot(s, g.lane, charging ? g.x : 0);
-      const gs = Math.min(s.lawn.row * 1.5, 164) * u;
-      const left = charging ? p.left - gs / 2 : (s.lawn.x + 12) * u - gs, top = p.ground - gs * GROUND;
+      const gs = Math.min(s.lawn.row * (s.up ? 1.12 : 1.5), 164) * u;
+      if (s.up && !charging) p.ground = (s.lawn.y + s.lawn.h + 98) * u;
+      const left = charging || s.up ? p.left - gs / 2 : (s.lawn.x + 12) * u - gs, top = p.ground - gs * GROUND;
       const art = GUARDIAN_ART[g.id];
       pen.key(`g${g.lane}`);
       if (charging) shadow(pen, left, top, gs);
@@ -101,11 +112,11 @@ export function paintField(pen: Pen, battle: Battle, fx: readonly Fx[], selected
   }
 
   if (drag?.to) {
-    const { cell, row, x, y } = s.lawn;
-    layers.push({ z: -1, draw: () => { pen.key('to'); pen.box((x + drag.to!.col * cell) * u, (y + drag.to!.lane * row) * u, cell * u, row * u, 8 * u, '#ffffff40'); } });
+    const { cell, row } = s.lawn, p = onLawn(s, drag.to.lane, drag.to.col + (s.up ? 1 : 0));
+    layers.push({ z: -1, draw: () => { pen.key('to'); pen.box(p.x * u, p.y * u, (s.up ? row : cell) * u, (s.up ? cell : row) * u, 8 * u, '#ffffff40'); } });
   }
-  for (const b of battle.units) layers.push({ z: drag?.key === b.key ? 8 : b.lane + 0.2, draw: () => {
-    const p = drag?.key === b.key ? spot(s, drag.lane, drag.x) : spot(s, b.lane, b.x);
+  for (const b of battle.units) layers.push({ z: drag?.key === b.key ? 8 : depth(b.lane, b.x, 0.2), draw: () => {
+    const p = drag?.key === b.key ? spot(s, drag.lane, drag.x) : spot(s, b.lane - (s.up ? APART : 0), b.x);
     const art = wornArt(b.id, b.level);
     const def = fitted(b.id, b.level, b.gear);
     const size = Math.round(base * stageScale(b.id, b.level));
@@ -128,7 +139,7 @@ export function paintField(pen: Pen, battle: Battle, fx: readonly Fx[], selected
     const rock = partners.has(b.key) ? Math.sin(now * 7) * 0.07 : tapped < 0.9 ? Math.sin(tapped * 17) * Math.exp(-tapped * 4.5) * 0.12 : 0;
     pen.key(`u${b.key}`);
     shadow(pen, left, top, size);
-    const place: Place = { ...(b.hidden ? { alpha: 0.42 + Math.sin(now * 2 + b.key) * 0.06 } : null), x: p.left + kick - hurt * 7 * u, y: top + size - fall * fall * 90 * u, rot: rock, sx: ((1 + land * 0.18 + hurt * 0.05) / breathe) * (1 + jelly), sy: (1 - land * 0.22 - hurt * 0.05) * breathe * (1 - jelly) };
+    const place: Place = { ...(b.hidden ? { alpha: 0.42 + Math.sin(now * 2 + b.key) * 0.06 } : null), x: p.left + (s.up ? kick * 0.3 : kick) - hurt * 7 * u, y: top + size - (s.up ? kick * 0.9 : 0) - fall * fall * 90 * u, rot: rock, sx: ((1 + land * 0.18 + hurt * 0.05) / breathe) * (1 + jelly), sy: (1 - land * 0.22 - hurt * 0.05) * breathe * (1 - jelly) };
     wornGear(pen, formName(b.id, b.level), art, attacking ? 'attack' : 'idle', attacking ? attackClock(strike, attack, windup) : now + b.key * 0.37, size, place, -size, b.gear, false, false, true);
     bug(pen, art, attacking ? 'attack' : 'idle', attacking ? attackClock(strike, attack, windup) : now + b.key * 0.37, size, place, -size / 2, -size,
       { flash: now - b.hitAt < 0.05 || (b.level > 1 && age < 0.12), glow: selected === b.key ? '#fff3c4' : partners.has(b.key) ? '#8dff4a' : undefined, glowAlpha: selected === b.key ? 1 : 0.6 + Math.sin(now * 5) * 0.3 });
@@ -137,7 +148,7 @@ export function paintField(pen: Pen, battle: Battle, fx: readonly Fx[], selected
     health(pen, left, top, size, b.hp / b.maxHp, '#5fd04a', u);
   } });
 
-  for (const g of battle.graves) layers.push({ z: g.lane + 0.15, draw: () => {
+  for (const g of battle.graves) layers.push({ z: depth(g.lane, g.x, 0.15), draw: () => {
     // A mound that swells and glows, and shakes just before something comes out.
     const p = spot(s, g.lane, g.x), wait = Math.max(0, g.at - now), full = Math.min(1, (ZOMBIES.buried - wait) * 3);
     const soon = wait < 0.8, w = base * 0.95;
@@ -145,9 +156,9 @@ export function paintField(pen: Pen, battle: Battle, fx: readonly Fx[], selected
     pen.image(GRAVE, { x: p.left + (soon ? Math.sin(now * 55) * 3 * u : 0), y: p.ground + base * 0.05, sx: full * (soon ? 1.06 : 1), sy: full * (soon ? 1.2 + Math.sin(now * 40) * 0.08 : 1 + Math.sin(now * 5 + g.key) * 0.03) }, -w / 2, -w * 0.371, w, w * 0.371);
   } });
 
-  for (const e of battle.enemies) layers.push({ z: e.lane + 0.5, draw: () => {
+  for (const e of battle.enemies) layers.push({ z: depth(e.lane, e.x, 0.5), draw: () => {
     const es = base * foeScale(e);
-    const p = spot(s, e.lane, e.x);
+    const p = spot(s, e.lane + (s.up ? APART : 0), e.x + (s.up ? 0.4 : 0));
     const { art, sick: green, flip } = foeArt(e);
     const attack = now - e.attackAt;
     // Climbs out of the ground, rocking.
@@ -163,13 +174,15 @@ export function paintField(pen: Pen, battle: Battle, fx: readonly Fx[], selected
     const biting = e.biting && attack < (swing ? swing.frames / swing.fps : 0.6);
     // A flea sails over the bug it hopped.
     const jump = now - (e.hopAt ?? -9) < 0.45 ? 1 - (now - e.hopAt!) / 0.45 : 0;
-    p.left += jump * s.lawn.cell * u * 1.15;
+    if (s.up) p.ground -= jump * s.lawn.cell * u * 1.15; else p.left += jump * s.lawn.cell * u * 1.15;
     p.ground -= Math.sin(jump * Math.PI) * base * 0.75;
+    // Bosses are wider than a lane, so in the outer ones they stay inside the screen.
+    if (s.up) p.left = Math.min((s.w * u) - es * 0.42, Math.max(es * 0.42, p.left));
     const left = p.left - es / 2, top = p.ground - es * GROUND;
     pen.key(`e${e.key}`);
     shadow(pen, left, top, es);
     const pose: Pose = biting ? 'attack' : (wind || run) && art.charge ? 'charge' : hasStrip(art, 'walk') ? 'walk' : 'idle', clock = biting ? attack : e.biting || stunned || wind ? 0 : (now - e.bornAt) * (run ? 4 : 1);
-    const at: Place = { x: p.left + lunge + flinch * 9 * u + (stunned || wind ? Math.sin(now * 60) * (2 + wind) * u : 0) + wind * 14 * u, y: top + es - step * 5 * u, rot: ((step * 3 + flinch * 5) * Math.PI) / 180 + (out < 1 ? Math.sin(now * 22) * 0.09 : 0) + wind * 0.13 - (run ? 0.12 : 0), sx: !!e.turned === !!flip ? 1 : -1, sy: (1 - flinch * 0.07) * (0.08 + 0.92 * out) };
+    const at: Place = { x: p.left + (s.up ? lunge * 0.3 : lunge) + flinch * 9 * u + (stunned || wind ? Math.sin(now * 60) * (2 + wind) * u : 0) + wind * 14 * u, y: top + es - (s.up ? lunge * 0.9 : 0) - step * 5 * u, rot: ((step * 3 + flinch * 5) * Math.PI) / 180 + (out < 1 ? Math.sin(now * 22) * 0.09 : 0) + wind * 0.13 - (run ? 0.12 : 0), sx: !!e.turned === !!flip ? 1 : -1, sy: (1 - flinch * 0.07) * (0.08 + 0.92 * out) };
     bug(pen, art, pose, clock, es, at, -es / 2, -es,
       { flash: now - e.hitAt < 0.05, wash: mad ? '#b34dff' : green ? '#3fae2a' : sick ? '#7dff2a' : slowed ? '#9fd8ff' : undefined, washAlpha: green ? 0.45 : undefined, glow: wind || run || e.build === 'alpha' ? '#ff4a1c' : undefined, glowAlpha: 0.6 + Math.sin(now * 4 + e.key) * 0.3 });
     if (e.gear && !e.risen) wornGear(pen, e.id, art, pose, clock, es, at, -es, e.gear, true);
@@ -177,7 +190,7 @@ export function paintField(pen: Pen, battle: Battle, fx: readonly Fx[], selected
     if (out === 1) health(pen, left, top, es, e.hp / e.maxHp, '#e8382a', u);
   } });
 
-  for (const shot of battle.shots) layers.push({ z: Math.round(shot.lane) + (shot.crushed ? 0.6 : 0.7), draw: () => {
+  for (const shot of battle.shots) layers.push({ z: depth(Math.round(shot.lane), shot.x, shot.crushed ? 0.6 : 0.7), draw: () => {
     const p = spot(s, shot.lane, shot.x);
     pen.key(`s${shot.key}`);
     if (shot.crushed) {
@@ -188,13 +201,15 @@ export function paintField(pen: Pen, battle: Battle, fx: readonly Fx[], selected
       pen.image(BOULDER, { x: p.left, y: top + d / 2, rot: (shot.x * s.lawn.cell * u) / (d / 2) }, -d / 2, -d / 2, d, d);
       return;
     }
-    const angle = shot.vx === undefined ? 0 : Math.atan2(shot.vy! * s.lawn.row, shot.vx * s.lawn.cell);
+    const vx = shot.vx ?? 1, vy = shot.vy ?? 0;
+    const angle = s.up ? Math.atan2(-vx * s.lawn.cell, vy * s.lawn.row) : Math.atan2(vy * s.lawn.row, vx * s.lawn.cell);
     const ss = (SHOT_SIZE[shot.from] ?? 76) * (1 - (shot.level - 1) * 0.06) * u;
     // Leaves from the stinger or barrel, then settles to the lane's height.
     const settle = Math.max(0, 1 - (now - shot.firedAt) / 0.25);
     const muzzle = settle ? muzzleOf(wornArt(shot.from, shot.level), base * stageScale(shot.from, shot.level)) : null;
-    const y = p.ground - base * 0.42 + (muzzle ? base * 0.42 - muzzle.up : 0) * settle;
-    const x = p.left + (muzzle ? muzzle.dx - 0.35 * s.lawn.cell * u : 0) * settle;
+    const start = 0.35 * s.lawn.cell * u;
+    const y = p.ground - base * 0.42 + (muzzle ? base * 0.42 - muzzle.up + (s.up ? start : 0) : 0) * settle;
+    const x = p.left + (muzzle ? (s.up ? muzzle.dx - APART * s.lawn.row * u : muzzle.dx - start) : 0) * settle;
     const throb = 1 + Math.sin(now * 45 + shot.key) * 0.08;
     // Two fading copies behind the shot make its trail.
     // One shot for each stage, side by side: an evolved bug has more barrels.
@@ -208,7 +223,7 @@ export function paintField(pen: Pen, battle: Battle, fx: readonly Fx[], selected
 
   fx.forEach((f, i) => {
     if (now < f.at) return;
-    layers.push({ z: f.kind === 'dusk' ? -0.5 : f.kind === 'scorch' ? -1 : f.kind === 'bomb' || f.kind === 'mushroom' ? 8 : f.kind === 'text' || f.kind === 'coin' ? 9 : f.kind === 'crack' ? f.lane + 0.1 : f.lane + 0.8, draw: () => { pen.key(`${f.kind}${f.at}${i}`); effect(pen, f, now, base, s); } });
+    layers.push({ z: f.kind === 'dusk' ? -0.5 : f.kind === 'scorch' ? -1 : f.kind === 'bomb' || f.kind === 'mushroom' ? 8 : f.kind === 'text' || f.kind === 'coin' ? 9 : f.kind === 'crack' ? s.up ? 0 : f.lane + 0.1 : depth(f.lane, f.x, 0.8), draw: () => { pen.key(`${f.kind}${f.at}${i}`); effect(pen, f, now, base, s); } });
   });
 
   layers.sort((a, b) => a.z - b.z);
@@ -219,19 +234,22 @@ function play(pen: Pen, strip: Strip, clock: number, at: Place, l: number, t: nu
   if (pen.ready(strip, d, d)) pen.frame(strip, frameOf(strip, clock, once), at, l, t, d, d);
 }
 
-const blastSize = (s: Stage) => Math.round(s.lawn.h * 1.25 * s.u);
+const blastSize = (s: Stage) => Math.round((s.up ? s.lawn.w * 1.5 : s.lawn.h * 1.25) * s.u);
+export const galeWidth = (s: Stage) => s.lawn.cell * (s.up ? 3 : 4) * s.u;
 function effect(pen: Pen, f: Fx, now: number, size: number, s: Stage) {
   const { u } = s;
   const t = Math.min(1, Math.max(0, (now - f.at) / lifeOf(f)));
   const out = f.muzzle && muzzleOf(wornArt(f.muzzle.id, f.muzzle.level), size);
   const { left: bx, ground } = spot(s, f.lane, f.x);
-  const x = out ? bx + out.dx : f.muzzle ? bx + size * 0.4 : bx;
+  const x = (out ? bx + out.dx : f.muzzle ? bx + size * 0.4 : bx) - (s.up && f.muzzle ? APART * s.lawn.row * u : 0);
   const mid = ground - (out ? out.up : size * 0.4);
   switch (f.kind) {
     case 'burst': {
       const strip = BURST_ART[f.art];
       const d = Math.round(size * (f.scale ?? 0.6));
-      play(pen, strip, t * (strip.frames / strip.fps), { x, y: GROUNDED.includes(f.art) ? ground - d * 0.93 : mid - d / 2, alpha: 1 - t ** 6 }, f.art.startsWith('muzzle') ? -d * 0.06 : -d / 2, 0, d, true);
+      // Muzzle blasts point right, so they turn with the shots.
+      const blast = f.art.startsWith('muzzle');
+      play(pen, strip, t * (strip.frames / strip.fps), { x, y: GROUNDED.includes(f.art) ? ground - d * 0.43 : mid, rot: blast ? ahead(s) : 0, alpha: 1 - t ** 6 }, blast ? -d * 0.06 : -d / 2, -d / 2, d, true);
       return;
     }
     case 'chips': { const d = Math.round(size * 1.1); play(pen, GLASS_CHIP, t * (GLASS_CHIP.frames / GLASS_CHIP.fps), { x, y: ground - size * 0.4 }, -d / 2, -d / 2, d, true); return; }
@@ -242,16 +260,16 @@ function effect(pen: Pen, f: Fx, now: number, size: number, s: Stage) {
     }
     case 'crack': {
       const w = size * 6.2, open = Math.min(1, t * 7);
-      pen.image(GROUND_CRACK, { x, y: ground - w * 0.03, sx: open, sy: 0.5 + open * 0.5, alpha: t < 0.6 ? 1 : (1 - t) / 0.4 }, -w * 0.525, -w * 0.1, w * 1.05, w * 0.2);
+      pen.image(GROUND_CRACK, { x, y: ground - w * 0.03, rot: ahead(s), sx: open, sy: 0.5 + open * 0.5, alpha: t < 0.6 ? 1 : (1 - t) / 0.4 }, -w * 0.525, -w * 0.1, w * 1.05, w * 0.2);
       return;
     }
     case 'gale': {
-      const w = s.lawn.cell * 4 * u, h = w / 2, go = 1 - (1 - t) ** 2;
-      if (pen.ready(GALE_WIND, w, h)) pen.frame(GALE_WIND, frameOf(GALE_WIND, t * (GALE_WIND.frames / GALE_WIND.fps), true), { x: x + go * s.lawn.cell * 3 * u, y: ground - h * 0.94, alpha: t > 0.75 ? (1 - t) * 4 : 1 }, -w / 2, 0, w, h);
+      const w = galeWidth(s), h = w / 2, go = (1 - (1 - t) ** 2) * s.lawn.cell * 3 * u;
+      if (pen.ready(GALE_WIND, w, h)) pen.frame(GALE_WIND, frameOf(GALE_WIND, t * (GALE_WIND.frames / GALE_WIND.fps), true), { x: s.up ? x : x + go, y: s.up ? ground - go : ground - h * 0.44, rot: ahead(s), alpha: t > 0.75 ? (1 - t) * 4 : 1 }, -w / 2, -h / 2, w, h);
       return;
     }
     case 'bomb': {
-      const w = s.lawn.row * 1.7 * u, h = w * 2, floor = (s.lawn.y + s.lawn.h * 0.9) * u, d = blastSize(s);
+      const w = Math.min(s.lawn.row, 110) * 1.7 * u, h = w * 2, floor = (s.lawn.y + s.lawn.h * 0.9) * u, d = blastSize(s);
       pen.ready(NUKE_ART.blast, d, d); // on its way while the bomb falls
       if (pen.ready(NUKE_ART.drop, w, h)) pen.frame(NUKE_ART.drop, frameOf(NUKE_ART.drop, now), { x, y: -h + (floor + h * 0.03) * t * t, sx: 1, sy: 1 }, -w / 2, 0, w, h);
       return;
@@ -259,10 +277,10 @@ function effect(pen: Pen, f: Fx, now: number, size: number, s: Stage) {
     case 'mushroom': {
       const { lawn } = s, d = blastSize(s);
       if (t < 0.22) pen.box(lawn.x * u - lawn.w * u, -lawn.h * u, lawn.w * 3 * u, lawn.h * 4 * u, 0, `#ffffff${Math.round((1 - t / 0.22) * 255).toString(16).padStart(2, '0')}`);
-      if (pen.ready(NUKE_ART.blast, d, d)) pen.frame(NUKE_ART.blast, frameOf(NUKE_ART.blast, t * (NUKE_ART.blast.frames / NUKE_ART.blast.fps), true), { x, y: (lawn.y + lawn.h * 0.96) * u, alpha: t > 0.85 ? (1 - t) / 0.15 : 1 }, -d / 2, -d * 0.9, d, d);
+      if (pen.ready(NUKE_ART.blast, d, d)) pen.frame(NUKE_ART.blast, frameOf(NUKE_ART.blast, t * (NUKE_ART.blast.frames / NUKE_ART.blast.fps), true), { x: (lawn.x + lawn.w / 2) * u, y: (lawn.y + lawn.h * 0.96) * u, alpha: t > 0.85 ? (1 - t) / 0.15 : 1 }, -d / 2, -d * 0.9, d, d);
       return;
     }
-    case 'scorch': pen.image(NUKE_ART.scorch, { x: s.lawn.x * u, y: s.lawn.y * u, alpha: Math.min(1, (1 - t) * 1.6) }, 0, 0, s.lawn.w * u, s.lawn.h * u); return;
+    case 'scorch': pen.image(NUKE_ART.scorch, { x: s.lawn.x * u, y: (s.lawn.y + (s.up ? s.lawn.h : 0)) * u, rot: ahead(s), alpha: Math.min(1, (1 - t) * 1.6) }, 0, 0, (s.up ? s.lawn.h : s.lawn.w) * u, (s.up ? s.lawn.w : s.lawn.h) * u); return;
     case 'text': {
       const pop = t < 0.15 ? 0.6 + (t / 0.15) * 0.6 : 1.2 - Math.min(0.2, (t - 0.15) * 2);
       pen.text(f.text, x, ground - size * 0.95 - t * 34 * u, 30 * u, pop, f.color, 1 - t ** 4);

@@ -6,24 +6,24 @@ import { playSfx } from '../audio/sfx';
 import { qualityOf } from '../quality';
 import { type Settings, updateSave, useSave } from '../save';
 import { Button, GOLD, Skin, T, Word } from './kit';
-import { useStage } from './stage';
+import { CAN_STAND, useStage } from './stage';
 
 const LEVELS = [[0, 'Off'], [0.25, 'Low'], [0.6, 'Medium'], [1, 'Full']] as const;
 const DRAWN = { high: 'full detail', medium: 'less moving grass', low: 'still grass, simple weather, 30 frames a second' };
 
 export function SettingsScreen({ battle, onClose, onSound }: { battle?: boolean; onClose: () => void; /** To the sound and speed check. */ onSound?: () => void }) {
-  const { u } = useStage();
+  const { u, up } = useStage();
   const { settings } = useSave();
   const set = (change: Partial<Settings>) => { updateSave({ settings: { ...settings, ...change } }); playSfx('ui_confirm'); };
   const pick = <V,>(options: readonly (readonly [V, string])[], now: V, choose: (v: V) => void, what: string) => options.map(([v, label]) => (
-    <Button key={label} label={label} onPress={() => choose(v)} w={options.length > 3 ? 158 : 196} size={21} art={SKIN[now === v ? 'btn-wide-green' : 'btn-wide-blue']} style={{ opacity: now === v ? 1 : 0.8 }} testID={`${what}-${label}`} />
+    <Button key={label} label={label} onPress={() => choose(v)} w={options.length > 3 ? 158 : up ? 220 : 196} size={21} art={SKIN[now === v ? 'btn-wide-green' : 'btn-wide-blue']} style={{ opacity: now === v ? 1 : 0.8 }} testID={`${what}-${label}`} />
   ));
   return (
     <View accessibilityViewIsModal style={{ position: 'absolute', left: 0, top: 0, right: 0, bottom: 0 }}>
       <View style={{ position: 'absolute', left: -600 * u, right: -600 * u, top: -300 * u, bottom: -300 * u, backgroundColor: battle ? '#050604ee' : '#050604c8' }} />
       <View style={{ height: 110 * u, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 12 * u }}>
         <View style={{ width: 230 * u }}><Button label="Back" onPress={onClose} w={200} size={27} art={SKIN['btn-wide-red']} /></View>
-        <Word word="settings" text="Settings" h={76} maxW={420} />
+        <Word word="settings" text="Settings" h={76} maxW={up ? 220 : 420} />
         <View style={{ width: 230 * u, alignItems: 'flex-end' }}>{onSound ? <Button label="Check sound" onPress={onSound} w={220} size={22} art={SKIN['btn-wide-blue']} /> : null}</View>
       </View>
       <View style={{ flex: 1, justifyContent: 'center', alignItems: 'center', gap: 6 * u, paddingBottom: 20 * u }}>
@@ -32,6 +32,7 @@ export function SettingsScreen({ battle, onClose, onSound }: { battle?: boolean;
         <Row title="Graphics" note={`${settings.quality === 'auto' ? 'Picks what your device can keep up with. ' : ''}Now: ${DRAWN[qualityOf(settings)]}.`}>
           {pick([['auto', 'Auto'], ['high', 'High'], ['medium', 'Medium'], ['low', 'Low']] as const, settings.quality, (quality) => set({ quality, reached: 'high' }), 'graphics')}
         </Row>
+        {CAN_STAND ? <Row title="Screen" note={settings.layout === 'upright' ? 'Hold the phone upright. Enemies come from the top.' : 'Hold the phone sideways. Enemies come from the right.'}>{pick([['wide', 'Sideways'], ['upright', 'Upright']] as const, settings.layout, (layout) => set({ layout }), 'layout')}</Row> : null}
         <Row title="Fight button">{pick([['right', 'Right hand'], ['left', 'Left hand']] as const, settings.hand, (hand) => set({ hand }), 'hand')}</Row>
         <Row title="Drag bugs" note={settings.drag ? 'Hold a bug and slide it to another tile.' : 'Bugs stay put. Tap one, then its partner, to merge.'}>{pick([[true, 'On'], [false, 'Off']] as const, settings.drag, (drag) => set({ drag }), 'drag')}</Row>
         {Platform.OS === 'web' ? null : <Row title="Vibration">{pick([[true, 'On'], [false, 'Off']] as const, settings.vibration, (vibration) => set({ vibration }), 'vibration')}</Row>}
@@ -41,7 +42,14 @@ export function SettingsScreen({ battle, onClose, onSound }: { battle?: boolean;
 }
 
 function Row({ title, note, children }: { title: string; note?: string; children: ReactNode }) {
-  const { u } = useStage();
+  const { u, up } = useStage();
+  if (up) return (
+    <View style={{ alignItems: 'center', marginBottom: 14 * u }}>
+      <T size={30} color={GOLD} shade>{title.toUpperCase()}</T>
+      <View style={{ flexDirection: 'row' }}>{children}</View>
+      {note ? <T size={20} bold={false}>{note}</T> : null}
+    </View>
+  );
   return (
     <View style={{ width: 960 * u }}>
       <View style={{ flexDirection: 'row', alignItems: 'center' }}>

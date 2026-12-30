@@ -4,7 +4,7 @@ import { FlatList, Image, Pressable, View } from 'react-native';
 import { type CardArt, CARDS, SKIN } from '../art';
 import { playSfx } from '../audio/sfx';
 import { BUGS, type BugId, formOf, type GuardianId, GUARDIANS, RECIPES, UNITS, UNIT_ORDER, type UnitId } from '../game/data';
-import { Button, GOLD, SHAPE, Skin, STEEL, T } from './kit';
+import { Button, GOLD, Head, headOf, SHAPE, Skin, STEEL, T } from './kit';
 import { CARD_RATIO, GridLight, LivingCard } from './LivingCard';
 import { useStage } from './stage';
 
@@ -17,7 +17,7 @@ const CardImage = ({ card, w }: { card: CardArt; w: number }) => (
 );
 
 export function CardsScreen({ onBack }: { onBack: () => void }) {
-  const { u, w, h } = useStage();
+  const { u, w, h, up } = useStage();
   const [kind, setKind] = useState<CardArt['kind'] | 'UR'>('bug');
   const [open, setOpen] = useState<CardArt | null>(null);
   const shown = useMemo(() => CARDS.filter((c) => (kind === 'UR' ? c.rarity === 'UR' : c.kind === kind)).sort((a, b) => RANK.indexOf(a.rarity) - RANK.indexOf(b.rarity)), [kind]);
@@ -28,15 +28,13 @@ export function CardsScreen({ onBack }: { onBack: () => void }) {
   return (
     <View style={{ position: 'absolute', left: 0, top: 0, right: 0, bottom: 0 }}>
       <View style={{ position: 'absolute', left: -600 * u, right: -600 * u, top: -200 * u, bottom: -200 * u, backgroundColor: '#050604b8' }} />
-      <View style={{ height: 96 * u, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 12 * u }}>
-        <Button label="Back" onPress={onBack} w={200} size={27} art={SKIN['btn-wide-red']} />
-        <View style={{ flexDirection: 'row', alignItems: 'center' }}>
-          {TABS.map(([id, label]) => (
-            <Button key={id} label={label} onPress={() => { playSfx('ui_confirm'); setKind(id); }} w={id === 'UR' ? 150 : 206} size={25} art={SKIN[kind === id ? 'btn-wide-green' : 'btn-wide-blue']} style={{ opacity: kind === id ? 1 : 0.75 }} />
-          ))}
-        </View>
-        <View style={{ width: 200 * u, alignItems: 'flex-end' }}><T size={30} color={GOLD} shade>{`${shown.length} CARDS`}</T></View>
-      </View>
+      <Head
+        left={<Button label="Back" onPress={onBack} w={200} size={27} art={SKIN['btn-wide-red']} />}
+        tabs={TABS.map(([id, label]) => (
+          <Button key={id} label={label} onPress={() => { playSfx('ui_confirm'); setKind(id); }} w={(id === 'UR' ? 150 : 206) * (up ? 0.92 : 1)} size={up ? 23 : 25} art={SKIN[kind === id ? 'btn-wide-green' : 'btn-wide-blue']} style={{ opacity: kind === id ? 1 : 0.75 }} />
+        ))}
+        right={<View style={{ width: 200 * u, alignItems: 'flex-end' }}><T size={30} color={GOLD} shade>{`${shown.length} CARDS`}</T></View>}
+      />
       <FlatList
         key={`${kind}${cols}`}
         data={shown}
@@ -45,7 +43,7 @@ export function CardsScreen({ onBack }: { onBack: () => void }) {
         initialNumToRender={cols * 3}
         windowSize={5}
         showsVerticalScrollIndicator={false}
-        style={{ height: (h - 96) * u, flexGrow: 0 }}
+        style={{ height: (h - headOf({ up })) * u, flexGrow: 0 }}
         contentContainerStyle={{ paddingHorizontal: 20 * u, paddingBottom: 30 * u }}
         renderItem={({ item }) => <Cell card={item} w={cardW * u} onPress={pick} />}
       />
@@ -85,14 +83,14 @@ function facts(card: CardArt): { lines: string[]; stats: [string, string][] } {
 }
 
 function Detail({ card, onPick, onClose }: { card: CardArt; onPick: (c: CardArt) => void; onClose: () => void }) {
-  const { u, h } = useStage();
+  const { u, h, up } = useStage();
   const family = CARDS.filter((c) => c.kind === card.kind && c.id === card.id);
   const { lines, stats } = facts(card);
   // The rarest cards have horns that reach above the frame.
   const horns = card.rarity === 'UR';
-  const big = Math.min(690, h - 24) * (horns ? 0.93 : 1);
+  const big = Math.min(690, up ? h - 740 : h - 24) * (horns ? 0.93 : 1);
   return (
-    <Pressable accessibilityLabel="Close card" onPress={onClose} style={{ position: 'absolute', left: -400 * u, right: -400 * u, top: -400 * u, bottom: -400 * u, backgroundColor: '#050604e6', flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 20 * u }}>
+    <Pressable accessibilityLabel="Close card" onPress={onClose} style={{ position: 'absolute', left: -400 * u, right: -400 * u, top: -400 * u, bottom: -400 * u, backgroundColor: '#050604e6', flexDirection: up ? 'column' : 'row', alignItems: 'center', justifyContent: 'center', gap: (up ? 4 : 20) * u }}>
       <View style={{ marginTop: horns ? 44 * u : 0 }}><LivingCard key={key(card)} card={card} w={big * RATIO * u} /></View>
       <View style={{ alignItems: 'center' }}>
         <View style={{ width: 640 * u, height: (640 / SHAPE.dialog) * u }}>

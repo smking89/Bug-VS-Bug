@@ -3,14 +3,15 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { Image, PanResponder, Pressable, View } from 'react-native';
 import { POWER_ICON, SKIN } from '../art';
 import { playSfx } from '../audio/sfx';
-import { kindsOf, type Power, type PowerId, POWER_IDS, powerName, POWERS } from '../game/data';
+import { kindsOf, type Power, type PowerId, POWER_IDS, POWER_SLOTS, powerName, POWERS } from '../game/data';
 import type { Battle } from '../game/engine';
 import { iconOf, LiveIcon } from './Live';
 import { Pulse } from './motion';
 import { Button, GOLD, SHAPE, SILVER, Skin, T } from './kit';
-import { dragOf, useStage } from './stage';
+import { dragOf, type Stage, useStage } from './stage';
 
-export const TRAY = { x: 434, y: 16, slot: 62, gap: 1 };
+const SLOT = 62, reach = SLOT + 1;
+export const trayOf = (s: Stage) => ({ x: s.up ? 12 : 434, y: s.up ? 90 : 16, slot: SLOT });
 const MENU_MS = 3000;
 /** A mixed power-up shows half of each. */
 function Icon({ power, size }: { power: Power; size: number }) {
@@ -26,10 +27,9 @@ function Icon({ power, size }: { power: Power; size: number }) {
     </View>
   );
 }
-const reach = TRAY.slot + TRAY.gap;
 
 export function PowerTray({ battle }: { battle: Battle }) {
-  const { u } = useStage();
+  const stage = useStage(), { u, up } = stage, tray = trayOf(stage);
   const [open, setOpen] = useState<number | null>(null);
   /** The slot whose partner is being chosen. */
   const [mixing, setMixing] = useState<number | null>(null);
@@ -60,7 +60,7 @@ export function PowerTray({ battle }: { battle: Battle }) {
         const { tier, until } = battle.active[id]!;
         const left = until - battle.time;
         return (
-          <View key={id} pointerEvents="none" accessibilityLabel={`${POWERS[id].name}, ${Math.ceil(left)} seconds left`} style={{ position: 'absolute', left: (TRAY.x + i * 92) * u, top: 84 * u, flexDirection: 'row', alignItems: 'center' }}>
+          <View key={id} pointerEvents="none" accessibilityLabel={`${POWERS[id].name}, ${Math.ceil(left)} seconds left`} style={{ position: 'absolute', left: (up ? tray.x + reach * POWER_SLOTS + 6 + i * 74 : tray.x + i * 92) * u, top: (up ? 98 : 84) * u, flexDirection: 'row', alignItems: 'center' }}>
             <Pulse from={1} to={left < 2 ? 0.2 : 1} seconds={0.22} style={{ flexDirection: 'row', alignItems: 'center' }}>
               <LiveIcon id={iconOf({ id, tier })} size={46} />
               <T size={27} color={GOLD} shade>{Math.ceil(left)}</T>
@@ -69,9 +69,9 @@ export function PowerTray({ battle }: { battle: Battle }) {
         );
       })}
       {p && open !== null ? (
-        <View style={{ position: 'absolute', left: (TRAY.x - 40) * u, top: 86 * u, width: 400 * u, height: (400 / SHAPE.info) * u }}>
+        <View style={{ position: 'absolute', left: (up ? 8 : tray.x - 40) * u, top: (up ? 156 : 86) * u, width: 400 * u, height: (400 / SHAPE.info) * u }}>
           <Skin art={SKIN['panel-info']}>
-            <View style={{ flex: 1, paddingHorizontal: 44 * u, paddingTop: 58 * u }}>
+            <View style={{ flex: 1, paddingHorizontal: 44 * u, paddingTop: 64 * u }}>
               <T size={p.with ? 18 : 25} color={GOLD} lines={1}>{powerName(p).toUpperCase()}</T>
               <T size={19} bold={false} color={SILVER} lines={2}>{(p.id === 'nuke' && battle.nuked) || (p.id === 'wizard' && battle.wizarded) ? 'You already used one in this battle.' : p.with ? 'Does both at once.' : POWERS[p.id].blurb[p.tier - 1]}</T>
               <View style={{ flexDirection: 'row', justifyContent: 'center', gap: 6 * u, marginTop: 5 * u }}>
@@ -106,7 +106,7 @@ function Slot({ i, power, lit, shine, onTap, onDrop }: { i: number; power: Power
     },
     onPanResponderTerminate: () => setPull(null),
   }), [i]);
-  const box = { position: 'absolute', left: (TRAY.x + i * reach) * u, top: TRAY.y * u, width: TRAY.slot * u, height: TRAY.slot * u } as const;
+  const box = { position: 'absolute', left: (trayOf(stage).x + i * reach) * u, top: trayOf(stage).y * u, width: SLOT * u, height: SLOT * u } as const;
   return (
     <>
       <View pointerEvents="none" style={[box, { padding: 7 * u }]}><View style={{ flex: 1, borderRadius: 40 * u, backgroundColor: '#0b0a08b0', borderWidth: 3 * u, borderColor: '#4c3a1c' }} /></View>
@@ -120,7 +120,7 @@ function Slot({ i, power, lit, shine, onTap, onDrop }: { i: number; power: Power
               <Image source={POWER_ICON[power.id][power.tier - 1]} tintColor="#8dff4a" style={{ width: '100%', height: '100%', transform: [{ scale: 1.1 }] }} />
             </Pulse>
           ) : null}
-          <Icon power={power} size={TRAY.slot} />
+          <Icon power={power} size={SLOT} />
         </View>
       ) : null}
     </>

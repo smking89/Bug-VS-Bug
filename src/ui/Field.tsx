@@ -6,7 +6,7 @@ import { COLS, LANES } from '../game/data';
 import type { Weather } from '../game/types';
 import { Slide } from './motion';
 import { useQuality } from '../quality';
-import { dragOf, useStage } from './stage';
+import { dragOf, onLawn, useStage } from './stage';
 
 /** Touch targets, one per tile. Kept still so a frame never rebuilds them. */
 export const Tiles = memo(function Tiles({ placing, taken, open, onTile, onDrag }: {
@@ -23,7 +23,7 @@ export const Tiles = memo(function Tiles({ placing, taken, open, onTile, onDrag 
   const pan = useMemo(() => {
     const at = (g: { dx: number; dy: number }) => {
       const { stage: s } = live.current, d = dragOf(s, g), f = from.current!;
-      return { x: f.col + 0.5 + d.x / s.lawn.cell, lane: f.lane + d.y / s.lawn.row };
+      return s.up ? { x: f.col + 0.5 - d.y / s.lawn.cell, lane: f.lane + d.x / s.lawn.row } : { x: f.col + 0.5 + d.x / s.lawn.cell, lane: f.lane + d.y / s.lawn.row };
     };
     return PanResponder.create({
       onMoveShouldSetPanResponderCapture: (_, g) => {
@@ -39,10 +39,10 @@ export const Tiles = memo(function Tiles({ placing, taken, open, onTile, onDrag 
   const tiles = [];
   const skip = (LANES - open) / 2;
   for (let lane = skip; lane < LANES - skip; lane++) for (let col = 0; col < COLS; col++) {
-    const full = taken[lane * COLS + col] === '1';
+    const full = taken[lane * COLS + col] === '1', at = onLawn(stage, lane, stage.up ? col + 1 : col);
     tiles.push(
       // Noted at the first touch, before anything decides whether it is a tap or a drag.
-      <View key={`${lane}-${col}`} style={{ position: 'absolute', left: (lawn.x + col * lawn.cell) * u, top: (lawn.y + lane * lawn.row) * u, width: lawn.cell * u, height: lawn.row * u }} onStartShouldSetResponderCapture={() => { from.current = { lane, col }; return false; }}>
+      <View key={`${lane}-${col}`} style={{ position: 'absolute', left: at.x * u, top: at.y * u, width: (stage.up ? lawn.row : lawn.cell) * u, height: (stage.up ? lawn.cell : lawn.row) * u }} onStartShouldSetResponderCapture={() => { from.current = { lane, col }; return false; }}>
       <Pressable
         testID={`tile-${lane}-${col}`}
         accessibilityLabel={`Lane ${lane + 1}, tile ${col + 1}${full ? ', taken' : ''}`}

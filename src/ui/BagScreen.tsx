@@ -6,7 +6,7 @@ import { GUARDIAN_ART, wornArt, type CardArt, CARDS, SKIN, TYPE_ICON } from '../
 import { playSfx } from '../audio/sfx';
 import { type GuardianId, GUARDIANS, LANES, TEAM_SIZE, type UnitId, UNITS } from '../game/data';
 import { updateSave, useSave } from '../save';
-import { Button, GOLD, SHAPE, Skin, STEEL, T, Word } from './kit';
+import { Button, GOLD, Head, headOf, SHAPE, Skin, STEEL, T, Word } from './kit';
 import { GearTab, WornBadge } from './GearTab';
 import { COMBOS } from '../game/combos';
 import { LayoutsTab } from './LayoutsTab';
@@ -25,7 +25,7 @@ export function BagScreen({ team, onSwap, onClose, onBattle, during, onGear }: {
   /** A battle is waiting underneath. */
   during?: boolean;
 }) {
-  const { u, w, h } = useStage();
+  const { u, w, h, up } = useStage();
   const [slot, setSlot] = useState(0);
   const [seen, setSeen] = useState<UnitId>(team[0]);
   const choose = useCallback((id: UnitId) => {
@@ -49,27 +49,23 @@ export function BagScreen({ team, onSwap, onClose, onBattle, during, onGear }: {
     setLane((lane + 1) % LANES);
   }, [guard, lane]);
   const def = guarding ? { ...GUARDIANS[guard[lane]], types: [] } : UNITS[seen];
-  const slotW = 146, slotH = slotW / SHAPE.card;
+  const slotW = up ? Math.min(146, (w - 50) / TEAM_SIZE) : 146, slotH = slotW / SHAPE.card;
   const cols = Math.floor((w - 40) / 138);
   const cardW = (w - 40) / cols;
-  const top = 100 + slotH + 14, foot = 74;
+  const head = headOf({ up }) + 4, top = head + slotH + 14, foot = up ? 126 : 74, list = tab === 'gear' && up ? 152 : foot;
   return (
     <View accessibilityViewIsModal style={{ position: 'absolute', left: 0, top: 0, right: 0, bottom: 0 }}>
       <View style={{ position: 'absolute', left: -600 * u, right: -600 * u, top: -300 * u, bottom: -300 * u, backgroundColor: during ? '#050604ee' : '#050604c8' }} />
-      <View style={{ height: 96 * u, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 12 * u }}>
-        <View style={{ width: 210 * u }}>{during ? null : <Button label="Back" onPress={onClose} w={200} size={27} art={SKIN['btn-wide-red']} />}</View>
-        <View style={{ flexDirection: 'row', alignItems: 'center' }}>
-          {during ? <Word word="team" text="Team" h={66} maxW={220} /> : null}
-          {TABS.filter(([id]) => !during || id === 'bugs' || id === 'gear').map(([id, label]) => (
-            <Button key={id} label={label} onPress={() => { playSfx('ui_confirm'); setTab(id); }} w={196} size={24} art={SKIN[tab === id ? 'btn-wide-green' : 'btn-wide-blue']} style={{ opacity: tab === id ? 1 : 0.75 }} />
-          ))}
-        </View>
-        <View style={{ width: 230 * u, alignItems: 'flex-end' }}>
-          {onBattle ? <Button label="Battle!" onPress={onBattle} w={230} size={30} /> : <Button label={during ? 'Fight on' : 'Done'} onPress={onClose} w={230} size={29} />}
-        </View>
-      </View>
-      {tab === 'layouts' ? <LayoutsTab top={104} foot={foot} /> : <>
-      <View style={{ position: 'absolute', left: 0, right: 0, top: 100 * u, flexDirection: 'row', justifyContent: 'center', gap: 8 * u }}>
+      <Head
+        left={during ? undefined : <Button label="Back" onPress={onClose} w={200} size={27} art={SKIN['btn-wide-red']} />}
+        title={during ? <Word word="team" text="Team" h={66} maxW={220} /> : null}
+        tabs={TABS.filter(([id]) => !during || id === 'bugs' || id === 'gear').map(([id, label]) => (
+          <Button key={id} label={label} onPress={() => { playSfx('ui_confirm'); setTab(id); }} w={up ? 176 : 196} size={up ? 21 : 24} art={SKIN[tab === id ? 'btn-wide-green' : 'btn-wide-blue']} style={{ opacity: tab === id ? 1 : 0.75 }} />
+        ))}
+        right={onBattle ? <Button label="Battle!" onPress={onBattle} w={230} size={30} /> : <Button label={during ? 'Fight on' : 'Done'} onPress={onClose} w={230} size={29} />}
+      />
+      {tab === 'layouts' ? <LayoutsTab top={head + 4} foot={up ? 92 : foot} /> : <>
+      <View style={{ position: 'absolute', left: 0, right: 0, top: head * u, flexDirection: 'row', justifyContent: 'center', gap: (up ? 4 : 8) * u }}>
         {guarding ? guard.map((id, i) => (
           <Pressable
             key={i} testID={`post-${i}`} accessibilityRole="button" accessibilityState={{ selected: lane === i }} accessibilityLabel={`Lane ${i + 1}, ${GUARDIANS[id].name}`}
@@ -101,7 +97,7 @@ export function BagScreen({ team, onSwap, onClose, onBattle, during, onGear }: {
           </Pressable>
         ))}
       </View>
-      {tab === 'gear' ? <GearTab bug={team[slot]} top={top} foot={foot} onChange={onGear} /> : <>
+      {tab === 'gear' ? <GearTab bug={team[slot]} top={top} foot={list} onChange={onGear} /> : <>
       <FlatList
         key={`${cols}${guarding}`} data={guarding ? GUARD : OWNED} numColumns={cols} keyExtractor={(c) => c.id} extraData={guarding ? guard : team} initialNumToRender={cols * 3} showsVerticalScrollIndicator={false}
         style={{ position: 'absolute', left: 0, right: 0, top: top * u, height: (h - top - foot) * u }}
@@ -109,10 +105,12 @@ export function BagScreen({ team, onSwap, onClose, onBattle, during, onGear }: {
         renderItem={({ item }) => guarding ? <Owned card={item} w={cardW * u} used={guard.includes(item.id as GuardianId)} word="ON DUTY" seen={guard[lane] === item.id} onPress={post as (id: string) => void} /> : <Owned card={item} w={cardW * u} used={team.includes(item.id as UnitId)} seen={seen === item.id} onPress={choose as (id: string) => void} />}
       />
       <View style={{ position: 'absolute', left: -600 * u, right: -600 * u, bottom: -300 * u, height: (foot + 300) * u, backgroundColor: '#0b0a08' }} />
-      <View style={{ position: 'absolute', left: 24 * u, right: 24 * u, bottom: 0, height: foot * u, flexDirection: 'row', alignItems: 'center', gap: 14 * u }}>
-        <T size={30} color={GOLD} shade>{def.name.toUpperCase()}</T>
-        <View style={{ flexDirection: 'row' }}>{def.types.map((t) => <Image key={t} source={TYPE_ICON[t]} accessibilityLabel={t} style={{ width: 40 * u, height: 40 * u }} />)}</View>
-        <View style={{ flex: 1 }}>
+      <View style={{ position: 'absolute', left: 24 * u, right: 24 * u, bottom: 0, height: foot * u, flexDirection: up ? 'column' : 'row', alignItems: up ? 'flex-start' : 'center', justifyContent: 'center', gap: (up ? 0 : 14) * u }}>
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 14 * u }}>
+          <T size={30} color={GOLD} shade>{def.name.toUpperCase()}</T>
+          <View style={{ flexDirection: 'row' }}>{def.types.map((t) => <Image key={t} source={TYPE_ICON[t]} accessibilityLabel={t} style={{ width: 40 * u, height: 40 * u }} />)}</View>
+        </View>
+        <View style={up ? null : { flex: 1 }}>
           <T size={24} bold={false} lines={1}>{def.blurb}</T>
           {!guarding && COMBOS.some((c) => c.bugs.includes(seen)) ? <T size={19} bold={false} color="#8dff4a" lines={1}>{COMBOS.filter((c) => c.bugs.includes(seen)).map((c) => c.note).join(' ')}</T> :
           <T size={20} bold={false} color={STEEL} lines={1}>{guarding ? 'Pick a lane, then the Guardian that stands in front of it.' : during ? 'Pick a slot, then a bug. A bug you swap in has to recharge first.' : 'Pick a slot, then the bug you want in it.'}</T>}

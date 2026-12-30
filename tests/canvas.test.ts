@@ -9,7 +9,7 @@ mock.module('react-native', { namedExports: { Platform: { OS: 'android' }, Image
 mock.module('react-native-safe-area-context', { namedExports: { useSafeAreaInsets: nothing } });
 mock.module('@react-native-async-storage/async-storage', { defaultExport: { getItem: () => Promise.resolve(null), setItem: () => Promise.resolve() } });
 
-test('a battle is painted on the phone canvas', async () => {
+for (const up of [false, true]) test(`a battle is painted on the phone canvas${up ? ', upright' : ''}`, async () => {
   const require = createRequire(import.meta.url);
   for (const e of ['.png', '.jpg', '.webp']) require.extensions[e] = (m) => { m.exports = m.filename; };
   const { LoadSkiaWeb } = require('@shopify/react-native-skia/lib/commonjs/web/LoadSkiaWeb.js');
@@ -26,7 +26,8 @@ test('a battle is painted on the phone canvas', async () => {
     return sheets.get(src)!;
   };
   const pen = new SkiaPen(Skia, sheetFor as never, 2, (size) => Skia.Font(face, size));
-  const u = 0.5, stage = { u, w: 1280, h: 720, lawn: { x: 140, y: 100, w: 1120, h: 470, cell: 1120 / 9, row: 94 } } as never;
+  const { layout, tall } = await import('../src/ui/stage');
+  const [W, H] = up ? [360, 780] : [640, 360], stage = up ? tall(W, H) : layout(W, H);
   const b = new Battle('campaign', 4);
   b.nectar = 9000;
   const put: [string, number, number][] = [['spitter', 0, 1], ['web-weaver', 1, 1], ['ladybug-medic', 2, 1], ['glow-scorpion', 3, 1], ['rhino-beetle', 4, 3]];
@@ -34,7 +35,7 @@ test('a battle is painted on the phone canvas', async () => {
   b.wave = 5; b.startWave();
   b.spawns = [{ id: 'stag-beetle', lane: 0, at: 0, build: 'alpha' }, { id: 'fly', lane: 1, at: 0, build: 'runt' }, { id: 'armored-rhino', lane: 3, at: 0 }];
   for (let t = 0; t < 7; t += 1 / 60) b.step(1 / 60);
-  const surface = Skia.Surface.Make(1280, 720)!, c = surface.getCanvas();
+  const surface = Skia.Surface.Make(W * 2, H * 2)!, c = surface.getCanvas();
   c.drawColor(Skia.Color('#27451f')); c.scale(2, 2);
   const { GroundPainter } = await import('../src/ui/ground');
   const ground = new GroundPainter(Skia, sheetFor as never, 2);
@@ -46,7 +47,7 @@ test('a battle is painted on the phone canvas', async () => {
   ground.over(c, stage, scene);
   surface.flush();
   const picture = surface.makeImageSnapshot();
-  if (process.env.SHOT) writeFileSync(process.env.SHOT, picture.encodeToBytes());
+  if (process.env.SHOT) writeFileSync(process.env.SHOT.replace('.png', up ? '-up.png' : '.png'), picture.encodeToBytes());
   const px = picture.readPixels() as Uint8Array;
   let painted = 0;
   for (let i = 0; i < px.length; i += 4) if (Math.abs(px[i] - 0x27) + Math.abs(px[i + 1] - 0x45) + Math.abs(px[i + 2] - 0x1f) > 30) painted++;

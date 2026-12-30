@@ -5,7 +5,7 @@ import { type BugId, isHybrid } from '../game/data';
 import { mergeArt, rarityOf } from './merges';
 import { EFFECTS } from '../game/shop';
 import { getSave } from '../save';
-import { sizeOf } from './paint';
+import { galeWidth, sizeOf } from './paint';
 import type { Stage } from './stage';
 
 const COMMON: BurstId[] = ['land', 'dust', 'death-enemy', 'death-unit', 'merge-vortex', 'evolve'];
@@ -26,7 +26,7 @@ export function warm(ask: (src: ImageSourcePropType, cols: number, rows: number,
     if (Number(level) > 1 || isHybrid(id as BugId)) for (const name of mergeArt(rarityOf(id as BugId, Number(level)))) strip(BURST_ART[name], size * 2);
     for (const kind of ['muzzle', 'impact'] as const) strip(BURST_ART[burstOf(kind, id as BugId)], size);
   }
-  ask(GALE_WIND.sheet, GALE_WIND.cols!, Math.ceil(GALE_WIND.frames / GALE_WIND.cols!), stage.lawn.cell * 4 * stage.u * sharp, stage.lawn.cell * 2 * stage.u * sharp);
+  ask(GALE_WIND.sheet, GALE_WIND.cols!, Math.ceil(GALE_WIND.frames / GALE_WIND.cols!), galeWidth(stage) * sharp, (galeWidth(stage) / 2) * sharp);
   if (effect) strip(BURST_ART[EFFECTS[effect].burst], size * 2.1);
   for (const id of COMMON) strip(BURST_ART[id], size * 1.6);
   for (const s of Object.values(DEBRIS)) strip(s, size * 0.35);

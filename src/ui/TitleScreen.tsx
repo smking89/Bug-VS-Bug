@@ -9,11 +9,11 @@ import { useStage } from './stage';
 export function TitleScreen({ name, lesson, onName, onLesson, onPlay, onCampaign, onTeam, onCards, onShop, onSettings, onTools }: {
   onShop: () => void; onSettings: () => void; /** Only when the test tools are on. */ onTools?: () => void;
   name: string; /** The next lesson, while there is one. */ lesson?: number; onName: () => void; onLesson: () => void; onPlay: (mode: Mode) => void; onCampaign: () => void; onTeam: () => void; onCards: () => void }) {
-  const { u, w, h } = useStage();
-  const logo = Math.min(660, h - 30) * u;
-  const plate = Math.min(400, (w - logo / u - 50) / 2);
+  const { u, w, h, up } = useStage();
+  const logo = (up ? Math.min(w - 20, 700, h - 800) : Math.min(660, h - 30)) * u;
+  const plate = Math.min(400, up ? (w - 30) / 2 : (w - logo / u - 50) / 2);
   return (
-    <View style={{ position: 'absolute', left: 0, top: 0, right: 0, bottom: 0, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 24 * u }}>
+    <View style={{ position: 'absolute', left: 0, top: 0, right: 0, bottom: 0, flexDirection: up ? 'column' : 'row', alignItems: 'center', justifyContent: 'center', gap: (up ? 0 : 24) * u }}>
       <View style={{ position: 'absolute', left: -600 * u, right: -600 * u, top: -200 * u, bottom: -200 * u, backgroundColor: '#05060455' }} />
       <LiveLogo size={logo} />
       <Pressable accessibilityRole="button" accessibilityLabel={`${name}. Change your name`} onPress={onName} style={{ position: 'absolute', left: 8 * u, top: -4 * u, width: 290 * u, height: 126 * u }}>

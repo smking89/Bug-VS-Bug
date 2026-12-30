@@ -29,12 +29,12 @@ import { gearName } from '../game/gear';
 import { mergeShow, rarityOf } from './merges';
 import { crackStage } from './cracks';
 import { Button, GOLD, Panel, SHAPE, SILVER, Skin, STEEL, T, Word } from './kit';
-import { PowerTray, TRAY } from './Powers';
+import { PowerTray, trayOf } from './Powers';
 import { carriedOver, Coins, ShopScreen } from './ShopScreen';
 import { LiveIcon } from './Live';
 import { groundKey, Lawn } from './Lawn';
 import { BareLanes, RollOut } from './RollOut';
-import { useStage } from './stage';
+import { onLawn, useStage } from './stage';
 
 const STEP = 1 / 60;
 /** How large each bug's hit is drawn, in tiles. */
@@ -65,7 +65,7 @@ export function BattleScreen({ mode, level, onLevels, lesson, name, onNext, onSk
   mode: Mode; /** Set for a level of the campaign. */ level?: Level; onLevels: () => void; team: UnitId[]; onTeam: (team: UnitId[]) => void; muted: boolean; onMute: () => void; onRestart: () => void; onQuit: () => void;
 }) {
   const stage = useStage();
-  const { u, w, h, lawn } = stage;
+  const { u, w, h, up = false, lawn } = stage;
   const [battle] = useState(() => new Battle(mode, undefined, team, lesson, [...getSave().powers, { id: 'auto-merge', tier: 1 }], getSave().guard, getSave().outfit, level));
   const board = getSave().board ?? level?.board ?? null;
   const [prize, setPrize] = useState<ReturnType<typeof winLevel> | null>(null);
@@ -220,7 +220,7 @@ export function BattleScreen({ mode, level, onLevels, lesson, name, onNext, onSk
         const show = mergeShow(rarityOf(e.result, e.level), at, e.lane, e.x);
         show.fx.forEach(add);
         slowUntil.current = Math.max(slowUntil.current, at + show.slow * SLOW);
-        if (e.isNew) banner.current = { text: name, until: at + 2, low: e.lane < 3 };
+        if (e.isNew) banner.current = { text: name, until: at + 2, low: !up && e.lane < 3 };
         else add({ kind: 'text', at: at + 0.2, lane: e.lane, x: e.x, text: name.toUpperCase(), color: GOLD });
         jolt(Math.max(show.jolt, e.isNew ? 7 : 0), 0.35 + show.jolt * 0.02, show.hold);
         break;
@@ -255,7 +255,7 @@ export function BattleScreen({ mode, level, onLevels, lesson, name, onNext, onSk
         break;
       }
       case 'charge-ready':
-        banner.current = { text: 'Brace yourself!', until: at + 1.5, low: e.lane < 3 };
+        banner.current = { text: 'Brace yourself!', until: at + 1.5, low: up || e.lane < 3 };
         for (let i = 0; i < 3; i++) add({ kind: 'burst', at: at + i * 0.45, lane: e.lane, x: e.x + 0.7, art: 'dust', scale: 1.1 });
         jolt(3, 1.5);
         break;
@@ -317,7 +317,7 @@ export function BattleScreen({ mode, level, onLevels, lesson, name, onNext, onSk
         if (!lesson) { payOut(coinsForWave(e.wave)); playSfx('coin_gain'); }
         banner.current = { text: `Wave ${e.wave} cleared`, until: at + 1.8 }; break;
     }
-  }, [battle, lesson, level, payOut]);
+  }, [battle, lesson, level, payOut, up]);
 
   useEffect(() => {
     if (paused) return;
@@ -430,23 +430,26 @@ export function BattleScreen({ mode, level, onLevels, lesson, name, onNext, onSk
   for (let l = 0; l < LANES; l++) for (let c = 0; c < COLS; c++) taken += battle.unitAt(l, c) ? '1' : '0';
   const about: BugDef | null = unit ? formOf(unit.id, unit.level) : card ? UNITS[card] : null;
 
-  const infoW = 272, infoH = infoW / SHAPE.info;
-  const readyW = 236, readyH = readyW / SHAPE.ready;
-  const cardsX = settings.hand === 'left' ? readyW + 14 : infoW + 14;
-  const cardW = Math.min(156, (w - infoW - readyW - 28) / battle.team.length);
+  const pill = up ? 180 : 212;
+  const infoW = up ? 310 : 272, infoH = infoW / SHAPE.info;
+  const readyW = up ? 288 : 236, readyH = readyW / SHAPE.ready;
+  // Upright the cards have a row of their own above the panel and the button.
+  const cardsX = up ? 6 : settings.hand === 'left' ? readyW + 14 : infoW + 14, cardsW = up ? w - 12 : w - infoW - readyW - 28;
+  const cardW = Math.min(156, cardsW / battle.team.length);
   const cardH = (cardW - 4) / SHAPE.card;
-  const cardsLeft = cardsX + (w - infoW - readyW - 28 - cardW * battle.team.length) / 2;
+  const cardsLeft = cardsX + (cardsW - cardW * battle.team.length) / 2;
   const lefty = settings.hand === 'left';
-  const barY = h - 6 - cardH;
+  const barY = h - 6 - cardH - (up ? readyH + 2 : 0);
   const left = battle.left;
   const waveText = battle.lastWave ? `Wave ${Math.max(1, battle.wave)}/${battle.lastWave}` : `Wave ${Math.max(1, battle.wave)}`;
 
+  const tray = trayOf(stage);
   /** Where the guide's arrow points. */
   const point: Spot = (at) => {
-    const on = (lane: number, x: number) => ({ x: lawn.x + x * lawn.cell, y: lawn.y + lane * lawn.row });
+    const on = (lane: number, x: number) => onLawn(stage, up ? lane + 0.5 : lane, up ? x + 0.5 : x);
     if (at === 'ready') return battle.phase === 'prep' ? { x: lefty ? readyW / 2 + 4 : w - readyW / 2 - 4, y: h - readyH } : null;
-    if (at === 'power') return { x: TRAY.x + TRAY.slot / 2, y: TRAY.y + 140 };
-    if (at === 'guardian') return { x: lawn.x - 50, y: lawn.y + lawn.row * 0.9 };
+    if (at === 'power') return { x: tray.x + tray.slot / 2, y: tray.y + 140 };
+    if (at === 'guardian') return up ? { x: lawn.x + lawn.row / 2, y: lawn.y + lawn.h + 20 } : { x: lawn.x - 50, y: lawn.y + lawn.row * 0.9 };
     if (at === 'tile') { for (const c of card === 'nectar-firefly' ? [0, 1] : [1, 2, 3]) if (!battle.unitAt(2, c)) return on(2, c + 0.5); return null; }
     if (at === 'unit') {
       const from = battle.units.find((x) => battle.partnersOf(x).length);
@@ -472,31 +475,31 @@ export function BattleScreen({ mode, level, onLevels, lesson, name, onNext, onSk
       </Animated.View>
 
       {/* Top bar */}
-      <Panel x={4} y={4} w={212} h={212 / SHAPE.pill} art={SKIN['pill-resource']} style={{ justifyContent: 'center' }}>
-        <Image source={SKIN.nectar} style={{ position: 'absolute', left: 10 * u, top: 23 * u, width: 42 * u, height: 42 * u }} />
-        <View style={{ marginLeft: 64 * u, marginRight: 20 * u, alignItems: 'center' }} accessibilityLabel={`${battle.nectar} Nectar`}><T size={36} color={GOLD} shade>{battle.nectar}</T></View>
+      <Panel x={4} y={up ? 2 : 4} w={pill} h={pill / SHAPE.pill} art={SKIN['pill-resource']} style={{ justifyContent: 'center' }}>
+        <Image source={SKIN.nectar} style={{ position: 'absolute', left: pill * 0.047 * u, top: pill * 0.108 * u, width: pill * 0.2 * u, height: pill * 0.2 * u }} />
+        <View style={{ marginLeft: pill * 0.3 * u, marginRight: 20 * u, alignItems: 'center' }} accessibilityLabel={`${battle.nectar} Nectar`}><T size={up ? 32 : 36} color={GOLD} shade>{battle.nectar}</T></View>
       </Panel>
-      <Panel x={218} y={4} w={212} h={212 / SHAPE.pill} art={SKIN['pill-resource']} style={{ justifyContent: 'center' }}>
-        <View style={{ position: 'absolute', left: 11 * u, top: 25 * u }}><LiveIcon id={`weather-${weather}`} size={40} /></View>
-        <View style={{ marginLeft: 64 * u, marginRight: 14 * u, marginTop: 12 * u }}>
-          <T size={16} lines={1} shade>{WEATHER[weather].name.toUpperCase()}</T>
+      <Panel x={pill + 6} y={up ? 2 : 4} w={pill} h={pill / SHAPE.pill} art={SKIN['pill-resource']} style={{ justifyContent: 'center' }}>
+        <View style={{ position: 'absolute', left: pill * 0.052 * u, top: pill * 0.118 * u }}><LiveIcon id={`weather-${weather}`} size={pill * 0.19} /></View>
+        <View style={{ marginLeft: pill * 0.3 * u, marginRight: 12 * u, marginTop: pill * 0.057 * u }}>
+          <T size={up ? 14 : 16} lines={1} shade>{WEATHER[weather].name.toUpperCase()}</T>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 * u }}><T size={17} color="#8dff4a" shade>+25%</T><Types types={WEATHER[weather].helps} size={28} /></View>
         </View>
       </Panel>
       {lesson && lesson.open < LANES ? null : <PowerTray battle={battle} />}
-      <Panel x={w - 368} y={6} w={204} h={204 / SHAPE.plaque} art={SKIN['plaque-title']} style={{ alignItems: 'center', justifyContent: 'center', paddingTop: 30 * u, paddingBottom: 5 * u }}>
+      <Panel x={up ? pill * 2 + 8 : w - 368} y={up ? 2 : 6} w={up ? 192 : 204} h={(up ? 192 : 204) / SHAPE.plaque} art={SKIN['plaque-title']} style={{ alignItems: 'center', justifyContent: 'center', paddingTop: (up ? 27 : 30) * u, paddingBottom: 5 * u }}>
         <T size={24} color={GOLD} shade>{waveText.toUpperCase()}</T>
         <View style={{ width: 130 * u, height: 6 * u, borderRadius: 3 * u, backgroundColor: '#000' }}>
           <View style={{ width: `${battle.waveProgress * 100}%`, height: '100%', borderRadius: 3 * u, backgroundColor: '#d8261a' }} />
         </View>
       </Panel>
-      <Button label={muted ? 'Turn sound on' : 'Turn sound off'} onPress={onMute} w={78} h={78 / SHAPE.square} art={SKIN[muted ? 'btn-sound-off' : 'btn-sound-on']} style={{ position: 'absolute', left: (w - 162) * u, top: 8 * u }}><View /></Button>
-      {lesson ? null : <Button label="Change team" onPress={() => { playSfx('ui_open'); setPicked(null); setPaused(true); setBag(true); }} w={78} h={78 / SHAPE.square} art={SKIN['btn-bag']} style={{ position: 'absolute', left: (w - 446) * u, top: 8 * u }}><View /></Button>}
-      {lesson ? null : <Button label="Shop" onPress={() => { playSfx('ui_open'); setPicked(null); setPaused(true); setShop(true); }} w={78} h={78 / SHAPE.square} art={SKIN['btn-shop']} style={{ position: 'absolute', left: (w - 526) * u, top: 8 * u }}><View /></Button>}
-      <Button label="Pause" onPress={() => { playSfx('ui_open'); setPaused(true); }} w={78} h={78 / SHAPE.square} art={SKIN['btn-pause']} style={{ position: 'absolute', left: (w - 82) * u, top: 8 * u }}><View /></Button>
+      <Button label={muted ? 'Turn sound on' : 'Turn sound off'} onPress={onMute} w={78} h={78 / SHAPE.square} art={SKIN[muted ? 'btn-sound-off' : 'btn-sound-on']} style={{ position: 'absolute', left: (w - (up ? 158 : 162)) * u, top: (up ? 2 : 8) * u }}><View /></Button>
+      {lesson ? null : <Button label="Change team" onPress={() => { playSfx('ui_open'); setPicked(null); setPaused(true); setBag(true); }} w={78} h={78 / SHAPE.square} art={SKIN['btn-bag']} style={{ position: 'absolute', left: (up ? w - 158 : w - 446) * u, top: (up ? 80 : 8) * u }}><View /></Button>}
+      {lesson ? null : <Button label="Shop" onPress={() => { playSfx('ui_open'); setPicked(null); setPaused(true); setShop(true); }} w={78} h={78 / SHAPE.square} art={SKIN['btn-shop']} style={{ position: 'absolute', left: (up ? w - 80 : w - 526) * u, top: (up ? 80 : 8) * u }}><View /></Button>}
+      <Button label="Pause" onPress={() => { playSfx('ui_open'); setPaused(true); }} w={78} h={78 / SHAPE.square} art={SKIN['btn-pause']} style={{ position: 'absolute', left: (w - (up ? 80 : 82)) * u, top: (up ? 2 : 8) * u }}><View /></Button>
 
       {/* Bottom bar */}
-      <Panel x={lefty ? w - infoW - 4 : 4} y={h - infoH - 4} w={infoW} h={infoH} art={SKIN['panel-info']} style={{ paddingLeft: 35 * u, paddingRight: 32 * u, paddingTop: 41 * u }}>
+      <Panel x={lefty ? w - infoW - 4 : 4} y={h - infoH - 4} w={infoW} h={infoH} art={SKIN['panel-info']} style={{ paddingLeft: infoW * 0.129 * u, paddingRight: infoW * 0.118 * u, paddingTop: infoW * (up ? 0.17 : 0.151) * u }}>
         {about ? (
           <>
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 * u }}>
@@ -537,7 +540,7 @@ export function BattleScreen({ mode, level, onLevels, lesson, name, onNext, onSk
 
       {/* Messages */}
       {banner.current && now < banner.current.until && !battle.over ? (
-        <View pointerEvents="none" style={{ position: 'absolute', left: lawn.x * u, width: lawn.w * u, top: (banner.current.low ? lawn.y + lawn.row * 3.1 : lawn.y - 60) * u, alignItems: 'center' }}>
+        <View pointerEvents="none" style={{ position: 'absolute', left: lawn.x * u, width: lawn.w * u, top: (banner.current.low ? lawn.y + (up ? lawn.h * 0.42 : lawn.row * 3.1) : lawn.y + (up ? 4 : -60)) * u, alignItems: 'center' }}>
           <View style={{ width: 460 * u, height: (460 / SHAPE.plaque) * u }}>
             <Skin art={SKIN['plaque-title']}>
               <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', paddingTop: 66 * u, paddingBottom: 14 * u }}>
@@ -626,13 +629,13 @@ const Card = memo(function Card({ id, x, y, w, h, selected, poor, wait, onPress 
 });
 
 function Overlay({ title, word, ribbon, children }: { title: string; word: WordId; ribbon?: ImageSourcePropType; children: React.ReactNode }) {
-  const { u } = useStage();
+  const { u, w } = useStage(), wide = Math.min(720, w - 8);
   return (
     <View style={{ position: 'absolute', left: -400 * u, right: -400 * u, top: -400 * u, bottom: -400 * u, backgroundColor: '#050604d0', alignItems: 'center', justifyContent: 'center' }}>
-      <View accessibilityViewIsModal style={{ width: 720 * u, height: (720 / SHAPE.dialog) * u }}>
+      <View accessibilityViewIsModal style={{ width: wide * u, height: (wide / SHAPE.dialog) * u }}>
         <Skin art={SKIN['panel-dialog']}>
           {ribbon ? (
-            <View style={{ position: 'absolute', left: 150 * u, top: -40 * u, width: 420 * u, height: (420 / SHAPE.banner) * u }}>
+            <View style={{ position: 'absolute', left: (wide - 420) / 2 * u, top: -40 * u, width: 420 * u, height: (420 / SHAPE.banner) * u }}>
               <Skin art={ribbon}><View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', paddingTop: 66 * u }}><Word word={word} text={title} h={92} maxW={300} rim={word === 'victory' ? '#ffe08a' : undefined} /></View></Skin>
             </View>
           ) : null}

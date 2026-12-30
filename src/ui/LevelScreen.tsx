@@ -35,13 +35,13 @@ const faceOf = (l: Level): EnemyId => l.boss ?? l.waves.flat().reduce((a, b) => 
 const FACES: Partial<Record<number, EnemyId>> = { 1: 'fly', 3: 'crimson-hornet', 5: 'black-widow', 6: 'spring-flea' };
 
 export function LevelScreen({ onBack, onPlay }: { onBack: () => void; onPlay: (level: number) => void }) {
-  const { u, w, h } = useStage();
+  const { u, w, h, up } = useStage();
   const { campaign } = useSave();
   const open = openUpTo(campaign), chapter = CHAPTERS[0];
   const [n, setN] = useState(open);
   const level = LEVELS[n - 1], done = !!campaign[n - 1];
-  const foot = 168, top = 92;
-  const cardH = Math.min((h - top - foot) / 2 - 6, 290, ((w - 60) / 4 - 8) / SHAPE.card), cardW = cardH * SHAPE.card;
+  const foot = up ? 262 : 168, top = 92, cols = up ? 2 : 4;
+  const cardH = Math.min((h - top - foot) / (chapter.levels.length / cols) - 6, 290, ((w - 60) / cols - 8) / SHAPE.card), cardW = cardH * SHAPE.card;
   const total = campaign.reduce((a, b) => a + b, 0);
   return (
     <View style={{ position: 'absolute', left: 0, top: 0, right: 0, bottom: 0 }}>
@@ -49,7 +49,7 @@ export function LevelScreen({ onBack, onPlay }: { onBack: () => void; onPlay: (l
       <View style={{ height: top * u, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 12 * u }}>
         <Button label="Back" onPress={onBack} w={190} size={25} art={SKIN['btn-wide-red']} />
         <View style={{ alignItems: 'center' }}>
-          <Word word="campaign" text="Campaign" h={50} maxW={420} />
+          <Word word="campaign" text="Campaign" h={50} maxW={up ? 300 : 420} />
           <T size={25} shade>{`Chapter 1: ${chapter.name}`}</T>
         </View>
         <View accessibilityLabel={`${total} of ${chapter.levels.length * 3} stars`} style={{ width: 190 * u, flexDirection: 'row', alignItems: 'center', justifyContent: 'flex-end', gap: 6 * u }}>
@@ -60,7 +60,7 @@ export function LevelScreen({ onBack, onPlay }: { onBack: () => void; onPlay: (l
         {chapter.levels.map((l) => {
           const shut = l.n > open, on = l.n === n;
           return (
-            <View key={l.n} style={{ width: ((w - 20) / 4) * u, height: (cardH + 6) * u, alignItems: 'center' }}>
+            <View key={l.n} style={{ width: ((w - 20) / cols) * u, height: (cardH + 6) * u, alignItems: 'center' }}>
               <Pressable
                 testID={`level-${l.n}`} accessibilityRole="button" accessibilityState={{ selected: on, disabled: shut }} accessibilityLabel={`Level ${l.n}: ${l.name}${shut ? ', locked' : ''}`}
                 onPress={() => { if (shut) { playSfx('place_denied'); return; } playSfx('card_select'); if (on) onPlay(n); else setN(l.n); }}
@@ -80,8 +80,8 @@ export function LevelScreen({ onBack, onPlay }: { onBack: () => void; onPlay: (l
           );
         })}
       </View>
-      <View style={{ position: 'absolute', left: 0, right: 0, bottom: 0, height: foot * u, flexDirection: 'row', alignItems: 'center', paddingHorizontal: 22 * u, backgroundColor: '#0c0d0bd8' }}>
-        <View style={{ flex: 1, gap: 4 * u, paddingRight: 16 * u }}>
+      <View style={{ position: 'absolute', left: 0, right: 0, bottom: 0, height: foot * u, flexDirection: up ? 'column' : 'row', alignItems: up ? 'stretch' : 'center', justifyContent: 'center', gap: (up ? 8 : 0) * u, paddingHorizontal: 22 * u, backgroundColor: '#0c0d0bd8' }}>
+        <View style={{ flex: up ? undefined : 1, gap: 4 * u, paddingRight: 16 * u }}>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 * u }}>
             <T size={34} color={GOLD} shade>{`${n}. ${level.name}`}</T>
             <T size={24} bold={false}>{`${level.waves.length} waves`}</T>
@@ -90,6 +90,7 @@ export function LevelScreen({ onBack, onPlay }: { onBack: () => void; onPlay: (l
           <T size={24} bold={false} lines={2}>{level.tip}</T>
           <T size={20} bold={false} color={STEEL}>Keep all five Guardians for three stars, three of them for two.</T>
         </View>
+        <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-evenly' }}>
         <View style={{ width: 200 * u, alignItems: 'center' }}>
           <T size={20} bold={false} color={STEEL}>{done ? 'Reward, won' : 'First win'}</T>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 * u, opacity: done ? 0.45 : 1 }}>
@@ -98,6 +99,7 @@ export function LevelScreen({ onBack, onPlay }: { onBack: () => void; onPlay: (l
           </View>
         </View>
         <Button label="Pick your team" onPress={() => onPlay(n)} w={300} size={26} />
+        </View>
       </View>
     </View>
   );

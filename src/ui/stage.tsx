@@ -1,9 +1,12 @@
-// Fits the game to any screen. The game is drawn in landscape inside the safe area; on a
-// phone held upright it is turned on its side, and in a tall desktop window it is centered.
+// Fits the game to any screen. The game is drawn wide inside the safe area; on a phone held upright
+// it is turned on its side, and in a tall desktop window it is centered. In the phone apps the player can
+// choose an upright game instead: lanes run up the screen and enemies come from the top.
 import { createContext, ReactNode, useContext, useMemo } from 'react';
 import { Platform, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { COLS, LANES } from '../game/data';
+import { TEST_TOOLS } from '../testing';
+import { useSave } from '../save';
 
 export interface Stage {
   /** Size of one design unit in real pixels. Every size in the UI is multiplied by this. */
@@ -12,8 +15,29 @@ export interface Stage {
   h: number;
   /** Drawn a quarter turned, on a phone held upright. */
   turned?: boolean;
+  /** The upright game. */
+  up?: boolean;
+  /** `cell` is a tile's length along its lane and `row` the lane's width; w and h are as seen on the screen. */
   lawn: { x: number; y: number; cell: number; row: number; w: number; h: number };
 }
+
+/** The upright game is for the phone apps. The website stays wide; #upright shows it in test builds. */
+export const CAN_STAND = Platform.OS !== 'web' || (TEST_TOOLS && typeof location !== 'undefined' && location.hash === '#upright');
+
+/** The upright game, in design units: 720 wide on phones. Bars at the top, cards and buttons at the bottom. */
+export function tall(width: number, height: number): Stage {
+  const aspect = Math.min(2.3, Math.max(1.3, height / width));
+  const h = aspect >= 16 / 9 ? 720 * aspect : 1280;
+  const w = h / aspect;
+  const u = Math.min(width / w, height / h);
+  // Below the lawn the Guardians stand, one at the foot of each lane.
+  const top = 158, bottom = 270, guard = 100;
+  const lawnH = h - top - bottom - guard, lawnW = Math.min(w - 20, lawnH * 0.9);
+  return { u, w, h, up: true, lawn: { x: (w - lawnW) / 2, y: top, cell: lawnH / COLS, row: lawnW / LANES, w: lawnW, h: lawnH } };
+}
+
+/** A point on the lawn, in design units: `x` counts tiles from the player's side, `lane` lanes and parts of one. */
+export const onLawn = ({ up, lawn: l }: Stage, lane: number, x: number) => (up ? { x: l.x + lane * l.row, y: l.y + l.h - x * l.cell } : { x: l.x + x * l.cell, y: l.y + lane * l.row });
 
 /** Pure layout, in design units: 720 tall on phones, 1280 wide on squarer screens. */
 export function layout(width: number, height: number): Stage {
@@ -39,7 +63,9 @@ const coarse = () => Platform.OS !== 'web' || (typeof matchMedia === 'function' 
 export function StageView({ children, backdrop }: { children: ReactNode; backdrop: (s: Stage) => ReactNode }) {
   const win = useWindowDimensions();
   const inset = useSafeAreaInsets();
-  const turned = win.height > win.width && win.width < 600 && coarse();
+  const { settings } = useSave();
+  const up = CAN_STAND && settings.layout === 'upright';
+  const turned = !up && win.height > win.width && win.width < 600 && coarse();
   const [fullW, fullH] = turned ? [win.height, win.width] : [win.width, win.height];
   // Turned a quarter clockwise, the stage's left edge sits at the top of the phone.
   const safe = turned
@@ -47,7 +73,7 @@ export function StageView({ children, backdrop }: { children: ReactNode; backdro
     : { l: inset.left, r: inset.right, t: inset.top, b: inset.bottom };
   const availW = fullW - safe.l - safe.r;
   const availH = fullH - safe.t - safe.b;
-  const stage = useMemo(() => ({ ...layout(Math.max(1, availW), Math.max(1, availH)), turned }), [availW, availH, turned]);
+  const stage = useMemo(() => ({ ...(up ? tall : layout)(Math.max(1, availW), Math.max(1, availH)), turned }), [availW, availH, turned, up]);
   const pxW = stage.w * stage.u, pxH = stage.h * stage.u;
   return (
     <View style={{ flex: 1, backgroundColor: '#26380f', overflow: 'hidden' }}>

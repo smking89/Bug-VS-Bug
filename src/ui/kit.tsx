@@ -93,3 +93,23 @@ export function Button({ label, onPress, w, h = w / SHAPE.wide, size = 32, art =
     </Pressable>
   );
 }
+
+/** How tall a screen's header is: the way out on the left, tabs in the middle. Upright the tabs get a row of their own. */
+export const headOf = ({ up }: { up?: boolean }) => (up ? 172 : 96);
+export function Head({ left, title, tabs, right }: { left?: ReactNode; title?: ReactNode; tabs?: ReactNode; right?: ReactNode }) {
+  const { u, up } = useStage();
+  const row = { flexDirection: 'row', alignItems: 'center' } as const;
+  if (!up) return (
+    <View style={[row, { height: 96 * u, justifyContent: 'space-between', paddingHorizontal: 12 * u }]}>
+      <View style={{ minWidth: 200 * u }}>{left}</View>
+      <View style={row}>{title}{tabs}</View>
+      <View style={{ minWidth: 200 * u, alignItems: 'flex-end' }}>{right}</View>
+    </View>
+  );
+  return (
+    <View style={{ height: 172 * u }}>
+      <View style={[row, { height: 92 * u, justifyContent: 'space-between', paddingHorizontal: 8 * u }]}>{left ?? <View style={{ width: 200 * u }} />}{title}{right}</View>
+      <View style={[row, { height: 76 * u, justifyContent: 'center' }]}>{tabs}</View>
+    </View>
+  );
+}

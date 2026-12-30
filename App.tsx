@@ -53,8 +53,8 @@ export default function App() {
 
   useEffect(() => {
     // Best effort: where the system ignores the lock, StageView turns the game itself.
-    if (Platform.OS !== 'web') ScreenOrientation.lockAsync(ScreenOrientation.OrientationLock.LANDSCAPE).catch(() => {});
-  }, []);
+    if (Platform.OS !== 'web' && saved) ScreenOrientation.lockAsync(ScreenOrientation.OrientationLock[settings.layout === 'upright' ? 'PORTRAIT_UP' : 'LANDSCAPE']).catch(() => {});
+  }, [settings.layout, saved]);
 
   useEffect(() => {
     // Android shows its Back and Home buttons again after a call or another app.
@@ -78,13 +78,13 @@ export default function App() {
       <NavigationBar hidden style="light" />
       {ready ? <Prewarm /> : null}
       <StageView
-        backdrop={({ w, h, u }) => {
+        backdrop={({ w, h, u, up }) => {
           // Runs past the stage on both sides so notches and wide screens are covered.
           // Its fence ends just above the lawn.
-          const bh = h * u * 1.08, bw = Math.max((bh * 1600) / 720, w * u * 1.2);
+          const bh = up ? ((h - 60) * u) / 0.8125 : h * u * 1.08, bw = Math.max((bh * 1600) / 720, w * u * 1.2);
           if (!ready) return <View style={{ position: 'absolute', left: -w * u, top: -h * u, width: w * u * 3, height: h * u * 3, backgroundColor: '#0a0c08' }} />;
           const ground = board ?? (game?.level || picking?.level || levels ? LEVELS[0].board : null);
-          return <Image source={game?.mode === 'zombie' ? SKIN.night : (ground && BOARD_ART[ground].background) || SKIN.background} resizeMode="stretch" style={{ position: 'absolute', height: bh, width: bw, left: (w * u - bw) / 2, top: -44 * u }} />;
+          return <Image source={game?.mode === 'zombie' ? SKIN.night : (ground && BOARD_ART[ground].background) || SKIN.background} resizeMode="stretch" style={{ position: 'absolute', height: bh, width: bw, left: (w * u - bw) / 2, top: up ? 160 * u - bh * 0.1875 : -44 * u }} />;
         }}
       >
         {!ready || !saved ? <LoadingScreen onDone={loaded} /> : game ? (

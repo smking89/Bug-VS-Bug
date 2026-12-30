@@ -3,7 +3,7 @@
     "name": "Bug VS Bug",
     "slug": "bug-vs-bug-infinite-warfare",
     "version": "1.0.0",
-    "orientation": "landscape",
+    "orientation": "default",
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "light",
     "ios": {
@@ -26,6 +26,13 @@
       "favicon": "./assets/favicon.png"
     },
     "plugins": [
+      "./plugins/start-sideways.js",
+      [
+        "expo-screen-orientation",
+        {
+          "initialOrientation": "LANDSCAPE"
+        }
+      ],
       "expo-font",
       [
         "expo-splash-screen",

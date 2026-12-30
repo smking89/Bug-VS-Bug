@@ -20,13 +20,13 @@ import { battleSpeed } from './speed';
 import { useStage } from './stage';
 
 export function TestTools({ battle, onClose }: { battle?: Battle; onClose: () => void }) {
-  const { u, h } = useStage();
+  const { u, h, up } = useStage();
   const save = useSave();
   const [said, setSaid] = useState('Pick anything. Changes work right away.');
   const [, redraw] = useState(0);
   const act = (name: string, change: () => void) => () => { playSfx('ui_confirm'); change(); setSaid(name); redraw((n) => n + 1); };
   const B = ({ label, on, does, leave }: { label: string; on?: boolean; does: () => void; /** Goes straight back to the battle to watch it. */ leave?: boolean }) => (
-    <Button label={label} onPress={act(`${label}: done`, () => { does(); if (leave) onClose(); })} w={236} size={19} art={SKIN[on ? 'btn-wide-green' : 'btn-wide-blue']} />
+    <Button label={label} onPress={act(`${label}: done`, () => { does(); if (leave) onClose(); })} w={up ? 224 : 236} size={19} art={SKIN[on ? 'btn-wide-green' : 'btn-wide-blue']} />
   );
   const all = { skins: SKIN_IDS, boards: BOARD_IDS, coats: COAT_IDS };
   return (
@@ -35,7 +35,7 @@ export function TestTools({ battle, onClose }: { battle?: Battle; onClose: () =>
       <View style={{ height: 92 * u, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 12 * u }}>
         <Button label={battle ? 'Fight on' : 'Back'} onPress={onClose} w={190} size={25} art={SKIN[battle ? 'btn-wide-green' : 'btn-wide-red']} />
         <T size={42} color={GOLD} shade>TEST TOOLS</T>
-        <View style={{ width: 300 * u, alignItems: 'flex-end' }}><T size={20} bold={false} lines={2}>{said}</T></View>
+        <View style={{ width: (up ? 220 : 300) * u, alignItems: 'flex-end' }}><T size={20} bold={false} lines={2}>{said}</T></View>
       </View>
       <ScrollView showsVerticalScrollIndicator={false} style={{ height: (h - 92) * u }} contentContainerStyle={{ paddingHorizontal: 20 * u, paddingBottom: 30 * u }}>
         <Part title={`Player: ${save.coins.toLocaleString('en-US')} coins`}>

@@ -67,18 +67,18 @@ const LAST = ['Mantis', 'Horn', 'Stinger', 'Swarm', 'Beetle', 'Hornet', 'Wing', 
 const pick = (a: string[]) => a[Math.floor(Math.random() * a.length)];
 
 export function NameScreen({ now, onDone, onCancel }: { now: string; onDone: (name: string) => void; onCancel?: () => void }) {
-  const { u } = useStage();
+  const { u, up, w: full } = useStage();
   const [name, setName] = useState(now);
   const [typing, setTyping] = useState(false);
   const ok = name.trim().length >= 2;
-  const w = 760, k = w / 1240;
+  const w = Math.min(760, full - 8), k = w / 1240;
   const finish = () => { if (ok) { playSfx('name_set'); onDone(name.trim()); } };
   return (
     <View style={{ position: 'absolute', left: 0, top: 0, right: 0, bottom: 0, alignItems: 'center', justifyContent: 'center' }}>
       <View style={{ position: 'absolute', left: -600 * u, right: -600 * u, top: -400 * u, bottom: -400 * u, backgroundColor: '#05060480' }} />
       {/* A phone's keyboard covers the lower half, so the field moves up while typing. */}
       <View style={{ alignItems: 'center', transform: [{ translateY: typing && Platform.OS !== 'web' ? -230 * u : 0 }] }}>
-        <Speech text={now ? 'A new name? What should the swarm call you from now on?' : 'Welcome to the garden! I am Glim. What should the swarm call you?'} w={600} guide={250} />
+        <Speech text={now ? 'A new name? What should the swarm call you from now on?' : 'Welcome to the garden! I am Glim. What should the swarm call you?'} w={up ? 510 : 600} guide={up ? 210 : 250} />
         <View style={{ width: w * u, height: 760 * k * u, marginTop: -16 * u }}>
           <Skin art={SKIN['name-entry']}>
             <TextInput
@@ -104,7 +104,7 @@ export function NameScreen({ now, onDone, onCancel }: { now: string; onDone: (na
 export type Spot = (at: string) => { x: number; y: number } | null;
 /** Walks through a lesson's lines while the battle is played. */
 export function Coach({ lesson, name, now, spot, onSkip }: { onSkip: () => void; lesson: Lesson; name: string; now: Omit<LessonNow, 'since'>; spot: Spot }) {
-  const { u, w, lawn } = useStage();
+  const { u, w, up, lawn } = useStage();
   const t = useSeconds();
   const [step, setStep] = useState({ i: 0, at: 0 });
   const line = lesson.steps[step.i];
@@ -112,7 +112,7 @@ export function Coach({ lesson, name, now, spot, onSkip }: { onSkip: () => void;
   const i = step.i;
   useEffect(() => { if (next) setStep({ i: i + 1, at: t }); }, [next, i]);
   const text = useMemo(() => line?.say.replace('{name}', name || 'friend') ?? '', [line, name]);
-  const skip = <Button label="Skip tutorial" onPress={onSkip} w={210} size={23} art={SKIN['btn-wide-red']} style={{ position: 'absolute', right: 6 * u, top: 96 * u }} />;
+  const skip = <Button label="Skip tutorial" onPress={onSkip} w={210} size={23} art={SKIN['btn-wide-red']} style={{ position: 'absolute', right: 6 * u, top: (up ? 82 : 96) * u }} />;
   if (!line) return skip;
   const p = line.at ? spot(line.at) : null;
   return (
@@ -120,7 +120,7 @@ export function Coach({ lesson, name, now, spot, onSkip }: { onSkip: () => void;
       {skip}
       <Pressable
         accessibilityLabel="Next" disabled={!!line.done} pointerEvents={line.done ? 'none' : 'auto'} onPress={() => setStep({ i: i + 1, at: t })}
-        style={{ position: 'absolute', left: (w - 800) * u, top: (lawn.y - 26) * u }}
+        style={{ position: 'absolute', left: (up ? (w - 580) / 2 : w - 800) * u, top: (lawn.y + (up ? 4 : -26)) * u }}
       >
         <Speech text={text} w={560} guide={0} more={!line.done} />
       </Pressable>

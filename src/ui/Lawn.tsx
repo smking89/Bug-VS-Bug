@@ -30,7 +30,7 @@ function Held({ lane, from, to, sheet, opacity }: { lane: number; from: number; 
   if (b <= a) return null;
   return (
     <View style={{ position: 'absolute', left: a, top: 0, width: b - a, height: lawn.row * u, overflow: 'hidden', opacity }}>
-      <Image source={sheet} resizeMode="stretch" fadeDuration={0} style={{ position: 'absolute', left: -a, top: -lane * lawn.row * u, width: lawn.w * u, height: lawn.h * u }} />
+      <Image source={sheet} resizeMode="stretch" fadeDuration={0} style={{ position: 'absolute', left: -a, top: -lane * lawn.row * u, width: lawn.cell * COLS * u, height: lawn.row * LANES * u }} />
     </View>
   );
 }
@@ -38,7 +38,7 @@ function Held({ lane, from, to, sheet, opacity }: { lane: number; from: number; 
 const LaneGround = memo(function LaneGround({ lane, front, heat, blue, red }: { lane: number; front: number; heat: number; blue: number; red: number }) {
   const { u, lawn } = useStage();
   return (
-    <View style={{ position: 'absolute', left: 0, top: lane * lawn.row * u, width: lawn.w * u, height: lawn.row * u }}>
+    <View style={{ position: 'absolute', left: 0, top: lane * lawn.row * u, width: lawn.cell * COLS * u, height: lawn.row * u }}>
       {heat > 0.02 ? slices(front, 1).map(([a, b, k], i) => <Held key={`b${i}`} lane={lane} sheet={blue} from={a} to={b} opacity={k * heat} />) : null}
       {heat > 0.02 ? slices(front, -1).map(([a, b, k], i) => <Held key={`r${i}`} lane={lane} sheet={red} from={a} to={b} opacity={k * heat} />) : null}
     </View>
@@ -69,17 +69,26 @@ const Row = memo(function Row({ y, h, dim, shift, front, heat, lean, seconds, fr
   );
 });
 
+/** The lawn's own space, lanes running right. Upright it is turned so that they run up the screen. */
+export function Along({ children }: { children: ReactNode }) {
+  const { u, up, lawn } = useStage(), long = lawn.cell * COLS * u;
+  return <View style={{ position: 'absolute', left: 0, top: up ? long : 0, width: long, height: lawn.row * LANES * u, transformOrigin: 'top left', transform: up ? [{ rotate: '-90deg' }] : [] }}>{children}</View>;
+}
+
 export const Lawn = memo(function Lawn({ ground, weather, board }: { ground: string; weather: Weather; board: BoardId | null }) {
-  const { u, lawn } = useStage(), drawn = useQuality();
+  const { u, up, lawn } = useStage(), drawn = useQuality();
   const [lean, seconds] = WIND[weather];
   const lanes = ground.split('|').map((g) => g.split(',').map(Number));
   const { free, blue, red, blades } = board ? BOARD_ART[board] : { free: LAWN.green, blue: LAWN.blue, red: LAWN.red, blades: BLADES.green };
   const row = lawn.row * u, h = row * 0.34;
   return (
     <View pointerEvents="none" style={{ position: 'absolute', left: lawn.x * u, top: lawn.y * u, width: lawn.w * u, height: lawn.h * u, borderRadius: 6 * u, overflow: 'hidden' }}>
-      <Image source={free} resizeMode="stretch" fadeDuration={0} style={{ position: 'absolute', width: lawn.w * u, height: lawn.h * u }} />
-      {lanes.map(([front, heat], lane) => <LaneGround key={lane} lane={lane} front={front} heat={heat} blue={blue} red={red} />)}
-      {Array.from({ length: LANES * 2 }, (_, i) => {
+      <Along>
+        <Image source={free} resizeMode="stretch" fadeDuration={0} style={{ position: 'absolute', width: lawn.cell * COLS * u, height: lawn.row * LANES * u }} />
+        {lanes.map(([front, heat], lane) => <LaneGround key={lane} lane={lane} front={front} heat={heat} blue={blue} red={red} />)}
+      </Along>
+      {/* Upright only phones without a canvas come here, and those do without the blades. */}
+      {up ? null : Array.from({ length: LANES * 2 }, (_, i) => {
         const lane = i >> 1;
         if (drawn !== 'high' && !(i % 2)) return null;
         return <Row key={i} free={blades} y={row * (lane + (i % 2 ? 0.95 : 0.52)) - h} h={h} dim={i % 2 ? 1 : 0.7} shift={((i * 37) % 100) / 100} front={lanes[lane][0]} heat={lanes[lane][1]} lean={drawn === 'low' ? 0 : lean} seconds={seconds * 0.5 * (1 + ((i * 2 + lane) % 3) * 0.23)} />;

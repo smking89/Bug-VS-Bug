@@ -14,7 +14,7 @@ const START: Test = { line: 'Not tried yet' };
 const device = () => (Platform.OS === 'web' ? (navigator.userAgent.match(/(Firefox|Edg|OPR|Chrome|Safari)\/[\d]+/)?.[0] ?? 'Browser').replace('/', ' ') : `${Platform.OS === 'ios' ? 'iOS' : 'Android'} ${Platform.Version}`);
 
 export function SoundCheck({ muted, onUnmute, onClose }: { muted: boolean; onUnmute: () => void; onClose: () => void }) {
-  const { u } = useStage();
+  const { u, w } = useStage();
   const [short, setShort] = useState(START);
   const [music, setMusic] = useState(START);
   const [busy, setBusy] = useState(false);
@@ -38,7 +38,7 @@ export function SoundCheck({ muted, onUnmute, onClose }: { muted: boolean; onUnm
         : 'Heard nothing? The game is playing. Press volume up while a test plays, since media has its own volume.';
   return (
     <View accessibilityViewIsModal style={{ position: 'absolute', left: -400 * u, right: -400 * u, top: -400 * u, bottom: -400 * u, backgroundColor: '#050604d0', alignItems: 'center', justifyContent: 'center' }}>
-      <View style={{ width: 980 * u, height: (980 / SHAPE.dialog) * u }}>
+      <View style={{ width: 980 * u, height: (980 / SHAPE.dialog) * u, transform: [{ scale: Math.min(1, (w - 8) / 980) }] }}>
         <Skin art={SKIN['panel-dialog']}>
           <View style={{ flex: 1, alignItems: 'center', paddingTop: 226 * u, paddingHorizontal: 110 * u, gap: 2 * u }}>
             <T size={38} color={GOLD} shade>SOUND AND SPEED CHECK</T>

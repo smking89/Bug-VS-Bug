@@ -31,7 +31,7 @@ export function WornBadge({ worn, w }: { worn?: Worn; w: number }) {
 const ORDER = [...ALL_GEAR].sort((a, b) => (slotOf(a) === slotOf(b) ? tierOf(b) - tierOf(a) : slotOf(a) === 'weapon' ? -1 : 1));
 
 export function GearTab({ bug, top, foot, onChange }: { bug: UnitId; top: number; foot: number; /** After anything was put on, taken off or merged. */ onChange?: () => void }) {
-  const { u, w, h } = useStage();
+  const { u, w, h, up } = useStage();
   const { gear, outfit } = useSave();
   /** The slot being filled. */
   const [slot, setSlot] = useState<Slot>('weapon'), side = sideOf(slot);
@@ -40,8 +40,10 @@ export function GearTab({ bug, top, foot, onChange }: { bug: UnitId; top: number
   const seen = picked && gear[picked] && slotOf(picked) === side ? picked : outfit[bug]?.[slot] ?? mine[0] ?? null;
   const on = !!seen && outfit[bug]?.[slot] === seen;
   const canMerge = !!seen && !!nextTier(seen) && gear[seen]! >= 2;
-  const rail = 318, cols = Math.floor((w - rail - 30) / 158), cw = (w - rail - 30) / cols;
-  const slotH = Math.min(124, (h - top - foot) / 2 - 34), slotW = slotH * SHAPE.card;
+  // The four slots stand beside the list, or upright in a row above it.
+  const rail = up ? 0 : 318, cols = Math.floor((w - rail - 30) / 158), cw = (w - rail - 30) / cols;
+  const slotH = up ? ((w - 44) / 4) / SHAPE.card : Math.min(124, (h - top - foot) / 2 - 34), slotW = slotH * SHAPE.card;
+  const from = up ? top + slotH + 42 : top;
   const put = () => {
     const now = getSave();
     playSfx(on ? 'remove_bug' : slotOf(seen!) === 'weapon' ? 'equip_weapon' : 'equip_armor');
@@ -56,7 +58,7 @@ export function GearTab({ bug, top, foot, onChange }: { bug: UnitId; top: number
   };
   return (
     <>
-      <View style={{ position: 'absolute', left: 16 * u, top: top * u, width: (rail - 16) * u, height: (h - top - foot) * u, flexDirection: 'row', flexWrap: 'wrap', alignContent: 'center', justifyContent: 'center', columnGap: 6 * u, rowGap: 8 * u }}>
+      <View style={{ position: 'absolute', left: (up ? 0 : 16) * u, top: top * u, width: (up ? w : rail - 16) * u, height: (up ? from - top : h - top - foot) * u, flexDirection: 'row', flexWrap: 'wrap', alignContent: 'center', justifyContent: 'center', columnGap: 6 * u, rowGap: 8 * u }}>
         {SLOTS.map((s) => {
           const has = outfit[bug]?.[s], name = SLOT_NAME[s], on = slot === s, half = s === 'weapon2' || s === 'weapon3';
           return (
@@ -78,7 +80,7 @@ export function GearTab({ bug, top, foot, onChange }: { bug: UnitId; top: number
       </View>
       <FlatList
         key={cols} data={mine} numColumns={cols} keyExtractor={(g) => g} extraData={[seen, outfit, gear, bug]} showsVerticalScrollIndicator={false}
-        style={{ position: 'absolute', left: rail * u, right: 0, top: top * u, height: (h - top - foot) * u }}
+        style={{ position: 'absolute', left: rail * u, right: 0, top: from * u, height: (h - from - foot) * u }}
         contentContainerStyle={{ paddingHorizontal: 15 * u, paddingBottom: 12 * u }}
         ListEmptyComponent={<View style={{ alignItems: 'center', marginTop: 60 * u }}><T size={28}>{side === 'weapon' ? 'No weapons yet.' : 'No armor yet.'} Beat a boss, or look in the shop.</T></View>}
         renderItem={({ item }) => {
@@ -102,13 +104,15 @@ export function GearTab({ bug, top, foot, onChange }: { bug: UnitId; top: number
         }}
       />
       <View style={{ position: 'absolute', left: -600 * u, right: -600 * u, bottom: -300 * u, height: (foot + 300) * u, backgroundColor: '#0b0a08' }} />
-      <View style={{ position: 'absolute', left: 24 * u, right: 12 * u, bottom: 0, height: foot * u, flexDirection: 'row', alignItems: 'center', gap: 10 * u }}>
-        <View style={{ flex: 1 }}>
+      <View style={{ position: 'absolute', left: 24 * u, right: 12 * u, bottom: 0, height: foot * u, flexDirection: up ? 'column' : 'row', alignItems: up ? 'stretch' : 'center', justifyContent: 'center', gap: (up ? 2 : 10) * u }}>
+        <View style={up ? null : { flex: 1 }}>
           <T size={26} color={GOLD} shade lines={1}>{seen ? gearName(seen).toUpperCase() : SLOT_NAME[slot].toUpperCase()}</T>
           <T size={22} bold={false} lines={1}>{seen ? gearNote(seen, slot === 'weapon' || side === 'armor' ? 1 : EXTRA_WEAPON) : 'Each bug carries three weapons and one armor.'}</T>
         </View>
+        <View style={{ flexDirection: 'row', justifyContent: 'center', gap: 10 * u }}>
         {canMerge ? <Button label="Merge two" onPress={merge} w={204} size={23} art={SKIN['btn-wide-blue']} /> : null}
         {seen ? <Button label={on ? 'Take off' : 'Put on'} onPress={put} w={204} size={25} art={SKIN[on ? 'btn-wide-red' : 'btn-wide-green']} /> : null}
+        </View>
       </View>
     </>
   );
