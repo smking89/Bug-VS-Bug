@@ -127,7 +127,11 @@ export function paintField(pen: Pen, battle: Battle, fx: readonly Fx[], selected
       const beat = charging && !hasStrip(art, 'charge') ? Math.sin(now * 40) * 4 * u : 0;
       // Upright they stand off their pedestals and look up the lane, at what is coming.
       const ready = s.up && !charging, breath = ready ? Math.sin(now * 2 + g.lane) : 0;
-      bug(pen, ready ? { ...art, still: art.running ?? art.still, idle: undefined } : art, charging ? 'charge' : 'idle', charging ? now - g.startedAt : now, gs, { x: left + gs / 2, y: top + gs / 2 + beat + breath * 2 * u, rot: s.up ? TURN - 0.4 + breath * 0.02 : charging ? 0.105 : 0, sx: charging ? 1.2 : 1, sy: charging ? 1.2 : 1 }, -gs / 2, -gs / 2);
+      const at: Place = { x: left + gs / 2, y: top + gs / 2 + beat + breath * 2 * u, rot: s.up ? TURN - 0.4 + breath * 0.02 : charging ? 0.105 : 0, sx: charging ? 1.2 : 1, sy: charging ? 1.2 : 1 }, clock = ready ? 0 : charging ? now - g.startedAt : now;
+      const dress: Dress = { skins: getSave().dressed, now, night: battle.night }, pose: Pose = ready || charging ? 'charge' : 'idle';
+      wornGear(pen, 'apex', art, pose, clock, gs, at, -gs / 2, g.gear, false, false, true, dress);
+      bug(pen, ready ? { ...art, still: art.running ?? art.still, idle: undefined } : art, charging ? 'charge' : 'idle', charging ? now - g.startedAt : now, gs, at, -gs / 2, -gs / 2);
+      wornGear(pen, 'apex', art, pose, clock, gs, at, -gs / 2, g.gear, false, false, false, dress);
     } });
   }
 
@@ -295,12 +299,13 @@ export function paintClash(pen: Pen, clash: Clash, fx: readonly Fx[], s: Stage) 
     pen.key(`f${f.key}`);
     shadow(pen, left, top, size);
     const at = facing(s, { x: p.left - dir * (s.up ? kick * 0.3 : kick) + dir * hurt * 7 * u + (stunned ? Math.sin(now * 60) * 2 * u : 0), y: top + size - (s.up ? -dir * kick * 0.9 : 0) - step * 6 * u, sx: (red ? -1 : 1) * grow, sy: grow }, size);
-    if (!beast) wornGear(pen, formName(id, f.level), art, attacking ? 'attack' : 'idle', clock, size, at, -size, f.gear, false, false, true, dress);
+    const form = beast ? 'apex' : formName(id, f.level), shown = beast && pose === 'charge' ? 'charge' : attacking ? 'attack' : 'idle';
+    wornGear(pen, form, art, shown, clock, size, at, -size, f.gear, false, false, true, dress);
     bug(pen, art, pose, clock, size, at, -size / 2, -size, {
       flash: now - f.hitAt < 0.05 || (f.level > 1 && age < 0.12), wash: f.turnedUntil !== undefined ? '#b34dff' : f.poisonUntil > now ? '#7dff2a' : f.slowUntil > now ? '#9fd8ff' : undefined,
       rim: red ? '#ff2a1c' : undefined,
     });
-    if (!beast) wornGear(pen, formName(id, f.level), art, attacking ? 'attack' : 'idle', clock, size, at, -size, f.gear, false, false, false, dress);
+    wornGear(pen, form, art, shown, clock, size, at, -size, f.gear, false, false, false, dress);
     health(pen, left, top, size, f.hp / f.maxHp, red ? '#e8382a' : '#5fd04a', u, true);
   } });
   for (const shot of clash.shots) layers.push({ z: depth(shot.lane, shot.x, 0.7), draw: () => {

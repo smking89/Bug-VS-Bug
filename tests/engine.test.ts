@@ -1,4 +1,4 @@
-import { better, equip, fitted, mergeGear, refit } from '../src/game/gear';
+import { chargeOf, moveGear, type Outfit, roomFor, better, equip, fitted, mergeGear, refit } from '../src/game/gear';
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { BugId, BUGS, COLS, formOf, GUARDIAN_IDS, type GuardianId, GUARDIANS, HYBRIDS, isHybrid, LANES, LEVEL_POWER, NECTAR, type Power, RECIPES, TEAM_SIZE, UNIT_ORDER, UNITS, type EnemyId, UnitId } from '../src/game/data';
@@ -643,15 +643,42 @@ test('an old save keeps its team as the first layout', () => {
   assert.deepEqual(t.outfit, { spitter: { armor: 'helmet-2' } });
 });
 
-test('three weapons and an armor: the extra ones count for half, and none is worn twice', () => {
+test('several weapons and armor: the extra ones count for half, and none is worn twice', () => {
   const one = fitted('spitter', 1, { weapon: 'scythe-5' }), all = fitted('spitter', 1, { weapon: 'scythe-5', weapon2: 'scythe-5', weapon3: 'dagger-5', armor: 'shell-5' }), base = formOf('spitter', 1);
   assert.ok(Math.abs(all.damage - one.damage * 1.275) < 1e-6);
   assert.ok(Math.abs(all.every - base.every / 1.2) < 1e-6);
   assert.equal(all.hp, base.hp * 2);
+  assert.ok(Math.abs(fitted('spitter', 1, { armor: 'shell-5', armor2: 'shell-5' }).hp - base.hp * 3) <= 1, 'a second shell adds half');
   let out = equip({}, { 'lance-1': 1, 'shell-1': 1 }, 'spitter', 'lance-1', 'weapon3');
   assert.deepEqual(out, { spitter: { weapon3: 'lance-1' } });
   out = equip(out, { 'lance-1': 1 }, 'spitter', 'lance-1', 'weapon');
   assert.deepEqual(out, { spitter: { weapon: 'lance-1' } });
   assert.equal(equip(out, { 'lance-1': 1, 'shell-1': 1 }, 'spitter', 'shell-1', 'weapon2'), out);
-  assert.deepEqual(better({ weapon: 'lance-1', weapon2: 'dagger-3' }, { weapon: 'scythe-2', weapon2: 'cannon-1', armor: 'shell-1' }), { weapon: 'dagger-3', weapon2: 'scythe-2', weapon3: 'lance-1', armor: 'shell-1' });
+  assert.deepEqual(better({ weapon: 'lance-1', weapon2: 'dagger-3' }, { weapon: 'scythe-2', weapon2: 'cannon-1', armor: 'shell-1' }), { weapon: 'dagger-3', weapon2: 'scythe-2', weapon3: 'lance-1', weapon4: 'cannon-1', armor: 'shell-1' });
+});
+test('dragging between slots trades places, and new things go to an empty slot first', () => {
+  const on: Outfit = { spitter: { weapon: 'lance-1', weapon4: 'dagger-3', armor: 'shell-1' } };
+  assert.deepEqual(moveGear(on, 'spitter', 'weapon', 'weapon4').spitter, { weapon: 'dagger-3', weapon4: 'lance-1', armor: 'shell-1' });
+  assert.deepEqual(moveGear(on, 'spitter', 'armor', 'armor2').spitter, { weapon: 'lance-1', weapon4: 'dagger-3', armor2: 'shell-1' });
+  assert.equal(moveGear(on, 'spitter', 'weapon', 'armor'), on);
+  assert.equal(roomFor(on.spitter, 'scythe-1'), 'weapon2');
+  assert.equal(roomFor(on.spitter, 'helmet-1'), 'armor2');
+  assert.equal(roomFor(undefined, 'helmet-1'), 'armor');
+});
+test('an Apex Guardian charges harder with gear on, and keeps it in a save', () => {
+  const charge = (outfit: Outfit) => {
+    const b = new Battle('campaign', 6, undefined, undefined, undefined, ['steel', 'frost', 'moss', 'violet', 'magma'], outfit);
+    b.nectar = 9000; b.place('rhino-beetle', 1, 5);
+    b.startWave(); b.spawns = [{ at: 0, id: 'armored-rhino', lane: 0 }, { at: 0, id: 'armored-rhino', lane: 1 }, { at: 1e9, id: 'fly', lane: 4 }];
+    b.step(DT);
+    const [runner, beside] = b.enemies;
+    beside.x = 3; runner.x = 0.01;
+    for (let i = 0; i < 40 && b.guardians[0].state === 'ready'; i++) b.step(DT);
+    assert.notEqual(b.guardians[0].state, 'ready');
+    return { lost: beside.maxHp - beside.hp, x: beside.x, stun: (beside.stunUntil ?? 0) - b.time, blocked: b.units[0].blocked ?? 0 };
+  };
+  const bare = charge({}), armed = charge({ steel: { weapon: 'cannon-5', weapon2: 'lance-5', armor: 'helmet-5', armor2: 'shield-5' } });
+  assert.ok(armed.lost >= bare.lost + 255 && armed.x > bare.x + 0.8 && armed.stun > 3 && armed.blocked === -5, JSON.stringify(armed));
+  assert.deepEqual(clean({ gear: { 'lance-2': 1 }, layouts: [{ name: 'A', outfit: { gold: { weapon4: 'lance-2' } } }] }).outfit, { gold: { weapon4: 'lance-2' } });
+  assert.deepEqual(chargeOf(), { damage: 0, poison: 0, push: 0, boss: 0, stun: 0, mends: 0, blocks: 0 });
 });

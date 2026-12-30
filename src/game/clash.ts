@@ -1,8 +1,8 @@
 // Team deathmatch: two teams send bugs at each other from both ends of the lawn. No React, no clock: call step(dt).
 // The player's side is called blue here, as on the lawn, and is shown in green.
 import { countBeaten, type Fame, together, warmUp } from './gearskins';
-import { isComing, running, type BugDef, type BugId, COLS, formOf, type GuardianId, isHybrid, LANES, maxStage, RECIPES, SHOT_SPEED, STARTER_GUARD, UNIT_ORDER, type UnitId, UNITS, windupOf, type Power, POWER_GIFTS, type PowerId } from './data';
-import { better, fitted, type Outfit, type Worn } from './gear';
+import { isComing, running, type BugDef, type BugId, COLS, formOf, GUARDIAN_IDS, type GuardianId, isHybrid, LANES, maxStage, RECIPES, SHOT_SPEED, STARTER_GUARD, UNIT_ORDER, type UnitId, UNITS, windupOf, type Power, POWER_GIFTS, type PowerId } from './data';
+import { better, fit, fitted, type Outfit, type Worn } from './gear';
 import type { GameEvent, Ground } from './engine';
 import { matchup, type Weather } from './types';
 
@@ -36,7 +36,7 @@ export interface ClashShot { key: number; by?: number; side: Side; from: BugId; 
 export type ClashEvent = GameEvent & { side?: Side } | { type: 'score'; side: Side; points: number; lane: number; x: number } | { type: 'offer'; side: Side } | { type: 'breach'; side: Side; lane: number } | { type: 'double' } | { type: 'match-point'; side: Side } | { type: 'clash-over'; winner: Side };
 
 const BEAST: BugDef = { ...UNITS['rhino-beetle'], name: 'Apex Guardian', hp: 3600, damage: 130, every: 1.4, range: 0.9, shot: undefined, regen: undefined, types: [] };
-export const defOf = (f: { id: Fighter['id']; level: number; gear?: Worn }): BugDef & { share?: number } => (f.id === 'guardian' ? BEAST : fitted(f.id, f.level, f.gear));
+export const defOf = (f: { id: Fighter['id']; level: number; gear?: Worn }): BugDef & { share?: number } => (f.id === 'guardian' ? fit(BEAST, 'apex', f.gear) : fitted(f.id, f.level, f.gear));
 /** What beating this bug is worth. */
 export const worth = (f: { id: Fighter['id']; level: number }) => (f.id === 'guardian' ? CLASH.guardianPoints : isHybrid(f.id) ? 2 + f.level : f.level);
 const paceOf = (def: BugDef) => Math.max(0.32, Math.min(0.75, 0.85 - def.hp / 2600));
@@ -70,7 +70,7 @@ export class Clash {
   private seed: number;
   private pointCalled = false;
 
-  constructor(readonly teams: Record<Side, UnitId[]>, seed = Date.now(), readonly difficulty: Difficulty = 'normal', private readonly bot: Partial<Record<Side, Difficulty>> = { red: difficulty }, private readonly outfits: Record<Side, Outfit> = { blue: {}, red: {} }) { this.seed = seed >>> 0; }
+  constructor(readonly teams: Record<Side, UnitId[]>, seed = Date.now(), readonly difficulty: Difficulty = 'normal', private readonly bot: Partial<Record<Side, Difficulty>> = { red: difficulty }, private readonly outfits: Record<Side, Outfit> = { blue: {}, red: {} }, private readonly guards: Record<Side, GuardianId[]> = { blue: STARTER_GUARD, red: STARTER_GUARD }) { this.seed = seed >>> 0; }
 
   powerOn(side: Side, id: PowerId) { return this.active[side][id]?.tier ?? 0; }
   /** Bugs whose movement should be ready: both teams, what is out there, and what it could become. */
@@ -99,9 +99,9 @@ export class Clash {
     this.nectar[side] -= cost;
     if (beast) this.guardianUsed[side] = true; else this.ready[side][id] = this.time + UNITS[id].recharge * 0.5;
     const x = side === 'blue' ? 0.35 : COLS - 0.35;
-    const gear = beast ? undefined : this.outfits[side][id], hp = defOf({ id, level: 1, gear }).hp;
-    this.fighters.push({ key: this.nextKey++, side, id, guardian: beast ? STARTER_GUARD[lane] : undefined, level: 1, gear, lane, x, hp, maxHp: hp, cost, cooldown: 0.5, bornAt: this.time, attackAt: -9, hitAt: -9, strikeAt: null, walking: true, slowUntil: 0, slowFactor: 1, poisonUntil: 0, poisonRate: 0 });
-    this.events.push(beast ? { type: 'guardian', lane, side, id: STARTER_GUARD[lane] } : { type: 'place', unit: id, lane, x, side });
+    const who = beast ? this.guards[side][lane] : id, gear = this.outfits[side][who], hp = defOf({ id, level: 1, gear }).hp;
+    this.fighters.push({ key: this.nextKey++, side, id, guardian: beast ? who as GuardianId : undefined, level: 1, gear, lane, x, hp, maxHp: hp, cost, cooldown: 0.5, bornAt: this.time, attackAt: -9, hitAt: -9, strikeAt: null, walking: true, slowUntil: 0, slowFactor: 1, poisonUntil: 0, poisonRate: 0 });
+    this.events.push(beast ? { type: 'guardian', lane, side, id: who as GuardianId } : { type: 'place', unit: id, lane, x, side });
     return 'ok';
   }
 
@@ -388,8 +388,13 @@ export function rivalTeam(random = Math.random): UnitId[] {
   const last = random() < 0.6 ? 'nectar-firefly' : tough[2];
   return [...new Set([...team, last])];
 }
+/** Five Guardians for the other team. */
+export function rivalGuard(random = Math.random): GuardianId[] {
+  const pool = [...GUARDIAN_IDS];
+  return STARTER_GUARD.map(() => pool.splice(Math.floor(random() * pool.length), 1)[0]);
+}
 /** The other team wears gear as good as the player's, on bugs of its own choosing. */
-export function rivalOutfit(team: UnitId[], player: UnitId[], outfit: Outfit): Outfit {
+export function rivalOutfit(team: UnitId[], player: UnitId[], outfit: Outfit, guard: GuardianId[] = [], ours: GuardianId[] = []): Outfit {
   const worn = player.map((id) => outfit[id]).filter((w): w is Worn => !!w);
-  return Object.fromEntries(worn.slice(0, team.length).map((w, i) => [team[i], w]));
+  return { ...Object.fromEntries(worn.slice(0, team.length).map((w, i) => [team[i], w])), ...Object.fromEntries(guard.flatMap((id, i) => (outfit[ours[i]] ? [[id, outfit[ours[i]]]] : []))) };
 }

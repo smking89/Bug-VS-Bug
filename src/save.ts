@@ -67,7 +67,7 @@ export function clean(raw: unknown): Save {
   // Saves from before layouts have one team, which becomes the first.
   const kept = (Array.isArray(from.layouts) && from.layouts.length ? from.layouts : [{ name: '', team: from.team, guard: from.guard, outfit: {} }]).slice(0, LAYOUTS_MAX);
   const layouts: Layout<GuardianId>[] = [];
-  for (const l of kept) layouts.push({ name: cleanName(l?.name, LAYOUT_NAME_MAX).trim() || freshName(layouts.map((x) => x.name)), team: sixOf(l?.team), guard: fiveOf(l?.guard), outfit: affordable(Object.fromEntries(Object.entries(l?.outfit && typeof l.outfit === 'object' ? l.outfit : {}).filter(([b]) => knows(UNITS, b))), gear) });
+  for (const l of kept) layouts.push({ name: cleanName(l?.name, LAYOUT_NAME_MAX).trim() || freshName(layouts.map((x) => x.name)), team: sixOf(l?.team), guard: fiveOf(l?.guard), outfit: affordable(Object.fromEntries(Object.entries(l?.outfit && typeof l.outfit === 'object' ? l.outfit : {}).filter(([b]) => knows(UNITS, b) || GUARDIAN_IDS.includes(b as GuardianId))), gear) });
   const layout = Number.isInteger(from.layout) && layouts[from.layout!] ? from.layout! : 0, { team, guard, outfit } = layouts[layout];
   const lessons = Number.isInteger(from.lessons) ? Math.max(0, Math.min(LESSONS.length, from.lessons!)) : 0;
   const coins = typeof from.coins === 'number' && from.coins >= 0 ? Math.floor(Math.min(from.coins, 1e9)) : START_COINS;

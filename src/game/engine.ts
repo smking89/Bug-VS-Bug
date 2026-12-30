@@ -6,7 +6,7 @@ import {
 import { countBeaten, type Fame, together, warmUp } from './gearskins';
 import { NIGHT_EVERY, LEVEL_POWER, running } from './data';
 import { other, tuned } from './tuned';
-import { better, canWear, fitted, type Gear, type Outfit, type Worn, GEAR_KINDS, FIND_EVERY } from './gear';
+import { better, canWear, chargeOf, fitted, type Gear, type Outfit, type Worn, GEAR_KINDS, FIND_EVERY } from './gear';
 import type { Lesson } from './lessons';
 import { comboOf } from './combos';
 import type { Group, Level } from './campaign';
@@ -77,7 +77,7 @@ export interface Shot { key: number; /** The bug that fired it. */ by?: number; 
   vx?: number; vy?: number }
 /** Who holds a lane. `front` is where our ground ends, in tiles; `heat` is how strongly it is held, 0 to 1. */
 export interface Ground { front: number; heat: number; side: 'blue' | 'red' | null }
-export interface Guardian { id: GuardianId; lane: number; x: number; state: 'ready' | 'charging' | 'spent'; startedAt: number; charges?: number }
+export interface Guardian { id: GuardianId; lane: number; x: number; state: 'ready' | 'charging' | 'spent'; startedAt: number; charges?: number; gear?: Worn }
 
 /** What only some bugs can do: a hit that counts twice, a freeze, a broken freeze, eating an enemy whole, a shaken lawn, a lightning storm,
  * a sprung trap, armor torn off, shared health, a new soldier, a puddle, a beam down the lane, a cut across lanes. */
@@ -203,7 +203,7 @@ export class Battle {
 
   constructor(mode: Mode = 'campaign', seed = Date.now(), team: UnitId[] = STARTER_TEAM, private readonly lesson?: Lesson, powers: Power[] = [{ id: 'auto-merge', tier: 1 }], guard: GuardianId[] = STARTER_GUARD, private outfit: Outfit = {}, readonly level?: Level) {
     if (lesson) this.outfit = {};
-    this.guardians.forEach((g, i) => { g.id = guard[i] ?? g.id; g.charges = GUARDIANS[g.id].again ? 2 : 1; });
+    this.guardians.forEach((g, i) => { g.id = guard[i] ?? g.id; g.gear = this.outfit[g.id]; g.charges = GUARDIANS[g.id].again ? 2 : 1; });
     this.team = [...(lesson?.team ?? team)];
     this.mode = mode;
     this.lastWave = lesson ? lesson.waves.length : level ? level.waves.length : mode === 'campaign' ? CAMPAIGN_WAVES : mode === 'zombie' ? ZOMBIES.waves : null;
@@ -280,6 +280,7 @@ export class Battle {
   wear(outfit: Outfit) {
     if (this.lesson) return;
     this.outfit = outfit;
+    for (const g of this.guardians) g.gear = outfit[g.id];
     for (const u of this.units) if (canWear(u.id)) {
       const share = u.hp / u.maxHp;
       u.gear = outfit[u.id];
@@ -820,7 +821,7 @@ export class Battle {
       for (const e of this.enemies) {
         if (e.lane !== g.lane || e.x > g.x + 0.6 || e.hp <= 0) continue;
         // A boss is too big to trample, but it is thrown back and badly hurt.
-        if (isBoss(e.id)) { if (e.x < COLS - 2) { e.hp -= e.maxHp * 0.35; e.x = COLS - 0.5; e.hitAt = this.time; e.biteAt = null; this.stopCharge(e); } } else e.hp = 0;
+        if (isBoss(e.id)) { if (e.x < COLS - 2) { e.hp -= e.maxHp * 0.35 * (1 + chargeOf(g.gear).boss); e.x = COLS - 0.5; e.hitAt = this.time; e.biteAt = null; this.stopCharge(e); } } else e.hp = 0;
       }
       if (g.x > COLS + 1) {
         g.charges = (g.charges ?? 1) - 1;
@@ -832,7 +833,12 @@ export class Battle {
 
   /** What a Guardian does besides trampling its lane. */
   private gift(g: Guardian) {
-    const d = GUARDIANS[g.id];
+    const own = GUARDIANS[g.id], more = chargeOf(g.gear);
+    this.give(g, own);
+    this.give(g, more);
+    if (more.blocks) for (const u of this.units) if (Math.abs(u.lane - g.lane) <= 1) u.blocked = (u.blocked ?? 0) - more.blocks;
+  }
+  private give(g: Guardian, d: { nectar?: number; mends?: number; damage?: number; stun?: number; slow?: number; push?: number; poison?: number; all?: boolean }) {
     if (d.nectar) this.earn(d.nectar);
     const near = (lane: number) => d.all || Math.abs(lane - g.lane) <= 1;
     if (d.mends) for (const u of this.units) if (near(u.lane)) u.hp = Math.min(u.maxHp, u.hp + u.maxHp * d.mends);
@@ -842,7 +848,7 @@ export class Battle {
       if (d.stun) this.hold(e, d.stun);
       if (d.slow) { e.slowUntil = this.time + d.slow; e.slowFactor = 0.4; }
       if (d.push) e.x = Math.min(COLS + 0.3, e.x + d.push * (isBoss(e.id) ? 0.3 : 1));
-      if (d.poison) { e.poisonUntil = this.time + 6; e.poisonRate = d.poison; }
+      if (d.poison) { e.poisonRate = Math.max(e.poisonUntil > this.time ? e.poisonRate : 0, d.poison); e.poisonUntil = this.time + 6; }
     }
   }
 

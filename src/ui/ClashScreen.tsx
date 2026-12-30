@@ -4,7 +4,7 @@ import { Animated, AppState, Image, Pressable, View } from 'react-native';
 import { pauseMusic, setMusic } from '../../assets/music';
 import { type BurstId, burstOf, madeOf, SKIN } from '../art';
 import { attackSound, playSfx, setAmbience, soundFor, warmSfx } from '../audio/sfx';
-import { Clash, CLASH, type ClashEvent, DIFFICULTIES, DIFFICULTY, type Difficulty, LOST_COINS, rivalOutfit, rivalTeam } from '../game/clash';
+import { Clash, CLASH, type ClashEvent, DIFFICULTIES, DIFFICULTY, type Difficulty, LOST_COINS, rivalGuard, rivalOutfit, rivalTeam } from '../game/clash';
 import { COLS, formOf, LANES, POWER_IDS, POWERS, UNITS, type UnitId } from '../game/data';
 import type { GameEvent } from '../game/engine';
 import { addCoins, getSave, useSave } from '../save';
@@ -64,7 +64,7 @@ function Choice({ d, onPress }: { d: Difficulty; onPress: () => void }) {
 
 function Match({ level, team, onRestart, onQuit }: { level: Difficulty; team: UnitId[]; onRestart: () => void; onQuit: () => void }) {
   const stage = useStage(), { u, w, h, up = false, lawn } = stage;
-  const [clash] = useState(() => { const red = rivalTeam(), { outfit } = getSave(); return new Clash({ blue: team, red }, undefined, level, { red: level }, { blue: outfit, red: rivalOutfit(red, team, outfit) }); });
+  const [clash] = useState(() => { const red = rivalTeam(), guard = rivalGuard(), { outfit, guard: ours } = getSave(); return new Clash({ blue: team, red }, undefined, level, { red: level }, { blue: outfit, red: rivalOutfit(red, team, outfit, guard, ours) }, { blue: ours, red: guard }); });
   useState(() => (globalThis as { benchClash?: (c: Clash) => void }).benchClash?.(clash));
   const { settings } = useSave();
   const [, redraw] = useState(0);
