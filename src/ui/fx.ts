@@ -1,0 +1,37 @@
+// Everything that flashes, flies or splashes. Each effect is a record of what happened and
+// when; its picture is worked out from the battle clock, so nothing here keeps state.
+// paint.ts draws them.
+import { BURST_ART, type BurstId, type DEBRIS } from '../art';
+import type { BugId, EnemyId } from '../game/data';
+
+interface At {
+  at: number; lane: number; x: number;
+  /** Happens where this bug's shots leave it, instead of at its middle. */
+  muzzle?: { id: BugId; level: number };
+}
+export type Fx = At & (
+  /** A painted effect, played once. Muzzle blasts start at the bug's muzzle and point right. */
+  | { kind: 'burst'; art: BurstId; scale?: number }
+  | { kind: 'text'; text: string; color: string }
+  /** Pieces of shell flying off. */
+  | { kind: 'bits'; seed: number; n: number; of: keyof typeof DEBRIS; power: number }
+  | { kind: 'ring'; color: string; size: number }
+  | { kind: 'flyer'; id: BugId; level: number; toLane: number; toX: number }
+  | { kind: 'coin' }
+  /** A glowing crack along a whole lane. */
+  | { kind: 'crack' }
+  | { kind: 'enemy-corpse'; id: EnemyId; trampled: boolean }
+  | { kind: 'unit-corpse'; id: BugId; level: number }
+);
+export const FX_LIFE: Record<Fx['kind'], number> = {
+  burst: 0.4, text: 0.9, bits: 0.85, ring: 0.35, flyer: 0.22, coin: 0.7, crack: 1.5, 'enemy-corpse': 0.9, 'unit-corpse': 0.9,
+};
+/** How long an effect lasts. A painted one lasts as long as its frames. */
+export const lifeOf = (f: Fx) => (f.kind === 'burst' ? BURST_ART[f.art].frames / BURST_ART[f.art].fps : FX_LIFE[f.kind]);
+/** Painted standing on the ground, so they are drawn on the lane instead of around the bug's middle. */
+export const GROUNDED: BurstId[] = ['dust', 'land', 'evolve', 'death-enemy', 'death-unit', 'impact-glow-scorpion', 'impact-crystal-scorpion', 'impact-twin-bombard'];
+export const SHELL: Record<EnemyId, keyof typeof DEBRIS> = {
+  fly: 'red', 'crimson-hornet': 'red', 'stag-beetle': 'red', 'shield-termite': 'gold', 'black-widow': 'red', 'armored-rhino': 'gold',
+};
+
+export const noise = (n: number) => { const v = Math.sin(n * 127.1) * 43758.5453; return v - Math.floor(v); };

@@ -1,13 +1,13 @@
 // The ground: grass that sways in the wind and changes color with who holds each lane.
-import { memo, ReactNode, useEffect, useState } from 'react';
-import { Animated, Easing, Image, Platform, View } from 'react-native';
+import { memo, ReactNode } from 'react';
+import { Image, View } from 'react-native';
 import { BLADES, GUST, LAWN } from '../art';
 import { COLS, LANES } from '../game/data';
 import type { Ground } from '../game/engine';
 import type { Weather } from '../game/types';
+import { Slide, Sway } from './motion';
 import { useStage } from './stage';
 
-const native = Platform.OS !== 'web';
 /** How hard the wind blows: lean in degrees, and seconds per sway. */
 const WIND: Record<Weather, [number, number]> = {
   clear: [9, 2.6], fog: [5, 3.6], heatwave: [6, 3.4], rain: [13, 1.7], 'toxic-rain': [13, 1.8], thunderstorm: [20, 1.1], sandstorm: [24, 0.9], blizzard: [20, 1.1],
@@ -24,8 +24,6 @@ const slices = (front: number, side: 1 | -1): [number, number, number][] => {
   }
   return out;
 };
-// Keeps each moving piece on its own layer in a browser, so moving it doesn't repaint the lawn.
-const LAYER = (native ? null : { willChange: 'transform' }) as object | null;
 const SHEETS = { blue: LAWN.blue, red: LAWN.red };
 
 /** Part of a lane, cut from the painted lawn that belongs to one side. */
@@ -51,7 +49,7 @@ const LaneGround = memo(function LaneGround({ lane, front, heat }: { lane: numbe
 });
 
 /** One row of blades across a lane, in the color of whoever holds the ground under it. */
-const Row = memo(function Row({ y, h, dim, shift, front, heat, lean }: { y: number; h: number; dim: number; shift: number; front: number; heat: number; lean: Animated.AnimatedInterpolation<string> }) {
+const Row = memo(function Row({ y, h, dim, shift, front, heat, lean, seconds }: { y: number; h: number; dim: number; shift: number; front: number; heat: number; lean: number; seconds: number }) {
   const { u, lawn } = useStage();
   const w = lawn.w * u, tile = h * 8;
   const strip = (side: keyof typeof BLADES, from: number, to: number, opacity: number): ReactNode => {
@@ -66,29 +64,17 @@ const Row = memo(function Row({ y, h, dim, shift, front, heat, lean }: { y: numb
     );
   };
   return (
-    <Animated.View style={{ position: 'absolute', left: 0, top: y, width: w, height: h, opacity: dim, transformOrigin: 'bottom', transform: [{ skewX: lean }], ...LAYER }}>
+    <Sway from={lean * 0.45} to={-lean} seconds={seconds} style={{ position: 'absolute', left: 0, top: y, width: w, height: h, opacity: dim, transformOrigin: 'bottom' }}>
       {strip('green', 0, COLS, heat > 0.98 ? 0 : 1)}
       {strip('blue', 0, front, heat)}
       {strip('red', front, COLS, heat)}
-    </Animated.View>
+    </Sway>
   );
 });
 
 export const Lawn = memo(function Lawn({ ground, weather }: { ground: string; weather: Weather }) {
   const { u, lawn } = useStage();
-  const [sways] = useState(() => [0, 1, 2].map(() => new Animated.Value(0)));
-  const [gust] = useState(() => new Animated.Value(0));
   const [lean, seconds] = WIND[weather];
-  useEffect(() => {
-    // Three rhythms shared between the rows, so neighbors never move together.
-    const runs = sways.map((v, i) => {
-      const half = (toValue: number) => Animated.timing(v, { toValue, duration: seconds * 500 * (1 + i * 0.23), easing: Easing.inOut(Easing.sin), useNativeDriver: native });
-      return Animated.loop(Animated.sequence([half(1), half(0)]));
-    });
-    runs.push(Animated.loop(Animated.timing(gust, { toValue: 1, duration: seconds * 2200, easing: Easing.linear, useNativeDriver: native })));
-    runs.forEach((r) => r.start());
-    return () => runs.forEach((r) => r.stop());
-  }, [sways, gust, seconds]);
   const lanes = ground.split('|').map((g) => g.split(',').map(Number));
   const row = lawn.row * u, h = row * 0.34;
   return (
@@ -97,12 +83,11 @@ export const Lawn = memo(function Lawn({ ground, weather }: { ground: string; we
       {lanes.map(([front, heat], lane) => <LaneGround key={lane} lane={lane} front={front} heat={heat} />)}
       {Array.from({ length: LANES * 2 }, (_, i) => {
         const lane = i >> 1;
-        const swing = sways[(i * 2 + lane) % 3].interpolate({ inputRange: [0, 1], outputRange: [`${lean * 0.45}deg`, `${-lean}deg`] });
-        return <Row key={i} y={row * (lane + (i % 2 ? 0.95 : 0.52)) - h} h={h} dim={i % 2 ? 1 : 0.7} shift={((i * 37) % 100) / 100} front={lanes[lane][0]} heat={lanes[lane][1]} lean={swing} />;
+        return <Row key={i} y={row * (lane + (i % 2 ? 0.95 : 0.52)) - h} h={h} dim={i % 2 ? 1 : 0.7} shift={((i * 37) % 100) / 100} front={lanes[lane][0]} heat={lanes[lane][1]} lean={lean} seconds={seconds * 0.5 * (1 + ((i * 2 + lane) % 3) * 0.23)} />;
       })}
-      <Animated.View style={{ position: 'absolute', top: 0, left: 0, width: lawn.w * 0.4 * u, height: lawn.h * u, opacity: 0.3, ...LAYER, transform: [{ translateX: gust.interpolate({ inputRange: [0, 1], outputRange: [lawn.w * -0.5 * u, lawn.w * 1.6 * u] }) }, { skewX: '-18deg' }] }}>
-        <Image source={GUST} resizeMode="stretch" style={{ width: '100%', height: '100%' }} />
-      </Animated.View>
+      <View style={{ position: 'absolute', top: 0, left: lawn.w * -0.5 * u, width: lawn.w * 0.4 * u, height: lawn.h * u, opacity: 0.3, transform: [{ skewX: '-18deg' }] }}>
+        <Slide x={lawn.w * 2.1 * u} y={0} seconds={seconds * 2.2}><Image source={GUST} resizeMode="stretch" style={{ width: lawn.w * 0.4 * u, height: lawn.h * u }} /></Slide>
+      </View>
     </View>
   );
 });

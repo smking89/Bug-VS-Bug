@@ -1,12 +1,12 @@
 import { Fragment, memo } from 'react';
-import { Image, View } from 'react-native';
+import { Image, Platform, View } from 'react-native';
 import { Art, wornArt, ENEMY_ART, LATER, Pose, Strip, STRIPS, stripsOf } from '../art';
 
 import type { BugId, EnemyId } from '../game/data';
 /** How far down its frame a bug's feet are. */
-const GROUND = 0.94;
+export const GROUND = 0.94;
 /** Sheets that have finished loading. Until then the bug shows its still picture instead of a gap. */
-const ready = new Set<Strip['sheet']>();
+export const loaded = new Set<Strip['sheet']>();
 
 /** Where shots leave a bug drawn at this size: sideways from its middle, and up from the ground. */
 export function muzzleOf(art: Art, size: number) {
@@ -18,13 +18,18 @@ export function muzzleOf(art: Art, size: number) {
 
 export const hasStrip = (art: Art, pose: Pose) => !!art[pose];
 
+/** Which frame of a strip shows after this many seconds. */
+export const frameOf = (strip: Strip, clock: number, once?: boolean) => {
+  const n = Math.max(0, Math.floor(clock * strip.fps));
+  return once ? Math.min(strip.frames - 1, n) : n % strip.frames;
+};
+
 export function StripView({ strip, clock, size, height, once, tint }: { strip: Strip; clock: number; size: number; /** For frames that aren't square. */ height?: number; once?: boolean; tint?: string }) {
   const py = Math.round(height ?? size);
   const px = Math.round(size); // whole pixels, so a neighboring frame never bleeds in
   const cols = strip.cols ?? strip.frames;
   const rows = Math.ceil(strip.frames / cols);
-  const n = Math.max(0, Math.floor(clock * strip.fps));
-  const frame = once ? Math.min(strip.frames - 1, n) : n % strip.frames;
+  const frame = frameOf(strip, clock, once);
   return (
     <View style={{ width: px, height: py, overflow: 'hidden' }}>
       <Image
@@ -54,7 +59,7 @@ export function Sprite({ art, pose, clock, size, once, flash, glow, glowSize = 1
   const still = pose === 'charge' && art.running ? art.running : art.still;
   // Frames with extra room around the bug are drawn larger, with the feet kept on the ground line.
   const d = Math.round(size / (strip?.scale ?? 1));
-  const draw = (tint?: string) => strip && ready.has(strip.sheet)
+  const draw = (tint?: string) => strip && loaded.has(strip.sheet)
     ? <View style={{ width: size, height: size }}><View style={{ position: 'absolute', left: (size - d) / 2, top: (size - d) * GROUND }}><StripView strip={strip} clock={clock} size={d} once={once} tint={tint} /></View></View>
     : <Image source={still} style={{ width: size, height: size, tintColor: tint }} resizeMode="contain" fadeDuration={0} />;
   const over = flash ? '#fff' : wash;
@@ -80,13 +85,13 @@ export const Prewarm = memo(function Prewarm() {
   return (
     <View pointerEvents="none" style={{ position: 'absolute', width: 1, height: 1, overflow: 'hidden', opacity: 0.01 }}>
       {LATER.map((s, i) => <Image key={`s${i}`} source={s} fadeDuration={0} style={{ position: 'absolute', width: 1, height: 1 }} />)}
-      {STRIPS.map(tiny)}
+      {Platform.OS === 'web' ? null : STRIPS.map(tiny)}
     </View>
   );
 });
 
 const tiny = (s: Strip, i: number) => (
-  <Image key={i} source={s.sheet} onLoad={() => ready.add(s.sheet)} resizeMethod="scale" fadeDuration={0} style={{ position: 'absolute', width: s.cols ?? s.frames, height: Math.ceil(s.frames / (s.cols ?? s.frames)) }} />
+  <Image key={i} source={s.sheet} onLoad={() => loaded.add(s.sheet)} resizeMethod="scale" fadeDuration={0} style={{ position: 'absolute', width: s.cols ?? s.frames, height: Math.ceil(s.frames / (s.cols ?? s.frames)) }} />
 );
 
 /** Loads the movement of every bug on the lawn or about to be. `forms` looks like "spitter:2,scorpwasp:1,fly". */

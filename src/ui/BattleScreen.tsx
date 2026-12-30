@@ -1,9 +1,9 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
-import { AppState, Image, ImageSourcePropType, Pressable, View } from 'react-native';
+import { memo, useCallback, useEffect, useRef, useState } from 'react';
+import { Animated, AppState, Image, ImageSourcePropType, Pressable, View } from 'react-native';
 import { musicFor, pauseMusic, setMusic } from '../../assets/music';
 import { wornArt, burstOf, SKIN, TYPE_ICON, UI_ART, WordId } from '../art';
 import { attackSound, playSfx, setAmbience, setRolling, soundFor, warmSfx } from '../audio/sfx';
-import { type BugDef, type BugId, COLS, formOf, LANES, POWERS, UNITS, UnitId } from '../game/data';
+import { type BugDef, type BugId, COLS, formOf, LANES, POWER_IDS, POWERS, UNITS, UnitId } from '../game/data';
 import { Battle, GameEvent, Mode } from '../game/engine';
 import type { Lesson } from '../game/lessons';
 import { type Habitat, WEATHER } from '../game/types';
@@ -11,13 +11,14 @@ import { coinsForWave, LESSON_COINS, WIN_COINS } from '../game/shop';
 import { addCoins, getSave, updateSave } from '../save';
 import { BagScreen } from './BagScreen';
 import { Coach, type Spot } from './Guide';
-import { Actors, Sky, Tiles } from './Field';
-import { Fx, lifeOf, SHELL } from './fx';
+import { Sky, Tiles } from './Field';
+import { type Fx, lifeOf, SHELL } from './fx';
+import { paintField } from './paint';
+import { Surface, type SurfaceHandle } from './Surface';
 import { Button, GOLD, Panel, SHAPE, SILVER, Skin, STEEL, T, Word } from './kit';
 import { PowerTray, TRAY } from './Powers';
 import { carriedOver, Coins, ShopScreen } from './ShopScreen';
 import { LiveIcon } from './Live';
-import { Warm } from './Sprite';
 import { groundKey, Lawn } from './Lawn';
 import { BareLanes, RollOut } from './RollOut';
 import { useStage } from './stage';
@@ -32,14 +33,30 @@ const IMPACT_SIZE: Partial<Record<BugId, number>> = {
 };
 const HEAVY: BugId[] = ['thorn-cannon', 'boulder-dung', 'stick-sniper', 'dune-antlion', 'venom-tanker', 'twin-bombard'];
 
+/** Steps in which a recharging card uncovers. */
+const WIPE = 24;
+/** Everything the bars show, as text. */
+const barKey = (b: Battle) => [
+  b.nectar, b.phase, b.wave, Math.round(b.waveProgress * 40), b.weather, b.rest === null ? '' : Math.ceil(b.rest), b.enemies.length + b.spawns.length, b.shots.some((s) => s.crushed) ? 'r' : '',
+  b.units.map((x) => `${x.key}:${x.lane}:${x.x}:${Math.ceil((x.hp / x.maxHp) * 20)}`).join(), b.team.map((id) => Math.ceil(b.rechargeLeft(id) * WIPE)).join(),
+  b.powers.map((p) => p && `${p.id}${p.tier}`).join(), POWER_IDS.map((id) => (b.powerOn(id) ? `${b.active[id]!.tier}${Math.ceil(b.active[id]!.until - b.time)}` : '')).join(), b.guardians.map((g) => g.state).join(),
+].join('|');
+
 export function BattleScreen({ mode, lesson, name, onNext, team, onTeam, muted, onMute, onRestart, onQuit }: {
   /** Set for one of the first battles, which the guide explains. */
   lesson?: Lesson; name: string; onNext: () => void;
   mode: Mode; team: UnitId[]; onTeam: (team: UnitId[]) => void; muted: boolean; onMute: () => void; onRestart: () => void; onQuit: () => void;
 }) {
-  const { u, w, h, lawn } = useStage();
+  const stage = useStage();
+  const { u, w, h, lawn } = stage;
   const [battle] = useState(() => new Battle(mode, undefined, team, lesson, [...getSave().powers, { id: 'auto-merge', tier: 1 }]));
+  // The speed check fills the lawn through this; nothing sets it in the game itself.
+  useState(() => (globalThis as { benchBattle?: (b: Battle) => void }).benchBattle?.(battle));
   const [, redraw] = useState(0);
+  /** The lawn is painted every frame; the bars around it only when something they show has changed. */
+  const surface = useRef<SurfaceHandle>(null);
+  const shown = useRef('');
+  const [sway] = useState(() => new Animated.ValueXY());
   const [paused, setPaused] = useState(false);
   const [bag, setBag] = useState(false);
   const [shop, setShop] = useState(false);
@@ -49,6 +66,8 @@ export function BattleScreen({ mode, lesson, name, onNext, team, onTeam, muted, 
   const [away, setAway] = useState(false);
   const [card, setCard] = useState<UnitId | null>(null);
   const [picked, setPicked] = useState<number | null>(null);
+  const pickedAt = useRef(0);
+  useEffect(() => { pickedAt.current = battle.time; }, [battle, picked]);
   const fx = useRef<Fx[]>([]);
   const banner = useRef<{ text: string; until: number; word?: WordId; low?: boolean } | null>(null);
   const lastCall = useRef(0);
@@ -112,8 +131,6 @@ export function BattleScreen({ mode, lesson, name, onNext, team, onTeam, muted, 
         for (const v of e.healed) add({ kind: 'burst', at, lane: v.lane, x: v.x, art: 'impact-ladybug-medic', scale: 1.5 });
         break;
       case 'nectar-made': {
-        const muzzle = { id: e.unit, level: e.level };
-        add({ kind: 'ring', at, lane: e.lane, x: e.x, color: GOLD, size: 0.8, muzzle });
         for (let i = 0; i < e.level; i++) add({ kind: 'coin', at: at + i * 0.12, lane: e.lane, x: e.x + i * 0.12 });
         add({ kind: 'text', at, lane: e.lane, x: e.x, text: `+${e.amount}`, color: GOLD });
         break;
@@ -181,7 +198,7 @@ export function BattleScreen({ mode, lesson, name, onNext, team, onTeam, muted, 
 
   useEffect(() => {
     if (paused) return;
-    let raf = 0, last = 0, owed = 0;
+    let raf = 0, last = 0, owed = 0, shaking = false;
     const frame = (ms: number) => {
       // A slow frame slows the battle down instead of skipping ahead.
       owed += Math.min(0.1, last ? (ms - last) / 1000 : 0);
@@ -192,13 +209,18 @@ export function BattleScreen({ mode, lesson, name, onNext, team, onTeam, muted, 
       if (moved) {
         battle.drainEvents().forEach(react);
         fx.current = fx.current.filter((f) => battle.time - f.at < lifeOf(f));
-        redraw((n) => n + 1);
+        surface.current?.draw();
+        const t = battle.time, hard = t < shake.current.until ? shake.current.size * Math.min(1, (shake.current.until - t) * 5) * u : 0;
+        if (hard || shaking) sway.setValue({ x: Math.sin(t * 95) * hard, y: Math.cos(t * 71) * hard * 0.7 });
+        shaking = hard > 0;
+        const key = barKey(battle) + groundKey(battle.ground) + (banner.current && t < banner.current.until ? banner.current.text : '') + (nudge.current && Date.now() < nudge.current.until ? nudge.current.text : '');
+        if (key !== shown.current) { shown.current = key; redraw((n) => n + 1); }
       }
       if (!battle.over) raf = requestAnimationFrame(frame);
     };
     raf = requestAnimationFrame(frame);
     return () => cancelAnimationFrame(raf);
-  }, [battle, paused, react]);
+  }, [battle, paused, react, sway, u]);
 
   useEffect(() => {
     const sub = AppState.addEventListener('change', (s) => { setAway(s !== 'active'); if (s !== 'active' && battle.wave > 0) setPaused(true); });
@@ -252,7 +274,6 @@ export function BattleScreen({ mode, lesson, name, onNext, team, onTeam, muted, 
   const unit = battle.units.find((x) => x.key === picked);
   let taken = '';
   for (let l = 0; l < LANES; l++) for (let c = 0; c < COLS; c++) taken += battle.unitAt(l, c) ? '1' : '0';
-  const quake = now < shake.current.until ? shake.current.size * Math.min(1, (shake.current.until - now) * 5) * u : 0;
   const about: BugDef | null = unit ? formOf(unit.id, unit.level) : card ? UNITS[card] : null;
 
   const infoW = 272, infoH = infoW / SHAPE.info;
@@ -283,17 +304,14 @@ export function BattleScreen({ mode, lesson, name, onNext, team, onTeam, muted, 
 
   return (
     <View style={{ position: 'absolute', left: 0, top: 0, right: 0, bottom: 0 }}>
-      <View style={{ position: 'absolute', left: 0, top: 0, right: 0, bottom: 0, transform: [{ translateX: Math.sin(now * 95) * quake }, { translateY: Math.cos(now * 71) * quake * 0.7 }] }}>
-        <Warm forms={battle.formsInReach(card)} />
+      <Animated.View style={{ position: 'absolute', left: 0, top: 0, right: 0, bottom: 0, transform: sway.getTranslateTransform() }}>
         <Lawn ground={groundKey(battle.ground)} weather={weather} />
         <BareLanes open={battle.open} />
         <Tiles placing={card} open={battle.open} taken={taken} onTile={onTile} />
-        <View pointerEvents="none" style={{ position: 'absolute', left: 0, top: 0, right: 0, bottom: 0 }}>
-          <Actors battle={battle} fx={fx.current} selected={picked} />
-        </View>
-        <Sky weather={weather} time={now} />
+        <Surface handle={surface} forms={battle.formsInReach(card)} paint={(pen) => paintField(pen, battle, fx.current, picked, pickedAt.current, stage)} />
+        <Sky weather={weather} />
         {rolled ? null : <RollOut open={battle.open} onDone={onRolled} />}
-      </View>
+      </Animated.View>
 
       {/* Top bar */}
       <Panel x={4} y={4} w={212} h={212 / SHAPE.pill} art={SKIN['pill-resource']} style={{ justifyContent: 'center' }}>
@@ -307,7 +325,7 @@ export function BattleScreen({ mode, lesson, name, onNext, team, onTeam, muted, 
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 * u }}><T size={17} color="#8dff4a" shade>+25%</T><Types types={WEATHER[weather].helps} size={32} /></View>
         </View>
       </Panel>
-      {lesson && lesson.open < LANES ? null : <PowerTray battle={battle} now={now} />}
+      {lesson && lesson.open < LANES ? null : <PowerTray battle={battle} />}
       <Panel x={w - 368} y={6} w={204} h={204 / SHAPE.plaque} art={SKIN['plaque-title']} style={{ alignItems: 'center', justifyContent: 'center', paddingTop: 30 * u, paddingBottom: 5 * u }}>
         <T size={24} color={GOLD} shade>{waveText.toUpperCase()}</T>
         <View style={{ width: 130 * u, height: 6 * u, borderRadius: 3 * u, backgroundColor: '#000' }}>
@@ -339,7 +357,7 @@ export function BattleScreen({ mode, lesson, name, onNext, team, onTeam, muted, 
         )}
       </Panel>
       {battle.team.map((id, i) => (
-        <Card key={id} id={id} x={cardsLeft + i * cardW} y={barY} w={cardW - 4} h={cardH} selected={card === id} poor={!battle.canAfford(id)} wait={battle.rechargeLeft(id)} onPress={chooseCard} />
+        <Card key={id} id={id} x={cardsLeft + i * cardW} y={barY} w={cardW - 4} h={cardH} selected={card === id} poor={!battle.canAfford(id)} wait={Math.ceil(battle.rechargeLeft(id) * WIPE) / WIPE} onPress={chooseCard} />
       ))}
       <Button
         label={battle.phase === 'prep' ? 'Ready!' : 'Fight!'}
@@ -387,10 +405,10 @@ export function BattleScreen({ mode, lesson, name, onNext, team, onTeam, muted, 
         />
       ) : paused && !battle.over ? (
         <Overlay title="Paused" word="paused">
-          <Button label="Resume" onPress={() => { playSfx('ui_close'); setPaused(false); }} w={270} />
+          <Button label="Resume" word="resume" onPress={() => { playSfx('ui_close'); setPaused(false); }} w={270} />
           <View style={{ flexDirection: 'row' }}>
-            <Button label="Restart" onPress={onRestart} w={246} size={28} art={SKIN['btn-wide-blue']} />
-            <Button label="Quit" onPress={onQuit} w={246} size={28} art={SKIN['btn-wide-red']} />
+            <Button label="Restart" word="restart" onPress={onRestart} w={246} size={28} art={SKIN['btn-wide-blue']} />
+            <Button label="Quit" word="quit" onPress={onQuit} w={246} size={28} art={SKIN['btn-wide-red']} />
           </View>
         </Overlay>
       ) : null}
@@ -402,8 +420,8 @@ export function BattleScreen({ mode, lesson, name, onNext, team, onTeam, muted, 
           {won.current ? <Coins n={won.current} /> : null}
           <View style={{ flexDirection: 'row' }}>
             {lesson && battle.phase === 'won' ? <Button label={lesson.open < LANES ? 'Next lesson' : 'Finish'} onPress={onNext} w={280} size={28} />
-              : <Button label="Play again" onPress={onRestart} w={280} size={28} />}
-            <Button label="Menu" onPress={onQuit} w={280} size={28} art={SKIN['btn-wide-blue']} />
+              : <Button label="Play again" word="play-again" onPress={onRestart} w={280} size={28} />}
+            <Button label="Menu" word="menu" onPress={onQuit} w={280} size={28} art={SKIN['btn-wide-blue']} />
           </View>
         </Overlay>
       ) : null}
@@ -411,7 +429,7 @@ export function BattleScreen({ mode, lesson, name, onNext, team, onTeam, muted, 
   );
 }
 
-function Card({ id, x, y, w, h, selected, poor, wait, onPress }: {
+const Card = memo(function Card({ id, x, y, w, h, selected, poor, wait, onPress }: {
   id: UnitId; x: number; y: number; w: number; h: number; selected: boolean; poor: boolean; wait: number; onPress: (id: UnitId) => void;
 }) {
   const { u } = useStage();
@@ -440,7 +458,7 @@ function Card({ id, x, y, w, h, selected, poor, wait, onPress }: {
       </Skin>
     </Pressable>
   );
-}
+});
 
 function Overlay({ title, word, ribbon, children }: { title: string; word: WordId; ribbon?: ImageSourcePropType; children: React.ReactNode }) {
   const { u } = useStage();

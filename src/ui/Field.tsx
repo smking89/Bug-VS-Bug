@@ -1,28 +1,11 @@
-// The lawn and everything that moves on it. Redrawn every frame from the battle state.
+// The still parts around the action: touch targets, and weather drifting over the lawn.
 import { memo } from 'react';
 import { Image, Pressable, View } from 'react-native';
-import { wornArt, BOULDER, ENEMY_ART, GUARDIAN_ART, isPainted, MUTINY_MARK, shotOf, SKIN, SKY } from '../art';
-import { BugId, COLS, ENEMIES, ENEMY_WINDUP, EnemyId, formOf, isHybrid, LANES, ShotId, windupOf } from '../game/data';
-import { Battle } from '../game/engine';
+import { SKY } from '../art';
+import { COLS, LANES } from '../game/data';
 import type { Weather } from '../game/types';
-import { GOLD, STEEL, T } from './kit';
-import { Fx, FxView } from './fx';
-import { attackClock, hasStrip, muzzleOf, Sprite } from './Sprite';
-import { Stage, useStage } from './stage';
-
-/** How large each shot is drawn. */
-const SHOT_SIZE: Partial<Record<BugId, number>> = {
-  spitter: 72, 'web-weaver': 76, 'glow-scorpion': 74, 'thorn-cannon': 84, scorpwasp: 84, voltwasp: 88, 'crystal-scorpion': 88, 'venom-tanker': 92, 'twin-bombard': 96,
-  'needle-mosquito': 50, 'leaf-archer': 60, 'boulder-dung': 88, 'stick-sniper': 104,
-};
-const ENEMY_SCALE: Record<EnemyId, number> = { fly: 0.95, 'crimson-hornet': 0.98, 'black-widow': 1.02, 'shield-termite': 1.05, 'stag-beetle': 1.08, 'armored-rhino': 1.22 };
-
-const bodySize = (s: Stage) => Math.min(s.lawn.row * 1.62, s.lawn.cell * 1.32) * s.u;
-/** Screen position of a point on the lawn; y is the ground line of the lane. */
-const spot = (s: Stage, lane: number, x: number) => ({
-  left: (s.lawn.x + x * s.lawn.cell) * s.u,
-  ground: (s.lawn.y + (lane + 0.9) * s.lawn.row) * s.u,
-});
+import { Slide } from './motion';
+import { useStage } from './stage';
 
 /** Touch targets, one per tile. Kept still so a frame never rebuilds them. */
 export const Tiles = memo(function Tiles({ placing, taken, open, onTile }: {
@@ -53,181 +36,27 @@ export const Tiles = memo(function Tiles({ placing, taken, open, onTile }: {
   return <>{tiles}</>;
 });
 
-function Shadow({ size }: { size: number }) {
-  return <View style={{ position: 'absolute', left: size * 0.17, bottom: size * 0.025, width: size * 0.66, height: size * 0.08, borderRadius: size, backgroundColor: '#0004' }} />;
-}
-
-function Health({ ratio, size, color, u }: { ratio: number; size: number; color: string; u: number }) {
-  if (ratio >= 1) return null;
-  return (
-    <View style={{ position: 'absolute', left: size * 0.22, top: size * 0.25, width: size * 0.56, height: 9 * u, backgroundColor: '#1c120c', borderRadius: 3 * u, padding: 2 * u }}>
-      <View style={{ width: `${Math.max(0, ratio) * 100}%`, flex: 1, backgroundColor: color, borderRadius: 2 * u }} />
-    </View>
-  );
-}
-
-const pulse = (since: number, length: number) => (since >= 0 && since < length ? Math.sin((since / length) * Math.PI) : 0);
-
-/** Evolved bugs stand larger. */
-/** Painted stages are already drawn bigger. One that borrows the earlier picture is enlarged here. */
-const stageScale = (id: BugId, level: number) => (isHybrid(id) ? 1.12 : 1) * (isPainted(id, level) ? 1 : 1 + (level - 1) * 0.11);
-
-export function Actors({ battle, fx, selected }: { battle: Battle; fx: Fx[]; selected: number | null }) {
-  const s = useStage();
-  const { u } = s;
-  const now = battle.time;
-  const base = bodySize(s);
-  const size = base;
-  const chosen = battle.units.find((x) => x.key === selected);
-  const partners = new Set(chosen ? battle.partnersOf(chosen).map((x) => x.key) : []);
-  const layers: { z: number; node: React.ReactNode }[] = [];
-
-  for (const g of battle.guardians) {
-    if (g.state === 'spent' || !battle.isOpen(g.lane)) continue;
-    const charging = g.state === 'charging';
-    const p = spot(s, g.lane, charging ? g.x : 0);
-    const gs = Math.min(s.lawn.row * 1.5, 164) * u;
-    const left = charging ? p.left - gs / 2 : (s.lawn.x + 12) * u - gs;
-    const beat = charging ? Math.sin(now * 40) * 4 * u : 0;
-    layers.push({
-      z: g.lane + (charging ? 0.9 : 0),
-      node: (
-        <View key={`g${g.lane}`} pointerEvents="none" style={{ position: 'absolute', left, top: p.ground - gs * 0.94, width: gs, height: gs }}>
-          {charging ? <Shadow size={gs} /> : null}
-          <View style={{ transform: [{ translateY: charging && !hasStrip(GUARDIAN_ART[g.id], 'charge') ? beat : 0 }, { rotate: charging ? '6deg' : '0deg' }, { scale: charging ? 1.2 : 1 }] }}>
-            <Sprite art={GUARDIAN_ART[g.id]} pose={charging ? 'charge' : 'idle'} clock={charging ? now - g.startedAt : now} size={gs} />
-          </View>
-        </View>
-      ),
-    });
-  }
-
-  for (const b of battle.units) {
-    const p = spot(s, b.lane, b.x);
-    const art = wornArt(b.id, b.level);
-    const def = formOf(b.id, b.level);
-    const size = Math.round(base * stageScale(b.id, b.level));
-    const attack = now - b.attackAt;
-    const ranged = !!def.shot;
-    const windup = windupOf(def);
-    // Lean back, snap forward as the strike lands, then settle.
-    const lean = attack < windup ? -Math.sin((attack / windup) * Math.PI * 0.5) : pulse(attack - windup, 0.2);
-    const kick = art.attack?.hit ? 0 : attack < 0.6 ? lean * (ranged ? 9 : 22) * u : 0;
-    const age = now - b.bornAt;
-    const fall = Math.max(0, 1 - age / 0.13);
-    const land = pulse(age - 0.13, 0.22);
-    const hurt = pulse(now - b.hitAt, 0.14);
-    const breathe = hasStrip(art, 'idle') ? 1 : 1 + Math.sin(now * 3 + b.key) * 0.018;
-    const strike = art.attack;
-    const attacking = attack < (strike ? Math.min(strike.frames / strike.fps, def.every) : 0.3);
-    layers.push({
-      z: b.lane + 0.2,
-      node: (
-        <View key={b.key} pointerEvents="none" style={{ position: 'absolute', left: p.left - size / 2, top: p.ground - size * 0.94, width: size, height: size }}>
-          <Shadow size={size} />
-          <View style={{ transformOrigin: 'bottom', transform: [{ translateX: kick - hurt * 7 * u }, { translateY: -fall * fall * 90 * u }, { scaleX: (1 + land * 0.18 + hurt * 0.05) / breathe }, { scaleY: (1 - land * 0.22 - hurt * 0.05) * breathe }] }}>
-            <Sprite art={art} pose={attacking ? 'attack' : 'idle'} clock={attacking ? attackClock(art.attack, attack, windup) : now + b.key * 0.37} size={size} flash={now - b.hitAt < 0.05 || (b.level > 1 && age < 0.12)} glow={selected === b.key ? '#fff3c4' : partners.has(b.key) ? '#8dff4a' : undefined} glowSize={1.07 + Math.sin(now * 6) * 0.025} />
-          </View>
-          <Health ratio={b.hp / b.maxHp} size={size} color="#5fd04a" u={u} />
-        </View>
-      ),
-    });
-  }
-
-  for (const e of battle.enemies) {
-    const es = size * ENEMY_SCALE[e.id];
-    const p = spot(s, e.lane, e.x);
-    const attack = now - e.attackAt;
-    const swing = ENEMY_ART[e.id].attack;
-    const lunge = swing?.hit ? 0 : -pulse(attack - ENEMY_WINDUP, 0.28) * 20 * u;
-    const flinch = pulse(now - e.hitAt, 0.13);
-    const mad = (e.mutinyUntil ?? 0) > now, stunned = (e.stunUntil ?? 0) > now;
-    const slowed = e.slowUntil > now, sick = e.poisonUntil > now;
-    const step = e.biting || hasStrip(ENEMY_ART[e.id], 'walk') ? 0 : Math.abs(Math.sin((now - e.bornAt) * (slowed ? 4 : 8)));
-    const biting = e.biting && attack < (swing ? swing.frames / swing.fps : 0.6);
-    layers.push({
-      z: e.lane + 0.5,
-      node: (
-        <View key={e.key} pointerEvents="none" style={{ position: 'absolute', left: p.left - es / 2, top: p.ground - es * 0.94, width: es, height: es }}>
-          <Shadow size={es} />
-          <View style={{ transformOrigin: 'bottom', transform: [{ translateX: lunge + flinch * 9 * u }, { translateY: -step * 5 * u }, { rotate: `${step * 3 + flinch * 5}deg` }, { scaleY: 1 - flinch * 0.07 }, { scaleX: e.turned ? -1 : 1 }, { translateX: stunned ? Math.sin(now * 60) * 2 * u : 0 }] }}>
-            <Sprite art={ENEMY_ART[e.id]} pose={biting ? 'attack' : 'walk'} clock={biting ? attack : e.biting || stunned ? 0 : now - e.bornAt} size={es} flash={now - e.hitAt < 0.05} wash={mad ? '#b34dff' : sick ? '#7dff2a' : slowed ? '#9fd8ff' : undefined} />
-          </View>
-          {mad ? <Image source={MUTINY_MARK} style={{ position: 'absolute', left: es * 0.32, top: es * 0.02 + Math.sin(now * 5 + e.key) * 3 * u, width: es * 0.36, height: es * 0.36 }} /> : null}
-          <Health ratio={e.hp / e.maxHp} size={es} color="#e8382a" u={u} />
-        </View>
-      ),
-    });
-  }
-
-  for (const shot of battle.shots) {
-    const p = spot(s, shot.lane, shot.x);
-    if (shot.crushed) {
-      // A ball that turns exactly as far as it travels.
-      const d = Math.round(size * (0.52 + shot.level * 0.07));
-      const turn = ((shot.x * s.lawn.cell * u) / (d / 2)) * (180 / Math.PI);
-      const hop = Math.abs(Math.sin(shot.x * 5)) * 3 * u;
-      layers.push({
-        z: shot.lane + 0.6,
-        node: (
-          <View key={shot.key} pointerEvents="none" style={{ position: 'absolute', left: p.left - d / 2, top: p.ground - d - hop, width: d, height: d }}>
-            <Shadow size={d} />
-            <Image source={BOULDER} fadeDuration={0} style={{ width: d, height: d, transform: [{ rotate: `${turn}deg` }] }} />
-          </View>
-        ),
-      });
-      continue;
-    }
-    const angle = shot.vx === undefined ? 0 : Math.atan2(shot.vy! * s.lawn.row, shot.vx * s.lawn.cell);
-    const ss = (SHOT_SIZE[shot.from] ?? 76) * (1 + (shot.level - 1) * 0.15) * u;
-    // Leaves from the stinger or barrel, then settles to the lane's height.
-    const settle = Math.max(0, 1 - (now - shot.firedAt) / 0.25);
-    const muzzle = muzzleOf(wornArt(shot.from, shot.level), base * stageScale(shot.from, shot.level));
-    const y = p.ground - size * 0.42 + (muzzle ? size * 0.42 - muzzle.up : 0) * settle;
-    const x = p.left + (muzzle ? muzzle.dx - 0.35 * s.lawn.cell * u : 0) * settle;
-    const throb = 1 + Math.sin(now * 45 + shot.key) * 0.08;
-    layers.push({
-      z: Math.round(shot.lane) + 0.7,
-      node: (
-        <View key={shot.key} pointerEvents="none" style={{ position: 'absolute', left: x, top: y, width: 0, height: 0, transform: [{ rotate: `${angle}rad` }] }}>
-          {/* Two fading copies behind the shot make its trail. */}
-          {[2, 1, 0].map((i) => (
-            <Image key={i} source={shotOf(shot.from)} fadeDuration={0} style={{ position: 'absolute', left: -ss * (0.5 + i * 0.34), top: -ss / 2, width: ss, height: ss, opacity: [1, 0.35, 0.14][i], transform: [{ scaleX: (2 - throb) * (1 + i * 0.12) }, { scaleY: throb * (1 - i * 0.16) }] }} />
-          ))}
-        </View>
-      ),
-    });
-  }
-
-  const at = (lane: number, x: number) => spot(s, lane, x);
-  fx.forEach((f, i) => {
-    layers.push({
-      z: f.kind === 'text' || f.kind === 'coin' ? 9 : f.kind === 'crack' ? f.lane + 0.1 : f.lane + 0.8,
-      node: <FxView key={`${f.kind}${f.at}${i}`} f={f} now={now} size={base} u={u} spot={at} enemyScale={ENEMY_SCALE} />,
-    });
-  });
-
-  return <>{layers.sort((a, b) => a.z - b.z).map((l) => l.node)}</>;
-}
-
-/** Weather drifting over the lawn: each layer is one repeating picture, moved in a loop. */
-export function Sky({ weather, time }: { weather: Weather; time: number }) {
+/** Each layer of weather is one repeating picture that slides by exactly one tile and starts over. */
+export const Sky = memo(function Sky({ weather }: { weather: Weather }) {
   const { u, lawn } = useStage();
   const tile = Math.round(520 * u);
   const w = lawn.w * u, h = lawn.h * u;
+  const nx = Math.ceil(w / tile) + 1, ny = Math.ceil(h / tile) + 1;
   return (
     <View pointerEvents="none" style={{ position: 'absolute', left: lawn.x * u, top: lawn.y * u, width: w, height: h, overflow: 'hidden' }}>
-      {SKY[weather].map((l, i) => {
-        const wrap = (v: number) => (((v % 1) + 1) % 1) * tile - tile;
-        const nx = Math.ceil(w / tile) + 1, ny = Math.ceil(h / tile) + 1;
-        return (
-          <View key={i} style={{ position: 'absolute', left: 0, top: 0, opacity: l.opacity, transform: [{ translateX: wrap(time * l.dx) }, { translateY: wrap(time * l.dy) }] }}>
-            {Array.from({ length: nx * ny }, (_, n) => (
-              <Image key={n} source={l.sheet} fadeDuration={0} style={{ position: 'absolute', left: (n % nx) * tile, top: Math.floor(n / nx) * tile, width: tile, height: tile }} />
-            ))}
-          </View>
-        );
-      })}
+      {SKY[weather].map((l, i) => (
+        <View key={`${weather}${i}`} style={{ position: 'absolute', left: l.dx < 0 ? 0 : -tile, top: l.dy < 0 ? 0 : -tile, opacity: l.opacity }}>
+          <Slide x={Math.sign(l.dx) * tile} y={0} seconds={1 / Math.abs(l.dx || 1)}>
+            <Slide x={0} y={Math.sign(l.dy) * tile} seconds={1 / Math.abs(l.dy || 1)}>
+              <View style={{ width: nx * tile, height: ny * tile }}>
+                {Array.from({ length: nx * ny }, (_, n) => (
+                  <Image key={n} source={l.sheet} fadeDuration={0} style={{ position: 'absolute', left: (n % nx) * tile, top: Math.floor(n / nx) * tile, width: tile, height: tile }} />
+                ))}
+              </View>
+            </Slide>
+          </Slide>
+        </View>
+      ))}
     </View>
   );
-}
+});

@@ -21,6 +21,8 @@ export interface Strip {
   muzzle?: [number, number];
   /** How large the bug is drawn inside the frame when it needed extra room around it (below 1). */
   scale?: number;
+  /** The painted part of every frame: left, top, right, bottom in 255ths. */
+  trim?: number[];
 }
 export type Art = {
   still: ImageSourcePropType;

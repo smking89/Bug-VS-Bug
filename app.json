@@ -7,12 +7,18 @@
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "light",
     "ios": {
-      "supportsTablet": true
+      "supportsTablet": true,
+      "icon": {
+        "light": "./assets/store/ios-light.png",
+        "dark": "./assets/store/ios-dark.png",
+        "tinted": "./assets/store/ios-tinted.png"
+      }
     },
     "android": {
       "adaptiveIcon": {
-        "backgroundColor": "#1f3a14",
-        "foregroundImage": "./assets/android-icon-foreground.png"
+        "backgroundImage": "./assets/store/android-background.png",
+        "foregroundImage": "./assets/store/android-foreground.png",
+        "monochromeImage": "./assets/store/android-monochrome.png"
       },
       "predictiveBackGestureEnabled": false
     },

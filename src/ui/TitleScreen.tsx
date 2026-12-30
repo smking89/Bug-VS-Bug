@@ -1,7 +1,7 @@
 import { Image, Pressable, View } from 'react-native';
 import { SKIN, UI_ART } from '../art';
 import type { Mode } from '../game/engine';
-import { Button, GOLD, Skin, T } from './kit';
+import { Button, GOLD, Skin, T, Word } from './kit';
 import { Live } from './Live';
 import { useStage } from './stage';
 
@@ -18,13 +18,15 @@ export function TitleScreen({ name, lesson, onName, onLesson, onPlay, onTeam, on
         <Skin art={SKIN['name-plate']}><View style={{ position: 'absolute', left: 40 * u, right: 40 * u, top: 60 * u, height: 48 * u, alignItems: 'center', justifyContent: 'center' }}><T size={name.length > 10 ? 25 : 31} color={GOLD} shade lines={1}>{name}</T></View></Skin>
       </Pressable>
       <View style={{ gap: 4 * u, alignItems: 'center' }}>
-        {lesson === undefined ? null : <Button label={`Training ${lesson + 1} of 3`} onPress={onLesson} w={330} size={32} />}
+        {lesson === undefined ? null : <Button label={`Training ${lesson + 1} of 3`} onPress={onLesson} w={330} size={32}>
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 * u }}><Word word="training" text="Training" h={42} maxW={150} /><T size={30} color={GOLD} shade>{`${lesson + 1}/3`}</T></View>
+        </Button>}
         <Plate mode="mode-battle" label="Battle" note="Hold five lanes for 12 waves" onPress={() => onPlay('campaign')} />
         <Plate mode="mode-infinite" label="Infinite war" note="See how many waves you can last" onPress={() => onPlay('infinite')} />
         <View style={{ flexDirection: 'row', gap: 6 * u }}>
-          <Button label="Team" onPress={onTeam} w={178} size={27} />
-          <Button label="Cards" onPress={onCards} w={178} size={27} art={SKIN['btn-wide-blue']} />
-          <Button label="Shop" onPress={onShop} w={178} size={27} art={SKIN['btn-wide-red']} />
+          <Button label="Team" word="team" onPress={onTeam} w={178} size={27} />
+          <Button label="Cards" word="cards" onPress={onCards} w={178} size={27} art={SKIN['btn-wide-blue']} />
+          <Button label="Shop" word="shop" onPress={onShop} w={178} size={27} art={SKIN['btn-wide-red']} />
         </View>
       </View>
     </View>

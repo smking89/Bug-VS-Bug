@@ -1,21 +1,29 @@
 // The power-ups being carried: tap one to use it, or drag it onto its twin to merge them.
-import { useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { Image, PanResponder, Pressable, View } from 'react-native';
 import { POWER_ICON, SKIN } from '../art';
 import { playSfx } from '../audio/sfx';
 import { type Power, type PowerId, POWER_IDS, POWERS } from '../game/data';
 import type { Battle } from '../game/engine';
 import { LiveIcon } from './Live';
+import { Pulse } from './motion';
 import { Button, GOLD, SHAPE, SILVER, Skin, T } from './kit';
 import { dragOf, useStage } from './stage';
 
 export const TRAY = { x: 434, y: 16, slot: 62, gap: 1 };
+const MENU_MS = 3000;
 const ROMAN = ['I', 'II', 'III'];
 const reach = TRAY.slot + TRAY.gap;
 
-export function PowerTray({ battle, now }: { battle: Battle; now: number }) {
+export function PowerTray({ battle }: { battle: Battle }) {
   const { u } = useStage();
   const [open, setOpen] = useState<number | null>(null);
+  // Left alone, the little menu closes by itself.
+  useEffect(() => {
+    if (open === null) return;
+    const id = setTimeout(() => setOpen(null), MENU_MS);
+    return () => clearTimeout(id);
+  }, [open]);
   const p = open === null ? null : battle.powers[open];
   const twin = open === null ? -1 : battle.powerPartner(open);
   const active = POWER_IDS.filter((id) => battle.powerOn(id));
@@ -23,18 +31,20 @@ export function PowerTray({ battle, now }: { battle: Battle; now: number }) {
     <>
       {battle.powers.map((power, i) => (
         <Slot
-          key={i} i={i} power={power} lit={open !== null && (i === open || i === twin)} shine={battle.powerPartner(i) >= 0 ? 0.5 + 0.5 * Math.sin(now * 5) : 0}
+          key={i} i={i} power={power} lit={open !== null && (i === open || i === twin)} shine={battle.powerPartner(i) >= 0}
           onTap={() => { playSfx('ui_open'); setOpen(open === i ? null : i); }}
           onDrop={(to) => { setOpen(null); return battle.mergePowers(i, to); }}
         />
       ))}
       {active.map((id, i) => {
         const { tier, until } = battle.active[id]!;
-        const left = until - now;
+        const left = until - battle.time;
         return (
-          <View key={id} pointerEvents="none" accessibilityLabel={`${POWERS[id].name}, ${Math.ceil(left)} seconds left`} style={{ position: 'absolute', left: (TRAY.x + i * 92) * u, top: 84 * u, flexDirection: 'row', alignItems: 'center', opacity: left < 2 ? 0.55 + 0.45 * Math.sin(now * 14) : 1 }}>
-            <LiveIcon id={`${id}-${tier}`} size={46} />
-            <T size={27} color={GOLD} shade>{Math.ceil(left)}</T>
+          <View key={id} pointerEvents="none" accessibilityLabel={`${POWERS[id].name}, ${Math.ceil(left)} seconds left`} style={{ position: 'absolute', left: (TRAY.x + i * 92) * u, top: 84 * u, flexDirection: 'row', alignItems: 'center' }}>
+            <Pulse from={1} to={left < 2 ? 0.2 : 1} seconds={0.22} style={{ flexDirection: 'row', alignItems: 'center' }}>
+              <LiveIcon id={`${id}-${tier}`} size={46} />
+              <T size={27} color={GOLD} shade>{Math.ceil(left)}</T>
+            </Pulse>
           </View>
         );
       })}
@@ -56,7 +66,7 @@ export function PowerTray({ battle, now }: { battle: Battle; now: number }) {
   );
 }
 
-function Slot({ i, power, lit, shine, onTap, onDrop }: { i: number; power: Power | null; lit: boolean; shine: number; onTap: () => void; onDrop: (to: number) => boolean }) {
+function Slot({ i, power, lit, shine, onTap, onDrop }: { i: number; power: Power | null; lit: boolean; shine: boolean; onTap: () => void; onDrop: (to: number) => boolean }) {
   const stage = useStage();
   const { u } = stage;
   const [pull, setPull] = useState<{ x: number; y: number } | null>(null);
@@ -82,9 +92,13 @@ function Slot({ i, power, lit, shine, onTap, onDrop }: { i: number; power: Power
       {power ? (
         <View
           {...pan.panHandlers} testID={`power-${i}`} accessible accessibilityRole="button" accessibilityLabel={`${POWERS[power.id].name}, tier ${power.tier}`}
-          style={[box, { zIndex: pull ? 5 : 0, transform: [{ translateX: (pull?.x ?? 0) * u }, { translateY: (pull?.y ?? 0) * u }, { scale: lit || pull ? 1.14 : 1 + shine * 0.05 }] }]}
+          style={[box, { zIndex: pull ? 5 : 0, transform: [{ translateX: (pull?.x ?? 0) * u }, { translateY: (pull?.y ?? 0) * u }, { scale: lit || pull ? 1.14 : 1 }] }]}
         >
-          {shine || lit ? <Image source={POWER_ICON[power.id][power.tier - 1]} tintColor="#8dff4a" style={{ position: 'absolute', width: '100%', height: '100%', opacity: lit ? 0.9 : shine * 0.8, transform: [{ scale: 1.1 }] }} /> : null}
+          {shine || lit ? (
+            <Pulse from={lit ? 0.9 : 0.05} to={lit ? 0.9 : 0.8} seconds={0.63} style={{ position: 'absolute', width: '100%', height: '100%' }}>
+              <Image source={POWER_ICON[power.id][power.tier - 1]} tintColor="#8dff4a" style={{ width: '100%', height: '100%', transform: [{ scale: 1.1 }] }} />
+            </Pulse>
+          ) : null}
           <LiveIcon id={`${power.id}-${power.tier}`} size={TRAY.slot} />
         </View>
       ) : null}

@@ -47,7 +47,7 @@ const UI = {
   'speech-bubble': 'panel-info', 'panel-shop-card': 'panel-info', 'name-entry': 'panel-dialog', 'name-plate': 'panel-info', lock: 'btn-square',
   'banner-victory': 'banner-victory', 'banner-defeat': 'banner-defeat',
 };
-const WORDS = ['battle', 'infinite-war', 'ready', 'fight', 'paused', 'victory', 'defeat', 'apex-guardian', 'team', 'shop', 'inventory', 'zombie-mode', 'earthquake'];
+const WORDS = ['training', 'cards', 'settings', 'campaign', 'play-again', 'resume', 'restart', 'quit', 'menu', 'battle', 'infinite-war', 'ready', 'fight', 'paused', 'victory', 'defeat', 'apex-guardian', 'team', 'shop', 'inventory', 'zombie-mode', 'earthquake'];
 const FPS = { idle: 8, walk: 10, attack: 16, death: 14, charge: 14, play: 20 };
 
 let manifest = {};
@@ -88,6 +88,18 @@ async function shrink(from, { frameWidth: f, cols, frames }, out) {
   })));
   await sharp({ create: { width: cols * 256, height: Math.ceil(frames / cols) * 256, channels: 4, background: '#0000' } }).composite(cells).webp(WEBP).toFile(out);
 }
+/** The painted part of every frame, as left, top, right, bottom in 255ths, so the empty rest is never drawn. */
+async function trimOf(from, cols, frames, width, height) {
+  const { data } = await sharp(from).ensureAlpha().extractChannel(3).raw().toBuffer({ resolveWithObject: true });
+  const w = width / cols, h = height / Math.ceil(frames / cols), out = [];
+  for (let i = 0; i < frames; i++) {
+    const x0 = Math.round((i % cols) * w), y0 = Math.round(Math.floor(i / cols) * h);
+    let l = w, t = h, r = 0, b = 0;
+    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) if (data[(y0 + y) * width + x0 + x] > 5) { if (x < l) l = x; if (x > r) r = x; if (y < t) t = y; if (y > b) b = y; }
+    out.push(...(r < l ? [0, 0, 1, 1] : [Math.floor((l / w) * 255), Math.floor((t / h) * 255), Math.ceil(((r + 1) / w) * 255), Math.ceil(((b + 1) / h) * 255)]));
+  }
+  return JSON.stringify(out);
+}
 async function strip(file, pose) {
   if (!existsSync(join(src, file))) return null;
   const { width, height } = await sharp(join(src, file)).metadata();
@@ -96,7 +108,7 @@ async function strip(file, pose) {
   const extra = ['cols', 'hit', 'muzzle', 'scale'].filter((k) => info?.[k] !== undefined && !(k === 'scale' && info[k] === 1)).map((k) => `, ${k}: ${JSON.stringify(info[k])}`).join('');
   // Big frames are cut to 256 px, sharper than any phone shows them, to save memory.
   const big = info?.frameWidth > 256 && info.frameWidth === info.frameHeight && width === info.frameWidth * info.cols;
-  return `{ sheet: ${await share(file, big ? { sheet: info } : {})}, frames: ${frames}, fps: ${info?.fps ?? FPS[pose]}${extra} }`;
+  return `{ sheet: ${await share(file, big ? { sheet: info } : {})}, frames: ${frames}, fps: ${info?.fps ?? FPS[pose]}${extra}${dirname(file).startsWith('ui') || dirname(file).startsWith('icons') ? '' : `, trim: ${await trimOf(join(src, file), info?.cols ?? frames, frames, width, height)}`} }`;
 }
 async function body(dir, name, poses, extra = {}) {
   const parts = [`still: ${await take(`${dir}/${name}.png`, { width: 320 })}`];

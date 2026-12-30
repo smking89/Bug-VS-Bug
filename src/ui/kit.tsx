@@ -70,8 +70,8 @@ export function Panel({ x, y, w, h, art, style, children }: {
   );
 }
 
-export function Button({ label, onPress, w, h = w / SHAPE.wide, size = 32, art = SKIN['btn-wide-green'], disabled, style, children }: {
-  label: string; onPress: () => void; w: number; h?: number; size?: number; art?: ImageSourcePropType;
+export function Button({ label, onPress, w, h = w / SHAPE.wide, size = 32, art = SKIN['btn-wide-green'], disabled, style, children, word }: {
+  /** The label in the logo's lettering. */ word?: WordId; label: string; onPress: () => void; w: number; h?: number; size?: number; art?: ImageSourcePropType;
   disabled?: boolean; style?: StyleProp<ViewStyle>; children?: ReactNode;
 }) {
   const { u } = useStage();
@@ -85,7 +85,7 @@ export function Button({ label, onPress, w, h = w / SHAPE.wide, size = 32, art =
     >
       <Skin art={art}>
         <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center' }}>
-          {children ?? <T size={size} color="#fff" shade>{label.toUpperCase()}</T>}
+          {children ?? (word ? <Word word={word} text={label} h={Math.min(h * 0.58, size * 1.5)} maxW={w * 0.66} /> : <T size={size} color="#fff" shade>{label.toUpperCase()}</T>)}
         </View>
       </Skin>
     </Pressable>
