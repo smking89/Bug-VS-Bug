@@ -16,6 +16,7 @@ export interface Level {
   /** For the first win. */ reward: { coins: number; gear?: Gear };
   board: BoardId;
   boss?: EnemyId;
+  /** Fought in the dark. */ night?: boolean;
 }
 export interface Chapter { id: string; name: string; about: string; board: BoardId; levels: Level[] }
 

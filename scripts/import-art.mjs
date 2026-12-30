@@ -12,12 +12,13 @@ if (!src) throw new Error('Give the path of the art folder');
 const root = join(import.meta.dirname, '..');
 const dest = join(root, 'assets/art');
 
-const UNITS = [
-  'nectar-firefly', 'rhino-beetle', 'spitter', 'ant-swarm', 'web-weaver', 'glow-scorpion', 'thorn-cannon',
-  'digger-cricket', 'needle-mosquito', 'toxic-caterpillar', 'ladybug-medic', 'leaf-archer', 'boulder-dung', 'tide-strider', 'bombardier',
-  'stick-sniper', 'gale-cicada', 'frost-moth', 'volt-dragonfly', 'dune-antlion', 'blade-centipede', 'steel-stag', 'magma-beetle', 'blade-mantis',
-];
-const HYBRIDS = ['scorpwasp', 'voltwasp', 'crystal-scorpion', 'spider-commander', 'steel-centistag', 'magmafrost-beetle', 'dragon-emperor', 'venom-tanker', 'twin-bombard', 'rhinomantis', 'radiant-moth', 'celestial-empress'];
+const BUGS = JSON.parse(readFileSync(join(root, 'src/data/bugs.json'), 'utf8'));
+/** Bugs come from the data file. New ones borrow pictures until their own are in the art folder. */
+const drawn = (dir) => (id) => existsSync(join(src, dir, `${id}.png`));
+const UNPAINTED = [['units', 'units'], ['hybrids', 'hybrids']].flatMap(([k, d]) => Object.keys(BUGS[k]).filter((id) => !drawn(d)(id)));
+writeFileSync(join(root, 'src/painted.generated.ts'), `// Written by scripts/import-art.mjs: bugs whose own pictures are still to come.\nexport const UNPAINTED: string[] = [${UNPAINTED.map((n) => `'${n}'`).join(', ')}];\n`);
+const UNITS = Object.keys(BUGS.units).filter(drawn('units'));
+const HYBRIDS = Object.keys(BUGS.hybrids).filter(drawn('hybrids'));
 const ENEMIES = ['fly', 'crimson-hornet', 'stag-beetle', 'shield-termite', 'black-widow', 'armored-rhino', 'spring-flea', 'spike-locust', 'tin-roach', 'blood-tick', 'boss-hornet-queen', 'boss-tyrant', 'boss-goliath-stag'];
 /** Enemies that wear another's pictures until their own are painted. */
 const BORROWED = { 'boss-goliath-stag': 'stag-beetle' };
@@ -154,7 +155,7 @@ import type { BoardId, EffectId, SkinId } from './game/shop';
 import type { Habitat, Weather } from './game/types';
 
 /** One entry per evolution stage that has been painted. */
-export const BUG_ART: Record<BugId, Art[]> = {
+export const BUG_ART = {
 ${await table(UNITS, (n) => stages('units', n, 3))}
 ${await table(HYBRIDS, (n) => stages('hybrids', n, 2))}
 };

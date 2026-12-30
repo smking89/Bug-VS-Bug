@@ -1,9 +1,10 @@
 import { memo, useCallback, useEffect, useRef, useState } from 'react';
 import { Animated, AppState, Image, ImageSourcePropType, Pressable, View } from 'react-native';
 import { musicFor, pauseMusic, setMusic } from '../../assets/music';
-import { madeOf, wornArt, burstOf, SKIN, TYPE_ICON, UI_ART, WordId } from '../art';
+import { madeOf, wornArt, burstOf, type BurstId, SKIN, TYPE_ICON, UI_ART, WordId } from '../art';
 import { attackSound, playSfx, setAmbience, setRolling, soundFor, warmSfx } from '../audio/sfx';
-import { type BugDef, type BugId, COLS, ENEMIES, formOf, kindsOf, LANES, POWER_IDS, POWERS, UNITS, UnitId } from '../game/data';
+import { noteNow } from '../game/tuned';
+import { type BugDef, type BugId, BUGS, COLS, ENEMIES, formOf, kindsOf, LANES, POWER_IDS, POWERS, UNITS, UnitId } from '../game/data';
 import { Battle, GameEvent, Mode } from '../game/engine';
 import type { Lesson } from '../game/lessons';
 import { COMBOS, comboOf } from '../game/combos';
@@ -51,14 +52,15 @@ const WIPE = 24;
 /** Everything the bars show, as text. */
 const barKey = (b: Battle) => [
   b.nectar, b.phase, b.wave, Math.round(b.waveProgress * 40), b.weather, b.rest === null ? '' : Math.ceil(b.rest), b.left, b.shots.some((s) => s.crushed) ? 'r' : '',
-  b.units.map((x) => `${x.key}:${x.lane}:${x.x}:${Math.ceil((x.hp / x.maxHp) * 20)}`).join(), b.team.map((id) => Math.ceil(b.rechargeLeft(id) * WIPE)).join(),
+  b.units.map((x) => `${x.key}:${x.lane}:${x.x}:${Math.ceil((x.hp / x.maxHp) * 20)}`).join(), b.night, b.team.map((id) => Math.ceil(b.rechargeLeft(id) * WIPE)).join(),
   b.powers.map((p) => p && `${p.id}${p.with}${p.tier}`).join(), POWER_IDS.map((id) => (b.powerOn(id) ? `${b.active[id]!.tier}${Math.ceil(b.active[id]!.until - b.time)}` : '')).join(), b.guardians.map((g) => g.state).join(),
 ].join('|');
 
 /** How fast time runs during a rare merge. */
 const SLOW = 0.4;
 const noDrag = () => {};
-export function BattleScreen({ mode, level, onLevels, lesson, name, onNext, onSkip, team, onTeam, muted, onMute, onRestart, onQuit }: {
+export function BattleScreen({ mode, level, onLevels, lesson, name, onNext, onSkip, team, onTeam, muted, onMute, onRestart, onQuit, onNight }: {
+  /** Tells the view behind the lawn that it got dark or light. */ onNight: (night: boolean) => void;
   /** Set for one of the first battles, which the guide explains. */
   lesson?: Lesson; name: string; onNext: () => void;
   /** Ends the lessons for good. */ onSkip: () => void;
@@ -249,9 +251,34 @@ export function BattleScreen({ mode, level, onLevels, lesson, name, onNext, onSk
           e.hits.forEach((x, i) => add({ kind: 'burst', at: at + 0.06 + i * 0.08, lane: e.lane, x, art: 'impact-volt-dragonfly', scale: 1.3 }));
           setTimeout(() => playSfx('hit_electric'), 60);
         }
-        if (e.combo === 'acid-pools') for (let i = 0; i < 8; i++) add({ kind: 'burst', at: at + 0.5 + i * 0.8, lane: e.lane, x: e.x, art: 'impact-toxic-caterpillar', scale: 1.3 });
         if (e.amount) add({ kind: 'coin', at, lane: e.lane, x: e.x });
         add({ kind: 'text', at, lane: e.lane, x: e.x, text: e.amount ? `+${e.amount}` : e.combo === 'clear-shot' ? 'DOUBLE HIT' : name, color: e.amount ? GOLD : '#bfe8ff' });
+        break;
+      }
+      case 'night': banner.current = { text: e.night ? 'Night falls' : 'The sun is up', until: at + 2 }; setTimeout(() => { if (!battle.over) banner.current = { text: WEATHER[battle.weather].name, until: battle.time + 2 }; }, 1900); break;
+      case 'feat': {
+        const { lane, x } = e, big = 0.9 + e.level * 0.12;
+        const shout = (text: string, color: string) => { if (at - lastCall.current > 0.6) { lastCall.current = at; add({ kind: 'text', at, lane, x, text, color }); } };
+        const here = (art: BurstId, scale: number, dx = 0, later = 0, l = lane) => add({ kind: 'burst', at: at + later, lane: l, x: x + dx, art, scale: scale * big });
+        const chips = (n: number, of: 'gold' | 'red', power: number) => add({ kind: 'bits', at, lane, x, seed, n, of, power });
+        switch (e.feat) {
+          case 'double': shout('DOUBLE HIT', '#bfe8ff'); break;
+          case 'stun': if (BUGS[e.unit].types.includes('snow')) { here('impact-frost-moth', 1.5); shout('FROZEN', '#bfe8ff'); } else here('dust', 1.1); break;
+          case 'shatters': here('impact-crystal-scorpion', 1.3); chips(4, 'gold', 0.8); shout('SHATTER', '#bfe8ff'); break;
+          case 'swallow': here('earthquake', 1.5); here('dust', 1.3, 0, 0.1); shout('GULP!', GOLD); jolt(6, 0.3, 50); break;
+          case 'quake': for (const l of [lane - 1, lane, lane + 1]) if (l >= 0 && l < LANES && battle.isOpen(l)) { here('earthquake', 1.3, 0.8, 0, l); here('impact-toxic-caterpillar', 1.2, 1.9, 0.12, l); } jolt(7, 0.4); break;
+          case 'storm': e.hits?.forEach((h, i) => { add({ kind: 'burst', at: at + i * 0.05, lane: h.lane, x: h.x, art: 'impact-voltwasp', scale: 1.7 }); }); jolt(2.5, 0.2); break;
+          case 'trap': here('earthquake', 1.7); chips(8, 'gold', 1.3); shout('TRAPPED', GOLD); jolt(7, 0.35, 60); break;
+          case 'strip': chips(6, 'gold', 1.1); shout('ARMOR OFF', GOLD); break;
+          case 'leech': here('impact-ladybug-medic', 0.8); break;
+          case 'soldier': here('dust', 1); break;
+          case 'soldier-hit': here('impact-ant-swarm', 0.7); break;
+          case 'soldier-death': here('death-unit', 0.9); chips(4, 'gold', 0.8); break;
+          case 'beam': add({ kind: 'beam', at, lane, x, id: e.unit, level: e.level, muzzle: { id: e.unit, level: e.level } }); jolt(2, 0.15); break;
+          case 'cleave': for (const l of [lane - 1, lane, lane + 1]) if (l >= 0 && l < LANES) here(burstOf('impact', e.unit), 1.7, 1.1, Math.abs(l - lane) * 0.06, l); jolt(3, 0.2); break;
+          case 'reflect': chips(3, 'red', 0.9); break;
+          case 'blow': here('impact-gale-cicada', 1.4); break;
+        }
         break;
       }
       case 'charge-ready':
@@ -362,8 +389,9 @@ export function BattleScreen({ mode, level, onLevels, lesson, name, onNext, onSk
     return () => sub.remove();
   }, [battle]);
 
-  const weather = battle.weather, night = mode === 'zombie';
-  useEffect(() => { if (night) playSfx('night_fall'); }, [night]);
+  const weather = battle.weather, night = battle.night;
+  useEffect(() => { if (mode === 'zombie') playSfx('night_fall'); }, [mode]);
+  useEffect(() => { onNight(night); return () => onNight(false); }, [night, onNight]);
   const track = musicFor({ phase: battle.phase, wave: battle.wave, lastWave: battle.lastWave ?? undefined });
   useEffect(() => setMusic(track), [track]);
   useEffect(() => pauseMusic(paused || away), [paused, away]);
@@ -429,6 +457,8 @@ export function BattleScreen({ mode, level, onLevels, lesson, name, onNext, onSk
   let taken = '';
   for (let l = 0; l < LANES; l++) for (let c = 0; c < COLS; c++) taken += battle.unitAt(l, c) ? '1' : '0';
   const about: BugDef | null = unit ? formOf(unit.id, unit.level) : card ? UNITS[card] : null;
+  /** What the weather or the hour does for the bug on the card right now. */
+  const boon = card ? comboOf(card, weather)?.note ?? noteNow(card, battle) : undefined;
 
   const pill = up ? 180 : 212;
   const infoW = up ? 310 : 272, infoH = infoW / SHAPE.info;
@@ -482,7 +512,7 @@ export function BattleScreen({ mode, level, onLevels, lesson, name, onNext, onSk
       <Panel x={pill + 6} y={up ? 2 : 4} w={pill} h={pill / SHAPE.pill} art={SKIN['pill-resource']} style={{ justifyContent: 'center' }}>
         <View style={{ position: 'absolute', left: pill * 0.052 * u, top: pill * 0.118 * u }}><LiveIcon id={`weather-${weather}`} size={pill * 0.19} /></View>
         <View style={{ marginLeft: pill * 0.3 * u, marginRight: 12 * u, marginTop: pill * 0.057 * u }}>
-          <T size={up ? 14 : 16} lines={1} shade>{WEATHER[weather].name.toUpperCase()}</T>
+          <T size={(up ? 14 : 16) * (night && mode !== 'zombie' && WEATHER[weather].name.length > 9 ? 0.74 : 1)} lines={1} shade>{(night && mode !== 'zombie' ? `${WEATHER[weather].name}, night` : WEATHER[weather].name).toUpperCase()}</T>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 * u }}><T size={17} color="#8dff4a" shade>+25%</T><Types types={WEATHER[weather].helps} size={28} /></View>
         </View>
       </Panel>
@@ -511,7 +541,7 @@ export function BattleScreen({ mode, level, onLevels, lesson, name, onNext, onSk
                 <T size={18} color={STEEL} bold={false} lines={1}>{battle.partnersOf(unit).length ? 'Tap a glowing bug to merge' : `Health ${Math.ceil(unit.hp)}/${unit.maxHp}`}</T>
                 <Button label={`Recall for ${battle.refundFor(unit)}`} onPress={() => { battle.recall(unit.key); setPicked(null); }} w={160} h={160 / SHAPE.small} size={15} art={SKIN['btn-small-red']} style={{ alignSelf: 'center' }} />
               </>
-            ) : <T size={18} color={card && comboOf(card, weather) ? '#8dff4a' : SILVER} bold={false} lines={3}>{(card && comboOf(card, weather)?.note) || about.blurb}</T>}
+            ) : <T size={18} color={boon ? '#8dff4a' : SILVER} bold={false} lines={3}>{boon || about.blurb}</T>}
           </>
         ) : (
           <T size={19} color={SILVER} bold={false}>{battle.units.length ? 'Two of a kind evolve. Some pairs make hybrids. Tap a bug to start.' : 'Pick a bug card, then tap a tile on the lawn.'}</T>

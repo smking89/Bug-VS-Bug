@@ -1,8 +1,10 @@
 // The battle rules. No React, no images, no clock: call step(dt) and read the state.
 import {
-  ALPHAS_FROM, AUTO_MERGE_EVERY, Build, BUILDS, isTwin, kindsOf, mergedPower, GALE, isSolo, NUKE, WIZARD, POWER_GIFTS, GROWTH, RUNTS_FROM, BugDef, BugId, CAMPAIGN_WAVES, COLS, ENEMIES, EnemyId, BOSS_EVERY, BOSSES, GUARDIANS, GUARDIAN_SPEED, isBoss, MOVE, formOf, GuardianId, isHybrid,
+  ALPHAS_FROM, AUTO_MERGE_EVERY, Build, BUILDS, isTwin, kindsOf, mergedPower, GALE, isSolo, NUKE, WIZARD, POWER_GIFTS, GROWTH, RUNTS_FROM, BugDef, BugId, BUGS, EVOLUTIONS, isComing, CAMPAIGN_WAVES, COLS, ENEMIES, EnemyId, BOSS_EVERY, BOSSES, GUARDIANS, GUARDIAN_SPEED, isBoss, MOVE, formOf, GuardianId, isHybrid,
   LANES, maxStage, NECTAR, Power, PowerId, POWER_FULL, POWER_IDS, POWER_SLOTS, POWERS, QUAKE_DAMAGE, RECIPES, REFUND, REST_BETWEEN_WAVES, ROLL_SPEED, SHOT_SPEED, ShotId, STARTER_GUARD, STARTER_TEAM, UNITS, UNIT_ORDER, UnitId, ENEMY_WINDUP, windupOf, EnemyDef, turned, ZOMBIES,
 } from './data';
+import { NIGHT_EVERY, LEVEL_POWER } from './data';
+import { other, tuned } from './tuned';
 import { better, canWear, fitted, type Gear, type Outfit, type Worn, GEAR_KINDS, FIND_EVERY } from './gear';
 import type { Lesson } from './lessons';
 import { comboOf } from './combos';
@@ -23,7 +25,11 @@ export interface Unit {
   gear?: Worn; blocked?: number;
   /** Unseen in the fog until its first strike of a wave. */
   hidden?: boolean;
+  /** Attacks made, for bugs whose two attacks take turns. */
+  swings?: number;
 }
+/** A soldier sent up the lane by a queen. */
+export interface Troop { key: number; from: number; id: BugId; level: number; lane: number; x: number; hp: number; maxHp: number; damage: number; bornAt: number; attackAt: number; strikeAt: number | null; hitAt: number; marching: boolean }
 export interface Enemy {
   key: number; id: EnemyId; lane: number; x: number; hp: number; maxHp: number; cooldown: number;
   slowUntil: number; slowFactor: number; poisonUntil: number; poisonRate: number;
@@ -34,6 +40,12 @@ export interface Enemy {
   shove?: number;
   /** Shaken by an earthquake: cannot move or bite until then. */
   stunUntil?: number;
+  /** Frozen or dazed by a bug's hit, not an earthquake: for the look of it. */
+  frozen?: boolean;
+  /** Its armor is off until then. */
+  bareUntil?: number;
+  /** Too soon to be blown away again. */
+  heldUntil?: number;
   /** Fights its own side until then. */
   mutinyUntil?: number;
   /** A mutineer facing back toward its own side. */
@@ -66,6 +78,10 @@ export interface Shot { key: number; id: ShotId; from: BugId; level: number; gea
 export interface Ground { front: number; heat: number; side: 'blue' | 'red' | null }
 export interface Guardian { id: GuardianId; lane: number; x: number; state: 'ready' | 'charging' | 'spent'; startedAt: number; charges?: number }
 
+/** What only some bugs can do: a hit that counts twice, a freeze, a broken freeze, eating an enemy whole, a shaken lawn, a lightning storm,
+ * a sprung trap, armor torn off, shared health, a new soldier, a puddle, a beam down the lane, a cut across lanes. */
+export type Feat = 'double' | 'stun' | 'shatters' | 'swallow' | 'quake' | 'storm' | 'trap' | 'strip' | 'leech' | 'soldier' | 'soldier-hit' | 'soldier-death' | 'pool' | 'beam' | 'cleave' | 'reflect' | 'blow';
+
 export type GameEvent =
   | { type: 'place'; unit: UnitId; lane: number; x: number }
   | { type: 'move'; lane: number; x: number; swapped: boolean }
@@ -76,6 +92,8 @@ export type GameEvent =
   | { type: 'charge-hit'; prey: BugId; level: number; lane: number; x: number }
   /** Weather combos: lightning, extra Nectar, an ambush, a double hit, a new pool. */
   | { type: 'combo'; combo: string; lane: number; x: number; hits?: number[]; amount?: number }
+  | { type: 'feat'; feat: Feat; unit: BugId; level: number; lane: number; x: number; hits?: { lane: number; x: number }[] }
+  | { type: 'night'; night: boolean }
   | { type: 'hop'; lane: number; x: number }
   | { type: 'recall'; lane: number; x: number }
   | { type: 'attack'; unit: BugId }
@@ -119,6 +137,11 @@ const TRAITOR_BITE = 2.5;
 const SPAWN_X = COLS + 0.4;
 const REACH = 0.62;
 /** The extra ways a shooter fires with All Directions: the two forward slants first. */
+/** The bugs that ever change what is around them. The rest need not be asked. */
+const having = (what: string) => new Set((Object.keys(BUGS) as BugId[]).filter((id) => JSON.stringify([BUGS[id], EVOLUTIONS[id as UnitId]]).includes(`"${what}"`)));
+const GLOWS = having('aura'), CHILLS = having('chills');
+/** Soldier termites: tiles a second, and seconds between bites. */
+const TROOP = { speed: 0.5, every: 1 };
 const WAYS: [number, number][] = [[0.75, -0.65], [0.75, 0.65], [0, -1], [0, 1], [-1, 0], [-0.75, -0.65], [-0.75, 0.65]];
 
 export type PlaceResult = 'ok' | 'taken' | 'poor' | 'recharging' | 'closed';
@@ -137,6 +160,11 @@ export class Battle {
   shots: Shot[] = [];
   graves: Grave[] = [];
   pools: Pool[] = [];
+  troops: Troop[] = [];
+  /** Turned on in the test tools: the hybrids that aren't painted yet can be merged too. */
+  testNew = false;
+  /** Set by the test tools; otherwise day and night take turns. */
+  testNight: boolean | null = null;
   guardians: Guardian[] = STARTER_GUARD.map((id, lane) => ({ id, lane, x: GUARDIAN_HOME, state: 'ready', startedAt: 0 }));
   readyAt: Record<UnitId, number>;
   ground: Ground[] = Array.from({ length: LANES }, () => ({ front: COLS / 2, heat: 0, side: null }));
@@ -195,6 +223,17 @@ export class Battle {
   }
   /** Enemies still to beat, those under the ground included. */
   get left() { return this.enemies.length + this.spawns.length + this.graves.length; }
+
+  /** Three waves by day, then three by night. It is known before the wave, like the weather. */
+  get night() {
+    if (this.testNight !== null) return this.testNight;
+    if (this.mode === 'zombie') return true;
+    if (this.lesson) return false;
+    if (this.level) return !!this.level.night;
+    return Math.floor((Math.max(1, this.phase === 'prep' ? this.wave + 1 : this.wave) - 1) / NIGHT_EVERY) % 2 === 1;
+  }
+  /** What a bug can do right now. */
+  defNow(u: { id: BugId; level: number; gear?: Worn }) { return tuned(u.id, u.level, u.gear, this); }
 
   get over() { return this.phase === 'won' || this.phase === 'lost'; }
 
@@ -294,6 +333,7 @@ export class Battle {
     if (a.id === b.id) return a.level === b.level && a.level < maxStage(a.id) ? { id: a.id, level: a.level + 1 } : null;
     if (isHybrid(a.id) || isHybrid(b.id)) return null;
     const recipe = RECIPES.find(([p, q]) => (p === a.id && q === b.id) || (p === b.id && q === a.id));
+    if (recipe && isComing(recipe[2]) && !this.testNew) return null;
     return recipe ? { id: recipe[2], level: Math.min(a.level, b.level, maxStage(recipe[2])) } : null;
   }
 
@@ -512,6 +552,7 @@ export class Battle {
     }
     this.stepPowers();
     this.stepUnits(dt);
+    if (this.troops.length) this.stepTroops(dt);
     this.stepShots(dt);
     this.stepGuardians(dt);
     this.stepEnemies(dt);
@@ -546,22 +587,36 @@ export class Battle {
   }
 
   private stepUnits(dt: number) {
+    const lit = this.units.filter((v) => GLOWS.has(v.id) && v.hp > 0 && this.defNow(v).aura);
     for (const u of this.units) {
-      const def = fitted(u.id, u.level, u.gear);
+      const def = this.defNow(u);
       if (def.regen) u.hp = Math.min(u.maxHp, u.hp + u.maxHp * def.regen * dt);
       if (def.mends) for (const v of this.units) {
         if (v !== u && Math.abs(v.lane - u.lane) <= 1 && Math.abs(v.col - u.col) <= 1) v.hp = Math.min(v.maxHp, v.hp + v.maxHp * def.mends * dt);
       }
+      // What the bugs around it lend.
+      let faster = 0, crit = 0, clear = def.steady;
+      for (const v of lit) {
+        const a = this.defNow(v).aura!;
+        if (Math.abs(v.lane - u.lane) > a.radius || Math.abs(v.col - u.col) > a.radius) continue;
+        if (v !== u) faster = Math.max(faster, a.faster ?? 0);
+        crit = Math.max(crit, a.crit ?? 0);
+        clear ||= a.clears && this.weather === 'fog';
+      }
       const combo = comboOf(u.id, this.weather);
-      if (u.hidden && combo?.id !== 'ambush') u.hidden = false;
-      if (def.makes) { this.stepMaker(u, def, dt); continue; }
-      if (!def.damage) { this.stepHealer(u, def, dt); continue; }
-      u.cooldown -= dt;
+      if (def.lurks) u.hidden = u.strikeAt === null && (!u.swings || u.cooldown <= dt);
+      else if (u.hidden && combo?.id !== 'ambush') u.hidden = false;
+      const rush = dt * (1 + faster);
+      if (def.summons) { this.stepQueen(u, def, rush); continue; }
+      if (def.makes) { this.stepMaker(u, def, rush); continue; }
+      if (!def.damage) { this.stepHealer(u, def, rush); continue; }
+      u.cooldown -= rush;
       if (u.strikeAt === null && u.cooldown > 0) continue;
       if (u.strikeAt !== null && this.time < u.strikeAt) continue;
-      const wide = this.powerOn('all-directions');
+      const now = def.turns && (u.swings ?? 0) % 2 ? other(def) : def;
+      const wide = this.powerOn('all-directions'), beside = Math.max(now.cleaves ?? 0, wide ? (now.shot && wide > 1 ? LANES : 1) : 0);
       const targets = this.enemies.filter(
-        (e) => (e.lane === u.lane || (wide && Math.abs(e.lane - u.lane) <= (def.shot && wide > 1 ? LANES : 1))) && e.hp > 0 && e.x <= COLS + 0.1 && e.x > u.x - (wide > 1 && def.shot ? COLS : 0.4) && e.x - u.x <= def.range,
+        (e) => (now.storms || Math.abs(e.lane - u.lane) <= beside) && e.hp > 0 && e.x <= COLS + 0.1 && (now.storms || (e.x > u.x - (wide > 1 && now.shot ? COLS : 0.4) && e.x - u.x <= now.range)) && (!now.lurks || this.isHeavy(e)),
       );
       if (u.strikeAt === null) {
         if (!targets.length) { u.cooldown = 0; continue; }
@@ -572,23 +627,95 @@ export class Battle {
         continue;
       }
       u.strikeAt = null;
+      u.swings = (u.swings ?? 0) + 1;
       this.events.push({ type: 'strike', unit: u.id, level: u.level, lane: u.lane, x: u.x });
       let boost = weatherBoost(this.weather, def.types) * (wide > 2 ? 2 : 1);
-      if ((u.hidden && targets.length) || (combo?.crit && this.random() < combo.crit)) {
+      if (clear) boost = Math.max(1, boost);
+      if (!def.lurks && ((u.hidden && targets.length) || (combo?.crit && this.random() < combo.crit))) {
         boost *= u.hidden ? combo!.damage! : 2;
         u.hidden = false;
         this.events.push({ type: 'combo', combo: combo!.id, lane: u.lane, x: u.x });
       }
-      if (def.shot) {
-        this.shots.push({ key: this.nextKey++, id: def.shot, from: u.id, level: u.level, gear: u.gear, boost, lane: u.lane, x: u.x + 0.35, firedAt: this.time, crushed: def.rolls ? [] : undefined });
+      if (crit && this.random() < crit) { boost *= 2; this.feat('double', u, u.lane, u.x); }
+      if (now.storms) {
+        const hit = this.shuffle([...targets]).slice(0, now.storms);
+        for (const e of hit) this.strike(e, u, now, boost, true);
+        this.feat('storm', u, u.lane, u.x, hit.map(({ lane, x }) => ({ lane, x })));
+      } else if (now.shot) {
+        this.shots.push({ key: this.nextKey++, id: now.shot, from: u.id, level: u.level, gear: u.gear, boost, lane: u.lane, x: u.x + 0.35, firedAt: this.time, crushed: now.rolls ? [] : undefined });
         for (const [dx, dy] of WAYS.slice(0, wide > 1 ? 7 : wide * 2)) {
-          this.shots.push({ key: this.nextKey++, id: def.shot, from: u.id, level: u.level, gear: u.gear, boost, lane: u.lane, x: u.x + dx * 0.35, firedAt: this.time, vx: dx * SHOT_SPEED, vy: dy * SHOT_SPEED });
+          this.shots.push({ key: this.nextKey++, id: now.shot, from: u.id, level: u.level, gear: u.gear, boost, lane: u.lane, x: u.x + dx * 0.35, firedAt: this.time, vx: dx * SHOT_SPEED, vy: dy * SHOT_SPEED });
         }
       } else {
-        for (const e of targets) this.strike(e, u, def, boost, true);
+        if (targets.length) {
+          if (now.lurks) this.feat('trap', u, u.lane, u.x);
+          if (now.cleaves) this.feat('cleave', u, u.lane, u.x);
+          else if (now.range > 9) this.feat('beam', u, u.lane, u.x);
+        }
+        // The nearest one that fits is gone in one bite.
+        const meal = now.swallows && targets.filter((e) => this.fits(e, now.swallows!)).sort((a, b) => a.x - b.x)[0];
+        if (meal) { meal.hp = 0; meal.burnt = true; this.feat('swallow', u, meal.lane, meal.x); }
+        for (const e of targets) if (e !== meal) this.strike(e, u, now, boost, true);
         // A bug with a cannon that bites also hurts the lanes beside it.
-        if (def.share) for (const e of this.enemies) if (Math.abs(e.lane - u.lane) === 1 && e.hp > 0 && !targets.includes(e) && e.x > u.x - 0.4 && e.x - u.x <= def.range) this.strike(e, u, def, boost * def.share, false);
+        if (def.share) for (const e of this.enemies) if (Math.abs(e.lane - u.lane) === 1 && e.hp > 0 && !targets.includes(e) && e.x > u.x - 0.4 && e.x - u.x <= now.range) this.strike(e, u, now, boost * def.share, false);
       }
+      if (now.quakes && targets.length) {
+        const q = now.quakes;
+        this.feat('quake', u, u.lane, u.x);
+        for (const e of this.enemies) if (e.hp > 0 && Math.abs(e.lane - u.lane) <= 1 && Math.abs(e.x - u.x) <= q.reach) { e.hp -= q.damage * LEVEL_POWER[u.level]; e.hitAt = this.time; this.daze(e, q.stun); }
+      }
+    }
+  }
+
+  private feat(feat: Feat, by: { id: BugId; level: number }, lane: number, x: number, hits?: { lane: number; x: number }[]) { this.events.push({ type: 'feat', feat, unit: by.id, level: by.level, lane, x, hits }); }
+  /** Bosses, Alphas and everything in armor or with a lot of health. */
+  private isHeavy(e: Enemy) { return isBoss(e.id) || e.build === 'alpha' || (!e.was && (ENEMIES[e.id].metal || ENEMIES[e.id].hp >= 400)); }
+  private fits(e: Enemy, health: number) { return !isBoss(e.id) && e.build !== 'alpha' && (!!e.was || ENEMIES[e.id].hp <= health); }
+  /** Stops an enemy where it is. Bosses shake it off sooner. */
+  private daze(e: Enemy, seconds: number, ice = false) {
+    e.frozen = ice;
+    e.stunUntil = Math.max(e.stunUntil ?? 0, this.time + seconds * (isBoss(e.id) ? 0.25 : 1));
+    e.biteAt = null;
+  }
+  /** Poison on the ground. A second puddle in the same spot only makes the first last. */
+  private puddle(lane: number, x: number, pool: { rate: number; seconds: number }, by: { id: BugId; level: number }) {
+    const rate = pool.rate * LEVEL_POWER[by.level], old = this.pools.find((p) => p.lane === lane && Math.abs(p.x - x) < 0.8);
+    if (old) { old.until = this.time + pool.seconds; old.rate = Math.max(old.rate, rate); return; }
+    this.pools.push({ key: this.nextKey++, lane, x, until: this.time + pool.seconds, rate });
+    this.feat('pool', by, lane, x);
+  }
+
+  /** Calls a soldier whenever there is room for one, while a wave is on. */
+  private stepQueen(u: Unit, def: BugDef, dt: number) {
+    u.cooldown -= dt;
+    if (u.strikeAt !== null) {
+      if (this.time < u.strikeAt) return;
+      u.strikeAt = null;
+      const s = def.summons!, hp = Math.round(s.hp * LEVEL_POWER[u.level]);
+      this.troops.push({ key: this.nextKey++, from: u.key, id: u.id, level: u.level, lane: u.lane, x: u.x + 0.4, hp, maxHp: hp, damage: s.damage * LEVEL_POWER[u.level], bornAt: this.time, attackAt: -9, strikeAt: null, hitAt: -9, marching: true });
+      this.feat('soldier', u, u.lane, u.x + 0.4);
+    } else if (u.cooldown <= 0 && this.phase === 'wave' && this.troops.filter((t) => t.from === u.key).length < def.summons!.most) {
+      u.cooldown = def.every;
+      u.attackAt = this.time;
+      u.strikeAt = this.time + windupOf(def);
+      this.events.push({ type: 'attack', unit: u.id });
+    }
+  }
+
+  private stepTroops(dt: number) {
+    for (const t of this.troops) {
+      const foe = this.enemies.find((e) => e.lane === t.lane && e.hp > 0 && e.x > t.x - 0.3 && e.x - t.x <= REACH);
+      // They keep a little apart, and never leave the lawn.
+      t.marching = !foe && t.x < COLS - 0.6 && !this.troops.some((o) => o !== t && o.lane === t.lane && o.x > t.x && o.x - t.x < 0.5);
+      if (t.marching) t.x += TROOP.speed * dt;
+      if (t.strikeAt !== null && this.time >= t.strikeAt) {
+        t.strikeAt = null;
+        if (foe) {
+          foe.hp -= t.damage * weatherBoost(this.weather, BUGS[t.id].types) * matchup(BUGS[t.id].types, this.defOf(foe).types);
+          foe.hitAt = this.time;
+          this.feat('soldier-hit', t, foe.lane, foe.x);
+        }
+      } else if (foe && t.strikeAt === null && this.time - t.attackAt >= TROOP.every) { t.attackAt = this.time; t.strikeAt = this.time + 0.25; }
     }
   }
 
@@ -646,7 +773,8 @@ export class Battle {
         if (s.x < COLS + 0.6) live.push(s);
         continue;
       }
-      const def = fitted(s.from, s.level, s.gear);
+      const def = tuned(s.from, s.level, s.gear, this);
+      if (def.pool) this.puddle(s.lane, target.x, def.pool, { id: s.from, level: s.level });
       const hits = def.splash
         ? this.enemies.filter((e) => e.lane === s.lane && e.hp > 0 && Math.abs(e.x - target!.x) <= def.splash!)
         : [target];
@@ -660,7 +788,7 @@ export class Battle {
     s.x += s.vx! * dt;
     s.lane += s.vy! * dt;
     const target = this.enemies.find((e) => e.hp > 0 && Math.abs(e.lane - s.lane) < 0.4 && Math.abs(e.x - s.x) < 0.4);
-    if (target) this.strike(target, { id: s.from, level: s.level }, fitted(s.from, s.level, s.gear), s.boost, true, s.id);
+    if (target) this.strike(target, { id: s.from, level: s.level }, tuned(s.from, s.level, s.gear, this), s.boost, true, s.id);
     return !target && s.x > -0.6 && s.x < COLS + 0.6 && s.lane > -0.6 && s.lane < LANES - 0.4;
   }
 
@@ -704,7 +832,7 @@ export class Battle {
     for (const e of this.enemies) {
       if (!near(e.lane) || e.lane === g.lane || e.hp <= 0) continue;
       if (d.damage) { e.hp -= d.damage; e.hitAt = this.time; }
-      if (d.stun) { e.stunUntil = this.time + d.stun; e.biteAt = null; }
+      if (d.stun) { e.frozen = false; e.stunUntil = this.time + d.stun; e.biteAt = null; }
       if (d.slow) { e.slowUntil = this.time + d.slow; e.slowFactor = 0.4; }
       if (d.push) e.x = Math.min(COLS + 0.3, e.x + d.push * (isBoss(e.id) ? 0.3 : 1));
       if (d.poison) { e.poisonUntil = this.time + 6; e.poisonRate = d.poison; }
@@ -741,6 +869,7 @@ export class Battle {
   }
 
   private stepEnemies(dt: number) {
+    const cold = this.units.flatMap((u) => { const c = CHILLS.has(u.id) && this.defNow(u).chills; return c ? [{ u, c }] : []; });
     for (const e of this.enemies) {
       if (e.hp <= 0) continue;
       if (e.poisonUntil > this.time) {
@@ -763,11 +892,24 @@ export class Battle {
         for (const l of lanes.slice(0, def.calls.many)) { this.spawn(def.calls.id, l); this.spawnTotal += 1; }
       }
       const mood = weatherBoost(this.weather, def.types);
+      for (const { u, c } of cold) if (Math.abs(u.lane - e.lane) <= c.lanes && Math.abs(e.x - u.x) <= c.reach) { e.slowFactor = Math.min(c.factor, e.slowUntil > this.time ? e.slowFactor : 1); e.slowUntil = Math.max(e.slowUntil, this.time + 0.2); }
       const pace = (e.slowUntil > this.time ? e.slowFactor : 1) * (e.risen ? ZOMBIES.pace : 1) * (1 + (mood - 1) / 2);
       e.cooldown -= dt * pace;
       if (this.quarrel(e, def, mood, pace, dt)) continue;
       if (def.charges && this.stepCharge(e, def.charges, mood, pace, dt)) continue;
       const prey = e.x > COLS + 0.1 ? undefined : this.units.find((u) => u.lane === e.lane && u.hp > 0 && !u.hidden && e.x >= u.x - 0.2 && e.x - u.x <= REACH);
+      const soldier = e.x > COLS + 0.1 ? undefined : this.troops.find((t) => t.lane === e.lane && t.hp > 0 && e.x >= t.x - 0.2 && e.x - t.x <= REACH && (!prey || t.x > prey.x));
+      if (soldier) {
+        e.biting = true;
+        if (e.cooldown <= 0) { e.cooldown = def.every; e.attackAt = this.time; e.biteAt = this.time + ENEMY_WINDUP; }
+        if (e.biteAt !== null && this.time >= e.biteAt) {
+          e.biteAt = null;
+          soldier.hp -= def.bite * this.fury(this.wave) * mood * matchup(def.types, BUGS[soldier.id].types);
+          soldier.hitAt = this.time;
+          if (soldier.hp <= 0) this.feat('soldier-death', soldier, soldier.lane, soldier.x);
+        }
+        continue;
+      }
       if (prey && def.hops && !e.hopped && !this.unitAt(e.lane, prey.col - 1)) {
         // Over the first bug and on, unless another stands right behind it.
         e.hopped = true; e.hopAt = this.time; e.x = prey.x - 0.55; e.biting = false;
@@ -783,7 +925,7 @@ export class Battle {
         }
         if (e.biteAt !== null && this.time >= e.biteAt) {
           e.biteAt = null;
-          const armor = fitted(prey.id, prey.level, prey.gear);
+          const armor = this.defNow(prey);
           if ((prey.blocked ?? 0) < (armor.blocks ?? 0)) {
             prey.blocked = (prey.blocked ?? 0) + 1;
             this.events.push({ type: 'blocked', lane: prey.lane, x: prey.x });
@@ -792,6 +934,7 @@ export class Battle {
           const bite = (1 - (armor.guard ?? 0)) * def.bite * this.fury(this.wave) * mood * matchup(def.types, formOf(prey.id, prey.level).types);
           prey.hp -= bite;
           if (def.drains) e.hp = Math.min(e.maxHp, e.hp + bite * def.drains);
+          if (armor.reflects) { e.hp -= bite * armor.reflects; e.hitAt = this.time; this.feat('reflect', prey, e.lane, e.x); }
           prey.hitAt = this.time;
           this.events.push({ type: 'enemy-bite', prey: prey.id, level: prey.level, lane: prey.lane, x: prey.x });
         }
@@ -819,10 +962,11 @@ export class Battle {
       const step = Math.min(e.ram.left, c.speed * Math.min(1, pace) * dt);
       e.x -= step;
       e.ram.left -= step;
+      for (const t of this.troops) if (t.lane === e.lane && t.hp > 0 && Math.abs(t.x - e.x) <= 0.5) { t.hp = 0; this.feat('soldier-death', t, t.lane, t.x); }
       for (const u of this.units) {
         if (u.lane !== e.lane || u.hp <= 0 || e.ram.hit.includes(u.key) || Math.abs(u.x - e.x) > 0.5) continue;
         e.ram.hit.push(u.key);
-        u.hp -= c.damage * (1 - (fitted(u.id, u.level, u.gear).guard ?? 0)) * mood;
+        u.hp -= c.damage * (1 - (this.defNow(u).guard ?? 0)) * mood;
         u.hitAt = this.time;
         this.events.push({ type: 'charge-hit', prey: u.id, level: u.level, lane: u.lane, x: u.x });
         // Whoever is still standing has stopped it.
@@ -885,17 +1029,44 @@ export class Battle {
     return true;
   }
 
-  private strike(e: Enemy, by: { id: BugId; level: number }, def: BugDef, boost: number, main: boolean, shot?: ShotId) {
+  private strike(e: Enemy, by: { id: BugId; level: number; key?: number }, def: BugDef, boost: number, main: boolean, shot?: ShotId) {
     const m = matchup(def.types, this.defOf(e).types);
-    const blow = def.damage * boost * m, plate = e.was ? 0 : ENEMIES[e.id].plate ?? 0;
+    const bare = (e.bareUntil ?? 0) > this.time, still = (e.stunUntil ?? 0) > this.time || (e.slowUntil > this.time && e.slowFactor < 1);
+    let blow = def.damage * boost * m * (bare ? 1.25 : 1);
+    if (def.shatters && still) { blow *= 1 + def.shatters; this.feat('shatters', by, e.lane, e.x); }
+    // Lit up by a glowing bug, it is easier to hit.
+    let mark = 0;
+    for (const u of this.units) { const a = GLOWS.has(u.id) ? this.defNow(u).aura : undefined; if (a?.mark && Math.abs(u.lane - e.lane) <= a.radius && Math.abs(u.x - e.x) <= a.radius + 0.5) mark = Math.max(mark, a.mark); }
+    blow *= 1 + mark;
+    const plate = e.was || bare ? 0 : ENEMIES[e.id].plate ?? 0;
+    const dealt = Math.min(Math.max(0, e.hp), Math.max(blow / 3, blow - plate));
     e.hp -= Math.max(blow / 3, blow - plate);
     e.hitAt = this.time;
     e.burnt = def.types.includes('volcanic');
     // Heavy enemies are harder to shove.
     if (def.push) e.x = Math.min(COLS + 0.3, e.x + def.push * (isBoss(e.id) ? 0.15 : this.defOf(e).metal ? 0.5 : 1));
+    if (def.stun) { if (!((e.stunUntil ?? 0) > this.time)) this.feat('stun', by, e.lane, e.x); this.daze(e, def.stun, def.types.includes('snow')); }
+    if (def.strips) { if (!bare) this.feat('strip', by, e.lane, e.x); e.bareUntil = this.time + def.strips; }
+    if (def.blows && !this.isHeavy(e) && this.time >= (e.heldUntil ?? 0)) {
+      e.shove = Math.max(e.shove ?? 0, def.blows);
+      e.heldUntil = this.time + def.blows * 2;
+      if (def.blows >= 1) this.feat('blow', by, e.lane, e.x);
+    }
+    if (def.leech) this.drink(by, dealt * def.leech);
     if (def.slow) { e.slowUntil = this.time + def.slow.seconds; e.slowFactor = def.slow.factor * (1 - (comboOf(by.id, this.weather)?.slow ?? 0)); }
     if (def.poison) { e.poisonUntil = this.time + def.poison.seconds; e.poisonRate = def.poison.perSecond * boost * m; }
     this.events.push({ type: 'hit', by: by.id, level: by.level, main, lane: e.lane, x: e.x, metal: this.defOf(e).metal, matchup: m, shot });
+  }
+
+  /** Half for the leech, half for the most hurt bug beside it. */
+  private drink(by: { id: BugId; level: number; key?: number }, blood: number) {
+    const me = this.units.find((u) => u.key === by.key);
+    if (!me) return;
+    me.hp = Math.min(me.maxHp, me.hp + blood / 2);
+    const friend = this.units.filter((v) => v !== me && v.hp > 0 && v.hp < v.maxHp && Math.abs(v.lane - me.lane) <= 1 && Math.abs(v.col - me.col) <= 1).sort((a, b) => a.hp / a.maxHp - b.hp / b.maxHp)[0];
+    if (!friend) return;
+    friend.hp = Math.min(friend.maxHp, friend.hp + blood / 2);
+    this.feat('leech', me, friend.lane, friend.x);
   }
 
   /** The lawn turns our color where we are winning and the enemy's where we are losing. */
@@ -917,6 +1088,7 @@ export class Battle {
   }
 
   private bury() {
+    if (this.troops.some((t) => t.hp <= 0)) this.troops = this.troops.filter((t) => t.hp > 0);
     if (this.enemies.some((e) => e.hp <= 0)) {
       for (const e of this.enemies) {
         if (e.hp > 0) continue;
@@ -959,8 +1131,10 @@ export class Battle {
       this.events.push({ type: 'won' });
       return;
     }
+    const dark = this.night;
     this.phase = 'prep';
     this.rest = REST_BETWEEN_WAVES;
+    if (this.night !== dark) this.events.push({ type: 'night', night: this.night });
     if (!this.lesson) { this.earnPower(); this.changeWeather(); this.gather(); }
   }
 

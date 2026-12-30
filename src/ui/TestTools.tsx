@@ -4,8 +4,8 @@ import { type ReactNode, useEffect, useState } from 'react';
 import { Pressable, ScrollView, View } from 'react-native';
 import { SKIN } from '../art';
 import { playSfx } from '../audio/sfx';
-import { beatWave, evolveBugs, fillNectar, healBugs, hurtBugs, jumpToWave, loseNow, newGuardians, sendEnemy, setWeather, takePower, winNow } from '../game/cheats';
-import { ENEMIES, type EnemyId, isBoss } from '../game/data';
+import { setNight, tryBug, beatWave, evolveBugs, fillNectar, healBugs, hurtBugs, jumpToWave, loseNow, newGuardians, sendEnemy, setWeather, takePower, winNow } from '../game/cheats';
+import { type BugId, BUGS, ENEMIES, type EnemyId, isBoss, isComing } from '../game/data';
 import type { Battle } from '../game/engine';
 import { LEVELS } from '../game/campaign';
 import { LESSONS } from '../game/lessons';
@@ -77,6 +77,15 @@ export function TestTools({ battle, onClose }: { battle?: Battle; onClose: () =>
               <B label="Beat this wave" leave does={() => beatWave(battle)} />
               {battle.lastWave ? <B label="Win" leave does={() => winNow(battle)} /> : null}
               <B label="Lose" leave does={() => loseNow(battle)} />
+            </Part>
+            <Part title="New bugs, still in borrowed pictures">
+              {(Object.keys(BUGS) as BugId[]).filter(isComing).map((id) => <B key={id} label={BUGS[id].name} does={() => tryBug(battle, id)} />)}
+              <B label="Merge new URs" on={battle.testNew} does={() => { battle.testNew = !battle.testNew; }} />
+            </Part>
+            <Part title="Day and night">
+              <B label="Day" on={battle.testNight === false} leave does={() => setNight(battle, false)} />
+              <B label="Night" on={battle.testNight === true} leave does={() => setNight(battle, true)} />
+              <B label="By itself" on={battle.testNight === null} does={() => setNight(battle, null)} />
             </Part>
             <Part title="Weather">{WEATHERS.map((w) => <B key={w} label={WEATHER[w].name} on={battle.weather === w} leave does={() => setWeather(battle, w)} />)}</Part>
             <Part title="Send an enemy">

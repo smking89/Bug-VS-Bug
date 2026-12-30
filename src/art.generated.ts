@@ -5,7 +5,7 @@ import type { BoardId, EffectId, SkinId } from './game/shop';
 import type { Habitat, Weather } from './game/types';
 
 /** One entry per evolution stage that has been painted. */
-export const BUG_ART: Record<BugId, Art[]> = {
+export const BUG_ART = {
   'nectar-firefly': [{
     still: require('../assets/art/units/nectar-firefly.webp'),
     idle: { sheet: require('../assets/art/units/nectar-firefly_idle.webp'), frames: 16, fps: 12, cols: 6, trim: [31,20,229,240,31,13,229,243,23,23,229,244,23,60,228,245,31,25,228,245,31,16,227,244,23,25,226,243,23,62,225,241,28,23,225,239,29,13,225,237,23,21,225,236,23,57,226,235,28,19,227,235,30,9,228,236,23,19,228,236,23,55,229,238] },

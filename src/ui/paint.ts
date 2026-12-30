@@ -162,6 +162,26 @@ export function paintField(pen: Pen, battle: Battle, fx: readonly Fx[], selected
     health(pen, left, top, size, b.hp / b.maxHp, '#5fd04a', u);
   } });
 
+  for (const l of battle.pools) layers.push({ z: s.up ? -0.2 : l.lane - 0.05, draw: () => {
+    // Bubbling poison, flat on the grass: two splashes out of step, so that it never stops.
+    const p = spot(s, l.lane, l.x), fade = Math.min(1, (l.until - now) * 2), strip = BURST_ART['impact-toxic-caterpillar'], d = Math.round(base * 1.15), long = strip.frames / strip.fps;
+    if (!pen.ready(strip, d, d)) return;
+    for (const k of [0, 0.5]) {
+      const c = ((now * 0.55) / long + k + l.key * 0.37) % 1;
+      pen.key(`l${l.key}${k}`);
+      pen.frame(strip, Math.min(strip.frames - 1, Math.floor(c * strip.frames)), { x: p.left, y: p.ground, sy: 0.42, alpha: Math.sin(c * Math.PI) * 0.9 * fade }, -d / 2, -d / 2, d, d);
+    }
+  } });
+  for (const t of battle.troops) layers.push({ z: depth(t.lane, t.x, 0.35), draw: () => {
+    // One of the enemy's termites, but ours: greener, smaller, and facing the other way.
+    const p = spot(s, t.lane - (s.up ? APART : 0), t.x), size = Math.round(base * (0.62 + t.level * 0.07)), art = foeArt({ id: 'shield-termite' }).art;
+    const hit = now - t.attackAt, fights = hit < 0.5, top = p.ground - size * GROUND;
+    pen.key(`t${t.key}`);
+    shadow(pen, p.left - size / 2, top, size);
+    bug(pen, art, fights ? 'attack' : 'walk', fights ? hit : t.marching ? now - t.bornAt : 0, size, facing(s, { x: p.left, y: top + size, sx: -1, alpha: Math.min(1, (now - t.bornAt) * 4) }, size), -size / 2, -size, { flash: now - t.hitAt < 0.05, wash: '#59d437', washAlpha: 0.3 });
+    health(pen, p.left - size / 2, top, size, t.hp / t.maxHp, '#5fd04a', u);
+  } });
+
   for (const g of battle.graves) layers.push({ z: depth(g.lane, g.x, 0.15), draw: () => {
     // A mound that swells and glows, and shakes just before something comes out.
     const p = spot(s, g.lane, g.x), wait = Math.max(0, g.at - now), full = Math.min(1, (ZOMBIES.buried - wait) * 3);
@@ -196,9 +216,9 @@ export function paintField(pen: Pen, battle: Battle, fx: readonly Fx[], selected
     pen.key(`e${e.key}`);
     shadow(pen, left, top, es);
     const pose: Pose = biting ? 'attack' : (wind || run) && art.charge ? 'charge' : hasStrip(art, 'walk') ? 'walk' : 'idle', clock = biting ? attack : e.biting || stunned || wind ? 0 : (now - e.bornAt) * (run ? 4 : 1);
-    const at = facing(s, { x: p.left + (s.up ? lunge * 0.3 : lunge) + flinch * 9 * u + (stunned || wind ? Math.sin(now * 60) * (2 + wind) * u : 0) + wind * 14 * u, y: top + es - (s.up ? lunge * 0.9 : 0) - step * 5 * u, rot: ((step * 3 + flinch * 5) * Math.PI) / 180 + (out < 1 ? Math.sin(now * 22) * 0.09 : 0) + wind * 0.13 - (run ? 0.12 : 0), sx: !!e.turned === !!flip ? 1 : -1, sy: (1 - flinch * 0.07) * (0.08 + 0.92 * out) }, es);
+    const at = facing(s, { x: p.left + (s.up ? lunge * 0.3 : lunge) + flinch * 9 * u + ((stunned && !e.frozen) || wind ? Math.sin(now * 60) * (2 + wind) * u : 0) + wind * 14 * u, y: top + es - (s.up ? lunge * 0.9 : 0) - step * 5 * u, rot: ((step * 3 + flinch * 5) * Math.PI) / 180 + (out < 1 ? Math.sin(now * 22) * 0.09 : 0) + wind * 0.13 - (run ? 0.12 : 0), sx: !!e.turned === !!flip ? 1 : -1, sy: (1 - flinch * 0.07) * (0.08 + 0.92 * out) }, es);
     bug(pen, art, pose, clock, es, at, -es / 2, -es,
-      { flash: now - e.hitAt < 0.05, wash: mad ? '#b34dff' : green ? '#3fae2a' : sick ? '#7dff2a' : slowed ? '#9fd8ff' : undefined, washAlpha: green ? 0.45 : undefined, glow: wind || run || e.build === 'alpha' ? '#ff4a1c' : undefined, glowAlpha: 0.6 + Math.sin(now * 4 + e.key) * 0.3 });
+      { flash: now - e.hitAt < 0.05, wash: stunned && e.frozen ? '#7fd4ff' : mad ? '#b34dff' : green ? '#3fae2a' : sick ? '#7dff2a' : slowed ? '#9fd8ff' : undefined, washAlpha: stunned && e.frozen ? 0.6 : green ? 0.45 : undefined, glow: wind || run || e.build === 'alpha' ? '#ff4a1c' : undefined, glowAlpha: 0.6 + Math.sin(now * 4 + e.key) * 0.3 });
     if (e.gear && !e.risen) wornGear(pen, e.id, art, pose, clock, es, at, -es, e.gear, true);
     if (mad) pen.image(MUTINY_MARK, { x: left + es * 0.32, y: top + es * 0.02 + Math.sin(now * 5 + e.key) * 3 * u }, 0, 0, es * 0.36, es * 0.36);
     if (out === 1) health(pen, left, top, es, e.hp / e.maxHp, '#e8382a', u);
@@ -267,6 +287,12 @@ function effect(pen: Pen, f: Fx, now: number, size: number, s: Stage) {
       return;
     }
     case 'chips': { const d = Math.round(size * 1.1); play(pen, GLASS_CHIP, t * (GLASS_CHIP.frames / GLASS_CHIP.fps), { x, y: ground - size * 0.4 }, -d / 2, -d / 2, d, true); return; }
+    case 'beam': {
+      // The bug's own shot, drawn out along the lane; it swells, burns and thins away.
+      const w = (s.lawn.cell * (COLS - f.x) + 40) * u, thick = size * 0.55 * Math.sin(Math.min(1, t * 1.6 + 0.25) * Math.PI) ** 0.6;
+      for (const [k, a] of [[1, 0.45], [0.55, 0.9], [0.25, 1]]) pen.image(shotOf(f.id), { x, y: mid, rot: ahead(s), alpha: a * (1 - t ** 3) }, -w * 0.04, (-thick * k) / 2, w * 1.04, thick * k);
+      return;
+    }
     case 'dusk': {
       const { x: l, y: top, w, h } = s.lawn, a = Math.round(Math.min(1, t * 6, (1 - t) * 3) * 190).toString(16).padStart(2, '0');
       pen.box(l * u, top * u, w * u, h * u, 6 * u, f.color + a);

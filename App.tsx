@@ -62,6 +62,8 @@ export default function App() {
     const back = AppState.addEventListener('change', (now) => { if (now === 'active') setVisibilityAsync('hidden').catch(() => {}); });
     return () => back.remove();
   }, []);
+  /** It is night in the battle. */
+  const [dark, setDark] = useState(false);
   useEffect(() => { void readySound(); }, []);
   useEffect(() => { loadSave().then(() => setSaved(true)); }, []);
   const shown = !!(fonts || fontError) && !!(images || imageError);
@@ -84,7 +86,7 @@ export default function App() {
           const bh = up ? ((h - 60) * u) / 0.8125 : h * u * 1.08, bw = Math.max((bh * 1600) / 720, w * u * 1.2);
           if (!ready) return <View style={{ position: 'absolute', left: -w * u, top: -h * u, width: w * u * 3, height: h * u * 3, backgroundColor: '#0a0c08' }} />;
           const ground = board ?? (game?.level || picking?.level || levels ? LEVELS[0].board : null);
-          return <Image source={game?.mode === 'zombie' ? SKIN.night : (ground && BOARD_ART[ground].background) || SKIN.background} resizeMode="stretch" style={{ position: 'absolute', height: bh, width: bw, left: (w * u - bw) / 2, top: up ? 160 * u - bh * 0.1875 : -44 * u }} />;
+          return <Image source={game && dark ? SKIN.night : (ground && BOARD_ART[ground].background) || SKIN.background} resizeMode="stretch" style={{ position: 'absolute', height: bh, width: bw, left: (w * u - bw) / 2, top: up ? 160 * u - bh * 0.1875 : -44 * u }} />;
         }}
       >
         {!ready || !saved ? <LoadingScreen onDone={loaded} /> : game ? (
@@ -103,6 +105,7 @@ export default function App() {
             onMute={() => { setMuted(!mute); setMute(!mute); }}
             onRestart={() => setGame({ ...game, round: game.round + 1 })}
             onQuit={() => setGame(null)}
+            onNight={setDark}
           />
         ) : naming || !name ? (
           <NameScreen

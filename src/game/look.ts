@@ -1,4 +1,4 @@
-import type { BugId } from './data';
+import { type BugId, BUGS } from './data';
 
 /** Whose effects and sounds a bug borrows until it has its own. */
 export const LOOK: Partial<Record<BugId, string>> = {
@@ -7,3 +7,5 @@ export const LOOK: Partial<Record<BugId, string>> = {
   'spider-commander': 'ant-swarm', 'steel-centistag': 'slash', 'magmafrost-beetle': 'spitter', 'dragon-emperor': 'scorpwasp',
   rhinomantis: 'blade-mantis', 'radiant-moth': 'volt-dragonfly', 'celestial-empress': 'frost-moth',
 };
+/** Names to look under for a bug's effects and sounds, its own first. */
+export const looksOf = (id: BugId): string[] => { const as = BUGS[id].standIn; return [id, LOOK[id], as, as && LOOK[as]].filter((n) => !!n) as string[]; };

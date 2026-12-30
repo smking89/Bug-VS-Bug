@@ -30,7 +30,7 @@
         "reward": { "coins": 160, "gear": "shell-1" }
       },
       {
-        "name": "Widow's Web", "tip": "Black Widows bite hard. Hold them back with a Rhino Beetle.",
+        "name": "Widow's Web", "night": true, "tip": "Black Widows bite hard. Hold them back with a Rhino Beetle.",
         "nectar": 225, "strength": 1.05, "weather": ["clear", "clear", "rain"],
         "waves": ["3 fly, 2 stag-beetle", "3 crimson-hornet, stag-beetle, 2 small fly", "black-widow, 4 fly", "2 black-widow, 3 crimson-hornet", "2 shield-termite, black-widow, 4 fly", "2 spring-flea, 2 black-widow, 3 stag-beetle", "3 black-widow, 2 shield-termite, 4 crimson-hornet"],
         "reward": { "coins": 180, "gear": "shield-2" }
@@ -42,7 +42,7 @@
         "reward": { "coins": 200, "gear": "cannon-2" }
       },
       {
-        "name": "Storm the Canopy", "tip": "Big Alpha bugs need merged bugs in their lane.",
+        "name": "Storm the Canopy", "night": true, "tip": "Big Alpha bugs need merged bugs in their lane.",
         "nectar": 325, "strength": 0.88, "weather": ["rain", "clear", "clear"],
         "waves": ["4 fly, 2 crimson-hornet, stag-beetle", "3 stag-beetle, 2 spring-flea", "big black-widow, 4 fly", "2 tin-roach, 3 crimson-hornet", "armored-rhino, shield-termite, 4 small fly", "big stag-beetle, black-widow, 3 spring-flea", "armored-rhino, big black-widow, 4 crimson-hornet, shield-termite"],
         "reward": { "coins": 240, "gear": "scythe-2" }

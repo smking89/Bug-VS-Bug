@@ -1,9 +1,9 @@
 // What the test tools do to a battle. Nothing else may use these.
-import { type Build, type EnemyId, formOf, isBoss, isHybrid, NECTAR, type Power } from './data';
-import type { Battle } from './engine';
+import { type BugId, BUGS, UNITS, type UnitId, type Build, type EnemyId, formOf, isBoss, isHybrid, NECTAR, type Power } from './data';
+import type { Battle, GameEvent } from './engine';
 import type { Weather } from './types';
 
-type Inside = { spawn: (id: EnemyId, lane: number, build?: Build) => void; endWave: () => void; events: { type: 'weather'; weather: Weather }[] };
+type Inside = { spawn: (id: EnemyId, lane: number, build?: Build) => void; endWave: () => void; events: GameEvent[] };
 const inside = (b: Battle) => b as unknown as Inside;
 const clear = (b: Battle) => { b.enemies = []; b.spawns = []; b.graves = []; };
 
@@ -26,4 +26,18 @@ export function takePower(b: Battle, p: Power) {
 export const hurtBugs = (b: Battle) => { for (const u of b.units) { u.hp = Math.max(1, u.hp - u.maxHp * 0.25); u.hitAt = b.time; } };
 export const healBugs = (b: Battle) => { for (const u of b.units) u.hp = u.maxHp; };
 export const evolveBugs = (b: Battle) => { for (const u of b.units) if (u.level < (isHybrid(u.id) ? 2 : 3)) { u.level += 1; u.hp = u.maxHp = formOf(u.id, u.level).hp; u.bornAt = b.time; } };
+/** Puts any bug on the lawn, near the middle, without its price. */
+export function tryBug(b: Battle, id: BugId) {
+  const team = b.team, nectar = b.nectar;
+  for (const lane of [2, 1, 3, 0, 4]) for (const col of BUGS[id].range > 3 || !BUGS[id].damage ? [1, 2, 0, 3] : [4, 3, 5]) {
+    if (!b.isOpen(lane) || b.unitAt(lane, col)) continue;
+    b.team = ['spitter']; b.nectar = NECTAR.max; b.readyAt.spitter = 0;
+    b.place('spitter', lane, col);
+    const u = b.unitAt(lane, col);
+    b.team = team; b.nectar = nectar;
+    if (u) { u.id = id; u.hp = u.maxHp = formOf(id, 1).hp; u.gear = undefined; u.spent = UNITS[id as UnitId]?.cost ?? 300; }
+    return;
+  }
+}
+export const setNight = (b: Battle, night: boolean | null) => { b.testNight = night; inside(b).events.push({ type: 'night', night: b.night }); };
 export const newGuardians = (b: Battle) => { for (const g of b.guardians) { g.state = 'ready'; g.x = -0.65; } };

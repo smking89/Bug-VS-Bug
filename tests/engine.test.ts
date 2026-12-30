@@ -169,6 +169,7 @@ test('merging: evolve, hybrids, and pairs that refuse', () => {
   assert.equal(u.maxHp, Math.round(UNITS.spitter.hp * LEVEL_POWER[2]));
   assert.equal(b.merge(put('spitter', 0, 0).key, u.key), false); // levels differ
   assert.equal(b.merge(put('ant-swarm', 1, 0).key, put('spitter', 1, 1).key), false);
+  b.testNew = true; // Also those that aren't painted yet.
   for (const [p, q, h] of RECIPES) {
     b.units = [];
     b.merge(put(p, 2, 0).key, put(q, 2, 1).key);
@@ -236,10 +237,10 @@ test('balance: sensible play usually wins 12 waves; infinite mode always ends', 
 });
 
 test('a bug on the last tile can hit whatever is biting it', () => {
-  for (const id of UNIT_ORDER.filter((i) => UNITS[i].damage)) {
+  for (const id of UNIT_ORDER.filter((i) => UNITS[i].damage && !UNITS[i].lurks)) {
     const b = new Battle('campaign', 3);
     b.nectar = 999;
-    for (let l = 0; l < LANES; l++) { b.units.length = l; b.place(id, l, COLS - 1); b.step(60); }
+    for (let l = 0; l < LANES; l++) { b.units.length = l; b.nectar = 999; b.place(id, l, COLS - 1); b.step(60); }
     b.startWave();
     let hits = 0, bites = 0;
     for (let t = 0; t < 25 && !b.over; t += DT) {

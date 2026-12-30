@@ -1,19 +1,27 @@
-import type { Habitat } from './types';
+import list from '../data/bugs.json';
+import { UNPAINTED } from '../painted.generated';
+import type { Habitat, Weather } from './types';
 
 // All balance numbers live here. Distances are in lawn cells, times in seconds.
 
 export const LANES = 5;
 export const COLS = 9;
 export const CAMPAIGN_WAVES = 12;
+/** Waves of day, then as many of night. */
+export const NIGHT_EVERY = 3;
 
 export type UnitId =
   | 'nectar-firefly' | 'rhino-beetle' | 'spitter' | 'ant-swarm' | 'web-weaver' | 'glow-scorpion' | 'thorn-cannon'
   | 'digger-cricket' | 'needle-mosquito' | 'toxic-caterpillar' | 'ladybug-medic' | 'leaf-archer' | 'boulder-dung' | 'tide-strider'
   | 'bombardier' | 'stick-sniper' | 'gale-cicada' | 'frost-moth' | 'volt-dragonfly' | 'dune-antlion' | 'blade-centipede'
-  | 'steel-stag' | 'magma-beetle' | 'blade-mantis';
+  | 'steel-stag' | 'magma-beetle' | 'blade-mantis'
+  | 'glow-grub' | 'pebble-pillbug' | 'dewdrop-aphid' | 'cinder-flea' | 'leafhopper-scout' | 'mirage-scarab' | 'blight-roach' 
+  | 'lantern-beetle' | 'frostbite-weevil' | 'static-cricket' | 'trapdoor-spider' | 'solstice-cicada' | 'mire-leech' | 'whirlwind-lacewing' 
+  | 'permafrost-earwig' | 'eclipse-moth' | 'sunburst-wasp' | 'acid-bombardier' | 'glacier-mammoth' | 'storm-termite-queen';
 export type HybridId =
   | 'scorpwasp' | 'voltwasp' | 'crystal-scorpion' | 'spider-commander' | 'steel-centistag'
-  | 'magmafrost-beetle' | 'dragon-emperor' | 'venom-tanker' | 'twin-bombard' | 'rhinomantis' | 'radiant-moth' | 'celestial-empress';
+  | 'magmafrost-beetle' | 'dragon-emperor' | 'venom-tanker' | 'twin-bombard' | 'rhinomantis' | 'radiant-moth' | 'celestial-empress'
+  | 'mantis-sovereign' | 'solaris-monarch' | 'cataclysm-worm' | 'tempest-archon' | 'crystalline-behemoth';
 export type BugId = UnitId | HybridId;
 export type EnemyId = 'fly' | 'crimson-hornet' | 'stag-beetle' | 'shield-termite' | 'black-widow' | 'armored-rhino'
   | 'spring-flea' | 'spike-locust' | 'tin-roach' | 'blood-tick' | 'boss-hornet-queen' | 'boss-tyrant' | 'boss-goliath-stag';
@@ -46,216 +54,68 @@ export interface BugDef {
   push?: number;
   /** Share of full health per second it heals bugs on the tiles around it. */
   mends?: number;
+  /** For bugs without a card yet: how rare it is, and whose pictures and sounds it borrows until it is painted. */
+  rarity?: string; standIn?: BugId;
+  /** What is different at night, by day or in some weathers. `power`, `makes` and `faster` multiply, `set` replaces. */
+  when?: When[];
+  /** Share of every bite its shell takes, and the share it gives back to the biter. */
+  guard?: number; reflects?: number;
+  /** Seconds a hit stops an enemy, bosses a quarter as long. Also ends a charge. */
+  stun?: number;
+  /** Tiles that a hit blows light enemies back. */
+  blows?: number;
+  /** No weather weakens it. */
+  steady?: boolean;
+  /** Its shots leave a puddle: damage per second, for so long. */
+  pool?: { rate: number; seconds: number };
+  /** For the bugs, or against the enemies, this close: faster attacks, double hits, no harm from fog, more damage taken. */
+  aura?: { radius: number; faster?: number; crit?: number; clears?: boolean; mark?: number };
+  /** Hides from everyone until a heavy enemy steps on its tile. */
+  lurks?: boolean;
+  /** Seconds a hit takes an enemy's armor away, with 25% more damage. */
+  strips?: number;
+  /** Share of its damage it drinks: half for itself, half for the most hurt bug beside it. */
+  leech?: number;
+  /** Extra damage, as a share, to slowed and frozen enemies. */
+  shatters?: number;
+  /** Slows enemies around it. */
+  chills?: { lanes: number; reach: number; factor: number };
+  /** Sends soldiers up its lane, at most so many at a time. */
+  summons?: { hp: number; damage: number; most: number };
+  /** Lanes beside its own that its strikes also reach. */
+  cleaves?: number;
+  /** Every second attack is this one instead. */
+  turns?: Partial<BugDef>;
+  /** Eats an enemy whole if its kind has no more health than this. */
+  swallows?: number;
+  /** Each strike also shakes the ground around. */
+  quakes?: { damage: number; reach: number; stun: number };
+  /** Strikes this many enemies anywhere instead of shooting. */
+  storms?: number;
 }
+export interface When { weather?: Weather[]; night?: boolean; note: string; power?: number; makes?: number; faster?: number; set?: Partial<BugDef> }
 export interface UnitDef extends BugDef { cost: number; recharge: number }
 
-export const UNITS: Record<UnitId, UnitDef> = {
-  'nectar-firefly': {
-    name: 'Nectar Firefly', types: ['grassland'], role: 'Nectar maker', blurb: 'Makes Nectar while the battle runs. Keep it safe at the back.',
-    cost: 50, recharge: 7, hp: 280, damage: 0, every: 7, range: 0, makes: 25, windup: 0.208,
-  },
-  'rhino-beetle': {
-    name: 'Rhino Beetle', types: ['metal'], role: 'Tank', blurb: 'Heavy armor. Blocks the lane and takes the hit.',
-    cost: 50, recharge: 14, hp: 1900, damage: 18, every: 1.8, range: 0.9,
-  },
-  spitter: {
-    name: 'Spitter', types: ['volcanic'], role: 'Shooter', blurb: 'Quick stinger shots down the whole lane.',
-    cost: 75, recharge: 4, hp: 300, damage: 22, every: 1.3, range: 20, shot: 'spit',
-  },
-  'ant-swarm': {
-    name: 'Ant Swarm', types: ['earth'], role: 'Brawler', blurb: 'Bites every enemy that comes close.',
-    cost: 100, recharge: 6, hp: 650, damage: 26, every: 0.5, range: 1.25,
-  },
-  'web-weaver': {
-    name: 'Web Weaver', types: ['forest'], role: 'Control', blurb: 'Sticky shots slow enemies to half speed.',
-    cost: 125, recharge: 7, hp: 320, damage: 20, every: 1.5, range: 20, shot: 'web',
-    slow: { factor: 0.5, seconds: 2.5 },
-  },
-  'glow-scorpion': {
-    name: 'Glow Scorpion', types: ['toxic', 'desert'], role: 'Poison', blurb: 'Venom keeps burning after it lands. Range: 5 tiles.',
-    cost: 150, recharge: 8, hp: 420, damage: 25, every: 2, range: 5, shot: 'venom', windup: 0.208,
-    poison: { perSecond: 24, seconds: 4 },
-  },
-  'thorn-cannon': {
-    name: 'Thorn Cannon', types: ['grassland'], role: 'Artillery', blurb: 'Bursting thorns hurt whole groups.',
-    cost: 200, recharge: 12, hp: 380, damage: 60, every: 2.4, range: 20, shot: 'thorn', splash: 1.1,
-  },
-  'digger-cricket': {
-    name: 'Digger Cricket', types: ['earth', 'grassland'], role: 'Brawler', blurb: 'Cheap and back in seconds. Kicks whatever comes close.',
-    cost: 50, recharge: 3, hp: 420, damage: 34, every: 1, range: 1,
-  },
-  'needle-mosquito': {
-    name: 'Needle Mosquito', types: ['swamp'], role: 'Shooter', blurb: 'A stream of small needles down the whole lane.',
-    cost: 75, recharge: 5, hp: 260, damage: 12, every: 0.7, range: 20, shot: 'spit',
-  },
-  'toxic-caterpillar': {
-    name: 'Toxic Caterpillar', types: ['toxic', 'grassland'], role: 'Poison', blurb: 'A poison cloud that soaks everything within two tiles.',
-    cost: 75, recharge: 6, hp: 700, damage: 12, every: 2, range: 2, poison: { perSecond: 16, seconds: 3 },
-  },
-  'ladybug-medic': {
-    name: 'Ladybug Medic', types: ['grassland'], role: 'Healer', blurb: 'Heals the bugs on the tiles around it. Does not fight.',
-    cost: 75, recharge: 10, hp: 450, damage: 0, every: 2.5, range: 0, mends: 0.03,
-  },
-  'leaf-archer': {
-    name: 'Leaf Archer', types: ['forest', 'grassland'], role: 'Shooter', blurb: 'Steady razor leaves that hit harder than stingers.',
-    cost: 100, recharge: 6, hp: 300, damage: 34, every: 1.5, range: 20, shot: 'thorn',
-  },
-  'boulder-dung': {
-    name: 'Boulder Dung', types: ['earth'], role: 'Artillery', blurb: 'Rolls its boulder down the lane, over up to three enemies.',
-    cost: 125, recharge: 9, hp: 600, damage: 40, every: 3, range: 20, shot: 'thorn', rolls: 3,
-  },
-  'tide-strider': {
-    name: 'Tide Strider', types: ['water'], role: 'Control', blurb: 'Water blasts that shove enemies back.',
-    cost: 125, recharge: 9, hp: 340, damage: 24, every: 2, range: 20, shot: 'web', push: 0.16,
-  },
-  bombardier: {
-    name: 'Bombardier', types: ['volcanic'], role: 'Area', blurb: 'A jet of fire that burns everything up to 2.5 tiles away.',
-    cost: 125, recharge: 8, hp: 480, damage: 36, every: 1.5, range: 2.5, poison: { perSecond: 12, seconds: 2 },
-  },
-  'stick-sniper': {
-    name: 'Stick Sniper', types: ['forest'], role: 'Sniper', blurb: 'One huge shot every four seconds.',
-    cost: 150, recharge: 10, hp: 220, damage: 120, every: 4, range: 20, shot: 'spit',
-  },
-  'gale-cicada': {
-    name: 'Gale Cicada', types: ['wind'], role: 'Control', blurb: 'A wall of sound that pushes back every enemy within four tiles.',
-    cost: 150, recharge: 11, hp: 380, damage: 18, every: 2.6, range: 4, push: 0.2,
-  },
-  'frost-moth': {
-    name: 'Frost Moth', types: ['snow', 'wind'], role: 'Control', blurb: 'Freezing bursts that slow whole groups.',
-    cost: 150, recharge: 10, hp: 320, damage: 22, every: 1.8, range: 20, shot: 'ice', splash: 0.9, slow: { factor: 0.55, seconds: 2 },
-  },
-  'volt-dragonfly': {
-    name: 'Volt Dragonfly', types: ['electric', 'wind'], role: 'Shooter', blurb: 'Lightning that jumps to enemies close behind.',
-    cost: 175, recharge: 10, hp: 320, damage: 36, every: 1.3, range: 20, shot: 'lightning', splash: 0.9,
-  },
-  'dune-antlion': {
-    name: 'Dune Antlion', types: ['desert'], role: 'Ambusher', blurb: 'One giant bite, then five seconds to dig back in.',
-    cost: 150, recharge: 10, hp: 900, damage: 280, every: 5, range: 1,
-  },
-  'blade-centipede': {
-    name: 'Blade Centipede', types: ['metal', 'earth'], role: 'Brawler', blurb: 'Rapid slashes at everything within reach.',
-    cost: 175, recharge: 11, hp: 950, damage: 34, every: 0.45, range: 1.4,
-  },
-  'steel-stag': {
-    name: 'Steel Stag', types: ['metal'], role: 'Tank', blurb: 'A wall of steel with crushing jaws.',
-    cost: 175, recharge: 18, hp: 3000, damage: 60, every: 1.3, range: 1,
-  },
-  'magma-beetle': {
-    name: 'Magma Beetle', types: ['volcanic', 'earth'], role: 'Tank', blurb: 'Tough shell, and its ram sets enemies on fire.',
-    cost: 200, recharge: 18, hp: 2400, damage: 40, every: 1.2, range: 1.1, poison: { perSecond: 25, seconds: 3 },
-  },
-  'blade-mantis': {
-    name: 'Blade Mantis', types: ['forest', 'metal'], role: 'Brawler', blurb: 'Heavy scythes cut down whatever reaches it.',
-    cost: 225, recharge: 14, hp: 900, damage: 95, every: 0.8, range: 1.3,
-  },
-};
+/** Every bug's numbers and words are in src/data/bugs.json. */
+export const UNITS = list.units as unknown as Record<UnitId, UnitDef>;
 export const UNIT_ORDER = Object.keys(UNITS) as UnitId[];
+/** Not painted yet: they play in the test tools with borrowed pictures, and stay out of players' hands. */
+export const isComing = (id: string) => UNPAINTED.includes(id);
 export const TEAM_SIZE = 6;
 export const STARTER_TEAM: UnitId[] = ['nectar-firefly', 'rhino-beetle', 'spitter', 'web-weaver', 'glow-scorpion', 'thorn-cannon'];
 
 /** Hybrids can't be bought, only merged. The parents are in RECIPES. */
-export const HYBRIDS: Record<HybridId, BugDef> = {
-  scorpwasp: {
-    name: 'Scorpwasp', types: ['volcanic', 'toxic'], role: 'Hybrid shooter', blurb: 'Rapid burning venom down the whole lane.',
-    hp: 900, damage: 44, every: 1.1, range: 20, shot: 'venom', windup: 0.29, poison: { perSecond: 34, seconds: 4 },
-  },
-  voltwasp: {
-    name: 'Voltwasp', types: ['electric', 'wind'], role: 'Hybrid shooter', blurb: 'Lightning that jumps to nearby enemies and slows them.',
-    hp: 800, damage: 46, every: 1, range: 20, shot: 'lightning', splash: 0.8, slow: { factor: 0.6, seconds: 1.5 },
-  },
-  'crystal-scorpion': {
-    name: 'Crystal Scorpion', types: ['snow', 'toxic'], role: 'Hybrid control', blurb: 'Freezing shards that slow and poison.',
-    hp: 950, damage: 60, every: 1.4, range: 20, shot: 'ice', slow: { factor: 0.4, seconds: 3 }, poison: { perSecond: 30, seconds: 3 },
-  },
-  'spider-commander': {
-    name: 'Spider Commander', types: ['earth', 'forest'], role: 'Hybrid brawler', blurb: 'Spears everything within two tiles and slows it.',
-    hp: 1500, damage: 48, every: 0.5, range: 2.1, slow: { factor: 0.6, seconds: 1 },
-  },
-  'steel-centistag': {
-    name: 'Steel Centistag', types: ['metal', 'earth'], role: 'Hybrid tank', blurb: 'A wall with jaws. Holds the lane and bites back.',
-    hp: 3800, damage: 60, every: 0.8, range: 1.3,
-  },
-  'magmafrost-beetle': {
-    name: 'Magmafrost Beetle', types: ['volcanic', 'snow'], role: 'Hybrid tank', blurb: 'Fire and ice. Enemies that touch it slow down and burn.',
-    hp: 3400, damage: 45, every: 1.1, range: 1.3, slow: { factor: 0.5, seconds: 2 }, poison: { perSecond: 30, seconds: 3 },
-  },
-  'dragon-emperor': {
-    name: 'Dragon Emperor', types: ['toxic', 'metal'], role: 'Hybrid tank', blurb: 'Huge armor, and toxic flame up to three tiles away.',
-    hp: 3200, damage: 70, every: 1.5, range: 3, poison: { perSecond: 35, seconds: 3 },
-  },
-  'venom-tanker': {
-    name: 'Venom Tanker', types: ['toxic', 'swamp'], role: 'Hybrid artillery', blurb: 'Bursting venom that soaks whole groups.',
-    hp: 950, damage: 100, every: 1.9, range: 20, shot: 'venom', windup: 0.29, splash: 1.2, poison: { perSecond: 40, seconds: 4 },
-  },
-  'twin-bombard': {
-    name: 'Twin Bombard', types: ['metal', 'volcanic'], role: 'Hybrid artillery', blurb: 'Armored cannons with a wide blast.',
-    hp: 2300, damage: 110, every: 1.9, range: 20, shot: 'thorn', splash: 1.4,
-  },
-  rhinomantis: {
-    name: 'Rhinomantis', types: ['metal', 'forest'], role: 'Hybrid brawler', blurb: 'Horn and scythes. Huge cuts to everything close, and they shove.',
-    hp: 2600, damage: 130, every: 0.9, range: 1.5, push: 0.08,
-  },
-  'radiant-moth': {
-    name: 'Radiant Moth', types: ['wind', 'electric'], role: 'Hybrid support', blurb: 'Blinding light that slows whole groups, and it heals the bugs around it.',
-    hp: 900, damage: 48, every: 1.5, range: 20, shot: 'lightning', splash: 1.2, slow: { factor: 0.5, seconds: 2 }, mends: 0.02,
-  },
-  'celestial-empress': {
-    name: 'Celestial Empress', types: ['electric', 'snow'], role: 'Hybrid legend', blurb: 'Falling stars that freeze and burst across the lane.',
-    hp: 1100, damage: 95, every: 1.3, range: 20, shot: 'ice', splash: 1.5, slow: { factor: 0.35, seconds: 2 },
-  },
-};
+export const HYBRIDS = list.hybrids as unknown as Record<HybridId, BugDef>;
 export const BUGS: Record<BugId, BugDef> = { ...UNITS, ...HYBRIDS };
 export const isHybrid = (id: BugId): id is HybridId => id in HYBRIDS;
 
-export const RECIPES: [UnitId, UnitId, HybridId][] = [
-  ['spitter', 'glow-scorpion', 'scorpwasp'],
-  ['spitter', 'web-weaver', 'voltwasp'],
-  ['web-weaver', 'glow-scorpion', 'crystal-scorpion'],
-  ['web-weaver', 'ant-swarm', 'spider-commander'],
-  ['rhino-beetle', 'ant-swarm', 'steel-centistag'],
-  ['rhino-beetle', 'web-weaver', 'magmafrost-beetle'],
-  ['rhino-beetle', 'glow-scorpion', 'dragon-emperor'],
-  ['thorn-cannon', 'glow-scorpion', 'venom-tanker'],
-  ['thorn-cannon', 'rhino-beetle', 'twin-bombard'],
-  ['rhino-beetle', 'blade-mantis', 'rhinomantis'],
-  ['frost-moth', 'nectar-firefly', 'radiant-moth'],
-  ['frost-moth', 'volt-dragonfly', 'celestial-empress'],
-];
+export const RECIPES = list.recipes as [UnitId, UnitId, HybridId][];
 
 /** Two of the same bug at the same stage evolve. Shop bugs have three stages, hybrids two. */
 export const LEVEL_POWER = [0, 1, 2.3, 5.2];
 export const maxStage = (id: BugId) => (isHybrid(id) ? 2 : 3);
 
-export const EVOLUTIONS: Record<UnitId, { names: [string, string]; ability: string; gains: Partial<BugDef>; second?: Partial<BugDef> }> = {
-  // Each stage makes more at a time, and the lower ones work faster. Two merged always earn a little more than two apart.
-  'nectar-firefly': {
-    names: ['Honey Lantern', 'Queen of Light'], ability: 'A flood of Nectar, and it heals the bugs around it.',
-    second: { makes: 65, every: 9 }, gains: { makes: 160, every: 11, mends: 0.03 },
-  },
-  'rhino-beetle': { names: ['Horned Juggernaut', 'Titan Rhino'], ability: 'Heals its own armor over time.', gains: { regen: 0.025 } },
-  spitter: { names: ['Flamejet Wasp', 'Inferno Hornet'], ability: 'Stingers explode on impact.', gains: { splash: 0.8 } },
-  'ant-swarm': { names: ['Ant Warband', 'Ant Empire'], ability: 'Long spears reach two tiles.', gains: { range: 2.2 } },
-  'web-weaver': { names: ['Silk Stalker', 'Web Overlord'], ability: 'Webs nearly freeze enemies.', gains: { slow: { factor: 0.15, seconds: 2.5 } } },
-  'glow-scorpion': { names: ['Venomtail', 'Plague Scorpion'], ability: 'Venom bursts over a group.', gains: { splash: 1 } },
-  'digger-cricket': { names: ['Tunnel Brawler', 'Quake Cricket'], ability: 'Kicks shove enemies back.', gains: { push: 0.12 } },
-  'needle-mosquito': { names: ['Blood Lancer', 'Crimson Impaler'], ability: 'Drinks what it hits, so it keeps healing.', gains: { regen: 0.04 } },
-  'toxic-caterpillar': { names: ['Plague Crawler', 'Blight Emperor'], ability: 'The cloud reaches three and a half tiles.', gains: { range: 3.5 } },
-  'ladybug-medic': { names: ['Field Surgeon', 'Saint of Shells'], ability: 'Heals almost twice as fast.', gains: { mends: 0.09 }, second: { mends: 0.05 } },
-  'leaf-archer': { names: ['Thornwood Ranger', 'Verdant Marksman'], ability: 'Leaves burst into cutting shards.', gains: { splash: 0.8 } },
-  'boulder-dung': { names: ['Rockroller', 'Meteor Scarab'], ability: 'The boulder flattens six enemies and knocks them back.', gains: { rolls: 6, push: 0.15 } },
-  'tide-strider': { names: ['Wave Rider', 'Tsunami Lord'], ability: 'Waves push back whole groups.', gains: { splash: 1.2, push: 0.22 } },
-  bombardier: { names: ['Fire Belcher', 'Inferno Bomber'], ability: 'The fire reaches four tiles.', gains: { range: 4 } },
-  'stick-sniper': { names: ['Longshot Mantid', 'Deadeye Phantom'], ability: 'Fires almost twice as often.', gains: { every: 2.3 } },
-  'gale-cicada': { names: ['Storm Singer', 'Hurricane Cicada'], ability: 'The wave reaches six tiles and slows.', gains: { range: 6, slow: { factor: 0.6, seconds: 1.5 } } },
-  'frost-moth': { names: ['Blizzard Moth', 'Winter Empress'], ability: 'Nearly freezes whole groups.', gains: { slow: { factor: 0.2, seconds: 2 } } },
-  'volt-dragonfly': { names: ['Storm Glider', 'Tempest Dragon'], ability: 'Lightning jumps further and stuns for a moment.', gains: { splash: 1.8, slow: { factor: 0.1, seconds: 0.5 } } },
-  'dune-antlion': { names: ['Sand Maw', 'Desert Devourer'], ability: 'Digs back in twice as fast.', gains: { every: 2.5 } },
-  'blade-centipede': { names: ['Razor Crawler', 'Thousand Blades'], ability: 'Blades reach two and a half tiles.', gains: { range: 2.5 } },
-  'steel-stag': { names: ['Iron Mauler', 'Titanium Overlord'], ability: 'Repairs its own armor.', gains: { regen: 0.025 } },
-  'magma-beetle': { names: ['Lava Juggernaut', 'Volcano King'], ability: 'Burns everything within two tiles.', gains: { range: 2 } },
-  'blade-mantis': { names: ['Reaper Mantis', 'Death Scythe'], ability: 'Its armor grows back in battle.', gains: { regen: 0.04 } },
-  'thorn-cannon': { names: ['Bramble Mortar', 'Thorn Dreadnought'], ability: 'A huge blast that also slows.', gains: { splash: 1.9, slow: { factor: 0.6, seconds: 1.5 } } },
-};
+export const EVOLUTIONS = list.evolutions as unknown as Record<UnitId, { names: [string, string]; ability: string; gains: Partial<BugDef>; second?: Partial<BugDef> }>;
 
 const forms: Record<string, BugDef> = {};
 /** Everything about a bug at one stage: its name, health, damage and any ability it gained. */

@@ -1,0 +1,2 @@
+// Written by scripts/import-art.mjs: bugs whose own pictures are still to come.
+export const UNPAINTED: string[] = ['glow-grub', 'pebble-pillbug', 'dewdrop-aphid', 'cinder-flea', 'leafhopper-scout', 'mirage-scarab', 'blight-roach', 'lantern-beetle', 'frostbite-weevil', 'static-cricket', 'trapdoor-spider', 'solstice-cicada', 'mire-leech', 'whirlwind-lacewing', 'permafrost-earwig', 'eclipse-moth', 'sunburst-wasp', 'acid-bombardier', 'glacier-mammoth', 'storm-termite-queen', 'mantis-sovereign', 'solaris-monarch', 'cataclysm-worm', 'tempest-archon', 'crystalline-behemoth'];

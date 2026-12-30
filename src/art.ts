@@ -1,10 +1,11 @@
 // Every image the game uses. The bugs, lawn and panels come from scripts/import-art.mjs.
 import type { ImageSourcePropType } from 'react-native';
 import {
-  GALE_WIND, NUKE_ART, BLADES, BOARD_ART, BOULDER, BUG_ART, BURST_ART, CARD_AIR, CARD_HORNS, CARD_LIGHT, CARDS, COIN, DEBRIS, DIRT, EFFECT_ICON, ENEMY_ART, FIREFLIES, GRAVE, GROUND_CRACK, GUARDIAN_ART, GUST, ICON_LIVE, LAWN, LIVE, LOADING_BAR, LOGO_LIVE, MUTINY_MARK, POWER_ICON, PUSHER, SOD, SHOT_ART, SKIN, SKIN_ART, SKY, STAR, TYPE_ICON, WEATHER_ICON, WORDS, ZOMBIE_ART,
+  GALE_WIND, NUKE_ART, BLADES, BOARD_ART, BOULDER, BUG_ART as PAINTED, BURST_ART, CARD_AIR, CARD_HORNS, CARD_LIGHT, CARDS, COIN, DEBRIS, DIRT, EFFECT_ICON, ENEMY_ART, FIREFLIES, GRAVE, GROUND_CRACK, GUARDIAN_ART, GUST, ICON_LIVE, LAWN, LIVE, LOADING_BAR, LOGO_LIVE, MUTINY_MARK, POWER_ICON, PUSHER, SOD, SHOT_ART, SKIN, SKIN_ART, SKY, STAR, TYPE_ICON, WEATHER_ICON, WORDS, ZOMBIE_ART,
 } from './art.generated';
-import { type BugId, type EnemyId, UNIT_ORDER, type UnitId } from './game/data';
-import { LOOK } from './game/look';
+import { BUGS, type BugId, type EnemyId, UNIT_ORDER, type UnitId } from './game/data';
+import { looksOf } from './game/look';
+import { UNPAINTED } from './painted.generated';
 import type { CoatId } from './game/shop';
 import { getSave, updateSave } from './save';
 
@@ -34,12 +35,15 @@ export type Art = {
 } & Partial<Record<Pose, Strip>>;
 export type WordId = keyof typeof WORDS;
 export type BurstId = keyof typeof BURST_ART;
+// Until a new bug is painted it wears another's pictures.
+const BUG_ART = PAINTED as unknown as Record<BugId, Art[]>;
+for (const id of UNPAINTED as BugId[]) BUG_ART[id] ??= BUG_ART[BUGS[id].standIn!];
 /** A bug's own muzzle blast or impact, or the one it borrows. */
 export const burstOf = (what: 'muzzle' | 'impact', id: BugId): BurstId => {
-  for (const name of [`${what}-${id}`, `${what}-${LOOK[id]}`]) if (name in BURST_ART) return name as BurstId;
+  for (const name of looksOf(id).map((n) => `${what}-${n}`)) if (name in BURST_ART) return name as BurstId;
   return what === 'muzzle' ? 'muzzle-spitter' : 'impact-rhino-beetle';
 };
-export const shotOf = (id: BugId) => (SHOT_ART[id] ?? SHOT_ART[LOOK[id] as BugId] ?? SHOT_ART.spitter)!;
+export const shotOf = (id: BugId) => SHOT_ART[(looksOf(id) as BugId[]).find((n) => SHOT_ART[n]) ?? 'spitter']!;
 
 /** The painting for a bug's stage. A stage that isn't painted yet reuses the one before. */
 export const artOf = (id: BugId, stage: number) => BUG_ART[id][Math.min(stage, BUG_ART[id].length) - 1];
@@ -55,7 +59,7 @@ function coatArt(coat: CoatId) {
   loadPacks(coat).then(() => { coats[coat] = COAT_ART[coat](); updateSave({}); }).catch(() => {}).finally(() => fetching.delete(coat));
 }
 /** The painted form a bug is drawn as, like "spitter-2". */
-export const formName = (id: BugId, stage: number) => { const n = Math.min(stage, BUG_ART[id].length); return n > 1 ? `${id}-${n}` : id; };
+export const formName = (id: BugId, stage: number) => { const n = Math.min(stage, BUG_ART[id].length), own = UNPAINTED.includes(id) ? BUGS[id].standIn! : id; return n > 1 ? `${own}-${n}` : own; };
 /** What the coat makes of a bug: glass, jelly, or nothing if it wears a skin of its own or has no coat painted. */
 export const madeOf = (id: BugId, stage: number): 'glass' | 'jelly' | null => {
   const { coat, wearing } = getSave();

@@ -1,7 +1,7 @@
 import type { AudioSource } from 'expo-audio';
 import type { BugId } from '../game/data';
-import { LOOK } from '../game/look';
-import type { GameEvent } from '../game/engine';
+import { looksOf } from '../game/look';
+import type { Feat, GameEvent } from '../game/engine';
 import type { Weather } from '../game/types';
 import { MUSIC_TEST, setMusicMuted, setMusicVolume } from '../../assets/music';
 import { sfx } from '../../assets/sfx';
@@ -93,7 +93,7 @@ export function warmSfx(name: string) {
 const cry = (id: string, what: 'hurt' | 'death') => { const mine = `${id.replaceAll('-', '_')}_${what}`; return takes[mine] ? mine : takes[`voice_${VOICE[id]}_${what}`] ? `voice_${VOICE[id]}_${what}` : what === 'death' ? 'bug_lost' : ''; };
 const own = (id: BugId, what: string) => `${id.replaceAll('-', '_')}_${what}`;
 /** A bug's own sound of this kind, or the one it borrows. */
-const soundOf = (what: 'attack' | 'hit', id: BugId) => [id, LOOK[id]].map((n) => n && `${what}_${n.replaceAll('-', '_')}`).find((n) => n && takes[n]);
+const soundOf = (what: 'attack' | 'hit', id: BugId) => looksOf(id).map((n) => `${what}_${n.replaceAll('-', '_')}`).find((n) => n && takes[n]);
 const HIT: Partial<Record<BugId, string>> = { 'glow-scorpion': 'hit_toxic', 'toxic-caterpillar': 'hit_toxic', voltwasp: 'hit_electric', 'volt-dragonfly': 'hit_electric', 'crystal-scorpion': 'hit_ice', 'frost-moth': 'hit_ice' };
 export const attackSound = (id: BugId) => (id === 'nectar-firefly' ? 'nectar_make' : soundOf('attack', id) ?? '');
 /** These recordings include the wind-up, so they start with the attack. The rest start as the strike lands. */
@@ -114,8 +114,14 @@ export function soundFor(e: GameEvent): string[] {
   return name ? [name] : [];
 }
 
+const FEAT: Partial<Record<Feat, string>> = {
+  double: 'hit_crit', stun: 'status_stun', shatters: 'hit_crystal', swallow: 'boulder_crush', quake: 'earthquake', storm: 'weather_thunder', trap: 'attack_dune_antlion', strip: 'armor_break',
+  leech: 'status_heal', soldier: 'enemy_spawn', 'soldier-hit': 'hit_ant_swarm', 'soldier-death': 'voice_beetle_small_death', pool: 'hit_toxic', reflect: 'armor_block', blow: 'hit_wind',
+};
 function oneSound(e: GameEvent): string | null {
   switch (e.type) {
+    case 'feat': return FEAT[e.feat] ?? null;
+    case 'night': return e.night ? 'night_fall' : 'sod_roll';
     case 'move': return 'place_bug';
     case 'rise': return 'zombie_rise';
     case 'boss': return 'boss_arrive';

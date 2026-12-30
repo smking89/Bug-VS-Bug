@@ -22,6 +22,8 @@ export type Fx = At & (
   | { kind: 'chips' }
   /** A glowing crack along a whole lane. */
   | { kind: 'crack' }
+  /** Light from a bug to the far end of its lane. */
+  | { kind: 'beam'; id: BugId; level: number }
   /** The lawn goes dark behind the bugs for a moment. */
   | { kind: 'dusk'; color: string }
   /** A wall of wind that runs down a lane. */
@@ -32,7 +34,7 @@ export type Fx = At & (
   | { kind: 'unit-corpse'; id: BugId; level: number; gear?: Worn; /** Longer for glass and jelly, which break apart. */ life?: number }
 );
 export const FX_LIFE: Record<Fx['kind'], number> = {
-  burst: 0.4, text: 0.9, bits: 0.85, flyer: 0.22, coin: 0.7, chips: 0.42, crack: 1.5, gale: 0.8, bomb: 1.3, mushroom: 1.34, dusk: 1.1, scorch: 9, 'enemy-corpse': 0.9, 'unit-corpse': 0.9,
+  burst: 0.4, beam: 0.45, text: 0.9, bits: 0.85, flyer: 0.22, coin: 0.7, chips: 0.42, crack: 1.5, gale: 0.8, bomb: 1.3, mushroom: 1.34, dusk: 1.1, scorch: 9, 'enemy-corpse': 0.9, 'unit-corpse': 0.9,
 };
 /** How long an effect lasts. A painted one lasts as long as its frames. */
 export const lifeOf = (f: Fx) => (f.kind === 'burst' ? BURST_ART[f.art].frames / BURST_ART[f.art].fps : f.kind === 'unit-corpse' && f.life ? f.life : FX_LIFE[f.kind]);

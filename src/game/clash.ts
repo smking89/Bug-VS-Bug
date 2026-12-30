@@ -1,5 +1,5 @@
 // Red vs Blue: two teams send bugs at each other from both ends of the lawn. No React, no clock: call step(dt).
-import { type BugDef, type BugId, COLS, formOf, type GuardianId, isHybrid, LANES, maxStage, RECIPES, SHOT_SPEED, STARTER_GUARD, UNIT_ORDER, type UnitId, UNITS, windupOf } from './data';
+import { isComing, type BugDef, type BugId, COLS, formOf, type GuardianId, isHybrid, LANES, maxStage, RECIPES, SHOT_SPEED, STARTER_GUARD, UNIT_ORDER, type UnitId, UNITS, windupOf } from './data';
 import type { GameEvent, Ground } from './engine';
 import { matchup } from './types';
 
@@ -266,7 +266,7 @@ export class Clash {
 
 /** A computer team with a bit of everything: two that take hits, three shooters, and sometimes a Nectar maker. */
 export function rivalTeam(random = Math.random): UnitId[] {
-  const pool = [...UNIT_ORDER].sort(() => random() - 0.5);
+  const pool = UNIT_ORDER.filter((id) => !isComing(id)).sort(() => random() - 0.5);
   const tough = pool.filter((id) => !UNITS[id].shot && !UNITS[id].makes && UNITS[id].damage), far = pool.filter((id) => UNITS[id].shot);
   const team = [...tough.slice(0, 2), ...far.slice(0, 3)];
   if (![...team].some((id) => UNITS[id].cost <= 75)) team[1] = 'ant-swarm';

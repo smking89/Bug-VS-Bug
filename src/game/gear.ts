@@ -48,7 +48,7 @@ export const STARTER_GEAR: Owned = { 'scythe-1': 2, 'dagger-1': 1, 'shell-1': 2 
 export const FIND_EVERY = 3;
 
 /** What a bug can do with its gear on. */
-export type Fitted = BugDef & { /** Share of the damage for those hit beside the target. */ share?: number; /** Share of a bite the helmet takes. */ guard?: number; /** Bites a shield stops each wave. */ blocks?: number };
+export type Fitted = BugDef & { /** Share of the damage for those hit beside the target. */ share?: number; /** Bites a shield stops each wave. */ blocks?: number };
 const made: Record<string, Fitted> = {};
 export function fitted(id: BugId, level: number, worn?: Worn): Fitted {
   const on = worn ? SLOTS.flatMap((s) => worn[s] ?? []) : [];
@@ -62,7 +62,7 @@ export function fitted(id: BugId, level: number, worn?: Worn): Fitted {
         case 'dagger': def.every /= 1 + n; break;
         case 'lance': if (def.range) def.range += n; harder(n / 10); break;
         case 'scythe': harder(n); break;
-        case 'helmet': def.guard = n; break;
+        case 'helmet': def.guard = 1 - (1 - (def.guard ?? 0)) * (1 - n); break;
         case 'shell': def.hp = Math.round(def.hp * (1 + n)); break;
         case 'shield': def.blocks = n; break;
       }

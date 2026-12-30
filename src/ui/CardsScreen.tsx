@@ -4,6 +4,7 @@ import { FlatList, Image, Pressable, View } from 'react-native';
 import { type CardArt, CARDS, SKIN } from '../art';
 import { playSfx } from '../audio/sfx';
 import { BUGS, type BugId, formOf, type GuardianId, GUARDIANS, RECIPES, UNITS, UNIT_ORDER, type UnitId } from '../game/data';
+import { notesFor } from '../game/tuned';
 import { Button, GOLD, Head, headOf, SHAPE, Skin, STEEL, T } from './kit';
 import { CARD_RATIO, GridLight, LivingCard } from './LivingCard';
 import { useStage } from './stage';
@@ -72,6 +73,7 @@ function facts(card: CardArt): { lines: string[]; stats: [string, string][] } {
   const id = card.id as BugId;
   const def = formOf(id, card.stage);
   const lines = [def.blurb];
+  if (card.stage === 1 || card.kind === 'hybrid') lines.push(...notesFor(id));
   const recipe = RECIPES.find((r) => r[2] === id);
   if (recipe) lines.push(`Merge ${UNITS[recipe[0]].name} with ${UNITS[recipe[1]].name}.`);
   else if (card.stage > 1) lines.push(`Merge two ${formOf(id, card.stage - 1).name} bugs.`);
