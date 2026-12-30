@@ -24,8 +24,11 @@ const SKY = {
   thunderstorm: [['storm-dark', -0.05, 0, 0.55], ['rain', -0.4, 1.9, 0.8]], fog: [['fog', -0.04, 0, 0.5]], 'toxic-rain': [['toxic-rain', -0.15, 1.3, 0.9]],
 };
 const GUARDIANS = ['gold', 'frost', 'moss', 'violet', 'magma'];
-const SHOTS = ['spit', 'web', 'venom', 'thorn', 'ice', 'lightning'];
-const BURSTS = ['hit-star', 'web-trap', 'toxic-splat', 'explosion', 'dust', 'merge-vortex'];
+const SHOOTERS = ['spitter', 'web-weaver', 'glow-scorpion', 'thorn-cannon', 'scorpwasp', 'voltwasp', 'crystal-scorpion', 'venom-tanker', 'twin-bombard'];
+const BURSTS = [
+  ...SHOOTERS.flatMap((id) => [`muzzle-${id}`, `impact-${id}`]), 'impact-rhino-beetle', 'impact-ant-swarm', 'impact-slash',
+  'explosion-small', 'explosion-big', 'death-enemy', 'death-unit', 'evolve', 'land', 'dust', 'merge-vortex',
+];
 // Each piece is painted to the shape it is shown at. The second name is used until the first exists.
 const UI = {
   nectar: 'nectar',
@@ -116,7 +119,7 @@ const table = async (names, fn) => (await Promise.all(names.map(fn))).join('\n')
 
 const code = `// Written by scripts/import-art.mjs. Do not edit by hand.
 import type { Art, Strip } from './art';
-import type { BugId, EnemyId, GuardianId, ShotId } from './game/data';
+import type { BugId, EnemyId, GuardianId } from './game/data';
 import type { Habitat, Weather } from './game/types';
 
 /** One entry per evolution stage that has been painted. */
@@ -140,8 +143,9 @@ ${await table(ENEMIES, (n) => body('enemies', n, ['walk', 'attack', 'death']))}
 export const GUARDIAN_ART: Record<GuardianId, Art> = {
 ${await table(GUARDIANS, (n) => body('guardians', n, ['idle', 'charge'], { running: `guardians/${n}-charging.png` }))}
 };
-export const SHOT_ART: Record<ShotId, number> = {
-${await table(SHOTS, async (n) => `  ${n}: ${await take(`fx/${n}.png`)},`)}
+/** Every shooter has its own shot. */
+export const SHOT_ART: Partial<Record<BugId, number>> = {
+${await table(SHOOTERS, async (n) => `  '${n}': ${await take(`fx/shot-${n}.png`, { width: 192 })},`)}
 };
 export const BURST_ART: Record<'${BURSTS.join("' | '")}', Strip> = {
 ${await table(BURSTS, async (n) => `  '${n}': ${await strip(`fx/${n}_play.png`, 'play')},`)}
@@ -175,12 +179,11 @@ ${await table(['green', 'blue', 'red'], async (k) => {
 };
 /** Single pieces that fly off bugs, eight to a sheet. */
 export const DEBRIS = {
-${await table(Object.entries({ gold: 'chitin-shards', red: 'crimson-shards', slime: 'slime' }), async ([k, f]) => {
+${await table(Object.entries({ gold: 'chitin-shards', red: 'crimson-shards' }), async ([k, f]) => {
   await debris(join(src, `fx/${f}.png`), join(dest, `fx/debris-${k}.png`));
   return `  ${k}: { sheet: require('../assets/art/fx/debris-${k}.png'), frames: 8, fps: 1, cols: 4 },`;
 })}
 };
-export const POPS = { flash: ${await take('fx/hit-flash.png', { width: 320 })}, slime: ${await take('fx/slime.png', { width: 320 })} };
 export const GUST = ${await (async () => { await gust(join(dest, 'fx/gust.png')); return "require('../assets/art/fx/gust.png')"; })()};
 export interface CardArt { id: string; kind: 'bug' | 'hybrid' | 'guardian'; name: string; rarity: 'N' | 'R' | 'SR' | 'SSR' | 'UR'; types: Habitat[]; stage: number; image: number }
 export const CARDS: CardArt[] = [

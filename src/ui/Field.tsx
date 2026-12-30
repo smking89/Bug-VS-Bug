@@ -10,7 +10,10 @@ import { Fx, FxView } from './fx';
 import { attackClock, hasStrip, muzzleOf, Sprite } from './Sprite';
 import { Stage, useStage } from './stage';
 
-export const SHOT_GLOW: Record<ShotId, string> = { spit: '#ff9a2e', web: '#e8eef5', venom: '#7dff2a', thorn: '#a9773f', ice: '#8fdcff', lightning: '#7fc4ff' };
+/** How large each shot is drawn. */
+const SHOT_SIZE: Partial<Record<BugId, number>> = {
+  spitter: 72, 'web-weaver': 76, 'glow-scorpion': 74, 'thorn-cannon': 84, scorpwasp: 84, voltwasp: 88, 'crystal-scorpion': 88, 'venom-tanker': 92, 'twin-bombard': 96,
+};
 const ENEMY_SCALE: Record<EnemyId, number> = { fly: 0.95, 'crimson-hornet': 0.98, 'black-widow': 1.02, 'shield-termite': 1.05, 'stag-beetle': 1.08, 'armored-rhino': 1.22 };
 
 const bodySize = (s: Stage) => Math.min(s.lawn.row * 1.62, s.lawn.cell * 1.32) * s.u;
@@ -155,7 +158,7 @@ export function Actors({ battle, fx, selected }: { battle: Battle; fx: Fx[]; sel
 
   for (const shot of battle.shots) {
     const p = spot(s, shot.lane, shot.x);
-    const ss = (shot.id === 'thorn' ? 78 : 64) * (1 + (shot.level - 1) * 0.15) * u;
+    const ss = SHOT_SIZE[shot.from]! * (1 + (shot.level - 1) * 0.15) * u;
     // Leaves from the stinger or barrel, then settles to the lane's height.
     const settle = Math.max(0, 1 - (now - shot.firedAt) / 0.25);
     const muzzle = muzzleOf(artOf(shot.from, shot.level), base * stageScale(shot.from, shot.level));
@@ -166,10 +169,10 @@ export function Actors({ battle, fx, selected }: { battle: Battle; fx: Fx[]; sel
       z: shot.lane + 0.7,
       node: (
         <View key={shot.key} pointerEvents="none" style={{ position: 'absolute', left: x, top: y }}>
-          {[0.5, 0.28, 0.12].map((o, i) => (
-            <View key={i} style={{ position: 'absolute', left: -(i + 1) * 20 * u - 12 * u, top: (-7 + i * 2) * u, width: 26 * u, height: (14 - i * 4) * u, borderRadius: 9 * u, backgroundColor: SHOT_GLOW[shot.id], opacity: o }} />
+          {/* Two fading copies behind the shot make its trail. */}
+          {[2, 1, 0].map((i) => (
+            <Image key={i} source={SHOT_ART[shot.from]} fadeDuration={0} style={{ position: 'absolute', left: -ss * (0.5 + i * 0.34), top: -ss / 2, width: ss, height: ss, opacity: [1, 0.35, 0.14][i], transform: [{ scaleX: (2 - throb) * (1 + i * 0.12) }, { scaleY: throb * (1 - i * 0.16) }] }} />
           ))}
-          <Image source={SHOT_ART[shot.id]} fadeDuration={0} style={{ position: 'absolute', left: -ss / 2, top: -ss / 2, width: ss, height: ss, transform: [{ scaleX: 2 - throb }, { scaleY: throb }] }} />
         </View>
       ),
     });

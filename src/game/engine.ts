@@ -34,7 +34,10 @@ export type GameEvent =
   | { type: 'merge'; result: BugId; level: number; lane: number; x: number; isNew: boolean; from: { id: BugId; level: number; lane: number; x: number } }
   | { type: 'auto-merge'; on: boolean }
   | { type: 'weather'; weather: Weather }
-  | { type: 'hit'; by: BugId; lane: number; x: number; metal: boolean; matchup: number; shot?: ShotId }
+  | { type: 'hit'; by: BugId; lane: number; x: number; metal: boolean; matchup: number; shot?: ShotId;
+    level: number;
+    /** The enemy a shot struck, rather than one caught in its blast. */
+    main: boolean }
   | { type: 'enemy-bite'; prey: BugId; lane: number; x: number }
   | { type: 'enemy-death'; enemy: EnemyId; lane: number; x: number; bounty: number; trampled: boolean }
   | { type: 'unit-death'; unit: BugId; level: number; lane: number; x: number }
@@ -297,7 +300,7 @@ export class Battle {
       if (def.shot) {
         this.shots.push({ key: this.nextKey++, id: def.shot, from: u.id, level: u.level, boost, lane: u.lane, x: u.x + 0.35, firedAt: this.time });
       } else {
-        for (const e of targets) this.strike(e, u.id, def, boost);
+        for (const e of targets) this.strike(e, u, def, boost, true);
       }
     }
   }
@@ -336,7 +339,7 @@ export class Battle {
       const hits = def.splash
         ? this.enemies.filter((e) => e.lane === s.lane && e.hp > 0 && Math.abs(e.x - target!.x) <= def.splash!)
         : [target];
-      for (const e of hits) this.strike(e, s.from, def, s.boost, s.id);
+      for (const e of hits) this.strike(e, { id: s.from, level: s.level }, def, s.boost, e === target, s.id);
     }
     this.shots = live;
   }
@@ -392,13 +395,13 @@ export class Battle {
     }
   }
 
-  private strike(e: Enemy, by: BugId, def: BugDef, boost: number, shot?: ShotId) {
+  private strike(e: Enemy, by: { id: BugId; level: number }, def: BugDef, boost: number, main: boolean, shot?: ShotId) {
     const m = matchup(def.types, ENEMIES[e.id].types);
     e.hp -= def.damage * boost * m;
     e.hitAt = this.time;
     if (def.slow) { e.slowUntil = this.time + def.slow.seconds; e.slowFactor = def.slow.factor; }
     if (def.poison) { e.poisonUntil = this.time + def.poison.seconds; e.poisonRate = def.poison.perSecond * boost * m; }
-    this.events.push({ type: 'hit', by, lane: e.lane, x: e.x, metal: ENEMIES[e.id].metal, matchup: m, shot });
+    this.events.push({ type: 'hit', by: by.id, level: by.level, main, lane: e.lane, x: e.x, metal: ENEMIES[e.id].metal, matchup: m, shot });
   }
 
   /** The lawn turns our color where we are winning and the enemy's where we are losing. */

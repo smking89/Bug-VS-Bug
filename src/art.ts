@@ -1,11 +1,11 @@
 // Every image the game uses. The bugs, lawn and panels come from scripts/import-art.mjs.
 import type { ImageSourcePropType } from 'react-native';
 import {
-  AUTO_MERGE_ICON, BLADES, BUG_ART, BURST_ART, CARDS, DEBRIS, ENEMY_ART, GUARDIAN_ART, GUST, LAWN, POPS, SHOT_ART, SKIN, SKY, TYPE_ICON, WEATHER_ICON, WORDS,
+  AUTO_MERGE_ICON, BLADES, BUG_ART, BURST_ART, CARDS, DEBRIS, ENEMY_ART, GUARDIAN_ART, GUST, LAWN, SHOT_ART, SKIN, SKY, TYPE_ICON, WEATHER_ICON, WORDS,
 } from './art.generated';
 import { type BugId, UNIT_ORDER } from './game/data';
 
-export { AUTO_MERGE_ICON, BLADES, BURST_ART, CARDS, DEBRIS, ENEMY_ART, GUARDIAN_ART, GUST, LAWN, POPS, SHOT_ART, SKIN, SKY, TYPE_ICON, WEATHER_ICON, WORDS };
+export { AUTO_MERGE_ICON, BLADES, BURST_ART, CARDS, DEBRIS, ENEMY_ART, GUARDIAN_ART, GUST, LAWN, SHOT_ART, SKIN, SKY, TYPE_ICON, WEATHER_ICON, WORDS };
 export type { CardArt } from './art.generated';
 export type Pose = 'idle' | 'walk' | 'attack' | 'death' | 'charge';
 /** Square frames in a grid, read left to right and top to bottom. */
@@ -50,5 +50,5 @@ export const STRIPS = [...Object.values(GUARDIAN_ART).flatMap(stripsOf), ...Obje
 export const PRELOAD = [SKIN.background, SKIN['plaque-title'], WORDS.battle?.image, WORDS['infinite-war']?.image, UI_ART.logo].filter(Boolean) as number[];
 export const LATER = [
   ...bodies.flatMap((b) => [b.still, b.running]), ...Object.values(SHOT_ART), ...Object.values(TYPE_ICON), ...Object.values(WEATHER_ICON), AUTO_MERGE_ICON,
-  ...Object.values(SKIN), ...Object.values(LAWN), ...Object.values(BLADES), GUST, ...Object.values(POPS), ...Object.values(DEBRIS).map((d) => d.sheet), ...Object.values(WORDS).map((w) => w.image),
+  ...Object.values(SKIN), ...Object.values(LAWN), ...Object.values(BLADES), GUST, ...Object.values(DEBRIS).map((d) => d.sheet), ...Object.values(WORDS).map((w) => w.image),
 ].filter(Boolean) as number[];

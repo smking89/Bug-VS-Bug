@@ -1,6 +1,6 @@
 // Written by scripts/import-art.mjs. Do not edit by hand.
 import type { Art, Strip } from './art';
-import type { BugId, EnemyId, GuardianId, ShotId } from './game/data';
+import type { BugId, EnemyId, GuardianId } from './game/data';
 import type { Habitat, Weather } from './game/types';
 
 /** One entry per evolution stage that has been painted. */
@@ -277,19 +277,46 @@ export const GUARDIAN_ART: Record<GuardianId, Art> = {
     charge: { sheet: require('../assets/art/guardians/magma_charge.png'), frames: 8, fps: 16 },
   },
 };
-export const SHOT_ART: Record<ShotId, number> = {
-  spit: require('../assets/art/fx/spit.png'),
-  web: require('../assets/art/fx/web.png'),
-  venom: require('../assets/art/fx/venom.png'),
-  thorn: require('../assets/art/fx/thorn.png'),
-  ice: require('../assets/art/fx/ice.png'),
-  lightning: require('../assets/art/fx/lightning.png'),
+/** Every shooter has its own shot. */
+export const SHOT_ART: Partial<Record<BugId, number>> = {
+  'spitter': require('../assets/art/fx/shot-spitter.png'),
+  'web-weaver': require('../assets/art/fx/shot-web-weaver.png'),
+  'glow-scorpion': require('../assets/art/fx/shot-glow-scorpion.png'),
+  'thorn-cannon': require('../assets/art/fx/shot-thorn-cannon.png'),
+  'scorpwasp': require('../assets/art/fx/shot-scorpwasp.png'),
+  'voltwasp': require('../assets/art/fx/shot-voltwasp.png'),
+  'crystal-scorpion': require('../assets/art/fx/shot-crystal-scorpion.png'),
+  'venom-tanker': require('../assets/art/fx/shot-venom-tanker.png'),
+  'twin-bombard': require('../assets/art/fx/shot-twin-bombard.png'),
 };
-export const BURST_ART: Record<'hit-star' | 'web-trap' | 'toxic-splat' | 'explosion' | 'dust' | 'merge-vortex', Strip> = {
-  'hit-star': { sheet: require('../assets/art/fx/hit-star_play.png'), frames: 8, fps: 16, cols: 8 },
-  'web-trap': { sheet: require('../assets/art/fx/web-trap_play.png'), frames: 8, fps: 16, cols: 8 },
-  'toxic-splat': { sheet: require('../assets/art/fx/toxic-splat_play.png'), frames: 8, fps: 16, cols: 8 },
-  'explosion': { sheet: require('../assets/art/fx/explosion_play.png'), frames: 8, fps: 16, cols: 8 },
+export const BURST_ART: Record<'muzzle-spitter' | 'impact-spitter' | 'muzzle-web-weaver' | 'impact-web-weaver' | 'muzzle-glow-scorpion' | 'impact-glow-scorpion' | 'muzzle-thorn-cannon' | 'impact-thorn-cannon' | 'muzzle-scorpwasp' | 'impact-scorpwasp' | 'muzzle-voltwasp' | 'impact-voltwasp' | 'muzzle-crystal-scorpion' | 'impact-crystal-scorpion' | 'muzzle-venom-tanker' | 'impact-venom-tanker' | 'muzzle-twin-bombard' | 'impact-twin-bombard' | 'impact-rhino-beetle' | 'impact-ant-swarm' | 'impact-slash' | 'explosion-small' | 'explosion-big' | 'death-enemy' | 'death-unit' | 'evolve' | 'land' | 'dust' | 'merge-vortex', Strip> = {
+  'muzzle-spitter': { sheet: require('../assets/art/fx/muzzle-spitter_play.png'), frames: 4, fps: 20, cols: 4 },
+  'impact-spitter': { sheet: require('../assets/art/fx/impact-spitter_play.png'), frames: 12, fps: 20, cols: 6 },
+  'muzzle-web-weaver': { sheet: require('../assets/art/fx/muzzle-web-weaver_play.png'), frames: 4, fps: 20, cols: 4 },
+  'impact-web-weaver': { sheet: require('../assets/art/fx/impact-web-weaver_play.png'), frames: 12, fps: 20, cols: 6 },
+  'muzzle-glow-scorpion': { sheet: require('../assets/art/fx/muzzle-glow-scorpion_play.png'), frames: 4, fps: 20, cols: 4 },
+  'impact-glow-scorpion': { sheet: require('../assets/art/fx/impact-glow-scorpion_play.png'), frames: 12, fps: 20, cols: 6 },
+  'muzzle-thorn-cannon': { sheet: require('../assets/art/fx/muzzle-thorn-cannon_play.png'), frames: 4, fps: 20, cols: 4 },
+  'impact-thorn-cannon': { sheet: require('../assets/art/fx/impact-thorn-cannon_play.png'), frames: 11, fps: 20, cols: 6 },
+  'muzzle-scorpwasp': { sheet: require('../assets/art/fx/muzzle-scorpwasp_play.png'), frames: 4, fps: 20, cols: 4 },
+  'impact-scorpwasp': { sheet: require('../assets/art/fx/impact-scorpwasp_play.png'), frames: 12, fps: 20, cols: 6 },
+  'muzzle-voltwasp': { sheet: require('../assets/art/fx/muzzle-voltwasp_play.png'), frames: 4, fps: 20, cols: 4 },
+  'impact-voltwasp': { sheet: require('../assets/art/fx/impact-voltwasp_play.png'), frames: 12, fps: 20, cols: 6 },
+  'muzzle-crystal-scorpion': { sheet: require('../assets/art/fx/muzzle-crystal-scorpion_play.png'), frames: 4, fps: 20, cols: 4 },
+  'impact-crystal-scorpion': { sheet: require('../assets/art/fx/impact-crystal-scorpion_play.png'), frames: 12, fps: 20, cols: 6 },
+  'muzzle-venom-tanker': { sheet: require('../assets/art/fx/muzzle-venom-tanker_play.png'), frames: 4, fps: 20, cols: 4 },
+  'impact-venom-tanker': { sheet: require('../assets/art/fx/impact-venom-tanker_play.png'), frames: 12, fps: 20, cols: 6 },
+  'muzzle-twin-bombard': { sheet: require('../assets/art/fx/muzzle-twin-bombard_play.png'), frames: 4, fps: 20, cols: 4 },
+  'impact-twin-bombard': { sheet: require('../assets/art/fx/impact-twin-bombard_play.png'), frames: 12, fps: 20, cols: 6 },
+  'impact-rhino-beetle': { sheet: require('../assets/art/fx/impact-rhino-beetle_play.png'), frames: 6, fps: 16, cols: 6 },
+  'impact-ant-swarm': { sheet: require('../assets/art/fx/impact-ant-swarm_play.png'), frames: 6, fps: 16, cols: 6 },
+  'impact-slash': { sheet: require('../assets/art/fx/impact-slash_play.png'), frames: 6, fps: 16, cols: 6 },
+  'explosion-small': { sheet: require('../assets/art/fx/explosion-small_play.png'), frames: 6, fps: 16, cols: 6 },
+  'explosion-big': { sheet: require('../assets/art/fx/explosion-big_play.png'), frames: 12, fps: 20, cols: 6 },
+  'death-enemy': { sheet: require('../assets/art/fx/death-enemy_play.png'), frames: 12, fps: 20, cols: 6 },
+  'death-unit': { sheet: require('../assets/art/fx/death-unit_play.png'), frames: 12, fps: 20, cols: 6 },
+  'evolve': { sheet: require('../assets/art/fx/evolve_play.png'), frames: 10, fps: 20, cols: 6 },
+  'land': { sheet: require('../assets/art/fx/land_play.png'), frames: 11, fps: 20, cols: 6 },
   'dust': { sheet: require('../assets/art/fx/dust_play.png'), frames: 8, fps: 16, cols: 8 },
   'merge-vortex': { sheet: require('../assets/art/fx/merge-vortex_play.png'), frames: 8, fps: 16, cols: 8 },
 };
@@ -331,9 +358,7 @@ export const BLADES = {
 export const DEBRIS = {
   gold: { sheet: require('../assets/art/fx/debris-gold.png'), frames: 8, fps: 1, cols: 4 },
   red: { sheet: require('../assets/art/fx/debris-red.png'), frames: 8, fps: 1, cols: 4 },
-  slime: { sheet: require('../assets/art/fx/debris-slime.png'), frames: 8, fps: 1, cols: 4 },
 };
-export const POPS = { flash: require('../assets/art/fx/hit-flash.png'), slime: require('../assets/art/fx/slime.png') };
 export const GUST = require('../assets/art/fx/gust.png');
 export interface CardArt { id: string; kind: 'bug' | 'hybrid' | 'guardian'; name: string; rarity: 'N' | 'R' | 'SR' | 'SSR' | 'UR'; types: Habitat[]; stage: number; image: number }
 export const CARDS: CardArt[] = [

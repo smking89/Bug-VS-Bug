@@ -62,7 +62,7 @@ export function Sprite({ art, pose, clock, size, once, flash, glow, glowSize = 1
     <View>
       {glow ? <View style={{ position: 'absolute', left: 0, top: 0, opacity: 0.9, transform: [{ scale: glowSize }] }}>{draw(glow)}</View> : null}
       {draw()}
-      {over ? <View style={{ position: 'absolute', left: 0, top: 0, opacity: flash ? 0.75 : 0.32 }}>{draw(over)}</View> : null}
+      {over ? <View style={{ position: 'absolute', left: 0, top: 0, opacity: flash ? 0.75 : 0.22 }}>{draw(over)}</View> : null}
     </View>
   );
 }

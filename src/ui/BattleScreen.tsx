@@ -3,18 +3,25 @@ import { AppState, Image, ImageSourcePropType, Pressable, View } from 'react-nat
 import { musicFor, pauseMusic, setMusic } from '../../assets/music';
 import { artOf, AUTO_MERGE_ICON, BurstId, SKIN, TYPE_ICON, UI_ART, WEATHER_ICON, WordId } from '../art';
 import { attackSound, playSfx, setAmbience, soundFor, warmSfx } from '../audio/sfx';
-import { type BugDef, CAMPAIGN_WAVES, COLS, formOf, LANES, ShotId, UNITS, UNIT_ORDER, UnitId } from '../game/data';
+import { type BugDef, type BugId, CAMPAIGN_WAVES, COLS, formOf, LANES, UNITS, UNIT_ORDER, UnitId } from '../game/data';
 import { Battle, GameEvent, Mode } from '../game/engine';
 import { type Habitat, WEATHER } from '../game/types';
-import { Actors, SHOT_GLOW, Sky, Tiles } from './Field';
-import { Fx, FX_LIFE, SHELL } from './fx';
+import { Actors, Sky, Tiles } from './Field';
+import { Fx, lifeOf, SHELL } from './fx';
 import { Button, GOLD, Panel, SHAPE, SILVER, Skin, STEEL, T, Word } from './kit';
 import { Warm } from './Sprite';
 import { groundKey, Lawn } from './Lawn';
 import { useStage } from './stage';
 
 const STEP = 1 / 60;
-const BURST: Record<ShotId, BurstId> = { spit: 'hit-star', web: 'web-trap', venom: 'toxic-splat', thorn: 'explosion', ice: 'hit-star', lightning: 'hit-star' };
+/** The painted effect for each bug's hit, and how large it is. */
+const IMPACT: Partial<Record<BugId, [BurstId, number]>> = {
+  spitter: ['impact-spitter', 0.95], 'web-weaver': ['impact-web-weaver', 1.15], 'glow-scorpion': ['impact-glow-scorpion', 1.15], 'thorn-cannon': ['impact-thorn-cannon', 1.8],
+  scorpwasp: ['impact-scorpwasp', 1.2], voltwasp: ['impact-voltwasp', 1.5], 'crystal-scorpion': ['impact-crystal-scorpion', 1.35], 'venom-tanker': ['impact-venom-tanker', 2], 'twin-bombard': ['impact-twin-bombard', 2.1],
+  'rhino-beetle': ['impact-rhino-beetle', 0.9], 'ant-swarm': ['impact-ant-swarm', 0.7], 'spider-commander': ['impact-ant-swarm', 0.95], 'steel-centistag': ['impact-slash', 1],
+  'magmafrost-beetle': ['impact-spitter', 1.1], 'dragon-emperor': ['impact-scorpwasp', 1.4],
+};
+const HEAVY: BugId[] = ['thorn-cannon', 'venom-tanker', 'twin-bombard'];
 
 export function BattleScreen({ mode, muted, onMute, onRestart, onQuit }: {
   mode: Mode; muted: boolean; onMute: () => void; onRestart: () => void; onQuit: () => void;
@@ -46,38 +53,37 @@ export function BattleScreen({ mode, muted, onMute, onRestart, onQuit }: {
       freeze.current = Math.max(freeze.current, hold);
     };
     const seed = at * 60;
-    /** A death: a flash and first pieces at the blow, then the body bursts as it collapses. */
-    const burstApart = (lane: number, x: number, of: 'gold' | 'red' | 'slime', later: number) => {
-      const turn = (seed * 37) % 360;
-      add({ kind: 'pop', at, lane, x, art: 'flash', size: 1, turn });
+    /** A death: pieces fly at the blow, then the body bursts as it collapses. */
+    const burstApart = (side: 'enemy' | 'unit', lane: number, x: number, of: 'gold' | 'red', later: number) => {
       add({ kind: 'bits', at, lane, x, seed, n: 5, of, power: 1 });
-      add({ kind: 'pop', at: at + later, lane, x, art: 'slime', size: 1.7, turn: turn + 90 });
-      add({ kind: 'bits', at: at + later, lane, x, seed: seed + 11, n: 9, of, power: 1.35 });
-      add({ kind: 'bits', at: at + later, lane, x, seed: seed + 23, n: 8, of: 'slime', power: 1.2 });
+      add({ kind: 'burst', at: at + later, lane, x, art: `death-${side}`, scale: 1.7 });
+      add({ kind: 'bits', at: at + later + 0.05, lane, x, seed: seed + 11, n: 7, of, power: 1.35 });
       setTimeout(() => playSfx('bug_burst'), later * 1000);
-      add({ kind: 'burst', at: at + later, lane, x, art: 'dust', scale: 1.2 });
     };
     switch (e.type) {
       case 'place':
-        add({ kind: 'burst', at: at + 0.13, lane: e.lane, x: e.x, art: 'dust', scale: 0.8 });
+        add({ kind: 'burst', at: at + 0.1, lane: e.lane, x: e.x, art: 'land', scale: 1.3 });
         break;
       case 'recall': add({ kind: 'burst', at, lane: e.lane, x: e.x, art: 'dust', scale: 0.8 }); break;
       case 'strike': {
-        const def = formOf(e.unit, e.level);
-        if (!def.shot) break;
-        add({ kind: 'pop', at, lane: e.lane, x: e.x, art: 'flash', size: 0.5, turn: (seed * 53) % 360, muzzle: { id: e.unit, level: e.level } });
-        if (def.shot === 'venom') add({ kind: 'bits', at, lane: e.lane, x: e.x, seed, n: 4, of: 'slime', power: 0.5, muzzle: { id: e.unit, level: e.level } });
+        if (!formOf(e.unit, e.level).shot) break;
+        const big = HEAVY.includes(e.unit);
+        add({ kind: 'burst', at, lane: e.lane, x: e.x, art: `muzzle-${e.unit}` as BurstId, scale: (big ? 1.05 : 0.75) + e.level * 0.08, muzzle: { id: e.unit, level: e.level } });
+        if (big) jolt(1.5, 0.1);
         break;
       }
       case 'hit': {
-        const x = e.x - 0.2;
-        add({ kind: 'burst', at, lane: e.lane, x, art: e.shot ? BURST[e.shot] : 'hit-star', scale: e.shot === 'thorn' ? 1.1 : 0.6 });
-        if (e.shot === 'venom') {
-          add({ kind: 'bits', at, lane: e.lane, x, seed, n: 6, of: 'slime', power: 0.8 });
-        } else if (e.shot !== 'web') {
-          add({ kind: 'bits', at, lane: e.lane, x, seed, n: e.matchup > 1 ? 5 : 3, of: e.metal ? 'gold' : 'red', power: 0.7 });
+        const x = e.x - 0.1;
+        const def = formOf(e.by, e.level);
+        if (e.main) {
+          const [art, size] = IMPACT[e.by] ?? ['impact-rhino-beetle', 0.8];
+          add({ kind: 'burst', at, lane: e.lane, x, art, scale: size * (0.9 + e.level * 0.12) });
+          // The last stage of some bugs explodes on top of its usual hit.
+          if (e.level === 3 && e.by === 'spitter') add({ kind: 'burst', at, lane: e.lane, x, art: 'explosion-small', scale: 1.5 });
+          if (e.level === 3 && e.by === 'thorn-cannon') add({ kind: 'burst', at, lane: e.lane, x, art: 'explosion-big', scale: 1.9 });
+          if (HEAVY.includes(e.by)) jolt(3 + e.level, 0.2);
         }
-        if (e.shot === 'thorn') { jolt(3, 0.18); }
+        if (!def.slow || HEAVY.includes(e.by)) add({ kind: 'bits', at, lane: e.lane, x, seed, n: e.matchup > 1 ? 5 : 3, of: e.metal ? 'gold' : 'red', power: 0.7 });
         if (e.matchup !== 1 && at - lastCall.current > 0.5) {
           lastCall.current = at;
           add({ kind: 'text', at, lane: e.lane, x: e.x, text: e.matchup > 1 ? 'STRONG' : 'RESISTED', color: e.matchup > 1 ? '#ffb347' : '#b9bdb8' });
@@ -94,7 +100,7 @@ export function BattleScreen({ mode, muted, onMute, onRestart, onQuit }: {
       case 'enemy-bite': add({ kind: 'bits', at, lane: e.lane, x: e.x + 0.25, seed, n: 3, of: 'gold', power: 0.6 }); break;
       case 'enemy-death':
         add({ kind: 'enemy-corpse', at, lane: e.lane, x: e.x, id: e.enemy, trampled: e.trampled });
-        burstApart(e.lane, e.x, SHELL[e.enemy], e.trampled ? 0 : 0.5);
+        burstApart('enemy', e.lane, e.x, SHELL[e.enemy], e.trampled ? 0 : 0.5);
         add({ kind: 'coin', at: at + 0.15, lane: e.lane, x: e.x });
         add({ kind: 'text', at, lane: e.lane, x: e.x, text: `+${e.bounty}`, color: GOLD });
         if (e.trampled) jolt(9, 0.3, 45);
@@ -102,14 +108,14 @@ export function BattleScreen({ mode, muted, onMute, onRestart, onQuit }: {
         break;
       case 'unit-death':
         add({ kind: 'unit-corpse', at, lane: e.lane, x: e.x, id: e.unit, level: e.level });
-        burstApart(e.lane, e.x, 'gold', 0.5);
+        burstApart('unit', e.lane, e.x, 'gold', 0.5);
         jolt(4, 0.25);
         break;
       case 'merge': {
         const name = formOf(e.result, e.level).name;
         add({ kind: 'flyer', at, lane: e.from.lane, x: e.from.x, id: e.from.id, level: e.from.level, toLane: e.lane, toX: e.x });
         add({ kind: 'burst', at, lane: e.lane, x: e.x, art: 'merge-vortex', scale: 1.7 });
-        add({ kind: 'ring', at: at + 0.15, lane: e.lane, x: e.x, color: GOLD, size: 2 });
+        add({ kind: 'burst', at: at + 0.12, lane: e.lane, x: e.x, art: 'evolve', scale: 2 });
         add({ kind: 'bits', at: at + 0.12, lane: e.lane, x: e.x, seed, n: 14, of: 'gold', power: 1.2 });
         if (e.isNew) banner.current = { text: name, until: at + 2, low: e.lane < 3 };
         else add({ kind: 'text', at: at + 0.2, lane: e.lane, x: e.x, text: name.toUpperCase(), color: GOLD });
@@ -141,7 +147,7 @@ export function BattleScreen({ mode, muted, onMute, onRestart, onQuit }: {
       while (owed >= STEP) { battle.step(STEP); owed -= STEP; moved = true; }
       if (moved) {
         battle.drainEvents().forEach(react);
-        fx.current = fx.current.filter((f) => battle.time - f.at < FX_LIFE[f.kind]);
+        fx.current = fx.current.filter((f) => battle.time - f.at < lifeOf(f));
         redraw((n) => n + 1);
       }
       if (!battle.over) raf = requestAnimationFrame(frame);
