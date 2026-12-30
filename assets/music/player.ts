@@ -18,6 +18,14 @@ function get(l: MusicLevel) {
     p = players[l] = createAudioPlayer(FILES[l]);
     p.loop = true;
     p.volume = 0;
+    // A phone that ran out of room for sounds fails here. Start afresh a moment later.
+    const mine = p;
+    p.addListener('playbackStatusUpdate', (s) => {
+      if (!s.error || players[l] !== mine) return;
+      delete players[l];
+      try { mine.remove(); mine.release(); } catch { /* already gone */ }
+      setTimeout(() => { if (level === l) resume(); }, 1500);
+    });
   }
   return p;
 }

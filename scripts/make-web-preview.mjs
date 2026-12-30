@@ -24,7 +24,7 @@ code = code.replace(/"\/(assets\/[^"]+?)\.([0-9a-f]{32})\.(\w+)"/g, (_, path, ha
   let name = `${base}.${ext}`;
   if (taken.has(name) && taken.get(name) !== file) name = `${path.split('/').at(-2)}-${name}`;
   if (path.includes('/cards/')) name = `card-${path.split('/').at(-2)}-${base}.${ext}`;
-  const small = MIME[ext] && !path.includes('/music/') && statSync(join(dist, file)).size < SMALL;
+  const small = MIME[ext] && !path.includes('/music/') && (path.includes('/sfx/') || statSync(join(dist, file)).size < SMALL);
   if (!taken.has(name)) {
     taken.set(name, file);
     if (small) packs[path.includes('/sfx/') ? 'sounds' : path.includes('/cards/') ? 'cards' : 'pictures'].push([name, `data:${MIME[ext]};base64,${readFileSync(join(dist, file)).toString('base64')}`]);
@@ -39,11 +39,13 @@ for (const [kind, items] of Object.entries(packs)) for (let i = 0; i < items.len
   writeFileSync(join(out, name), `addPack({\n${items.slice(i, i + PER_PACK).map(([k, v]) => `${JSON.stringify(k)}: "${v}"`).join(',\n')}\n});\n`);
 }
 // Short blob addresses keep drawing fast; the contents themselves would be copied into every style.
-const ADD_PACK = `<script>window.PACK = {};
+const ADD_PACK = `<script>window.PACK = {}; window.PACK_RAW = {};
 function addPack(items) {
   for (const [name, uri] of Object.entries(items)) {
     const [head, body] = uri.split(',');
-    PACK[name] = URL.createObjectURL(new Blob([Uint8Array.from(atob(body), (c) => c.charCodeAt(0))], { type: head.slice(5, -7) }));
+    const bytes = Uint8Array.from(atob(body), (c) => c.charCodeAt(0));
+    PACK[name] = URL.createObjectURL(new Blob([bytes], { type: head.slice(5, -7) }));
+    if (head.startsWith('data:audio')) PACK_RAW[PACK[name]] = bytes;
   }
 }</script>`;
 writeFileSync(join(out, 'game.js'), code);

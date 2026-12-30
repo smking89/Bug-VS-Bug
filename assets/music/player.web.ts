@@ -1,6 +1,7 @@
 // Web. An <audio loop> leaves a small gap, so this uses Web Audio: every version runs on one clock and
 // only the volumes change. The files hold half a second of extra music at each end; the loop points skip it.
 import { Asset } from 'expo-asset';
+import { liveContext } from '../../src/audio/context.web';
 import { MUSIC_SECONDS, MUSIC_VOLUME, MusicLevel } from './index';
 
 const FILES: Record<MusicLevel | 'hit', number> = {
@@ -10,6 +11,8 @@ const FILES: Record<MusicLevel | 'hit', number> = {
 const LEAD = 0.25;
 const FADE = 0.25; // seconds, time constant
 let ctx: AudioContext | null = null;
+// If the browser's mixer dies, the music goes on in a new one.
+const audio = liveContext(() => { ctx = null; for (const k of Object.keys(gains)) delete gains[k as MusicLevel]; if (!plain && level) void apply(null).catch(() => {}); });
 let master: GainNode;
 let t0 = 0;
 let level: MusicLevel | null = null;
@@ -20,13 +23,11 @@ const gains: Partial<Record<MusicLevel, GainNode>> = {};
 
 function context() {
   if (!ctx) {
-    ctx = new AudioContext();
+    ctx = audio.get();
     master = ctx.createGain();
     master.gain.value = MUSIC_VOLUME;
     master.connect(ctx.destination);
     t0 = ctx.currentTime + 0.05;
-    const wake = () => { if (!muted && !paused) void ctx!.resume(); };
-    for (const e of ['pointerup', 'touchend', 'keydown']) addEventListener(e, wake);
   }
   return ctx;
 }
@@ -86,7 +87,7 @@ async function apply(from: MusicLevel | null) {
   for (const l of ['battle', 'final'] as const) void track(l).catch(() => {});
   void load('hit').catch(() => {});
 }
-function refresh() { if (plain) playPlain(); if (ctx) void (muted || paused ? ctx.suspend() : ctx.resume()); }
+function refresh() { if (plain) playPlain(); audio.hush(muted || paused); }
 export function setMusicMuted(value: boolean) { muted = value; refresh(); }
 /** For the pause menu and when the app goes to the background. */
 export function pauseMusic(value: boolean) { paused = value; refresh(); }
