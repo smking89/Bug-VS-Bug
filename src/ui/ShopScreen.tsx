@@ -14,10 +14,12 @@ import { useStage } from './stage';
 type Item = { key: string; name: string; note: string; price: number; image: number; power?: Power; skin?: SkinId; coat?: CoatId; board?: BoardId; effect?: EffectId };
 type Tab = 'power' | 'skin' | 'board' | 'effect';
 const ROMAN = ['I', 'II', 'III'];
+/** The preview page has room for some of the coats only. */
+const { LATER: here } = globalThis as { LATER?: Record<string, unknown> };
 const GOODS: Record<Tab, Item[]> = {
   power: POWER_STOCK.map((p) => ({ key: `${p.id}-${p.tier}`, name: p.id === 'nuke' ? 'Nuke' : `${POWERS[p.id].name} ${ROMAN[p.tier - 1]}`, note: POWERS[p.id].blurb[p.tier - 1], price: priceOf(p), image: POWER_ICON[p.id][p.tier - 1], power: p })),
-  skin: [...COAT_IDS.map((id): Item => ({ key: `coat-${id}`, ...COATS[id], image: COAT_ICON[id], coat: id })), ...SKIN_IDS.map((id) => ({ key: id, name: SKINS[id].name, note: `A new look for the first form of your ${UNITS[SKINS[id].bug].name}.`, price: SKINS[id].price, image: SKIN_ART[id].still as number, skin: id }))],
-  board: BOARD_IDS.map((id) => ({ key: `board-${id}`, ...BOARDS[id], image: BOARD_ART[id].free, board: id })),
+  skin: [...COAT_IDS.filter((id) => !here || here[id]).map((id): Item => ({ key: `coat-${id}`, ...COATS[id], image: COAT_ICON[id], coat: id })), ...SKIN_IDS.map((id) => ({ key: id, name: SKINS[id].name, note: `A new look for the first form of your ${UNITS[SKINS[id].bug].name}.`, price: SKINS[id].price, image: SKIN_ART[id].still as number, skin: id }))],
+  board: BOARD_IDS.map((id) => ({ key: `board-${id}`, ...BOARDS[id], image: BOARD_ART[id].small, board: id })),
   effect: EFFECT_IDS.map((id) => ({ key: `effect-${id}`, ...EFFECTS[id], image: EFFECT_ICON[id], effect: id })),
 };
 

@@ -137,6 +137,9 @@ export class Battle {
   readonly open: number = LANES;
   /** The wave that wins the battle. Infinite battles have none. */
   readonly lastWave: number | null;
+  /** Set only by the test tools. */
+  testRich = false;
+  testUndying = false;
   private nextAutoMerge = 0;
   private forecast: Weather[] = [];
   private spawnTotal = 0;
@@ -442,6 +445,8 @@ export class Battle {
     this.stepShots(dt);
     this.stepGuardians(dt);
     this.stepEnemies(dt);
+    if (this.testRich) this.nectar = NECTAR.max;
+    if (this.testUndying) for (const u of this.units) u.hp = Math.max(1, u.hp);
     this.bury();
     this.stepGround(dt);
     this.stepGraves();

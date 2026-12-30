@@ -22,12 +22,15 @@ import { LoadingScreen } from './src/ui/LoadingScreen';
 import { ShopScreen } from './src/ui/ShopScreen';
 import { Prewarm } from './src/ui/Sprite';
 import { StageView } from './src/ui/stage';
+import { TEST_TOOLS } from './src/testing';
+import { TestTools } from './src/ui/TestTools';
 import { TitleScreen } from './src/ui/TitleScreen';
 
 export default function App() {
   const [fonts, fontError] = useFonts({ SairaCondensed_600SemiBold, SairaCondensed_800ExtraBold });
   const [images, imageError] = useAssets(PRELOAD);
   const [game, setGame] = useState<{ mode: Mode; round: number; lesson?: number } | null>(null);
+  const [tools, setTools] = useState(false);
   const [shop, setShop] = useState(false);
   const [naming, setNaming] = useState(false);
   const [saved, setSaved] = useState(false);
@@ -99,6 +102,8 @@ export default function App() {
           />
         ) : hearing ? (
           <SoundCheck muted={mute} onUnmute={() => { setMuted(false); setMute(false); }} onClose={() => { playSfx('ui_close'); setHearing(false); }} />
+        ) : tools ? (
+          <TestTools onClose={() => { playSfx('ui_close'); setTools(false); }} />
         ) : shop ? (
           <ShopScreen onClose={() => { playSfx('ui_close'); setShop(false); }} />
         ) : cards ? (
@@ -108,7 +113,7 @@ export default function App() {
             name={name} lesson={lessons < LESSONS.length ? lessons : undefined}
             onName={() => { playSfx('ui_open'); setNaming(true); }}
             onLesson={() => { playSfx('ui_confirm'); setGame({ mode: 'lesson', round: 0, lesson: lessons }); }}
-            onSound={() => setHearing(true)} onShop={() => { playSfx('ui_open'); setShop(true); }} onCards={() => { playSfx('ui_open'); setCards(true); }} onTeam={() => { playSfx('ui_open'); setPicking({}); }} onPlay={(mode) => { playSfx('ui_confirm'); setPicking({ mode }); }} />
+            onTools={TEST_TOOLS ? () => { playSfx('ui_open'); setTools(true); } : undefined} onSound={() => setHearing(true)} onShop={() => { playSfx('ui_open'); setShop(true); }} onCards={() => { playSfx('ui_open'); setCards(true); }} onTeam={() => { playSfx('ui_open'); setPicking({}); }} onPlay={(mode) => { playSfx('ui_confirm'); setPicking({ mode }); }} />
         )}
       </StageView>
     </SafeAreaProvider>

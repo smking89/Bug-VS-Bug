@@ -2,6 +2,7 @@
 // names, and only the sounds the battle plays today.   npm run build:web && node scripts/make-web-preview.mjs
 import { copyFileSync, mkdirSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
+import sharp from 'sharp';
 const root = join(import.meta.dirname, '..');
 const dist = join(root, 'dist');
 const out = process.argv[2] ?? join(root, 'web-preview');
@@ -19,6 +20,12 @@ const packs = { sounds: [], pictures: [], cards: [] };
 const taken = new Map();
 // The team coats are large and few players wear one, so each has files of its own that come when it is worn.
 const COAT = /\/coats\/((?:glass|jelly)[\w-]*)\//, coats = {};
+// The page may hold 256 MB in all, so only two of the coats are on it, and jelly, which is soft anyway, at three quarters of its size.
+const SHOWN = ['glass-clear', 'jelly'], lighter = new Map();
+for (const [, path, hash] of code.matchAll(/"\/(assets\/[^"]+\/coats\/jelly\/[^"]+?)\.([0-9a-f]{32})\.webp"/g)) {
+  const from = sharp(join(dist, `${path}.${hash}.webp`)), { width } = await from.metadata();
+  lighter.set(path, width > 1000 ? await from.resize(width * 0.75).webp({ quality: 60, alphaQuality: 30 }).toBuffer() : null);
+}
 code = code.replace(/"\/(assets\/[^"]+?)\.([0-9a-f]{32})\.(\w+)"/g, (_, path, hash, ext) => {
   const file = `${path}.${hash}.${ext}`;
   const base = path.split('/').pop();
@@ -27,11 +34,12 @@ code = code.replace(/"\/(assets\/[^"]+?)\.([0-9a-f]{32})\.(\w+)"/g, (_, path, ha
   if (taken.has(name) && taken.get(name) !== file) name = `${path.split('/').at(-2)}-${name}`;
   if (path.includes('/cards/')) name = `card-${path.split('/').at(-2)}-${base}.${ext}`;
   const coat = path.match(COAT)?.[1];
+  if (coat && !SHOWN.includes(coat)) return '""';
   if (coat) name = `${coat}/${base}.${ext}`;
   const small = coat || MIME[ext] && !path.includes('/music/') && (path.includes('/sfx/') || statSync(join(dist, file)).size < SMALL);
   if (!taken.has(name)) {
     taken.set(name, file);
-    if (small) (coat ? (coats[coat] ??= []) : packs[path.includes('/sfx/') ? 'sounds' : path.includes('/cards/') ? 'cards' : 'pictures']).push([name, `data:${MIME[ext]};base64,${readFileSync(join(dist, file)).toString('base64')}`]);
+    if (small) (coat ? (coats[coat] ??= []) : packs[path.includes('/sfx/') ? 'sounds' : path.includes('/cards/') ? 'cards' : 'pictures']).push([name, `data:${MIME[ext]};base64,${(lighter.get(path) ?? readFileSync(join(dist, file))).toString('base64')}`]);
     else copyFileSync(join(dist, file), join(out, 'a', name));
   }
   return small ? `PACK[${JSON.stringify(name)}]` : `"./a/${name}"`;
@@ -58,9 +66,9 @@ function addPack(items) {
     if (head.startsWith('data:audio')) PACK_RAW[PACK[name]] = bytes;
   }
 }
-const LATER = ${JSON.stringify(later)};
+window.LATER = ${JSON.stringify(later)};
 function loadPacks(name) {
-  return Promise.all((LATER[name] || []).map((src) => new Promise((done, fail) => document.head.append(Object.assign(document.createElement('script'), { src: './' + src, onload: done, onerror: fail })))));
+  return Promise.all((window.LATER[name] || []).map((src) => new Promise((done, fail) => document.head.append(Object.assign(document.createElement('script'), { src: './' + src, onload: done, onerror: fail })))));
 }</script>`;
 writeFileSync(join(out, 'game.js'), code);
 copyFileSync(join(dist, 'loading.jpg'), join(out, 'a/boot.jpg'));

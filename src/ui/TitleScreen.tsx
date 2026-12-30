@@ -6,8 +6,8 @@ import { LiveLogo } from './LiveLogo';
 import { Live } from './Live';
 import { useStage } from './stage';
 
-export function TitleScreen({ name, lesson, onName, onLesson, onPlay, onTeam, onCards, onShop, onSound }: {
-  onShop: () => void; onSound: () => void;
+export function TitleScreen({ name, lesson, onName, onLesson, onPlay, onTeam, onCards, onShop, onSound, onTools }: {
+  onShop: () => void; onSound: () => void; /** Only when the test tools are on. */ onTools?: () => void;
   name: string; /** The next lesson, while there is one. */ lesson?: number; onName: () => void; onLesson: () => void; onPlay: (mode: Mode) => void; onTeam: () => void; onCards: () => void }) {
   const { u, h } = useStage();
   const logo = Math.min(690, h - 30) * u;
@@ -19,6 +19,7 @@ export function TitleScreen({ name, lesson, onName, onLesson, onPlay, onTeam, on
         <Skin art={SKIN['name-plate']}><View style={{ position: 'absolute', left: 40 * u, right: 40 * u, top: 60 * u, height: 48 * u, alignItems: 'center', justifyContent: 'center' }}><T size={name.length > 10 ? 25 : 31} color={GOLD} shade lines={1}>{name}</T></View></Skin>
       </Pressable>
       <Button label="Sound check" onPress={onSound} w={78} h={78 / SHAPE.square} art={SKIN['btn-sound-on']} style={{ position: 'absolute', left: 14 * u, bottom: 10 * u }}><View /></Button>
+      {onTools ? <Button label="Test tools" onPress={onTools} w={190} size={22} art={SKIN['btn-wide-blue']} style={{ position: 'absolute', left: 98 * u, bottom: 8 * u }} /> : null}
       <View style={{ gap: 4 * u, alignItems: 'center' }}>
         {lesson === undefined ? null : <Button label={`Training ${lesson + 1} of 3`} onPress={onLesson} w={330} size={32}>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 * u }}><Word word="training" text="Training" h={38} maxW={150} /><T size={30} color={GOLD} shade>{`${lesson + 1}/3`}</T></View>

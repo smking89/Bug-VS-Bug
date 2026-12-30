@@ -17,6 +17,8 @@ import { type Fx, lifeOf, SHELL } from './fx';
 import { type Drag, paintField } from './paint';
 import { countFrame, newBattleSpeed } from './speed';
 import { Surface, type SurfaceHandle } from './Surface';
+import { TEST_TOOLS, testing } from '../testing';
+import { SpeedLabel, TestTools } from './TestTools';
 import { crackStage } from './cracks';
 import { Button, GOLD, Panel, SHAPE, SILVER, Skin, STEEL, T, Word } from './kit';
 import { PowerTray, TRAY } from './Powers';
@@ -64,6 +66,7 @@ export function BattleScreen({ mode, lesson, name, onNext, onSkip, team, onTeam,
   const [paused, setPaused] = useState(false);
   const [bag, setBag] = useState(false);
   const [shop, setShop] = useState(false);
+  const [tools, setTools] = useState(false);
   /** Coins from this battle. */
   const won = useRef(0);
   const payOut = useCallback((n: number) => { won.current += n; addCoins(n); }, []);
@@ -258,7 +261,7 @@ export function BattleScreen({ mode, lesson, name, onNext, onSkip, team, onTeam,
     const frame = (ms: number) => {
       countFrame(ms);
       // A slow frame slows the battle down instead of skipping ahead.
-      owed += Math.min(0.1, last ? (ms - last) / 1000 : 0);
+      owed += Math.min(0.1, last ? (ms - last) / 1000 : 0) * testing.speed;
       last = ms;
       if (freeze.current > 0) { freeze.current -= 16; owed = 0; raf = requestAnimationFrame(frame); return; }
       let moved = false;
@@ -477,7 +480,8 @@ export function BattleScreen({ mode, lesson, name, onNext, onSkip, team, onTeam,
         </View>
       ) : null}
 
-      {shop && !battle.over ? <ShopScreen battle={battle} onClose={() => { playSfx('ui_close'); setShop(false); setPaused(false); }} /> : bag && !battle.over ? (
+      {TEST_TOOLS ? <SpeedLabel /> : null}
+      {tools && !battle.over ? <TestTools battle={battle} onClose={() => { playSfx('ui_close'); setTools(false); setPaused(false); }} /> : shop && !battle.over ? <ShopScreen battle={battle} onClose={() => { playSfx('ui_close'); setShop(false); setPaused(false); }} /> : bag && !battle.over ? (
         <BagScreen
           during team={battle.team}
           onSwap={(slot, id) => { if (battle.swap(slot, id)) { onTeam([...battle.team]); setCard(null); redraw((n) => n + 1); } }}
@@ -485,7 +489,10 @@ export function BattleScreen({ mode, lesson, name, onNext, onSkip, team, onTeam,
         />
       ) : paused && !battle.over ? (
         <Overlay title="Paused" word="paused">
-          <Button label="Resume" word="resume" onPress={() => { playSfx('ui_close'); setPaused(false); }} w={270} />
+          <View style={{ flexDirection: 'row' }}>
+            <Button label="Resume" word="resume" onPress={() => { playSfx('ui_close'); setPaused(false); }} w={270} />
+            {TEST_TOOLS ? <Button label="Test tools" onPress={() => { playSfx('ui_open'); setTools(true); }} w={246} size={26} art={SKIN['btn-wide-blue']} /> : null}
+          </View>
           <View style={{ flexDirection: 'row' }}>
             <Button label="Restart" word="restart" onPress={onRestart} w={246} size={28} art={SKIN['btn-wide-blue']} />
             <Button label="Quit" word="quit" onPress={onQuit} w={246} size={28} art={SKIN['btn-wide-red']} />
