@@ -40,7 +40,7 @@ export function Speech({ text, w, guide, more }: { text: string; w: number; guid
   return (
     <View accessible accessibilityLabel={text} style={{ flexDirection: 'row', alignItems: 'flex-end' }}>
       <Warm forms="nectar-firefly:1" />
-      <View style={{ marginRight: -guide * 0.12 * u, marginBottom: Math.sin(t * 2.2) * 8 * u }}><Sprite art={GUIDE} pose="idle" clock={t} size={guide * u} /></View>
+      {guide ? <View style={{ marginRight: -guide * 0.12 * u, marginBottom: Math.sin(t * 2.2) * 8 * u }}><Sprite art={GUIDE} pose="idle" clock={t} size={guide * u} /></View> : null}
       <View style={{ width: w * u, height: h * u }}>
         <Skin art={SKIN['speech-bubble']}>
           <View style={{ position: 'absolute', left: w * 0.2 * u, top: h * 0.33 * u, width: w * 0.73 * u, height: h * 0.55 * u, justifyContent: 'center' }}>
@@ -103,7 +103,7 @@ export function NameScreen({ now, onDone, onCancel }: { now: string; onDone: (na
 
 export type Spot = (at: string) => { x: number; y: number } | null;
 /** Walks through a lesson's lines while the battle is played. */
-export function Coach({ lesson, name, now, spot }: { lesson: Lesson; name: string; now: Omit<LessonNow, 'since'>; spot: Spot }) {
+export function Coach({ lesson, name, now, spot, onSkip }: { onSkip: () => void; lesson: Lesson; name: string; now: Omit<LessonNow, 'since'>; spot: Spot }) {
   const { u, w, lawn } = useStage();
   const t = useSeconds();
   const [step, setStep] = useState({ i: 0, at: 0 });
@@ -112,15 +112,17 @@ export function Coach({ lesson, name, now, spot }: { lesson: Lesson; name: strin
   const i = step.i;
   useEffect(() => { if (next) setStep({ i: i + 1, at: t }); }, [next, i]);
   const text = useMemo(() => line?.say.replace('{name}', name || 'friend') ?? '', [line, name]);
-  if (!line) return null;
+  const skip = <Button label="Skip tutorial" onPress={onSkip} w={210} size={23} art={SKIN['btn-wide-red']} style={{ position: 'absolute', right: 6 * u, top: 96 * u }} />;
+  if (!line) return skip;
   const p = line.at ? spot(line.at) : null;
   return (
     <View pointerEvents="box-none" style={{ position: 'absolute', left: 0, top: 0, right: 0, bottom: 0 }}>
+      {skip}
       <Pressable
         accessibilityLabel="Next" disabled={!!line.done} pointerEvents={line.done ? 'none' : 'auto'} onPress={() => setStep({ i: i + 1, at: t })}
-        style={{ position: 'absolute', left: (w - 740) * u, top: (lawn.y - 26) * u }}
+        style={{ position: 'absolute', left: (w - 800) * u, top: (lawn.y - 26) * u }}
       >
-        <Speech text={text} w={560} guide={190} more={!line.done} />
+        <Speech text={text} w={560} guide={0} more={!line.done} />
       </Pressable>
       {p ? <View pointerEvents="none" style={{ position: 'absolute', left: (p.x - 45) * u, top: (p.y - 62 - Math.abs(Math.sin(t * 4)) * 16) * u }}><Arrow size={30} /></View> : null}
     </View>

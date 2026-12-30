@@ -1,6 +1,6 @@
 // How sounds come out of a phone. speakers.web.ts does the same for browsers.
 import { Asset } from 'expo-asset';
-import { type AudioPlayer, type AudioSource, createAudioPlayer, setAudioModeAsync } from 'expo-audio';
+import { type AudioPlayer, type AudioSource, createAudioPlayer, setAudioModeAsync, setIsAudioActiveAsync } from 'expo-audio';
 
 export interface Sound { source: AudioSource; volume: number }
 const VOICES = 2; // copies of one sound that may overlap
@@ -93,4 +93,32 @@ export function loop(slot: string, key: string | null, s?: Sound) {
     }
     now.player.play();
   } catch (e) { trouble(e); }
+}
+
+const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
+export interface Check { ok: boolean; line: string }
+/** Plays one sound in a player of its own and says what the phone made of it. */
+export async function check(s: Sound): Promise<Check> {
+  let p: AudioPlayer | null = null, error = '';
+  try {
+    p = createAudioPlayer(s.source);
+    p.volume = 1;
+    p.addListener('playbackStatusUpdate', (now) => { if (now.error) error = String((now.error as { message?: string }).message ?? now.error); });
+    p.play();
+    let loaded = false, at = 0;
+    for (let i = 0; i < 12 && !error; i++) { await wait(200); loaded ||= p.isLoaded; at = Math.max(at, p.currentTime); }
+    if (error) return { ok: false, line: `Error: ${error}` };
+    if (!loaded) return { ok: false, line: 'The file did not load' };
+    return at > 0.05 ? { ok: true, line: `Played ${at.toFixed(1)} s` } : { ok: false, line: 'Loaded, but it never started' };
+  } catch (e) { return { ok: false, line: `Error: ${e instanceof Error ? e.message : String(e)}` }; } finally { if (p) letGo(p); }
+}
+/** What the sound system is doing, in a line for the sound check. */
+export const state = () => `${Object.keys(files).length} files ready, ${Object.values(pools).reduce((n, p) => n + p.players.filter(Boolean).length, 0)} players open`;
+/** Throws everything away and starts over. */
+export async function restart() {
+  soundTrouble = '';
+  for (const key of Object.keys(pools)) empty(key);
+  heard.length = 0;
+  for (const slot of Object.keys(loops)) { const l = loops[slot]; if (l) letGo(l.player); loops[slot] = null; }
+  try { await setIsAudioActiveAsync(true); await setAudioModeAsync({ playsInSilentMode: true, interruptionMode: 'mixWithOthers', allowsRecording: false, shouldPlayInBackground: false }); } catch (e) { trouble(e); }
 }

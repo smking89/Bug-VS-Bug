@@ -5,9 +5,11 @@ import { liveContext } from '../../src/audio/context.web';
 import { MUSIC_SECONDS, MUSIC_VOLUME, MusicLevel } from './index';
 
 const FILES: Record<MusicLevel | 'hit', number> = {
-  calm: require('./music_calm.web.mp3'), battle: require('./music_battle.web.mp3'),
-  final: require('./music_final.web.mp3'), hit: require('./music_to_final.mp3'),
+  calm: require('./music_calm_web.mp3'), battle: require('./music_battle_web.mp3'),
+  final: require('./music_final_web.mp3'), hit: require('./music_to_final.mp3'),
 };
+/** The file the sound check plays. */
+export const MUSIC_TEST = FILES.battle;
 const LEAD = 0.25;
 const FADE = 0.25; // seconds, time constant
 let ctx: AudioContext | null = null;

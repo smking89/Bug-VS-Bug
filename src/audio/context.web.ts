@@ -31,5 +31,5 @@ export function liveContext(reborn: () => void) {
     at = ctx.currentTime;
     if (stuck >= 2) renew(); // says it is running, but its clock stands still
   }, EVERY);
-  return { get, wake, hush(on: boolean) { quiet = on; if (ctx) { if (on) ctx.suspend().catch(() => {}); else wake(); } } };
+  return { get, wake, renew, hush(on: boolean) { quiet = on; if (ctx) { if (on) ctx.suspend().catch(() => {}); else wake(); } } };
 }

@@ -2,7 +2,7 @@
 // when; its picture is worked out from the battle clock, so nothing here keeps state.
 // paint.ts draws them.
 import { BURST_ART, type BurstId, type DEBRIS } from '../art';
-import type { BugId, EnemyId } from '../game/data';
+import type { BugId, Build, EnemyId } from '../game/data';
 
 interface At {
   at: number; lane: number; x: number;
@@ -15,16 +15,15 @@ export type Fx = At & (
   | { kind: 'text'; text: string; color: string }
   /** Pieces of shell flying off. */
   | { kind: 'bits'; seed: number; n: number; of: keyof typeof DEBRIS; power: number }
-  | { kind: 'ring'; color: string; size: number }
   | { kind: 'flyer'; id: BugId; level: number; toLane: number; toX: number }
   | { kind: 'coin' }
   /** A glowing crack along a whole lane. */
   | { kind: 'crack' }
-  | { kind: 'enemy-corpse'; id: EnemyId; trampled: boolean; risen?: boolean; was?: { id: BugId; level: number } }
+  | { kind: 'enemy-corpse'; id: EnemyId; trampled: boolean; risen?: boolean; was?: { id: BugId; level: number }; build?: Build }
   | { kind: 'unit-corpse'; id: BugId; level: number }
 );
 export const FX_LIFE: Record<Fx['kind'], number> = {
-  burst: 0.4, text: 0.9, bits: 0.85, ring: 0.35, flyer: 0.22, coin: 0.7, crack: 1.5, 'enemy-corpse': 0.9, 'unit-corpse': 0.9,
+  burst: 0.4, text: 0.9, bits: 0.85, flyer: 0.22, coin: 0.7, crack: 1.5, 'enemy-corpse': 0.9, 'unit-corpse': 0.9,
 };
 /** How long an effect lasts. A painted one lasts as long as its frames. */
 export const lifeOf = (f: Fx) => (f.kind === 'burst' ? BURST_ART[f.art].frames / BURST_ART[f.art].fps : FX_LIFE[f.kind]);

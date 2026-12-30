@@ -7,11 +7,12 @@ import { StatusBar } from 'expo-status-bar';
 import { useCallback, useEffect, useState } from 'react';
 import { Image, Platform, View } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
-import { PRELOAD, SKIN } from './src/art';
+import { BOARD_ART, PRELOAD, SKIN } from './src/art';
 import { playSfx, readySound, setMuted } from './src/audio/sfx';
 import type { Mode } from './src/game/engine';
 import type { UnitId } from './src/game/data';
 import { LESSONS } from './src/game/lessons';
+import { SoundCheck } from './src/ui/SoundCheck';
 import { loadSave, updateSave, useSave } from './src/save';
 import { BagScreen } from './src/ui/BagScreen';
 import { BattleScreen } from './src/ui/BattleScreen';
@@ -34,9 +35,10 @@ export default function App() {
   const [cards, setCards] = useState(false);
   /** Open to pick bugs, and for which battle, if one was chosen. */
   const [picking, setPicking] = useState<{ mode?: Mode } | null>(null);
-  const { team, name, lessons } = useSave();
+  const { team, name, lessons, board } = useSave();
   const setTeam = useCallback((t: UnitId[]) => updateSave({ team: t }), []);
   const loaded = useCallback(() => setReady(true), []);
+  const [hearing, setHearing] = useState(false);
   const [mute, setMute] = useState(false);
 
   useEffect(() => {
@@ -64,7 +66,7 @@ export default function App() {
           // Its fence ends just above the lawn.
           const bh = h * u * 1.08, bw = Math.max((bh * 1600) / 720, w * u * 1.2);
           if (!ready) return <View style={{ position: 'absolute', left: -w * u, top: -h * u, width: w * u * 3, height: h * u * 3, backgroundColor: '#0a0c08' }} />;
-          return <Image source={game?.mode === 'zombie' ? SKIN.night : SKIN.background} resizeMode="stretch" style={{ position: 'absolute', height: bh, width: bw, left: (w * u - bw) / 2, top: -44 * u }} />;
+          return <Image source={game?.mode === 'zombie' ? SKIN.night : (board && BOARD_ART[board].background) || SKIN.background} resizeMode="stretch" style={{ position: 'absolute', height: bh, width: bw, left: (w * u - bw) / 2, top: -44 * u }} />;
         }}
       >
         {!ready || !saved ? <LoadingScreen onDone={loaded} /> : game ? (
@@ -72,6 +74,7 @@ export default function App() {
             lesson={game.lesson === undefined ? undefined : LESSONS[game.lesson]}
             name={name}
             onNext={() => { playSfx('ui_confirm'); const done = game.lesson! + 1; updateSave({ lessons: Math.max(lessons, done) }); setGame(done < LESSONS.length ? { mode: 'lesson', round: game.round + 1, lesson: done } : null); }}
+            onSkip={() => { playSfx('ui_confirm'); updateSave({ lessons: LESSONS.length }); setGame(null); }}
             key={game.round}
             mode={game.mode}
             team={team}
@@ -94,6 +97,8 @@ export default function App() {
             onClose={() => { playSfx('ui_close'); setPicking(null); }}
             onBattle={picking.mode ? () => { playSfx('ui_confirm'); setGame({ mode: picking.mode!, round: 0 }); setPicking(null); } : undefined}
           />
+        ) : hearing ? (
+          <SoundCheck muted={mute} onUnmute={() => { setMuted(false); setMute(false); }} onClose={() => { playSfx('ui_close'); setHearing(false); }} />
         ) : shop ? (
           <ShopScreen onClose={() => { playSfx('ui_close'); setShop(false); }} />
         ) : cards ? (
@@ -103,7 +108,7 @@ export default function App() {
             name={name} lesson={lessons < LESSONS.length ? lessons : undefined}
             onName={() => { playSfx('ui_open'); setNaming(true); }}
             onLesson={() => { playSfx('ui_confirm'); setGame({ mode: 'lesson', round: 0, lesson: lessons }); }}
-            onShop={() => { playSfx('ui_open'); setShop(true); }} onCards={() => { playSfx('ui_open'); setCards(true); }} onTeam={() => { playSfx('ui_open'); setPicking({}); }} onPlay={(mode) => { playSfx('ui_confirm'); setPicking({ mode }); }} />
+            onSound={() => setHearing(true)} onShop={() => { playSfx('ui_open'); setShop(true); }} onCards={() => { playSfx('ui_open'); setCards(true); }} onTeam={() => { playSfx('ui_open'); setPicking({}); }} onPlay={(mode) => { playSfx('ui_confirm'); setPicking({ mode }); }} />
         )}
       </StageView>
     </SafeAreaProvider>

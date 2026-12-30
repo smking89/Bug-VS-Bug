@@ -94,3 +94,30 @@ export async function grave(out) {
   <ellipse cx="256" cy="112" rx="250" ry="76" fill="url(#g)"/>${rocks}<path d="${crack}" fill="none" stroke="#4dff2e" stroke-width="15" filter="url(#b)"/><path d="${crack}" fill="none" stroke="#0c1a06" stroke-width="9" stroke-linejoin="bevel"/><path d="${crack}" fill="none" stroke="#7dff4c" stroke-width="4.5" stroke-linejoin="bevel"/><path d="${crack}" fill="none" stroke="#e9ffc4" stroke-width="1.6" stroke-linejoin="bevel"/></svg>`;
   await sharp(Buffer.from(svg)).webp({ quality: 92 }).toFile(out);
 }
+
+/** The same ground glowing in the color of the side that holds it. */
+export async function heldGround(from, side, out) {
+  const { data, info } = await sharp(from).removeAlpha().resize(1500).raw().toBuffer({ resolveWithObject: true });
+  const [r, g, b] = side === 'blue' ? [40, 120, 255] : [255, 52, 30];
+  let sum = 0;
+  for (let i = 0; i < data.length; i += 3) sum += data[i] * 0.3 + data[i + 1] * 0.59 + data[i + 2] * 0.11;
+  const lift = 74 / (sum / (data.length / 3));
+  for (let i = 0; i < data.length; i += 3) {
+    const l = Math.min(1.5, ((data[i] * 0.3 + data[i + 1] * 0.59 + data[i + 2] * 0.11) * lift) / 128);
+    const white = Math.max(0, l - 1) * 200;
+    data[i] = Math.min(255, data[i] * 0.36 + (r * l + white) * 0.6); data[i + 1] = Math.min(255, data[i + 1] * 0.36 + (g * l + white) * 0.6); data[i + 2] = Math.min(255, data[i + 2] * 0.36 + (b * l + white) * 0.6);
+  }
+  await sharp(data, { raw: info }).jpeg({ quality: 80 }).toFile(out);
+}
+
+/** The frame of a sheet with the most in it, as a picture. */
+export async function fullestFrame(sheet, out) {
+  const { width, height } = await sharp(sheet).metadata();
+  const f = [320, 256].find((n) => width % n === 0 && height % n === 0) ?? height;
+  let best = [0, 0, 0];
+  for (let y = 0; y < height; y += f) for (let x = 0; x < width; x += f) {
+    const { channels } = await sharp(await sharp(sheet).ensureAlpha().extract({ left: x, top: y, width: f, height: f }).png().toBuffer()).stats();
+    if (channels[3].mean > best[0]) best = [channels[3].mean, x, y];
+  }
+  await sharp(await sharp(sheet).extract({ left: best[1], top: best[2], width: f, height: f }).trim().png().toBuffer()).resize(320, 320, { fit: 'contain', background: '#0000' }).webp({ quality: 90 }).toFile(out);
+}

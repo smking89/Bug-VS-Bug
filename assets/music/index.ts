@@ -11,4 +11,4 @@ export function musicFor(b: { phase: string; wave: number; lastWave?: number }):
   // Campaign: the last two waves. Infinite mode (no lastWave): every fifth wave.
   return (b.lastWave ? b.wave >= b.lastWave - 1 : b.wave % 5 === 0) ? 'final' : 'battle';
 }
-export { setMusic, setMusicMuted, pauseMusic } from './player';
+export { MUSIC_TEST, setMusic, setMusicMuted, pauseMusic } from './player';

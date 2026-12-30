@@ -3,7 +3,7 @@ import { BugId, isHybrid } from '../game/data';
 import { LOOK } from '../game/look';
 import type { GameEvent } from '../game/engine';
 import type { Weather } from '../game/types';
-import { setMusicMuted } from '../../assets/music';
+import { MUSIC_TEST, setMusicMuted } from '../../assets/music';
 import { sfx } from '../../assets/sfx';
 import * as speakers from './speakers';
 
@@ -43,6 +43,12 @@ export function setAmbience(weather: Weather | null, dark = night) {
   const name = night && day === 'ambience_garden_loop' ? 'night_loop' : day;
   speakers.loop('air', name, name ? SFX[name] : undefined);
 }
+
+/** For the sound check: what is going on, one test of a short sound and one of the music, and a fresh start. */
+export const soundState = () => ({ muted, system: speakers.state(), trouble: speakers.soundTrouble });
+export const checkSound = () => speakers.check({ ...SFX.wave_start, volume: 1 });
+export const checkMusic = () => speakers.check({ source: MUSIC_TEST, volume: 1 });
+export async function restartSound() { await speakers.restart(); setAmbience(air); setRolling(rolling); }
 
 /** The rumble of boulders rolling down the lawn. */
 export function setRolling(on: boolean) {
@@ -97,6 +103,7 @@ function oneSound(e: GameEvent): string | null {
     case 'move': return 'place_bug';
     case 'rise': return 'zombie_rise';
     case 'boss': return 'boss_arrive';
+    case 'alpha': return 'enemy_buzz';
     case 'boss-call': return 'enemy_buzz';
     case 'hop': return 'enemy_buzz';
     case 'place': return 'place_bug';

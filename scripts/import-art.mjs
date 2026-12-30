@@ -5,7 +5,7 @@
 import { copyFileSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { basename, dirname, join } from 'node:path';
 import sharp from 'sharp';
-import { blades, debris, grave, gust, plainLawn } from './stand-ins.mjs';
+import { blades, debris, fullestFrame, grave, gust, heldGround, plainLawn } from './stand-ins.mjs';
 
 const src = process.argv[2];
 if (!src) throw new Error('Give the path of the art folder');
@@ -27,12 +27,14 @@ const SKY = {
   blizzard: [['snow-far', -0.15, 0.25, 0.9], ['snow-near', -0.3, 0.5, 1]], heatwave: [['heat-haze', 0.03, -0.05, 0.3], ['embers', 0.05, -0.15, 1]],
   thunderstorm: [['storm-dark', -0.05, 0, 0.55], ['rain', -0.4, 1.9, 0.8]], fog: [['fog', -0.04, 0, 0.5]], 'toxic-rain': [['toxic-rain', -0.15, 1.3, 0.9]],
 };
+/** Shop effects and the painted burst each one uses. Keep in step with EFFECTS in src/game/shop.ts. */
+const EFFECTS = { frost: 'impact-frost-moth', lightning: 'impact-volt-dragonfly', crystal: 'impact-crystal-scorpion', magma: 'impact-magma-beetle', toxic: 'impact-toxic-caterpillar', tide: 'impact-tide-strider' };
 const GUARDIANS = ['gold', 'frost', 'moss', 'violet', 'magma', 'steel', 'gale', 'tide', 'venom', 'dune', 'crimson', 'glacier', 'storm', 'diamond'];
 const SHOOTERS = ['spitter', 'web-weaver', 'glow-scorpion', 'thorn-cannon', 'scorpwasp', 'voltwasp', 'crystal-scorpion', 'venom-tanker', 'twin-bombard', 'leaf-archer', 'needle-mosquito', 'frost-moth', 'volt-dragonfly', 'stick-sniper', 'boulder-dung', 'tide-strider'];
 const HITTERS = ['rhino-beetle', 'ant-swarm', 'slash', 'magma-beetle', 'steel-stag', 'blade-mantis', 'blade-centipede', 'dune-antlion', 'digger-cricket', 'bombardier', 'gale-cicada', 'toxic-caterpillar', 'ladybug-medic'];
 const BURSTS = [
   ...SHOOTERS.flatMap((id) => [`muzzle-${id}`, `impact-${id}`]), ...HITTERS.map((id) => `impact-${id}`), 'muzzle-bombardier',
-  'explosion-small', 'explosion-big', 'death-enemy', 'death-unit', 'evolve', 'land', 'dust', 'merge-vortex', 'earthquake', 'radial-burst',
+  'explosion-small', 'explosion-big', 'death-enemy', 'death-unit', 'evolve', 'land', 'dust', 'merge-vortex', 'earthquake', 'radial-burst', 'boss-call', 'mutiny-take', 'guardian-roar',
 ].filter((n) => existsSync(join(process.argv[2] ?? '', `fx/${n}_play.png`)));
 // Each piece is painted to the shape it is shown at. The second name is used until the first exists.
 const UI = {
@@ -139,7 +141,7 @@ const table = async (names, fn) => (await Promise.all(names.map(fn))).join('\n')
 const code = `// Written by scripts/import-art.mjs. Do not edit by hand.
 import type { Art, Strip } from './art';
 import type { BugId, EnemyId, GuardianId, PowerId } from './game/data';
-import type { SkinId } from './game/shop';
+import type { BoardId, EffectId, SkinId } from './game/shop';
 import type { Habitat, Weather } from './game/types';
 
 /** One entry per evolution stage that has been painted. */
@@ -228,6 +230,36 @@ ${await table(['green', 'blue', 'red'], async (k) => {
   mkdirSync(join(dest, 'fx'), { recursive: true });
   await blades(k, join(dest, f));
   return `  ${k}: require('../assets/art/${f}'),`;
+})}
+};
+/** Boards from the shop: the ground as it is, as we hold it and as the enemy holds it, what grows on it, and the view behind. */
+export const BOARD_ART: Record<BoardId, { free: number; blue: number; red: number; blades: number | null; background: number | null }> = {
+${await table(Object.entries({ autumn: [18, 1.1, 1.25], desert: [38, 0.75, 1.5], forge: null, snow: [195, 0.5, 2], swamp: [150, 0.6, 0.8], volcanic: [5, 1.2, 0.9] }), async ([k, grass]) => {
+  mkdirSync(join(dest, 'board'), { recursive: true });
+  const at = (f) => `require('../assets/art/board/${f}')`;
+  const free = join(src, `board/lawn-${k}.png`);
+  await sharp(free).removeAlpha().resize(1800).jpeg({ quality: 82 }).toFile(join(dest, `board/lawn-${k}.jpg`));
+  for (const side of ['blue', 'red']) {
+    const painted = join(src, `board/lawn-${k}-${side}-2.png`), out = join(dest, `board/lawn-${k}-${side}.jpg`);
+    if (existsSync(painted)) await sharp(painted).removeAlpha().resize(1500).jpeg({ quality: 82 }).toFile(out);
+    else await heldGround(free, side, out);
+  }
+  let blades = 'null';
+  if (grass) {
+    await sharp(join(src, 'fx/grass-blades-green.png')).resize(1024).modulate({ hue: (grass[0] - 105 + 360) % 360, saturation: grass[1], brightness: grass[2] }).webp({ quality: 86, alphaQuality: 90 }).toFile(join(dest, `fx/grass-blades-${k}.webp`));
+    blades = `require('../assets/art/fx/grass-blades-${k}.webp')`;
+  }
+  const view = `board/background-${k}.jpg`;
+  return `  ${k}: { free: ${at(`lawn-${k}.jpg`)}, blue: ${at(`lawn-${k}-blue.jpg`)}, red: ${at(`lawn-${k}-red.jpg`)}, blades: ${blades}, background: ${existsSync(join(src, view)) ? await take(view) : 'null'} },`;
+})}
+};
+/** Pictures in the shop for the effects: the fullest frame of each. */
+export const EFFECT_ICON: Record<EffectId, number> = {
+${await table(Object.entries(EFFECTS), async ([k, f]) => {
+  mkdirSync(join(dest, 'icons/skins'), { recursive: true });
+  const own = join(src, `icons/skins/${k}.png`), out = join(dest, `icons/skins/${k}.webp`);
+  if (existsSync(own)) await sharp(own).resize(320).webp(WEBP).toFile(out); else await fullestFrame(join(src, `fx/${f}_play.png`), out);
+  return `  ${k}: require('../assets/art/icons/skins/${k}.webp'),`;
 })}
 };
 /** Single pieces that fly off bugs, eight to a sheet. */

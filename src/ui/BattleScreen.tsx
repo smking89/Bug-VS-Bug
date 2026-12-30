@@ -8,6 +8,7 @@ import { Battle, GameEvent, Mode } from '../game/engine';
 import type { Lesson } from '../game/lessons';
 import { type Habitat, WEATHER } from '../game/types';
 import { coinsForWave, LESSON_COINS, WIN_COINS } from '../game/shop';
+import { EFFECTS } from '../game/shop';
 import { addCoins, getSave, updateSave } from '../save';
 import { BagScreen } from './BagScreen';
 import { Coach, type Spot } from './Guide';
@@ -42,9 +43,10 @@ const barKey = (b: Battle) => [
   b.powers.map((p) => p && `${p.id}${p.tier}`).join(), POWER_IDS.map((id) => (b.powerOn(id) ? `${b.active[id]!.tier}${Math.ceil(b.active[id]!.until - b.time)}` : '')).join(), b.guardians.map((g) => g.state).join(),
 ].join('|');
 
-export function BattleScreen({ mode, lesson, name, onNext, team, onTeam, muted, onMute, onRestart, onQuit }: {
+export function BattleScreen({ mode, lesson, name, onNext, onSkip, team, onTeam, muted, onMute, onRestart, onQuit }: {
   /** Set for one of the first battles, which the guide explains. */
   lesson?: Lesson; name: string; onNext: () => void;
+  /** Ends the lessons for good. */ onSkip: () => void;
   mode: Mode; team: UnitId[]; onTeam: (team: UnitId[]) => void; muted: boolean; onMute: () => void; onRestart: () => void; onQuit: () => void;
 }) {
   const stage = useStage();
@@ -70,6 +72,7 @@ export function BattleScreen({ mode, lesson, name, onNext, team, onTeam, muted, 
   useEffect(() => { pickedAt.current = battle.time; }, [battle, picked]);
   const drag = useRef<Drag | null>(null);
   const fx = useRef<Fx[]>([]);
+  const metAlpha = useRef(false);
   const banner = useRef<{ text: string; until: number; word?: WordId; low?: boolean } | null>(null);
   const lastCall = useRef(0);
   const nudge = useRef<{ text: string; until: number } | null>(null);
@@ -91,8 +94,9 @@ export function BattleScreen({ mode, lesson, name, onNext, team, onTeam, muted, 
     const seed = at * 60;
     /** A death: pieces fly at the blow, then the body bursts as it collapses. */
     const burstApart = (side: 'enemy' | 'unit', lane: number, x: number, of: 'gold' | 'red', later: number) => {
+      const own = side === 'enemy' ? getSave().effect : null;
       add({ kind: 'bits', at, lane, x, seed, n: 5, of, power: 1 });
-      add({ kind: 'burst', at: at + later, lane, x, art: `death-${side}`, scale: 1.7 });
+      add({ kind: 'burst', at: at + later, lane, x, art: own ? EFFECTS[own].burst : `death-${side}`, scale: own ? 2.1 : 1.7 });
       add({ kind: 'bits', at: at + later + 0.05, lane, x, seed: seed + 11, n: 7, of, power: 1.35 });
       setTimeout(() => playSfx('bug_burst'), later * 1000);
     };
@@ -102,7 +106,8 @@ export function BattleScreen({ mode, lesson, name, onNext, team, onTeam, muted, 
         break;
       case 'move': add({ kind: 'burst', at: at + 0.1, lane: e.lane, x: e.x, art: 'land', scale: 1.1 }); break;
       case 'boss': jolt(9, 1, 90); banner.current = { text: ENEMIES[e.enemy].name, until: at + 2.4 }; break;
-      case 'boss-call': jolt(5, 0.4); add({ kind: 'ring', at, lane: e.lane, x: e.x, color: '#ff4a2a', size: 2.6 }); break;
+      case 'alpha': jolt(5, 0.4, 40); if (!metAlpha.current) { metAlpha.current = true; banner.current = { text: 'Alpha bug!', until: at + 1.8 }; } break;
+      case 'boss-call': jolt(5, 0.4); add({ kind: 'burst', at, lane: e.lane, x: e.x, art: 'boss-call', scale: 2.6 }); break;
       case 'recall': add({ kind: 'burst', at, lane: e.lane, x: e.x, art: 'dust', scale: 0.8 }); break;
       case 'strike': {
         if (!formOf(e.unit, e.level).shot && e.unit !== 'bombardier') break;
@@ -134,7 +139,7 @@ export function BattleScreen({ mode, lesson, name, onNext, team, onTeam, muted, 
         break;
       }
       case 'mend':
-        for (const v of e.healed) add({ kind: 'burst', at, lane: v.lane, x: v.x, art: 'impact-ladybug-medic', scale: 1.5 });
+        for (const v of e.healed) add({ kind: 'burst', at, lane: v.lane, x: v.x, art: 'impact-ladybug-medic', scale: 1.4 + e.level * 0.25 });
         break;
       case 'nectar-made': {
         for (let i = 0; i < e.level; i++) add({ kind: 'coin', at: at + i * 0.12, lane: e.lane, x: e.x + i * 0.12 });
@@ -147,7 +152,7 @@ export function BattleScreen({ mode, lesson, name, onNext, team, onTeam, muted, 
         break;
       case 'enemy-bite': add({ kind: 'bits', at, lane: e.lane, x: e.x + 0.25, seed, n: 3, of: 'gold', power: 0.6 }); break;
       case 'enemy-death':
-        add({ kind: 'enemy-corpse', at, lane: e.lane, x: e.x, id: e.enemy, trampled: e.trampled, risen: e.risen, was: e.was });
+        add({ kind: 'enemy-corpse', at, lane: e.lane, x: e.x, id: e.enemy, trampled: e.trampled, risen: e.risen, was: e.was, build: e.build });
         if (e.risen) playSfx('zombie_groan');
         burstApart('enemy', e.lane, e.x, SHELL[e.enemy], e.trampled ? 0 : 0.5);
         add({ kind: 'coin', at: at + 0.15, lane: e.lane, x: e.x });
@@ -191,7 +196,7 @@ export function BattleScreen({ mode, lesson, name, onNext, team, onTeam, muted, 
           }
         }
         if (e.power === 'all-directions') for (const b of battle.units) if (formOf(b.id, b.level).shot) add({ kind: 'burst', at, lane: b.lane, x: b.x, art: 'radial-burst', scale: 1.9 });
-        if (e.power === 'mutiny') for (const m of battle.enemies) if ((m.mutinyUntil ?? 0) > at) add({ kind: 'ring', at, lane: m.lane, x: m.x, color: '#c05cff', size: 1.3 });
+        if (e.power === 'mutiny') for (const m of battle.enemies) if ((m.mutinyUntil ?? 0) > at) add({ kind: 'burst', at, lane: m.lane, x: m.x, art: 'mutiny-take', scale: 1.4 });
         if (e.power === 'nectar-rush') for (let i = 0; i < 12; i++) add({ kind: 'coin', at: at + i * 0.05, lane: (i * 3) % LANES, x: (i * 2.7) % COLS });
         break;
       case 'traitor-bite': add({ kind: 'bits', at, lane: e.lane, x: e.x, seed, n: 4, of: 'red', power: 0.7 }); break;
@@ -199,7 +204,7 @@ export function BattleScreen({ mode, lesson, name, onNext, team, onTeam, muted, 
       case 'guardian':
         playSfx('guardian_charge');
         jolt(8, 1.2, 90);
-        add({ kind: 'ring', at, lane: e.lane, x: 0, color: '#fff3c4', size: 3 });
+        add({ kind: 'burst', at, lane: e.lane, x: 1.4, art: 'guardian-roar', scale: 3 });
         banner.current = { text: 'Apex Guardian!', word: 'apex-guardian', until: at + 1.6 };
         break;
       case 'wave-start': banner.current = { text: e.final ? 'Final wave!' : `Wave ${e.wave}`, until: at + 1.8 }; break;
@@ -324,7 +329,7 @@ export function BattleScreen({ mode, lesson, name, onNext, team, onTeam, muted, 
     if (at === 'ready') return battle.phase === 'prep' ? { x: w - readyW / 2 - 4, y: h - readyH } : null;
     if (at === 'power') return { x: TRAY.x + TRAY.slot / 2, y: TRAY.y + 140 };
     if (at === 'guardian') return { x: lawn.x - 50, y: lawn.y + lawn.row * 0.9 };
-    if (at === 'tile') { for (const c of [1, 2, 3]) if (!battle.unitAt(2, c)) return on(2, c + 0.5); return null; }
+    if (at === 'tile') { for (const c of card === 'nectar-firefly' ? [0, 1] : [1, 2, 3]) if (!battle.unitAt(2, c)) return on(2, c + 0.5); return null; }
     if (at === 'unit') {
       const from = battle.units.find((x) => battle.partnersOf(x).length);
       const to = unit ? battle.partnersOf(unit)[0] : from;
@@ -338,7 +343,7 @@ export function BattleScreen({ mode, lesson, name, onNext, team, onTeam, muted, 
   return (
     <View style={{ position: 'absolute', left: 0, top: 0, right: 0, bottom: 0 }}>
       <Animated.View style={{ position: 'absolute', left: 0, top: 0, right: 0, bottom: 0, transform: sway.getTranslateTransform() }}>
-        <Lawn ground={groundKey(battle.ground)} weather={weather} />
+        <Lawn ground={groundKey(battle.ground)} weather={weather} board={getSave().board} />
         {night ? <View pointerEvents="none" style={{ position: 'absolute', left: lawn.x * u, top: lawn.y * u, width: lawn.w * u, height: lawn.h * u, borderRadius: 6 * u, backgroundColor: '#07143370' }} /> : null}
         <BareLanes open={battle.open} />
         <Tiles placing={card} open={battle.open} taken={taken} onTile={onTile} onDrag={onDrag} />
@@ -409,7 +414,7 @@ export function BattleScreen({ mode, lesson, name, onNext, team, onTeam, muted, 
         </View>
       </Button>
 
-      {lesson && rolled && !paused && !battle.over ? <Coach lesson={lesson} name={name} now={{ battle, card, picked }} spot={point} /> : null}
+      {lesson && rolled && !paused && !battle.over ? <Coach onSkip={onSkip} lesson={lesson} name={name} now={{ battle, card, picked }} spot={point} /> : null}
 
       {/* Messages */}
       {banner.current && now < banner.current.until && !battle.over ? (

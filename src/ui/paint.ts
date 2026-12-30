@@ -1,6 +1,6 @@
 // Draws everything that moves on the lawn, straight from the battle's state, once per frame.
 import { type Art, BOULDER, BURST_ART, DEBRIS, foeArt, GRAVE, GROUND_CRACK, GUARDIAN_ART, isPainted, MUTINY_MARK, type Pose, shotOf, SKIN, type Strip, wornArt } from '../art';
-import { type BugId, ENEMY_WINDUP, type EnemyId, formOf, isHybrid, windupOf, ZOMBIES } from '../game/data';
+import { type Build, BUILDS, type BugId, ENEMY_WINDUP, type EnemyId, formOf, isHybrid, windupOf, ZOMBIES } from '../game/data';
 import type { Battle } from '../game/engine';
 import { type Fx, FX_LIFE, GROUNDED, lifeOf, noise } from './fx';
 import type { Pen, Place } from './pen';
@@ -24,7 +24,7 @@ const stageScale = (id: BugId, level: number) => (isHybrid(id) ? 1.12 : 1) * (is
 
 /** How large a bug is drawn: one of the player's, at a level, or a wild one. */
 export const sizeOf = (s: Stage, id: string, level?: number) => bodySize(s) * (level ? stageScale(id as BugId, level) : ENEMY_SCALE[id.replace('zombie-', '') as EnemyId] ?? 1);
-const foeScale = (e: { id: EnemyId; was?: { id: BugId; level: number } }) => (e.was ? 1 + (e.was.level - 1) * 0.11 : ENEMY_SCALE[e.id]);
+const foeScale = (e: { id: EnemyId; build?: Build; was?: { id: BugId; level: number } }) => (e.build ? BUILDS[e.build].size : 1) * (e.was ? 1 + (e.was.level - 1) * 0.11 : ENEMY_SCALE[e.id]);
 
 interface Look { once?: boolean; flash?: boolean; /** Light around the outline. */ glow?: string; glowAlpha?: number; /** Color over a poisoned or slowed bug. */ wash?: string; washAlpha?: number }
 /** One bug in the square l, t, size measured from its place. */
@@ -152,7 +152,7 @@ export function paintField(pen: Pen, battle: Battle, fx: readonly Fx[], selected
     shadow(pen, left, top, es);
     bug(pen, art, biting ? 'attack' : hasStrip(art, 'walk') ? 'walk' : 'idle', biting ? attack : e.biting || stunned ? 0 : now - e.bornAt, es,
       { x: p.left + lunge + flinch * 9 * u + (stunned ? Math.sin(now * 60) * 2 * u : 0), y: top + es - step * 5 * u, rot: ((step * 3 + flinch * 5) * Math.PI) / 180 + (out < 1 ? Math.sin(now * 22) * 0.09 : 0), sx: !!e.turned === !!flip ? 1 : -1, sy: (1 - flinch * 0.07) * (0.08 + 0.92 * out) }, -es / 2, -es,
-      { flash: now - e.hitAt < 0.05, wash: mad ? '#b34dff' : green ? '#3fae2a' : sick ? '#7dff2a' : slowed ? '#9fd8ff' : undefined, washAlpha: green ? 0.45 : undefined });
+      { flash: now - e.hitAt < 0.05, wash: mad ? '#b34dff' : green ? '#3fae2a' : sick ? '#7dff2a' : slowed ? '#9fd8ff' : undefined, washAlpha: green ? 0.45 : undefined, glow: e.build === 'alpha' ? '#ff4a1c' : undefined, glowAlpha: 0.6 + Math.sin(now * 4 + e.key) * 0.3 });
     if (mad) pen.image(MUTINY_MARK, { x: left + es * 0.32, y: top + es * 0.02 + Math.sin(now * 5 + e.key) * 3 * u }, 0, 0, es * 0.36, es * 0.36);
     if (out === 1) health(pen, left, top, es, e.hp / e.maxHp, '#e8382a', u);
   } });
@@ -234,7 +234,6 @@ function effect(pen: Pen, f: Fx, now: number, size: number, s: Stage) {
       }
       return;
     }
-    case 'ring': pen.ring(x, mid, size * f.size * (0.3 + 0.7 * Math.sqrt(t)), (1 - t) * 14 * u, f.color); return;
     case 'flyer': {
       const q = spot(s, f.toLane, f.toX), k = t * t, g = 1 - t * 0.45;
       bug(pen, wornArt(f.id, f.level), 'idle', 0, size, { x: x + (q.left - x) * k, y: ground + (q.ground - ground) * k - size * (GROUND - 0.5) - Math.sin(t * Math.PI) * 50 * u, rot: (t * 200 * Math.PI) / 180, sx: g, sy: g, alpha: 1 - t * 0.4 }, -size / 2, -size / 2);

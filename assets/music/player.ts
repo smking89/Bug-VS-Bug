@@ -3,6 +3,8 @@ import { AudioPlayer, createAudioPlayer } from 'expo-audio';
 import { MUSIC_SECONDS, MUSIC_VOLUME, MusicLevel } from './index';
 
 const FILES = { calm: require('./music_calm.m4a'), battle: require('./music_battle.m4a'), final: require('./music_final.m4a') };
+/** The file the sound check plays. */
+export const MUSIC_TEST = FILES.battle;
 const FADE_MS = 700;
 const players: Partial<Record<MusicLevel, AudioPlayer>> = {};
 let hit: AudioPlayer | null = null;

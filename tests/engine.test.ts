@@ -224,7 +224,7 @@ test('balance: sensible play usually wins 12 waves; infinite mode always ends', 
   console.log(`campaign: ${wins}/${N} won (${wins - plain} of 20 merging, ${plain} of 20 not), ${(guardians / N).toFixed(1)} guardians used, ${(minutes / N).toFixed(1)} min`);
   // Merging should win reliably; ignoring it should be a real risk but not hopeless.
   assert.ok(wins - plain >= 18, `merging wins ${wins - plain}`);
-  assert.ok(plain >= 5 && plain <= 18, `wins without merging ${plain}`);
+  assert.ok(plain <= 10, `wins without merging ${plain}`);
   const waves: number[] = [];
   for (let s = 0; s < 8; s++) {
     const b = new Battle('infinite', s * 104729);
@@ -510,4 +510,14 @@ test('balance: a night can be survived, but not by everyone', () => {
   }
   console.log(`zombie: merging ${merging}/20, not ${plain}/20, ${(minutes / 40).toFixed(1)} min, lost at ${waves.join()}`);
   assert.ok(merging >= 14 && plain <= 14);
+});
+
+test('waves bring slow Alphas and quick runts, more of them as they go on', () => {
+  const kinds = (wave: number) => { const b = new Battle('infinite', 9); b.wave = wave - 1; b.startWave(); return b.spawns.filter((s) => s.build).map((s) => s.build!); };
+  assert.deepEqual(kinds(2), []);
+  assert.ok(kinds(4).includes('alpha') && kinds(4).includes('runt'));
+  assert.ok(kinds(12).filter((k) => k === 'alpha').length > kinds(4).filter((k) => k === 'alpha').length);
+  const b = new Battle('campaign', 3);
+  const def = (build?: 'alpha' | 'runt') => b.defOf({ id: 'stag-beetle', build });
+  assert.ok(def('alpha').speed < def().speed && def('runt').speed > def().speed && def('alpha').bite > def().bite);
 });

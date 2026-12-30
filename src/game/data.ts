@@ -304,19 +304,29 @@ export interface EnemyDef {
 }
 export const isBoss = (id: EnemyId) => !!ENEMIES[id].calls;
 export const ENEMIES: Record<EnemyId, EnemyDef> = {
-  fly: { name: 'Fly', types: ['swamp'], hp: 130, speed: 0.4, bite: 40, every: 0.8, bounty: 5, cost: 1, fromWave: 1, metal: false },
-  'crimson-hornet': { name: 'Crimson Hornet', types: ['volcanic'], hp: 200, speed: 0.55, bite: 45, every: 0.7, bounty: 8, cost: 2, fromWave: 3, metal: false },
-  'stag-beetle': { name: 'Stag Beetle', types: ['forest'], hp: 420, speed: 0.26, bite: 70, every: 1, bounty: 10, cost: 3, fromWave: 2, metal: false },
+  fly: { name: 'Fly', types: ['swamp'], hp: 130, speed: 0.46, bite: 40, every: 0.8, bounty: 5, cost: 1, fromWave: 1, metal: false },
+  'crimson-hornet': { name: 'Crimson Hornet', types: ['volcanic'], hp: 200, speed: 0.62, bite: 45, every: 0.7, bounty: 8, cost: 2, fromWave: 3, metal: false },
+  'stag-beetle': { name: 'Stag Beetle', types: ['forest'], hp: 420, speed: 0.24, bite: 70, every: 1, bounty: 10, cost: 3, fromWave: 2, metal: false },
   'black-widow': { name: 'Black Widow', types: ['toxic'], hp: 480, speed: 0.32, bite: 90, every: 1, bounty: 14, cost: 4, fromWave: 5, metal: false },
-  'shield-termite': { name: 'Shield Termite', types: ['earth'], hp: 760, speed: 0.22, bite: 60, every: 1, bounty: 16, cost: 5, fromWave: 4, metal: true },
-  'armored-rhino': { name: 'Armored Rhino', types: ['metal'], hp: 1150, speed: 0.18, bite: 130, every: 1.3, bounty: 25, cost: 7, fromWave: 6, metal: true },
-  'spring-flea': { name: 'Spring Flea', types: ['swamp', 'earth'], hp: 190, speed: 0.42, bite: 50, every: 0.8, bounty: 10, cost: 3, fromWave: 5, metal: false, hops: true },
-  'spike-locust': { name: 'Spike Locust', types: ['desert'], hp: 300, speed: 0.56, bite: 55, every: 0.7, bounty: 14, cost: 5, fromWave: 7, metal: false },
+  'shield-termite': { name: 'Shield Termite', types: ['earth'], hp: 760, speed: 0.19, bite: 60, every: 1, bounty: 16, cost: 5, fromWave: 4, metal: true },
+  'armored-rhino': { name: 'Armored Rhino', types: ['metal'], hp: 1150, speed: 0.15, bite: 130, every: 1.3, bounty: 25, cost: 7, fromWave: 6, metal: true },
+  'spring-flea': { name: 'Spring Flea', types: ['swamp', 'earth'], hp: 190, speed: 0.5, bite: 50, every: 0.8, bounty: 10, cost: 3, fromWave: 5, metal: false, hops: true },
+  'spike-locust': { name: 'Spike Locust', types: ['desert'], hp: 300, speed: 0.64, bite: 55, every: 0.7, bounty: 14, cost: 5, fromWave: 7, metal: false },
   'tin-roach': { name: 'Tin Roach', types: ['metal', 'swamp'], hp: 540, speed: 0.32, bite: 65, every: 0.9, bounty: 16, cost: 5, fromWave: 6, metal: true },
-  'blood-tick': { name: 'Blood Tick', types: ['toxic', 'swamp'], hp: 780, speed: 0.2, bite: 90, every: 1.2, bounty: 22, cost: 7, fromWave: 8, metal: false, drains: 0.8 },
-  'boss-hornet-queen': { name: 'Hornet Queen', types: ['volcanic', 'wind'], hp: 1900, speed: 0.12, bite: 150, every: 1.2, bounty: 120, cost: 26, fromWave: 99, metal: false, calls: { id: 'crimson-hornet', every: 9, many: 1 } },
-  'boss-tyrant': { name: 'The Tyrant', types: ['metal'], hp: 2800, speed: 0.1, bite: 260, every: 1.6, bounty: 200, cost: 48, fromWave: 99, metal: true, calls: { id: 'shield-termite', every: 11, many: 1 } },
+  'blood-tick': { name: 'Blood Tick', types: ['toxic', 'swamp'], hp: 780, speed: 0.17, bite: 90, every: 1.2, bounty: 22, cost: 7, fromWave: 8, metal: false, drains: 0.8 },
+  'boss-hornet-queen': { name: 'Hornet Queen', types: ['volcanic', 'wind'], hp: 1900, speed: 0.1, bite: 150, every: 1.2, bounty: 120, cost: 26, fromWave: 99, metal: false, calls: { id: 'crimson-hornet', every: 9, many: 1 } },
+  'boss-tyrant': { name: 'The Tyrant', types: ['metal'], hp: 2800, speed: 0.085, bite: 260, every: 1.6, bounty: 200, cost: 48, fromWave: 99, metal: true, calls: { id: 'shield-termite', every: 11, many: 1 } },
 };
+/** The same bugs in other sizes: Alphas are huge, strong and slow, runts small, weak and quick. */
+export type Build = 'alpha' | 'runt';
+export const BUILDS: Record<Build, { health: number; bite: number; speed: number; bounty: number; size: number }> = {
+  alpha: { health: 1.9, bite: 1.5, speed: 0.72, bounty: 2, size: 1.24 },
+  runt: { health: 0.42, bite: 0.6, speed: 1.75, bounty: 0.5, size: 0.7 },
+};
+/** Alphas come from the first of these waves, one more every second wave; runts likewise, in pairs. */
+export const ALPHAS_FROM = 4, RUNTS_FROM = 3;
+/** How much stronger enemies get with each wave: health, bite, and extra health past the last campaign wave. */
+export const GROWTH = { health: 0.07, bite: 0.025, late: 0.14 };
 /** The boss of each sixth wave, in turn. */
 export const BOSS_EVERY = 6;
 export const BOSSES: EnemyId[] = ['boss-hornet-queen', 'boss-tyrant'];

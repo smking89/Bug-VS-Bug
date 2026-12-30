@@ -18,6 +18,28 @@ export const SKINS: Record<SkinId, { name: string; bug: UnitId; price: number }>
   'scorpion-galaxy': { name: 'Galaxy Scorpion', bug: 'glow-scorpion', price: 1200 },
 };
 export const SKIN_IDS = Object.keys(SKINS) as SkinId[];
+/** Boards change the ground every battle is fought on. */
+export type BoardId = 'autumn' | 'desert' | 'forge' | 'snow' | 'swamp' | 'volcanic';
+export const BOARDS: Record<BoardId, { name: string; note: string; price: number }> = {
+  autumn: { name: 'Red Autumn', note: 'Fight on fallen maple leaves.', price: 300 },
+  desert: { name: 'Cracked Desert', note: 'Sun-baked clay and dry straw.', price: 350 },
+  swamp: { name: 'Dark Swamp', note: 'Black roots and deep moss.', price: 400 },
+  snow: { name: 'Frozen Lake', note: 'Snow and cracked blue ice.', price: 500 },
+  forge: { name: 'Iron Forge', note: 'Scorched steel plates.', price: 600 },
+  volcanic: { name: 'Lava Field', note: 'Glowing lava under black rock.', price: 800 },
+};
+export const BOARD_IDS = Object.keys(BOARDS) as BoardId[];
+/** Effects change how beaten enemies go out. `burst` names the painted sheet. */
+export type EffectId = 'frost' | 'lightning' | 'crystal' | 'magma' | 'toxic' | 'tide';
+export const EFFECTS: Record<EffectId, { name: string; note: string; price: number; burst: `impact-${'tide-strider' | 'toxic-caterpillar' | 'frost-moth' | 'magma-beetle' | 'volt-dragonfly' | 'crystal-scorpion'}` }> = {
+  tide: { name: 'Splash Out', note: 'Beaten enemies burst into a wave.', price: 250, burst: 'impact-tide-strider' },
+  toxic: { name: 'Toxic Pop', note: 'Beaten enemies pop in a poison cloud.', price: 300, burst: 'impact-toxic-caterpillar' },
+  frost: { name: 'Ice Shatter', note: 'Beaten enemies shatter like ice.', price: 400, burst: 'impact-frost-moth' },
+  magma: { name: 'Eruption', note: 'Beaten enemies go up in lava.', price: 500, burst: 'impact-magma-beetle' },
+  lightning: { name: 'Thunder Strike', note: 'Beaten enemies are struck by lightning.', price: 600, burst: 'impact-volt-dragonfly' },
+  crystal: { name: 'Crystal Break', note: 'Beaten enemies break into crystals.', price: 800, burst: 'impact-crystal-scorpion' },
+};
+export const EFFECT_IDS = Object.keys(EFFECTS) as EffectId[];
 export const POWER_PRICE = [40, 110, 300];
 export const POWER_STOCK: Power[] = ([1, 2, 3] as const).flatMap((tier) => POWER_IDS.map((id) => ({ id, tier })));
 

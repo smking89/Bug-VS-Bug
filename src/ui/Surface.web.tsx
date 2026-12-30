@@ -5,6 +5,7 @@ import { BURST_ART, type BurstId, burstOf, DEBRIS, formArt, GUARDIAN_ART, shotOf
 import type { BugId } from '../game/data';
 import { bodySize, sizeOf } from './paint';
 import type { Pen, Place } from './pen';
+import { EFFECTS } from '../game/shop';
 import { getSave } from '../save';
 import { sheetFor } from './sheets.web';
 import { useStage } from './stage';
@@ -112,7 +113,7 @@ export function Surface({ paint, handle, forms }: { paint: (pen: Pen) => void; h
   useLayoutEffect(() => { latest.current(); });
   useEffect(() => {
     const size = bodySize(stage) * sharp();
-    const { guard } = getSave();
+    const { guard, effect } = getSave();
     const warm = (s: Strip | undefined, d: number) => { if (s) { const cols = s.cols ?? s.frames; sheetFor(s.sheet, cols, Math.ceil(s.frames / cols), d, d); } };
     for (const f of forms.split(',').filter(Boolean)) {
       const [id, level] = f.split(':');
@@ -124,6 +125,7 @@ export function Surface({ paint, handle, forms }: { paint: (pen: Pen) => void; h
       sheetFor(shotOf(id as BugId), 1, 1, size * 0.6, size * 0.6);
       for (const kind of ['muzzle', 'impact'] as const) warm(BURST_ART[burstOf(kind, id as BugId)], size);
     }
+    if (effect) warm(BURST_ART[EFFECTS[effect].burst], size * 2.1);
     for (const id of COMMON) warm(BURST_ART[id], size * 1.6);
     for (const s of Object.values(DEBRIS)) warm(s, size * 0.35);
     for (const id of guard) { warm(GUARDIAN_ART[id].idle, size); warm(GUARDIAN_ART[id].charge, size); }
