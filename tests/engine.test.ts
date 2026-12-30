@@ -241,3 +241,16 @@ test('a bug on the last tile can hit whatever is biting it', () => {
     assert.ok(hits > 0, `${id} never landed a hit (${bites} bites taken)`);
   }
 });
+
+test('the lawn turns blue where we hold it and red where the enemy breaks through', () => {
+  const b = new Battle('campaign', 5);
+  b.nectar = 999;
+  b.place('spitter', 0, 0);
+  run(b, 8);
+  assert.equal(b.ground[0].side, 'blue');
+  assert.equal(b.ground[1].side, null, 'an empty lane stays green');
+  b.startWave();
+  const turned = new Set<string>();
+  for (let t = 0; t < 40 && !b.over; t += DT) { b.step(DT); for (const e of b.drainEvents()) if (e.type === 'ground') turned.add(`${e.lane}${e.side}`); }
+  assert.ok([...turned].some((t) => t.endsWith('red')), 'an undefended lane under attack turns red');
+});

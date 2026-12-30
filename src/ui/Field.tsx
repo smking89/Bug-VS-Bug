@@ -20,17 +20,6 @@ const spot = (s: Stage, lane: number, x: number) => ({
   ground: (s.lawn.y + (lane + 0.9) * s.lawn.row) * s.u,
 });
 
-export const Lawn = memo(function Lawn() {
-  const { u, lawn } = useStage();
-  return (
-    <Image
-      source={SKIN.lawn}
-      resizeMode="stretch"
-      style={{ position: 'absolute', left: lawn.x * u, top: lawn.y * u, width: lawn.w * u, height: lawn.h * u, borderRadius: 6 * u }}
-    />
-  );
-});
-
 /** Touch targets, one per tile. Kept still so a frame never rebuilds them. */
 export const Tiles = memo(function Tiles({ placing, taken, onTile }: {
   placing: string | null; taken: string; onTile: (lane: number, col: number) => void;
@@ -51,9 +40,9 @@ export const Tiles = memo(function Tiles({ placing, taken, onTile }: {
           opacity: pressed ? 1 : 0.85,
         })}
       >
-        {placing && !full ? (
-          <View pointerEvents="none" style={{ flex: 1, borderRadius: 4 * u, borderWidth: 3 * u, borderColor: '#f0c763', backgroundColor: '#f0c76322' }} />
-        ) : null}
+        {({ pressed }) => (placing && !full ? (
+          <View pointerEvents="none" style={{ flex: 1, borderRadius: 14 * u, backgroundColor: pressed ? '#ffffff66' : '#ffffff1c' }} />
+        ) : null)}
       </Pressable>,
     );
   }
@@ -135,7 +124,7 @@ export function Actors({ battle, fx, selected }: { battle: Battle; fx: Fx[]; sel
             <View style={{ position: 'absolute', left: size * 0.08, bottom: -size * 0.02, width: size * 0.84, height: size * 0.22, borderRadius: size, borderWidth: 4 * u, borderColor: '#8dff4a', backgroundColor: '#8dff4a55', transform: [{ scale: 1 + Math.sin(now * 6) * 0.06 }] }} />
           ) : null}
           {selected === b.key ? (
-            <View style={{ position: 'absolute', left: size * 0.02, bottom: -size * 0.02, width: size * 0.96, height: size * 0.2, borderRadius: size, borderWidth: 4 * u, borderColor: '#f0c763' }} />
+            <View style={{ position: 'absolute', left: size * 0.02, bottom: -size * 0.02, width: size * 0.96, height: size * 0.2, borderRadius: size, backgroundColor: '#ffffff66' }} />
           ) : null}
           <Shadow size={size} />
           <View style={{ transformOrigin: 'bottom', transform: [{ translateX: kick - hurt * 7 * u }, { translateY: -fall * fall * 90 * u }, { scaleX: (1 + land * 0.18 + hurt * 0.05) / breathe }, { scaleY: (1 - land * 0.22 - hurt * 0.05) * breathe }] }}>

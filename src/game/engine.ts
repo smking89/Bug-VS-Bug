@@ -22,6 +22,8 @@ export interface Enemy {
   biteAt: number | null;
 }
 export interface Shot { key: number; id: ShotId; from: BugId; level: number; boost: number; lane: number; x: number; firedAt: number }
+/** Who holds a lane. `front` is where our ground ends, in tiles; `heat` is how strongly it is held, 0 to 1. */
+export interface Ground { front: number; heat: number; side: 'blue' | 'red' | null }
 export interface Guardian { id: GuardianId; lane: number; x: number; state: 'ready' | 'charging' | 'spent'; startedAt: number }
 
 export type GameEvent =
@@ -32,7 +34,7 @@ export type GameEvent =
   | { type: 'merge'; result: BugId; level: number; lane: number; x: number; isNew: boolean; from: { id: BugId; level: number; lane: number; x: number } }
   | { type: 'auto-merge'; on: boolean }
   | { type: 'weather'; weather: Weather }
-  | { type: 'hit'; lane: number; x: number; metal: boolean; matchup: number; shot?: ShotId }
+  | { type: 'hit'; by: BugId; lane: number; x: number; metal: boolean; matchup: number; shot?: ShotId }
   | { type: 'enemy-bite'; prey: BugId; lane: number; x: number }
   | { type: 'enemy-death'; enemy: EnemyId; lane: number; x: number; bounty: number; trampled: boolean }
   | { type: 'unit-death'; unit: BugId; level: number; lane: number; x: number }
@@ -40,6 +42,7 @@ export type GameEvent =
   | { type: 'wave-start'; wave: number; final: boolean }
   | { type: 'wave-clear'; wave: number }
   | { type: 'guardian'; lane: number }
+  | { type: 'ground'; lane: number; side: 'blue' | 'red' }
   | { type: 'won' }
   | { type: 'lost'; lane: number };
 
@@ -65,6 +68,7 @@ export class Battle {
   shots: Shot[] = [];
   guardians: Guardian[] = GUARDIANS.map((id, lane) => ({ id, lane, x: GUARDIAN_HOME, state: 'ready', startedAt: 0 }));
   readyAt: Record<UnitId, number>;
+  ground: Ground[] = Array.from({ length: LANES }, () => ({ front: COLS / 2, heat: 0, side: null }));
   spawns: { at: number; id: EnemyId; lane: number }[] = [];
   weather: Weather = 'clear';
   autoMerges = AUTO_MERGE.start;
@@ -236,6 +240,7 @@ export class Battle {
     this.stepGuardians(dt);
     this.stepEnemies(dt);
     this.bury();
+    this.stepGround(dt);
     if (this.phase === 'wave' && !this.spawns.length && !this.enemies.length) this.endWave();
   }
 
@@ -286,7 +291,7 @@ export class Battle {
       if (def.shot) {
         this.shots.push({ key: this.nextKey++, id: def.shot, from: u.id, level: u.level, boost, lane: u.lane, x: u.x + 0.35, firedAt: this.time });
       } else {
-        for (const e of targets) this.strike(e, def, boost);
+        for (const e of targets) this.strike(e, u.id, def, boost);
       }
     }
   }
@@ -309,7 +314,7 @@ export class Battle {
       const hits = def.splash
         ? this.enemies.filter((e) => e.lane === s.lane && e.hp > 0 && Math.abs(e.x - target!.x) <= def.splash!)
         : [target];
-      for (const e of hits) this.strike(e, def, s.boost, s.id);
+      for (const e of hits) this.strike(e, s.from, def, s.boost, s.id);
     }
     this.shots = live;
   }
@@ -365,13 +370,31 @@ export class Battle {
     }
   }
 
-  private strike(e: Enemy, def: BugDef, boost: number, shot?: ShotId) {
+  private strike(e: Enemy, by: BugId, def: BugDef, boost: number, shot?: ShotId) {
     const m = matchup(def.types, ENEMIES[e.id].types);
     e.hp -= def.damage * boost * m;
     e.hitAt = this.time;
     if (def.slow) { e.slowUntil = this.time + def.slow.seconds; e.slowFactor = def.slow.factor; }
     if (def.poison) { e.poisonUntil = this.time + def.poison.seconds; e.poisonRate = def.poison.perSecond * boost * m; }
-    this.events.push({ type: 'hit', lane: e.lane, x: e.x, metal: ENEMIES[e.id].metal, matchup: m, shot });
+    this.events.push({ type: 'hit', by, lane: e.lane, x: e.x, metal: ENEMIES[e.id].metal, matchup: m, shot });
+  }
+
+  /** The lawn turns our color where we are winning and the enemy's where we are losing. */
+  private stepGround(dt: number) {
+    this.ground.forEach((g, lane) => {
+      let ours = 0, theirs = 0, nearest = COLS + 1;
+      for (const u of this.units) if (u.lane === lane) ours += (u.spent * (0.3 + 0.7 * u.hp / u.maxHp));
+      for (const e of this.enemies) if (e.lane === lane) { theirs += ENEMIES[e.id].cost * 60 * (0.3 + 0.7 * e.hp / e.maxHp); nearest = Math.min(nearest, e.x); }
+      // Enemies that have walked far onto the lawn count for more.
+      if (theirs) theirs *= 1 + Math.max(0, COLS - nearest) / 4;
+      const heat = Math.min(1, (ours + theirs) / 90);
+      const share = ours + theirs ? ours / (ours + theirs) : 0.5;
+      const front = Math.min(share * (COLS + 1), theirs ? nearest + 0.4 : COLS + 1);
+      g.heat += Math.max(-dt * 0.6, Math.min(dt * 0.6, heat - g.heat));
+      g.front += Math.max(-dt * 1.6, Math.min(dt * 1.6, front - g.front));
+      const side = g.heat < 0.4 ? g.side : g.front > COLS * 0.62 ? 'blue' : g.front < COLS * 0.38 ? 'red' : g.side;
+      if (side && side !== g.side) { if (g.side || side === 'red') this.events.push({ type: 'ground', lane, side }); g.side = side; }
+    });
   }
 
   private bury() {

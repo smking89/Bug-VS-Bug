@@ -101,11 +101,11 @@ export function warmSfx(name: string) {
 }
 
 const ATTACK: Partial<Record<BugId, string>> = {
-  scorpwasp: 'attack_spitter', voltwasp: 'hit_electric', 'crystal-scorpion': 'attack_glow_scorpion', 'spider-commander': 'attack_ant_swarm',
+  'spider-commander': 'attack_ant_swarm',
   'steel-centistag': 'attack_slash', 'magmafrost-beetle': 'attack_rhino_beetle', 'dragon-emperor': 'attack_rhino_beetle',
-  'venom-tanker': 'attack_glow_scorpion', 'twin-bombard': 'attack_thorn_cannon',
 };
 
+const IMPACT: Partial<Record<BugId, string>> = { 'glow-scorpion': 'hit_toxic', voltwasp: 'hit_electric', 'crystal-scorpion': 'hit_ice', 'spider-commander': 'hit_ant_swarm', 'magmafrost-beetle': 'hit_rhino_beetle', 'dragon-emperor': 'hit_rhino_beetle' };
 const own = (id: BugId, what: string) => `${id.replaceAll('-', '_')}_${what}`;
 export const attackSound = (id: BugId) => ATTACK[id] ?? `attack_${id.replaceAll('-', '_')}`;
 /** These recordings include the wind-up, so they start with the attack. The rest start as the strike lands. */
@@ -131,10 +131,12 @@ function oneSound(e: GameEvent): string | null {
     case 'merge': return e.isNew ? 'merge_discovery' : isHybrid(e.result) ? 'merge_success' : 'evolve';
     case 'auto-merge': return e.on ? 'powerup_auto_merge' : 'powerup_expire';
     case 'weather': return 'weather_change';
-    case 'hit': return e.shot === 'venom' ? 'hit_toxic' : e.matchup > 1 ? 'hit_super' : e.matchup < 1 ? 'hit_weak' : e.metal ? 'hit_metal' : 'hit_chitin';
+    // Every weapon lands with its own sound.
+    case 'hit': return IMPACT[e.by] ?? (takes[`hit_${e.by.replaceAll('-', '_')}`] ? `hit_${e.by.replaceAll('-', '_')}` : e.metal ? 'hit_metal' : 'hit_chitin');
     case 'enemy-death': return 'enemy_death';
     case 'nectar': return 'nectar_collect';
     case 'wave-start': return e.final ? 'wave_final' : 'wave_start';
+    case 'ground': return e.side === 'blue' ? 'lawn_turn_blue' : 'lawn_turn_red';
     case 'guardian': return 'guardian_activate';
     case 'won': return 'victory';
     case 'lost': return 'defeat';

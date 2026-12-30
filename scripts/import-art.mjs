@@ -5,6 +5,7 @@
 import { copyFileSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { basename, dirname, join } from 'node:path';
 import sharp from 'sharp';
+import { blades, gust, plainLawn } from './stand-ins.mjs';
 
 const src = process.argv[2];
 if (!src) throw new Error('Give the path of the art folder');
@@ -152,8 +153,27 @@ ${await table(Object.entries(UI), async ([n, old]) => {
   return `  '${n}': ${name ? await take(`ui/${name}.png`, { width: n === 'nectar' ? 128 : 720, to: `ui-art/${n}.png` }) : null},`;
 })}
   background: ${await take('board/background.jpg')},
-  lawn: ${await take('board/lawn.png', { jpg: true, to: 'board/lawn.jpg' })},
 };
+/** The lawn when nobody holds it, when we do, and when the enemy does. Exactly aligned. */
+export const LAWN = {
+${await table(Object.entries({ green: 'lawn', blue: 'lawn-blue-2', red: 'lawn-red-2' }), async ([k, f]) => {
+  mkdirSync(join(dest, 'board'), { recursive: true });
+  await plainLawn(join(src, `board/${f}.png`), join(dest, `board/${f}.jpg`));
+  return `  ${k}: require('../assets/art/board/${f}.jpg'),`;
+})}
+};
+/** Strips of blades that sway over the lawn. */
+export const BLADES = {
+${await table(['green', 'blue', 'red'], async (k) => {
+  const f = `fx/grass-blades-${k}.png`;
+  if (existsSync(join(src, f))) return `  ${k}: ${await take(f, { width: 1024 })},`;
+  waiting.push(`grass-blades-${k}`);
+  mkdirSync(join(dest, 'fx'), { recursive: true });
+  await blades(k, join(dest, f));
+  return `  ${k}: require('../assets/art/${f}'),`;
+})}
+};
+export const GUST = ${await (async () => { await gust(join(dest, 'fx/gust.png')); return "require('../assets/art/fx/gust.png')"; })()};
 export interface CardArt { id: string; kind: 'bug' | 'hybrid' | 'guardian'; name: string; rarity: 'N' | 'R' | 'SR' | 'SSR' | 'UR'; types: Habitat[]; stage: number; image: number }
 export const CARDS: CardArt[] = [
 ${await cards()}

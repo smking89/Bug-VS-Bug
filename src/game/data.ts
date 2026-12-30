@@ -57,7 +57,7 @@ export const UNITS: Record<UnitId, UnitDef> = {
   },
   'glow-scorpion': {
     name: 'Glow Scorpion', types: ['toxic', 'desert'], role: 'Poison', blurb: 'Venom keeps burning after it lands. Range: 5 tiles.',
-    cost: 150, recharge: 8, hp: 420, damage: 25, every: 2, range: 5, shot: 'venom', windup: 0.29,
+    cost: 150, recharge: 8, hp: 420, damage: 25, every: 2, range: 5, shot: 'venom', windup: 0.208,
     poison: { perSecond: 24, seconds: 4 },
   },
   'thorn-cannon': {

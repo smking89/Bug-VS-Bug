@@ -2,6 +2,95 @@
 // Use with expo-audio: createAudioPlayer(sfx.place_bug.source), set volume and loop from here,
 // and replay with player.seekTo(0) then player.play().
 export const sfx = {
+  attack_spitter: { source: require('./attack_spitter.mp3'), volume: 0.55, loop: false }, // Spitter fires a burning stinger
+  attack_spitter_2: { source: require('./attack_spitter_2.mp3'), volume: 0.55, loop: false }, // Spitter fires a burning stinger, version 2
+  attack_spitter_3: { source: require('./attack_spitter_3.mp3'), volume: 0.55, loop: false }, // Spitter fires a burning stinger, version 3
+  attack_web_weaver: { source: require('./attack_web_weaver.mp3'), volume: 0.55, loop: false }, // Web Weaver slings sticky silk
+  attack_web_weaver_2: { source: require('./attack_web_weaver_2.mp3'), volume: 0.55, loop: false }, // Web Weaver slings sticky silk, version 2
+  attack_web_weaver_3: { source: require('./attack_web_weaver_3.mp3'), volume: 0.55, loop: false }, // Web Weaver slings sticky silk, version 3
+  attack_thorn_cannon: { source: require('./attack_thorn_cannon.mp3'), volume: 0.75, loop: false }, // Thorn Cannon blasts out thorns
+  attack_thorn_cannon_2: { source: require('./attack_thorn_cannon_2.mp3'), volume: 0.75, loop: false }, // Thorn Cannon blasts out thorns, version 2
+  attack_thorn_cannon_3: { source: require('./attack_thorn_cannon_3.mp3'), volume: 0.75, loop: false }, // Thorn Cannon blasts out thorns, version 3
+  attack_scorpwasp: { source: require('./attack_scorpwasp.mp3'), volume: 0.6, loop: false }, // Scorpwasp buzzes and stings with venom
+  attack_scorpwasp_2: { source: require('./attack_scorpwasp_2.mp3'), volume: 0.6, loop: false }, // Scorpwasp buzzes and stings with venom, version 2
+  attack_scorpwasp_3: { source: require('./attack_scorpwasp_3.mp3'), volume: 0.6, loop: false }, // Scorpwasp buzzes and stings with venom, version 3
+  attack_voltwasp: { source: require('./attack_voltwasp.mp3'), volume: 0.6, loop: false }, // Voltwasp fires a lightning bolt
+  attack_voltwasp_2: { source: require('./attack_voltwasp_2.mp3'), volume: 0.6, loop: false }, // Voltwasp fires a lightning bolt, version 2
+  attack_voltwasp_3: { source: require('./attack_voltwasp_3.mp3'), volume: 0.6, loop: false }, // Voltwasp fires a lightning bolt, version 3
+  attack_crystal_scorpion: { source: require('./attack_crystal_scorpion.mp3'), volume: 0.6, loop: false }, // Crystal Scorpion launches ice shards
+  attack_crystal_scorpion_2: { source: require('./attack_crystal_scorpion_2.mp3'), volume: 0.6, loop: false }, // Crystal Scorpion launches ice shards, version 2
+  attack_crystal_scorpion_3: { source: require('./attack_crystal_scorpion_3.mp3'), volume: 0.6, loop: false }, // Crystal Scorpion launches ice shards, version 3
+  attack_venom_tanker: { source: require('./attack_venom_tanker.mp3'), volume: 0.7, loop: false }, // Venom Tanker lobs a heavy acid shell
+  attack_venom_tanker_2: { source: require('./attack_venom_tanker_2.mp3'), volume: 0.7, loop: false }, // Venom Tanker lobs a heavy acid shell, version 2
+  attack_venom_tanker_3: { source: require('./attack_venom_tanker_3.mp3'), volume: 0.7, loop: false }, // Venom Tanker lobs a heavy acid shell, version 3
+  attack_twin_bombard: { source: require('./attack_twin_bombard.mp3'), volume: 0.8, loop: false }, // Twin Bombard fires both barrels
+  attack_twin_bombard_2: { source: require('./attack_twin_bombard_2.mp3'), volume: 0.8, loop: false }, // Twin Bombard fires both barrels, version 2
+  attack_twin_bombard_3: { source: require('./attack_twin_bombard_3.mp3'), volume: 0.8, loop: false }, // Twin Bombard fires both barrels, version 3
+  attack_ant_swarm: { source: require('./attack_ant_swarm.mp3'), volume: 0.5, loop: false }, // Ant Swarm jabs and bites
+  attack_ant_swarm_2: { source: require('./attack_ant_swarm_2.mp3'), volume: 0.5, loop: false }, // Ant Swarm jabs and bites, version 2
+  attack_ant_swarm_3: { source: require('./attack_ant_swarm_3.mp3'), volume: 0.5, loop: false }, // Ant Swarm jabs and bites, version 3
+  attack_rhino_beetle: { source: require('./attack_rhino_beetle.mp3'), volume: 0.65, loop: false }, // Rhinoceros Beetle swings its horn
+  attack_rhino_beetle_2: { source: require('./attack_rhino_beetle_2.mp3'), volume: 0.65, loop: false }, // Rhinoceros Beetle swings its horn, version 2
+  attack_rhino_beetle_3: { source: require('./attack_rhino_beetle_3.mp3'), volume: 0.65, loop: false }, // Rhinoceros Beetle swings its horn, version 3
+  attack_slash: { source: require('./attack_slash.mp3'), volume: 0.5, loop: false }, // A blade slashes
+  attack_slash_2: { source: require('./attack_slash_2.mp3'), volume: 0.5, loop: false }, // A blade slashes, version 2
+  attack_slash_3: { source: require('./attack_slash_3.mp3'), volume: 0.5, loop: false }, // A blade slashes, version 3
+  hit_spitter: { source: require('./hit_spitter.mp3'), volume: 0.55, loop: false }, // The burning stinger lands
+  hit_spitter_2: { source: require('./hit_spitter_2.mp3'), volume: 0.55, loop: false }, // The burning stinger lands, version 2
+  hit_spitter_3: { source: require('./hit_spitter_3.mp3'), volume: 0.55, loop: false }, // The burning stinger lands, version 3
+  hit_web_weaver: { source: require('./hit_web_weaver.mp3'), volume: 0.5, loop: false }, // The web wraps its target
+  hit_web_weaver_2: { source: require('./hit_web_weaver_2.mp3'), volume: 0.5, loop: false }, // The web wraps its target, version 2
+  hit_web_weaver_3: { source: require('./hit_web_weaver_3.mp3'), volume: 0.5, loop: false }, // The web wraps its target, version 3
+  hit_thorn_cannon: { source: require('./hit_thorn_cannon.mp3'), volume: 0.65, loop: false }, // Thorns burst across the group
+  hit_thorn_cannon_2: { source: require('./hit_thorn_cannon_2.mp3'), volume: 0.65, loop: false }, // Thorns burst across the group, version 2
+  hit_thorn_cannon_3: { source: require('./hit_thorn_cannon_3.mp3'), volume: 0.65, loop: false }, // Thorns burst across the group, version 3
+  hit_scorpwasp: { source: require('./hit_scorpwasp.mp3'), volume: 0.6, loop: false }, // The venom sting lands
+  hit_scorpwasp_2: { source: require('./hit_scorpwasp_2.mp3'), volume: 0.6, loop: false }, // The venom sting lands, version 2
+  hit_scorpwasp_3: { source: require('./hit_scorpwasp_3.mp3'), volume: 0.6, loop: false }, // The venom sting lands, version 3
+  hit_electric: { source: require('./hit_electric.mp3'), volume: 0.6, loop: false }, // Lightning strikes a bug
+  hit_electric_2: { source: require('./hit_electric_2.mp3'), volume: 0.6, loop: false }, // Lightning strikes a bug, version 2
+  hit_electric_3: { source: require('./hit_electric_3.mp3'), volume: 0.6, loop: false }, // Lightning strikes a bug, version 3
+  hit_ice: { source: require('./hit_ice.mp3'), volume: 0.6, loop: false }, // Ice shatters on a bug
+  hit_ice_2: { source: require('./hit_ice_2.mp3'), volume: 0.6, loop: false }, // Ice shatters on a bug, version 2
+  hit_ice_3: { source: require('./hit_ice_3.mp3'), volume: 0.6, loop: false }, // Ice shatters on a bug, version 3
+  hit_venom_tanker: { source: require('./hit_venom_tanker.mp3'), volume: 0.7, loop: false }, // The acid shell bursts
+  hit_venom_tanker_2: { source: require('./hit_venom_tanker_2.mp3'), volume: 0.7, loop: false }, // The acid shell bursts, version 2
+  hit_venom_tanker_3: { source: require('./hit_venom_tanker_3.mp3'), volume: 0.7, loop: false }, // The acid shell bursts, version 3
+  hit_twin_bombard: { source: require('./hit_twin_bombard.mp3'), volume: 0.8, loop: false }, // Twin shells explode
+  hit_twin_bombard_2: { source: require('./hit_twin_bombard_2.mp3'), volume: 0.8, loop: false }, // Twin shells explode, version 2
+  hit_twin_bombard_3: { source: require('./hit_twin_bombard_3.mp3'), volume: 0.8, loop: false }, // Twin shells explode, version 3
+  hit_ant_swarm: { source: require('./hit_ant_swarm.mp3'), volume: 0.45, loop: false }, // Ant bites land
+  hit_ant_swarm_2: { source: require('./hit_ant_swarm_2.mp3'), volume: 0.45, loop: false }, // Ant bites land, version 2
+  hit_ant_swarm_3: { source: require('./hit_ant_swarm_3.mp3'), volume: 0.45, loop: false }, // Ant bites land, version 3
+  hit_rhino_beetle: { source: require('./hit_rhino_beetle.mp3'), volume: 0.7, loop: false }, // The horn slams home
+  hit_rhino_beetle_2: { source: require('./hit_rhino_beetle_2.mp3'), volume: 0.7, loop: false }, // The horn slams home, version 2
+  hit_rhino_beetle_3: { source: require('./hit_rhino_beetle_3.mp3'), volume: 0.7, loop: false }, // The horn slams home, version 3
+  explosion_small: { source: require('./explosion_small.mp3'), volume: 0.7, loop: false }, // A small explosion
+  explosion_small_2: { source: require('./explosion_small_2.mp3'), volume: 0.7, loop: false }, // A small explosion, version 2
+  explosion_small_3: { source: require('./explosion_small_3.mp3'), volume: 0.7, loop: false }, // A small explosion, version 3
+  explosion_big: { source: require('./explosion_big.mp3'), volume: 0.9, loop: false }, // A big explosion
+  explosion_big_2: { source: require('./explosion_big_2.mp3'), volume: 0.9, loop: false }, // A big explosion, version 2
+  explosion_big_3: { source: require('./explosion_big_3.mp3'), volume: 0.9, loop: false }, // A big explosion, version 3
+  bomb_explode: { source: require('./bomb_explode.mp3'), volume: 1.0, loop: false }, // The lane bomb goes off
+  bomb_explode_2: { source: require('./bomb_explode_2.mp3'), volume: 1.0, loop: false }, // The lane bomb goes off, version 2
+  bomb_explode_3: { source: require('./bomb_explode_3.mp3'), volume: 1.0, loop: false }, // The lane bomb goes off, version 3
+  weather_thunder: { source: require('./weather_thunder.mp3'), volume: 0.85, loop: false }, // A close lightning strike
+  weather_thunder_2: { source: require('./weather_thunder_2.mp3'), volume: 0.85, loop: false }, // A close lightning strike, version 2
+  weather_thunder_3: { source: require('./weather_thunder_3.mp3'), volume: 0.85, loop: false }, // A close lightning strike, version 3
+  earthquake: { source: require('./earthquake.mp3'), volume: 0.95, loop: false }, // The ground shakes and splits
+  night_fall: { source: require('./night_fall.mp3'), volume: 0.55, loop: false }, // Night falls: crickets and a low swell
+  night_loop: { source: require('./night_loop.wav'), volume: 0.3, loop: true }, // Night background, loops
+  zombie_groan: { source: require('./zombie_groan.mp3'), volume: 0.55, loop: false }, // A zombie bug groans
+  zombie_groan_2: { source: require('./zombie_groan_2.mp3'), volume: 0.55, loop: false }, // A zombie bug groans, version 2
+  zombie_groan_3: { source: require('./zombie_groan_3.mp3'), volume: 0.55, loop: false }, // A zombie bug groans, version 3
+  zombie_rise: { source: require('./zombie_rise.mp3'), volume: 0.65, loop: false }, // A dead bug claws out of the dirt
+  zombie_rise_2: { source: require('./zombie_rise_2.mp3'), volume: 0.65, loop: false }, // A dead bug claws out of the dirt, version 2
+  zombie_rise_3: { source: require('./zombie_rise_3.mp3'), volume: 0.65, loop: false }, // A dead bug claws out of the dirt, version 3
+  guardian_merge: { source: require('./guardian_merge.mp3'), volume: 0.9, loop: false }, // Two Apex Guardians fuse
+  powerup_all_directions: { source: require('./powerup_all_directions.mp3'), volume: 0.75, loop: false }, // Every bug lights up and fires all around
+  powerup_mutiny: { source: require('./powerup_mutiny.mp3'), volume: 0.7, loop: false }, // Enemies turn on each other
+  powerup_earned: { source: require('./powerup_earned.mp3'), volume: 0.6, loop: false }, // Earn a power-up
+  powerup_merge: { source: require('./powerup_merge.mp3'), volume: 0.7, loop: false }, // Two power-ups fuse into a higher tier
   attack_glow_scorpion: { source: require('./attack_glow_scorpion.mp3'), volume: 0.7, loop: false }, // Glow Scorpion whips its tail and fires venom
   attack_glow_scorpion_2: { source: require('./attack_glow_scorpion_2.mp3'), volume: 0.7, loop: false }, // Glow Scorpion whips its tail and fires venom, version 2
   attack_glow_scorpion_3: { source: require('./attack_glow_scorpion_3.mp3'), volume: 0.7, loop: false }, // Glow Scorpion whips its tail and fires venom, version 3
@@ -20,12 +109,6 @@ export const sfx = {
   remove_bug: { source: require('./remove_bug.mp3'), volume: 0.7, loop: false }, // Dig up and remove a placed bug
   nectar_spawn: { source: require('./nectar_spawn.mp3'), volume: 0.4, loop: false }, // A Nectar drop appears
   nectar_collect: { source: require('./nectar_collect.mp3'), volume: 0.6, loop: false }, // Collect Nectar
-  attack_spitter: { source: require('./attack_spitter.mp3'), volume: 0.6, loop: false }, // Spitter fires its burning stinger
-  attack_ant_swarm: { source: require('./attack_ant_swarm.mp3'), volume: 0.55, loop: false }, // Ant Swarm stabs with spears
-  attack_web_weaver: { source: require('./attack_web_weaver.mp3'), volume: 0.6, loop: false }, // Web Weaver shoots needles on silk
-  attack_thorn_cannon: { source: require('./attack_thorn_cannon.mp3'), volume: 0.75, loop: false }, // Thorn Cannon fires
-  attack_rhino_beetle: { source: require('./attack_rhino_beetle.mp3'), volume: 0.75, loop: false }, // Rhinoceros Beetle rams with its horn
-  attack_slash: { source: require('./attack_slash.mp3'), volume: 0.5, loop: false }, // Any melee bug swings a blade
   hit_chitin_1: { source: require('./hit_chitin_1.mp3'), volume: 0.5, loop: false }, // Hit on bare shell, version 1 of 3
   hit_chitin_2: { source: require('./hit_chitin_2.mp3'), volume: 0.5, loop: false }, // Hit on bare shell, version 2 of 3
   hit_chitin_3: { source: require('./hit_chitin_3.mp3'), volume: 0.5, loop: false }, // Hit on bare shell, version 3 of 3
@@ -35,8 +118,6 @@ export const sfx = {
   hit_crystal: { source: require('./hit_crystal.mp3'), volume: 0.5, loop: false }, // Hit on crystal or diamond armor
   hit_fire: { source: require('./hit_fire.mp3'), volume: 0.55, loop: false }, // Fire or Volcanic hit
   hit_water: { source: require('./hit_water.mp3'), volume: 0.55, loop: false }, // Water hit
-  hit_electric: { source: require('./hit_electric.mp3'), volume: 0.5, loop: false }, // Electric hit
-  hit_ice: { source: require('./hit_ice.mp3'), volume: 0.55, loop: false }, // Snow or ice hit
   hit_earth: { source: require('./hit_earth.mp3'), volume: 0.6, loop: false }, // Earth or Desert hit
   hit_wind: { source: require('./hit_wind.mp3'), volume: 0.5, loop: false }, // Wind hit
   hit_super: { source: require('./hit_super.mp3'), volume: 0.65, loop: false }, // Extra-damage type matchup
@@ -75,7 +156,6 @@ export const sfx = {
   powerup_auto_merge: { source: require('./powerup_auto_merge.mp3'), volume: 0.7, loop: false }, // Auto-Merge starts
   powerup_expire: { source: require('./powerup_expire.mp3'), volume: 0.5, loop: false }, // Auto-Merge is about to run out
   bomb_drop: { source: require('./bomb_drop.mp3'), volume: 0.55, loop: false }, // Lane-clear bomb falls
-  bomb_explode: { source: require('./bomb_explode.mp3'), volume: 1, loop: false }, // Lane-clear bomb explodes
   buff_up: { source: require('./buff_up.mp3'), volume: 0.6, loop: false }, // Temporary buff applied
   debuff_down: { source: require('./debuff_down.mp3'), volume: 0.6, loop: false }, // Debuff applied
   nectar_surge: { source: require('./nectar_surge.mp3'), volume: 0.7, loop: false }, // Nectar surge
@@ -86,7 +166,6 @@ export const sfx = {
   merge_discovery: { source: require('./merge_discovery.mp3'), volume: 0.9, loop: false }, // A new hybrid is discovered
   evolve: { source: require('./evolve.mp3'), volume: 0.85, loop: false }, // A bug evolves
   weather_change: { source: require('./weather_change.mp3'), volume: 0.6, loop: false }, // The weather changes between waves
-  weather_thunder: { source: require('./weather_thunder.mp3'), volume: 0.85, loop: false }, // Thunder during Rain or for Electric bugs
   weather_rain_loop: { source: require('./weather_rain_loop.wav'), volume: 0.35, loop: true }, // Rain, loops
   weather_sandstorm_loop: { source: require('./weather_sandstorm_loop.wav'), volume: 0.35, loop: true }, // Sandstorm, loops
   weather_blizzard_loop: { source: require('./weather_blizzard_loop.wav'), volume: 0.35, loop: true }, // Blizzard, loops

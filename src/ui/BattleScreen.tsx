@@ -6,10 +6,11 @@ import { attackSound, playSfx, setAmbience, soundFor, warmSfx } from '../audio/s
 import { type BugDef, CAMPAIGN_WAVES, COLS, formOf, LANES, ShotId, UNITS, UNIT_ORDER, UnitId } from '../game/data';
 import { Battle, GameEvent, Mode } from '../game/engine';
 import { type Habitat, WEATHER } from '../game/types';
-import { Actors, Lawn, Plinths, SHOT_GLOW, Sky, Tiles } from './Field';
+import { Actors, Plinths, SHOT_GLOW, Sky, Tiles } from './Field';
 import { Fx, FX_LIFE, SHELL } from './fx';
 import { Button, GOLD, Panel, SHAPE, SILVER, Skin, STEEL, T, Word } from './kit';
 import { Warm } from './Sprite';
+import { groundKey, Lawn } from './Lawn';
 import { useStage } from './stage';
 
 const STEP = 1 / 60;
@@ -196,7 +197,7 @@ export function BattleScreen({ mode, muted, onMute, onRestart, onQuit }: {
     <View style={{ position: 'absolute', left: 0, top: 0, right: 0, bottom: 0 }}>
       <View style={{ position: 'absolute', left: 0, top: 0, right: 0, bottom: 0, transform: [{ translateX: Math.sin(now * 95) * quake }, { translateY: Math.cos(now * 71) * quake * 0.7 }] }}>
         <Warm forms={battle.formsInReach(card)} />
-        <Lawn />
+        <Lawn ground={groundKey(battle.ground)} weather={weather} />
         <Plinths spent={battle.guardians.map((g) => (g.state === 'ready' ? '0' : '1')).join('')} />
         <Tiles placing={card} taken={taken} onTile={onTile} />
         <View pointerEvents="none" style={{ position: 'absolute', left: 0, top: 0, right: 0, bottom: 0 }}>

@@ -298,8 +298,20 @@ export const SKIN = {
   'banner-victory': require('../assets/art/ui-art/banner-victory.png'),
   'banner-defeat': require('../assets/art/ui-art/banner-defeat.png'),
   background: require('../assets/art/board/background.jpg'),
-  lawn: require('../assets/art/board/lawn.jpg'),
 };
+/** The lawn when nobody holds it, when we do, and when the enemy does. Exactly aligned. */
+export const LAWN = {
+  green: require('../assets/art/board/lawn.jpg'),
+  blue: require('../assets/art/board/lawn-blue-2.jpg'),
+  red: require('../assets/art/board/lawn-red-2.jpg'),
+};
+/** Strips of blades that sway over the lawn. */
+export const BLADES = {
+  green: require('../assets/art/fx/grass-blades-green.png'),
+  blue: require('../assets/art/fx/grass-blades-blue.png'),
+  red: require('../assets/art/fx/grass-blades-red.png'),
+};
+export const GUST = require('../assets/art/fx/gust.png');
 export interface CardArt { id: string; kind: 'bug' | 'hybrid' | 'guardian'; name: string; rarity: 'N' | 'R' | 'SR' | 'SSR' | 'UR'; types: Habitat[]; stage: number; image: number }
 export const CARDS: CardArt[] = [
   { id: 'ant-swarm', kind: 'bug', name: "Ant Swarm", rarity: 'N', types: ["earth"], stage: 1, image: require('../assets/art/cards/bugs/ant-swarm.webp') },
