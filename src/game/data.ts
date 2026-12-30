@@ -353,7 +353,7 @@ export const STARTER_GUARD: GuardianId[] = ['gold', 'frost', 'moss', 'violet', '
 /** After it has been moved, a bug needs this long to dig in before it attacks, and before it can move again. */
 export const MOVE = { settle: 0.8, again: 3 };
 
-export const NECTAR = { start: 325, perTick: 25, tickEvery: 5.5, max: 9990 };
+export const NECTAR = { start: 225, perTick: 25, tickEvery: 5.5, max: 9990 };
 export const REST_BETWEEN_WAVES = 12;
 export const REFUND = 0.5;
 export const SHOT_SPEED = 7;
