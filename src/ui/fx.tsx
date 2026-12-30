@@ -1,7 +1,7 @@
 // Everything that flashes, flies or splashes. Each effect is a record of what happened and
 // when; its picture is worked out from the battle clock, so nothing here keeps state.
 import { Image, View } from 'react-native';
-import { Art, artOf, BURST_ART, BurstId, ENEMY_ART, SKIN } from '../art';
+import { Art, artOf, BURST_ART, BurstId, DEBRIS, ENEMY_ART, POPS, SKIN } from '../art';
 import type { BugId, EnemyId } from '../game/data';
 import { T } from './kit';
 import { muzzleOf, Sprite, StripView } from './Sprite';
@@ -14,22 +14,21 @@ interface At {
 export type Fx = At & (
   | { kind: 'burst'; art: BurstId; scale?: number }
   | { kind: 'text'; text: string; color: string }
-  /** Shell bits, or slime when round. */
-  | { kind: 'bits'; seed: number; n: number; color: string; round?: boolean; power: number }
+  /** Pieces of shell or drops of slime flying off. */
+  | { kind: 'bits'; seed: number; n: number; of: keyof typeof DEBRIS; power: number }
+  /** One painted splash or flash, growing out of a point. */
+  | { kind: 'pop'; art: keyof typeof POPS; size: number; turn?: number }
   | { kind: 'ring'; color: string; size: number }
-  | { kind: 'splat'; color: string; size: number }
   | { kind: 'flyer'; id: BugId; level: number; toLane: number; toX: number }
   | { kind: 'coin' }
   | { kind: 'enemy-corpse'; id: EnemyId; trampled: boolean }
   | { kind: 'unit-corpse'; id: BugId; level: number }
 );
 export const FX_LIFE: Record<Fx['kind'], number> = {
-  burst: 0.4, text: 0.9, bits: 0.75, ring: 0.35, splat: 2.2, flyer: 0.22, coin: 0.7, 'enemy-corpse': 0.9, 'unit-corpse': 0.9,
+  burst: 0.4, text: 0.9, bits: 0.85, ring: 0.35, pop: 0.3, flyer: 0.22, coin: 0.7, 'enemy-corpse': 0.9, 'unit-corpse': 0.9,
 };
-/** Drawn on the ground, under every bug. */
-export const UNDERFOOT: Fx['kind'][] = ['splat'];
-export const SHELL: Record<EnemyId, string> = {
-  fly: '#3a3d44', 'crimson-hornet': '#b0261c', 'stag-beetle': '#7a1f1a', 'shield-termite': '#b98a4e', 'black-widow': '#26222b', 'armored-rhino': '#6b3d22',
+export const SHELL: Record<EnemyId, keyof typeof DEBRIS> = {
+  fly: 'red', 'crimson-hornet': 'red', 'stag-beetle': 'red', 'shield-termite': 'gold', 'black-widow': 'red', 'armored-rhino': 'gold',
 };
 
 const noise = (n: number) => { const v = Math.sin(n * 127.1) * 43758.5453; return v - Math.floor(v); };
@@ -40,6 +39,7 @@ export function FxView({ f, now, size, u, spot, enemyScale }: {
   enemyScale: Record<EnemyId, number>;
 }) {
   const t = Math.min(1, Math.max(0, (now - f.at) / FX_LIFE[f.kind]));
+  if (now < f.at) return null;
   const out = f.muzzle && muzzleOf(artOf(f.muzzle.id, f.muzzle.level), size);
   const base = spot(f.lane, f.x);
   const p = out ? { ...base, left: base.left + out.dx } : f.muzzle ? { ...base, left: base.left + size * 0.4 } : base;
@@ -73,25 +73,20 @@ export function FxView({ f, now, size, u, spot, enemyScale }: {
             const a = noise(f.seed + i), b = noise(f.seed + i * 3.7 + 1), c = noise(f.seed + i * 7.3 + 2);
             const vx = (a - 0.3) * 330 * f.power, vy = -(120 + b * 230) * f.power;
             const y = vy * s + 520 * s * s; // gravity
-            const d = (f.round ? 7 + c * 9 : 6 + c * 10) * u;
+            const d = Math.round((f.of === 'slime' ? 9 + c * 9 : 22 + c * 30) * u * Math.min(1.4, 0.55 + f.power * 0.5));
             return (
-              <View
-                key={i}
-                style={{
-                  position: 'absolute', left: vx * s * u, top: Math.min(y * u, size * 0.38), width: d * (f.round ? 1 : 1.5), height: d,
-                  backgroundColor: f.color, borderRadius: f.round ? d : 2 * u, borderTopWidth: f.round ? 0 : 2 * u, borderColor: '#ffffff55',
-                  opacity: 1 - t ** 3, transform: [{ rotate: `${(a - 0.5) * 1400 * s}deg` }],
-                }}
-              />
+              <View key={i} style={{ position: 'absolute', left: vx * s * u - d / 2, top: Math.min(y * u, size * 0.36) - d / 2, opacity: 1 - t ** 4, transform: [{ rotate: `${(a - 0.5) * 1400 * s}deg` }] }}>
+                <StripView strip={DEBRIS[f.of]} clock={Math.floor(b * 8) + 0.5} size={d} />
+              </View>
             );
           })}
         </View>
       );
     }
     case 'ring': return disc(size * f.size * (0.3 + 0.7 * Math.sqrt(t)), mid, { borderWidth: (1 - t) * 14 * u, borderColor: f.color });
-    case 'splat': {
-      const w = size * f.size * Math.min(1, t * 14);
-      return <View pointerEvents="none" style={{ position: 'absolute', left: p.left - w / 2, top: p.ground - w * 0.16, width: w, height: w * 0.3, borderRadius: w, backgroundColor: f.color, opacity: 0.55 * (1 - t) }} />;
+    case 'pop': {
+      const d = size * f.size * (0.35 + 0.65 * (1 - (1 - t) ** 3));
+      return <Image source={POPS[f.art]} fadeDuration={0} resizeMode="contain" style={{ position: 'absolute', left: p.left - d / 2, top: mid - d / 2, width: d, height: d, opacity: 1 - t ** 3, transform: [{ rotate: `${f.turn ?? 0}deg` }] }} />;
     }
     case 'flyer': {
       const q = spot(f.toLane, f.toX);

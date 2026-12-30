@@ -22,6 +22,11 @@ function player(b: Battle, merges = true) {
         if (mate && b.units.filter((v) => v.lane === u.lane && BUGS[v.id].range > 2).length > 2) { b.merge(u.key, mate.key); return; }
       }
     }
+    // One Firefly at the back of each guarded lane, early on.
+    if (merges && b.wave <= 6) {
+      const lane = b.units.filter((u) => u.id === 'spitter' || u.id === 'thorn-cannon' || u.id === 'web-weaver').map((u) => u.lane).find((l) => !b.unitAt(l, 0) && !b.enemies.some((e) => e.lane === l && e.x < 4));
+      if (lane !== undefined && b.place('nectar-firefly', lane, 0) === 'ok') return;
+    }
     const lanes = Array.from({ length: LANES }, (_, lane) => {
       const threat = b.enemies.filter((e) => e.lane === lane).reduce((s, e) => s + e.hp * (1 + (COLS - e.x) / 4), 0);
       const guns = b.units.filter((u) => u.lane === lane && BUGS[u.id].range > 2);
@@ -34,7 +39,7 @@ function player(b: Battle, merges = true) {
       if (!cols.length) continue;
       if (l.guns.length === 0) want = 'spitter';
       else want = (['thorn-cannon', 'glow-scorpion', 'web-weaver', 'spitter'] as UnitId[]).find((id) => b.canAfford(id) && !b.rechargeLeft(id));
-      if (want) { b.place(want, l.lane, cols[0]); return; }
+      if (want) { b.place(want, l.lane, cols[merges && cols.length > 1 ? 1 : 0]); return; }
     }
   };
 }
@@ -228,7 +233,7 @@ test('balance: sensible play usually wins 12 waves; infinite mode always ends', 
 });
 
 test('a bug on the last tile can hit whatever is biting it', () => {
-  for (const id of UNIT_ORDER) {
+  for (const id of UNIT_ORDER.filter((i) => !UNITS[i].makes)) {
     const b = new Battle('campaign', 3);
     b.nectar = 999;
     for (let l = 0; l < LANES; l++) { b.units.length = l; b.place(id, l, COLS - 1); b.step(60); }
@@ -253,4 +258,31 @@ test('the lawn turns blue where we hold it and red where the enemy breaks throug
   const turned = new Set<string>();
   for (let t = 0; t < 40 && !b.over; t += DT) { b.step(DT); for (const e of b.drainEvents()) if (e.type === 'ground') turned.add(`${e.lane}${e.side}`); }
   assert.ok([...turned].some((t) => t.endsWith('red')), 'an undefended lane under attack turns red');
+});
+
+test('Fireflies make Nectar: higher tiers more at a time, lower tiers faster, merging never earns less', () => {
+  const tiers = [1, 2, 3].map((n) => formOf('nectar-firefly', n));
+  for (let i = 1; i < 3; i++) {
+    assert.ok(tiers[i].makes! > tiers[i - 1].makes!);
+    assert.ok(tiers[i].every > tiers[i - 1].every);
+    assert.ok(tiers[i].makes! / tiers[i].every >= 2 * tiers[i - 1].makes! / tiers[i - 1].every);
+  }
+  const b = new Battle('campaign', 1);
+  b.place('nectar-firefly', 0, 0);
+  run(b, 30);
+  assert.equal(b.nectar, NECTAR.start - 50, 'nothing before the first wave');
+  b.startWave(); b.drainEvents();
+  run(b, 20);
+  assert.equal(b.drainEvents().filter((e) => e.type === 'nectar-made').length, 3);
+});
+
+test('the Queen of Light heals her neighbors only', () => {
+  const b = new Battle('campaign', 1);
+  b.nectar = 999;
+  b.place('nectar-firefly', 1, 1); Object.assign(b.unitAt(1, 1)!, { level: 3 });
+  b.place('spitter', 0, 1); b.readyAt.spitter = 0; b.place('spitter', 3, 1);
+  b.units.forEach((u) => { u.hp = 100; });
+  run(b, 2);
+  assert.ok(b.unitAt(0, 1)!.hp > 100);
+  assert.equal(b.unitAt(3, 1)!.hp, 100);
 });

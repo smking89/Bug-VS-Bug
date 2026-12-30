@@ -6,7 +6,7 @@ import { attackSound, playSfx, setAmbience, soundFor, warmSfx } from '../audio/s
 import { type BugDef, CAMPAIGN_WAVES, COLS, formOf, LANES, ShotId, UNITS, UNIT_ORDER, UnitId } from '../game/data';
 import { Battle, GameEvent, Mode } from '../game/engine';
 import { type Habitat, WEATHER } from '../game/types';
-import { Actors, Plinths, SHOT_GLOW, Sky, Tiles } from './Field';
+import { Actors, SHOT_GLOW, Sky, Tiles } from './Field';
 import { Fx, FX_LIFE, SHELL } from './fx';
 import { Button, GOLD, Panel, SHAPE, SILVER, Skin, STEEL, T, Word } from './kit';
 import { Warm } from './Sprite';
@@ -40,12 +40,23 @@ export function BattleScreen({ mode, muted, onMute, onRestart, onQuit }: {
     if (e.type === 'place') warmSfx(attackSound(e.unit));
     if (e.type === 'merge') warmSfx(attackSound(e.result));
     const at = battle.time;
-    const add = (f: Fx) => { if (fx.current.length < 70) fx.current.push(f); };
+    const add = (f: Fx) => { if (fx.current.length < 90) fx.current.push(f); };
     const jolt = (size: number, seconds: number, hold = 0) => {
       if (at > shake.current.until || size >= shake.current.size) shake.current = { until: at + seconds, size };
       freeze.current = Math.max(freeze.current, hold);
     };
     const seed = at * 60;
+    /** A death: a flash and first pieces at the blow, then the body bursts as it collapses. */
+    const burstApart = (lane: number, x: number, of: 'gold' | 'red' | 'slime', later: number) => {
+      const turn = (seed * 37) % 360;
+      add({ kind: 'pop', at, lane, x, art: 'flash', size: 1, turn });
+      add({ kind: 'bits', at, lane, x, seed, n: 5, of, power: 1 });
+      add({ kind: 'pop', at: at + later, lane, x, art: 'slime', size: 1.7, turn: turn + 90 });
+      add({ kind: 'bits', at: at + later, lane, x, seed: seed + 11, n: 9, of, power: 1.35 });
+      add({ kind: 'bits', at: at + later, lane, x, seed: seed + 23, n: 8, of: 'slime', power: 1.2 });
+      setTimeout(() => playSfx('bug_burst'), later * 1000);
+      add({ kind: 'burst', at: at + later, lane, x, art: 'dust', scale: 1.2 });
+    };
     switch (e.type) {
       case 'place':
         add({ kind: 'burst', at: at + 0.13, lane: e.lane, x: e.x, art: 'dust', scale: 0.8 });
@@ -54,31 +65,36 @@ export function BattleScreen({ mode, muted, onMute, onRestart, onQuit }: {
       case 'strike': {
         const def = formOf(e.unit, e.level);
         if (!def.shot) break;
-        add({ kind: 'ring', at, lane: e.lane, x: e.x, color: SHOT_GLOW[def.shot], size: 0.4, muzzle: { id: e.unit, level: e.level } });
-        if (def.shot === 'venom') add({ kind: 'bits', at, lane: e.lane, x: e.x, seed, n: 4, color: '#b6ff3c', round: true, power: 0.5, muzzle: { id: e.unit, level: e.level } });
+        add({ kind: 'pop', at, lane: e.lane, x: e.x, art: 'flash', size: 0.5, turn: (seed * 53) % 360, muzzle: { id: e.unit, level: e.level } });
+        if (def.shot === 'venom') add({ kind: 'bits', at, lane: e.lane, x: e.x, seed, n: 4, of: 'slime', power: 0.5, muzzle: { id: e.unit, level: e.level } });
         break;
       }
       case 'hit': {
         const x = e.x - 0.2;
         add({ kind: 'burst', at, lane: e.lane, x, art: e.shot ? BURST[e.shot] : 'hit-star', scale: e.shot === 'thorn' ? 1.1 : 0.6 });
         if (e.shot === 'venom') {
-          add({ kind: 'bits', at, lane: e.lane, x, seed, n: 6, color: '#7dff2a', round: true, power: 0.8 });
-          add({ kind: 'splat', at, lane: e.lane, x, color: '#5fd01e', size: 0.8 });
+          add({ kind: 'bits', at, lane: e.lane, x, seed, n: 6, of: 'slime', power: 0.8 });
         } else if (e.shot !== 'web') {
-          add({ kind: 'bits', at, lane: e.lane, x, seed, n: e.matchup > 1 ? 5 : 3, color: e.metal ? '#a9adb3' : '#5a4636', power: 0.7 });
+          add({ kind: 'bits', at, lane: e.lane, x, seed, n: e.matchup > 1 ? 5 : 3, of: e.metal ? 'gold' : 'red', power: 0.7 });
         }
-        if (e.shot === 'thorn') { add({ kind: 'splat', at, lane: e.lane, x, color: '#1c120a', size: 1.1 }); jolt(3, 0.18); }
+        if (e.shot === 'thorn') { jolt(3, 0.18); }
         if (e.matchup !== 1 && at - lastCall.current > 0.5) {
           lastCall.current = at;
           add({ kind: 'text', at, lane: e.lane, x: e.x, text: e.matchup > 1 ? 'STRONG' : 'RESISTED', color: e.matchup > 1 ? '#ffb347' : '#b9bdb8' });
         }
         break;
       }
-      case 'enemy-bite': add({ kind: 'bits', at, lane: e.lane, x: e.x + 0.25, seed, n: 3, color: '#c9a24a', power: 0.6 }); break;
+      case 'nectar-made': {
+        const muzzle = { id: e.unit, level: e.level };
+        add({ kind: 'ring', at, lane: e.lane, x: e.x, color: GOLD, size: 0.8, muzzle });
+        for (let i = 0; i < e.level; i++) add({ kind: 'coin', at: at + i * 0.12, lane: e.lane, x: e.x + i * 0.12 });
+        add({ kind: 'text', at, lane: e.lane, x: e.x, text: `+${e.amount}`, color: GOLD });
+        break;
+      }
+      case 'enemy-bite': add({ kind: 'bits', at, lane: e.lane, x: e.x + 0.25, seed, n: 3, of: 'gold', power: 0.6 }); break;
       case 'enemy-death':
         add({ kind: 'enemy-corpse', at, lane: e.lane, x: e.x, id: e.enemy, trampled: e.trampled });
-        add({ kind: 'bits', at, lane: e.lane, x: e.x, seed, n: 9, color: SHELL[e.enemy], power: 1.1 });
-        add({ kind: 'splat', at, lane: e.lane, x: e.x, color: '#7a9a1c', size: 0.9 });
+        burstApart(e.lane, e.x, SHELL[e.enemy], e.trampled ? 0 : 0.5);
         add({ kind: 'coin', at: at + 0.15, lane: e.lane, x: e.x });
         add({ kind: 'text', at, lane: e.lane, x: e.x, text: `+${e.bounty}`, color: GOLD });
         if (e.trampled) jolt(9, 0.3, 45);
@@ -86,7 +102,7 @@ export function BattleScreen({ mode, muted, onMute, onRestart, onQuit }: {
         break;
       case 'unit-death':
         add({ kind: 'unit-corpse', at, lane: e.lane, x: e.x, id: e.unit, level: e.level });
-        add({ kind: 'bits', at, lane: e.lane, x: e.x, seed, n: 8, color: '#8d7434', power: 1 });
+        burstApart(e.lane, e.x, 'gold', 0.5);
         jolt(4, 0.25);
         break;
       case 'merge': {
@@ -94,7 +110,7 @@ export function BattleScreen({ mode, muted, onMute, onRestart, onQuit }: {
         add({ kind: 'flyer', at, lane: e.from.lane, x: e.from.x, id: e.from.id, level: e.from.level, toLane: e.lane, toX: e.x });
         add({ kind: 'burst', at, lane: e.lane, x: e.x, art: 'merge-vortex', scale: 1.7 });
         add({ kind: 'ring', at: at + 0.15, lane: e.lane, x: e.x, color: GOLD, size: 2 });
-        add({ kind: 'bits', at: at + 0.12, lane: e.lane, x: e.x, seed, n: 14, color: GOLD, power: 1.2 });
+        add({ kind: 'bits', at: at + 0.12, lane: e.lane, x: e.x, seed, n: 14, of: 'gold', power: 1.2 });
         if (e.isNew) banner.current = { text: name, until: at + 2, low: e.lane < 3 };
         else add({ kind: 'text', at: at + 0.2, lane: e.lane, x: e.x, text: name.toUpperCase(), color: GOLD });
         jolt(e.isNew ? 7 : 4, 0.35, 60);
@@ -198,7 +214,6 @@ export function BattleScreen({ mode, muted, onMute, onRestart, onQuit }: {
       <View style={{ position: 'absolute', left: 0, top: 0, right: 0, bottom: 0, transform: [{ translateX: Math.sin(now * 95) * quake }, { translateY: Math.cos(now * 71) * quake * 0.7 }] }}>
         <Warm forms={battle.formsInReach(card)} />
         <Lawn ground={groundKey(battle.ground)} weather={weather} />
-        <Plinths spent={battle.guardians.map((g) => (g.state === 'ready' ? '0' : '1')).join('')} />
         <Tiles placing={card} taken={taken} onTile={onTile} />
         <View pointerEvents="none" style={{ position: 'absolute', left: 0, top: 0, right: 0, bottom: 0 }}>
           <Actors battle={battle} fx={fx.current} selected={picked} />

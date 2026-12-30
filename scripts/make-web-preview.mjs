@@ -8,7 +8,7 @@ const out = process.argv[2] ?? join(root, 'web-preview');
 rmSync(out, { recursive: true, force: true });
 mkdirSync(join(out, 'a'), { recursive: true });
 
-const UNUSED = /^(ui_(?!open|close|confirm)|reveal|status|rank|powerup_(?!auto|expire)|merge_(?!disc|succ)|login|clan|chat|summon|token|tier|streak|purchase|match|level|equip|diamond|boss|bomb|buff|debuff|armor|hit_(?!chitin|metal|toxic|electric|ice|spitter|web_|thorn|scorpwasp|venom|twin|ant_|rhino)|explosion|zombie|night|earthquake|guardian_merge|upgrade|nectar_(?!collect)|lane_alert|enemy_(buzz|spawn)|guardian_spent|countdown_go|card_ready|weather_thunder)/;
+const UNUSED = /^(ui_(?!open|close|confirm)|reveal|status|rank|powerup_(?!auto|expire)|merge_(?!disc|succ)|login|clan|chat|summon|token|tier|streak|purchase|match|level|equip|diamond|boss|bomb|buff|debuff|armor|hit_(?!chitin|metal|toxic|electric|ice|spitter|web_|thorn|scorpwasp|venom|twin|ant_|rhino)|explosion|zombie|night|earthquake|guardian_merge|upgrade|nectar_(?!collect|make)|lane_alert|enemy_(buzz|spawn)|guardian_spent|countdown_go|card_ready|weather_thunder)/;
 const js = join(dist, '_expo/static/js/web');
 let code = readFileSync(join(js, readdirSync(js).find((f) => f.endsWith('.js'))), 'utf8');
 const taken = new Map();

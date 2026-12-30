@@ -74,7 +74,9 @@ function facts(card: CardArt): { lines: string[]; stats: [string, string][] } {
   const recipe = RECIPES.find((r) => r[2] === id);
   if (recipe) lines.push(`Merge ${UNITS[recipe[0]].name} with ${UNITS[recipe[1]].name}.`);
   else if (card.stage > 1) lines.push(`Merge two ${formOf(id, card.stage - 1).name} bugs.`);
-  const stats: [string, string][] = [['Health', `${def.hp}`], ['Damage', `${Math.round(def.damage)}`], ['Attacks every', `${def.every} s`]];
+  const stats: [string, string][] = [['Health', `${def.hp}`], ...(def.makes
+    ? [['Nectar', `+${def.makes}`], ['Makes it every', `${def.every} s`]] as [string, string][]
+    : [['Damage', `${Math.round(def.damage)}`], ['Attacks every', `${def.every} s`]] as [string, string][])];
   if ((UNIT_ORDER as string[]).includes(id) && card.stage === 1) stats.unshift(['Cost', `${UNITS[id as UnitId].cost} Nectar`]);
   return { lines, stats };
 }

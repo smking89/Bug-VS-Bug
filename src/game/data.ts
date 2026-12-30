@@ -7,7 +7,7 @@ export const COLS = 9;
 export const CAMPAIGN_WAVES = 12;
 
 export type UnitId =
-  | 'rhino-beetle' | 'spitter' | 'ant-swarm' | 'web-weaver' | 'glow-scorpion' | 'thorn-cannon';
+  | 'nectar-firefly' | 'rhino-beetle' | 'spitter' | 'ant-swarm' | 'web-weaver' | 'glow-scorpion' | 'thorn-cannon';
 export type HybridId =
   | 'scorpwasp' | 'voltwasp' | 'crystal-scorpion' | 'spider-commander' | 'steel-centistag'
   | 'magmafrost-beetle' | 'dragon-emperor' | 'venom-tanker' | 'twin-bombard';
@@ -34,10 +34,18 @@ export interface BugDef {
   windup?: number;
   /** Share of full health healed per second. */
   regen?: number;
+  /** Nectar it makes each time, instead of attacking. */
+  makes?: number;
+  /** Share of full health per second it heals bugs on the tiles around it. */
+  mends?: number;
 }
 export interface UnitDef extends BugDef { cost: number; recharge: number }
 
 export const UNITS: Record<UnitId, UnitDef> = {
+  'nectar-firefly': {
+    name: 'Nectar Firefly', types: ['grassland'], role: 'Nectar maker', blurb: 'Makes Nectar while the battle runs. Keep it safe at the back.',
+    cost: 50, recharge: 7, hp: 280, damage: 0, every: 7, range: 0, makes: 25, windup: 0.208,
+  },
   'rhino-beetle': {
     name: 'Rhino Beetle', types: ['metal'], role: 'Tank', blurb: 'Heavy armor. Blocks the lane and takes the hit.',
     cost: 50, recharge: 14, hp: 1900, damage: 18, every: 1.8, range: 0.9,
@@ -125,7 +133,12 @@ export const RECIPES: [UnitId, UnitId, HybridId][] = [
 export const LEVEL_POWER = [0, 1, 2.3, 5.2];
 export const maxStage = (id: BugId) => (isHybrid(id) ? 2 : 3);
 
-export const EVOLUTIONS: Record<UnitId, { names: [string, string]; ability: string; gains: Partial<BugDef> }> = {
+export const EVOLUTIONS: Record<UnitId, { names: [string, string]; ability: string; gains: Partial<BugDef>; second?: Partial<BugDef> }> = {
+  // Each stage makes more at a time, and the lower ones work faster. Two merged always earn a little more than two apart.
+  'nectar-firefly': {
+    names: ['Honey Lantern', 'Queen of Light'], ability: 'A flood of Nectar, and it heals the bugs around it.',
+    second: { makes: 65, every: 9 }, gains: { makes: 160, every: 11, mends: 0.03 },
+  },
   'rhino-beetle': { names: ['Horned Juggernaut', 'Titan Rhino'], ability: 'Heals its own armor over time.', gains: { regen: 0.025 } },
   spitter: { names: ['Flamejet Wasp', 'Inferno Hornet'], ability: 'Stingers explode on impact.', gains: { splash: 0.8 } },
   'ant-swarm': { names: ['Ant Warband', 'Ant Empire'], ability: 'Long spears reach two tiles.', gains: { range: 2.2 } },
@@ -148,7 +161,7 @@ export function formOf(id: BugId, stage: number): BugDef {
     if (isHybrid(id)) return { ...grown, name: `Elder ${base.name}` };
     const evo = EVOLUTIONS[id];
     grown.name = evo.names[stage - 2];
-    return stage === 3 ? { ...grown, blurb: evo.ability, ...evo.gains } : grown;
+    return stage === 3 ? { ...grown, blurb: evo.ability, ...evo.gains } : { ...grown, ...evo.second };
   })());
 }
 

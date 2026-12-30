@@ -42,7 +42,13 @@ export function StripView({ strip, clock, size, once, tint }: { strip: Strip; cl
  * shows the still image and the caller supplies the motion. `clock` is seconds since the pose
  * began. `flash` lights the whole bug white for the instant it is hit.
  */
-export function Sprite({ art, pose, clock, size, once, flash }: { art: Art; pose: Pose; clock: number; size: number; once?: boolean; flash?: boolean }) {
+export function Sprite({ art, pose, clock, size, once, flash, glow, glowSize = 1.06, wash }: {
+  art: Art; pose: Pose; clock: number; size: number; once?: boolean; flash?: boolean;
+  /** Color of a light around the bug's outline. */
+  glow?: string; glowSize?: number;
+  /** Color laid over a bug that is poisoned or slowed. */
+  wash?: string;
+}) {
   const strip = art[pose];
   const still = pose === 'charge' && art.running ? art.running : art.still;
   // Frames with extra room around the bug are drawn larger, with the feet kept on the ground line.
@@ -50,8 +56,15 @@ export function Sprite({ art, pose, clock, size, once, flash }: { art: Art; pose
   const draw = (tint?: string) => strip && ready.has(strip.sheet)
     ? <View style={{ width: size, height: size }}><View style={{ position: 'absolute', left: (size - d) / 2, top: (size - d) * GROUND }}><StripView strip={strip} clock={clock} size={d} once={once} tint={tint} /></View></View>
     : <Image source={still} style={{ width: size, height: size, tintColor: tint }} resizeMode="contain" fadeDuration={0} />;
-  if (!flash) return draw();
-  return <View>{draw()}<View style={{ position: 'absolute', left: 0, top: 0, opacity: 0.75 }}>{draw('#fff')}</View></View>;
+  const over = flash ? '#fff' : wash;
+  if (!over && !glow) return draw();
+  return (
+    <View>
+      {glow ? <View style={{ position: 'absolute', left: 0, top: 0, opacity: 0.9, transform: [{ scale: glowSize }] }}>{draw(glow)}</View> : null}
+      {draw()}
+      {over ? <View style={{ position: 'absolute', left: 0, top: 0, opacity: flash ? 0.75 : 0.32 }}>{draw(over)}</View> : null}
+    </View>
+  );
 }
 
 /** When the clip should start so its hit frame meets a strike landing `windup` seconds in. */

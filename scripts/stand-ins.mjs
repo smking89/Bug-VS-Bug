@@ -39,3 +39,35 @@ export async function blades(color, out) {
 export async function gust(out) {
   await sharp(Buffer.from('<svg xmlns="http://www.w3.org/2000/svg" width="256" height="64"><defs><linearGradient id="g"><stop offset="0" stop-color="#fff" stop-opacity="0"/><stop offset=".6" stop-color="#fff" stop-opacity=".5"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient></defs><rect width="256" height="64" fill="url(#g)"/></svg>')).png().toFile(out);
 }
+
+/** Cuts a picture of scattered pieces into a sheet of single pieces (4 across, 2 down) that can fly apart. */
+export async function debris(from, out) {
+  const { data, info } = await sharp(from).resize(512, 512, { fit: 'inside' }).ensureAlpha().raw().toBuffer({ resolveWithObject: true });
+  const { width: w, height: h } = info;
+  const seen = new Int32Array(w * h);
+  const found = [];
+  for (let start = 0; start < w * h; start++) {
+    if (seen[start] || data[start * 4 + 3] < 60) continue;
+    const id = found.length + 1, stack = [start];
+    const box = { id, n: 0, x0: w, y0: h, x1: 0, y1: 0 };
+    seen[start] = id;
+    while (stack.length) {
+      const p = stack.pop(), x = p % w, y = (p / w) | 0;
+      box.n++; box.x0 = Math.min(box.x0, x); box.x1 = Math.max(box.x1, x); box.y0 = Math.min(box.y0, y); box.y1 = Math.max(box.y1, y);
+      for (const q of [x && p - 1, x < w - 1 && p + 1, y && p - w, y < h - 1 && p + w]) if (q && !seen[q] && data[q * 4 + 3] >= 60) { seen[q] = id; stack.push(q); }
+    }
+    found.push(box);
+  }
+  const best = found.sort((a, b) => b.n - a.n).slice(0, 8);
+  const cells = await Promise.all(Array.from({ length: 8 }, async (_, i) => {
+    const b = best[i % best.length], bw = b.x1 - b.x0 + 1, bh = b.y1 - b.y0 + 1;
+    const px = Buffer.alloc(bw * bh * 4);
+    for (let y = 0; y < bh; y++) for (let x = 0; x < bw; x++) {
+      const p = (b.y0 + y) * w + b.x0 + x;
+      if (seen[p] === b.id) data.copy(px, (y * bw + x) * 4, p * 4, p * 4 + 4);
+    }
+    const input = await sharp(px, { raw: { width: bw, height: bh, channels: 4 } }).resize(88, 88, { fit: 'contain', background: '#0000' }).png().toBuffer();
+    return { input, left: (i % 4) * 96 + 4, top: (i >> 2) * 96 + 4 };
+  }));
+  await sharp({ create: { width: 384, height: 192, channels: 4, background: '#0000' } }).composite(cells).png().toFile(out);
+}

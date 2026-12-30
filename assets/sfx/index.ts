@@ -91,6 +91,13 @@ export const sfx = {
   powerup_mutiny: { source: require('./powerup_mutiny.mp3'), volume: 0.7, loop: false }, // Enemies turn on each other
   powerup_earned: { source: require('./powerup_earned.mp3'), volume: 0.6, loop: false }, // Earn a power-up
   powerup_merge: { source: require('./powerup_merge.mp3'), volume: 0.7, loop: false }, // Two power-ups fuse into a higher tier
+  nectar_make: { source: require('./nectar_make.mp3'), volume: 0.32, loop: false }, // Nectar Firefly makes a drop of Nectar
+  nectar_make_2: { source: require('./nectar_make_2.mp3'), volume: 0.32, loop: false }, // Nectar Firefly makes a drop of Nectar, version 2
+  nectar_make_3: { source: require('./nectar_make_3.mp3'), volume: 0.32, loop: false }, // Nectar Firefly makes a drop of Nectar, version 3
+  powerup_nectar_rush: { source: require('./powerup_nectar_rush.mp3'), volume: 0.7, loop: false }, // Nectar rush: a rich pour of Nectar
+  bug_burst: { source: require('./bug_burst.mp3'), volume: 0.6, loop: false }, // A defeated bug bursts
+  bug_burst_2: { source: require('./bug_burst_2.mp3'), volume: 0.6, loop: false }, // A defeated bug bursts, version 2
+  bug_burst_3: { source: require('./bug_burst_3.mp3'), volume: 0.6, loop: false }, // A defeated bug bursts, version 3
   attack_glow_scorpion: { source: require('./attack_glow_scorpion.mp3'), volume: 0.7, loop: false }, // Glow Scorpion whips its tail and fires venom
   attack_glow_scorpion_2: { source: require('./attack_glow_scorpion_2.mp3'), volume: 0.7, loop: false }, // Glow Scorpion whips its tail and fires venom, version 2
   attack_glow_scorpion_3: { source: require('./attack_glow_scorpion_3.mp3'), volume: 0.7, loop: false }, // Glow Scorpion whips its tail and fires venom, version 3

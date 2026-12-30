@@ -5,6 +5,22 @@ import type { Habitat, Weather } from './game/types';
 
 /** One entry per evolution stage that has been painted. */
 export const BUG_ART: Record<BugId, Art[]> = {
+  'nectar-firefly': [{
+    still: require('../assets/art/units/nectar-firefly.png'),
+    idle: { sheet: require('../assets/art/units/nectar-firefly_idle.png'), frames: 16, fps: 12, cols: 6 },
+    attack: { sheet: require('../assets/art/units/nectar-firefly_attack.png'), frames: 16, fps: 24, cols: 6, hit: 5, muzzle: [0.713,0.768] },
+    death: { sheet: require('../assets/art/units/nectar-firefly_death.png'), frames: 18, fps: 20, cols: 6 },
+  }, {
+    still: require('../assets/art/units/nectar-firefly-2.png'),
+    idle: { sheet: require('../assets/art/units/nectar-firefly-2_idle.png'), frames: 16, fps: 12, cols: 6, scale: 0.937 },
+    attack: { sheet: require('../assets/art/units/nectar-firefly-2_attack.png'), frames: 16, fps: 24, cols: 6, hit: 5, muzzle: [0.788,0.736], scale: 0.937 },
+    death: { sheet: require('../assets/art/units/nectar-firefly-2_death.png'), frames: 18, fps: 20, cols: 6, scale: 0.937 },
+  }, {
+    still: require('../assets/art/units/nectar-firefly-3.png'),
+    idle: { sheet: require('../assets/art/units/nectar-firefly-3_idle.png'), frames: 16, fps: 12, cols: 6, scale: 0.865 },
+    attack: { sheet: require('../assets/art/units/nectar-firefly-3_attack.png'), frames: 16, fps: 24, cols: 6, hit: 5, muzzle: [0.782,0.7], scale: 0.865 },
+    death: { sheet: require('../assets/art/units/nectar-firefly-3_death.png'), frames: 18, fps: 20, cols: 6, scale: 0.865 },
+  }],
   'rhino-beetle': [{
     still: require('../assets/art/units/rhino-beetle.png'),
     idle: { sheet: require('../assets/art/units/rhino-beetle_idle.png'), frames: 16, fps: 12, cols: 6 },
@@ -233,32 +249,32 @@ export const GUARDIAN_ART: Record<GuardianId, Art> = {
   'gold': {
     still: require('../assets/art/guardians/gold.png'),
     running: require('../assets/art/guardians/gold-charging.png'),
-    idle: { sheet: require('../assets/art/guardians/gold_idle.png'), frames: 8, fps: 8, cols: 8 },
-    charge: { sheet: require('../assets/art/guardians/gold_charge.png'), frames: 8, fps: 16, cols: 8 },
+    idle: { sheet: require('../assets/art/guardians/gold_idle.png'), frames: 8, fps: 8 },
+    charge: { sheet: require('../assets/art/guardians/gold_charge.png'), frames: 8, fps: 16 },
   },
   'frost': {
     still: require('../assets/art/guardians/frost.png'),
     running: require('../assets/art/guardians/frost-charging.png'),
-    idle: { sheet: require('../assets/art/guardians/frost_idle.png'), frames: 8, fps: 8, cols: 8 },
-    charge: { sheet: require('../assets/art/guardians/frost_charge.png'), frames: 8, fps: 16, cols: 8 },
+    idle: { sheet: require('../assets/art/guardians/frost_idle.png'), frames: 8, fps: 8 },
+    charge: { sheet: require('../assets/art/guardians/frost_charge.png'), frames: 8, fps: 16 },
   },
   'moss': {
     still: require('../assets/art/guardians/moss.png'),
     running: require('../assets/art/guardians/moss-charging.png'),
-    idle: { sheet: require('../assets/art/guardians/moss_idle.png'), frames: 8, fps: 8, cols: 8 },
-    charge: { sheet: require('../assets/art/guardians/moss_charge.png'), frames: 8, fps: 16, cols: 8 },
+    idle: { sheet: require('../assets/art/guardians/moss_idle.png'), frames: 8, fps: 8 },
+    charge: { sheet: require('../assets/art/guardians/moss_charge.png'), frames: 8, fps: 16 },
   },
   'violet': {
     still: require('../assets/art/guardians/violet.png'),
     running: require('../assets/art/guardians/violet-charging.png'),
-    idle: { sheet: require('../assets/art/guardians/violet_idle.png'), frames: 8, fps: 8, cols: 8 },
-    charge: { sheet: require('../assets/art/guardians/violet_charge.png'), frames: 8, fps: 16, cols: 8 },
+    idle: { sheet: require('../assets/art/guardians/violet_idle.png'), frames: 8, fps: 8 },
+    charge: { sheet: require('../assets/art/guardians/violet_charge.png'), frames: 8, fps: 16 },
   },
   'magma': {
     still: require('../assets/art/guardians/magma.png'),
     running: require('../assets/art/guardians/magma-charging.png'),
-    idle: { sheet: require('../assets/art/guardians/magma_idle.png'), frames: 8, fps: 8, cols: 8 },
-    charge: { sheet: require('../assets/art/guardians/magma_charge.png'), frames: 8, fps: 16, cols: 8 },
+    idle: { sheet: require('../assets/art/guardians/magma_idle.png'), frames: 8, fps: 8 },
+    charge: { sheet: require('../assets/art/guardians/magma_charge.png'), frames: 8, fps: 16 },
   },
 };
 export const SHOT_ART: Record<ShotId, number> = {
@@ -311,6 +327,13 @@ export const BLADES = {
   blue: require('../assets/art/fx/grass-blades-blue.png'),
   red: require('../assets/art/fx/grass-blades-red.png'),
 };
+/** Single pieces that fly off bugs, eight to a sheet. */
+export const DEBRIS = {
+  gold: { sheet: require('../assets/art/fx/debris-gold.png'), frames: 8, fps: 1, cols: 4 },
+  red: { sheet: require('../assets/art/fx/debris-red.png'), frames: 8, fps: 1, cols: 4 },
+  slime: { sheet: require('../assets/art/fx/debris-slime.png'), frames: 8, fps: 1, cols: 4 },
+};
+export const POPS = { flash: require('../assets/art/fx/hit-flash.png'), slime: require('../assets/art/fx/slime.png') };
 export const GUST = require('../assets/art/fx/gust.png');
 export interface CardArt { id: string; kind: 'bug' | 'hybrid' | 'guardian'; name: string; rarity: 'N' | 'R' | 'SR' | 'SSR' | 'UR'; types: Habitat[]; stage: number; image: number }
 export const CARDS: CardArt[] = [
@@ -325,6 +348,8 @@ export const CARDS: CardArt[] = [
   { id: 'digger-cricket', kind: 'bug', name: "Digger Cricket", rarity: 'N', types: ["earth","grassland"], stage: 1, image: require('../assets/art/cards/bugs/digger-cricket.webp') },
   { id: 'nectar-firefly', kind: 'bug', name: "Nectar Firefly", rarity: 'N', types: ["grassland"], stage: 1, image: require('../assets/art/cards/bugs/nectar-firefly.webp') },
   { id: 'boulder-dung', kind: 'bug', name: "Boulder Dung", rarity: 'N', types: ["earth"], stage: 1, image: require('../assets/art/cards/bugs/boulder-dung.webp') },
+  { id: 'nectar-firefly', kind: 'bug', name: "Honey Lantern", rarity: 'N', types: ["grassland"], stage: 2, image: require('../assets/art/cards/bugs/nectar-firefly-2.webp') },
+  { id: 'nectar-firefly', kind: 'bug', name: "Queen of Light", rarity: 'N', types: ["grassland"], stage: 3, image: require('../assets/art/cards/bugs/nectar-firefly-3.webp') },
   { id: 'rhino-beetle', kind: 'bug', name: "Rhino Beetle", rarity: 'R', types: ["metal"], stage: 1, image: require('../assets/art/cards/bugs/rhino-beetle.webp') },
   { id: 'rhino-beetle', kind: 'bug', name: "Horned Juggernaut", rarity: 'R', types: ["metal"], stage: 2, image: require('../assets/art/cards/bugs/rhino-beetle-2.webp') },
   { id: 'rhino-beetle', kind: 'bug', name: "Titan Rhino", rarity: 'R', types: ["metal"], stage: 3, image: require('../assets/art/cards/bugs/rhino-beetle-3.webp') },

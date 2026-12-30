@@ -39,6 +39,7 @@ export type GameEvent =
   | { type: 'enemy-death'; enemy: EnemyId; lane: number; x: number; bounty: number; trampled: boolean }
   | { type: 'unit-death'; unit: BugId; level: number; lane: number; x: number }
   | { type: 'nectar' }
+  | { type: 'nectar-made'; unit: BugId; level: number; lane: number; x: number; amount: number }
   | { type: 'wave-start'; wave: number; final: boolean }
   | { type: 'wave-clear'; wave: number }
   | { type: 'guardian'; lane: number }
@@ -122,7 +123,7 @@ export class Battle {
     this.readyAt[id] = this.time + def.recharge;
     this.units.push({
       key: this.nextKey++, id, level: 1, lane, col, x: col + 0.5, spent: def.cost, hp: def.hp, maxHp: def.hp,
-      cooldown: 0.5, bornAt: this.time, attackAt: -9, hitAt: -9, strikeAt: null,
+      cooldown: def.makes ? def.every / 2 : 0.5, bornAt: this.time, attackAt: -9, hitAt: -9, strikeAt: null,
     });
     this.events.push({ type: 'place', unit: id, lane, x: col + 0.5 });
     return 'ok';
@@ -172,12 +173,13 @@ export class Battle {
     if (!from || !into || !result) return false;
     const health = Math.max(from.hp / from.maxHp, into.hp / into.maxHp);
     const maxHp = formOf(result.id, result.level).hp;
+    const makes = formOf(result.id, result.level).makes;
     const isNew = isHybrid(result.id) && !this.discovered.includes(result.id);
     if (isNew) this.discovered.push(result.id);
     this.units = this.units.filter((u) => u !== from);
     Object.assign(into, {
       ...result, key: this.nextKey++, spent: from.spent + into.spent, maxHp, hp: Math.ceil(maxHp * health),
-      cooldown: 0.4, bornAt: this.time, attackAt: -9, hitAt: -9, strikeAt: null,
+      cooldown: makes ? Math.min(from.cooldown, into.cooldown) : 0.4, bornAt: this.time, attackAt: -9, hitAt: -9, strikeAt: null,
     });
     this.events.push({ type: 'merge', ...{ result: result.id, level: result.level }, lane: into.lane, x: into.x, isNew, from: { id: from.id, level: from.level, lane: from.lane, x: from.x } });
     return true;
@@ -271,6 +273,10 @@ export class Battle {
     for (const u of this.units) {
       const def = formOf(u.id, u.level);
       if (def.regen) u.hp = Math.min(u.maxHp, u.hp + u.maxHp * def.regen * dt);
+      if (def.mends) for (const v of this.units) {
+        if (v !== u && Math.abs(v.lane - u.lane) <= 1 && Math.abs(v.col - u.col) <= 1) v.hp = Math.min(v.maxHp, v.hp + v.maxHp * def.mends * dt);
+      }
+      if (def.makes) { this.stepMaker(u, def, dt); continue; }
       u.cooldown -= dt;
       if (u.strikeAt === null && u.cooldown > 0) continue;
       if (u.strikeAt !== null && this.time < u.strikeAt) continue;
@@ -293,6 +299,22 @@ export class Battle {
       } else {
         for (const e of targets) this.strike(e, u.id, def, boost);
       }
+    }
+  }
+
+  /** Nectar makers work once the first wave has started, like the Nectar that comes by itself. */
+  private stepMaker(u: Unit, def: BugDef, dt: number) {
+    if (this.wave === 0) return;
+    u.cooldown -= dt;
+    if (u.strikeAt !== null && this.time >= u.strikeAt) {
+      u.strikeAt = null;
+      this.nectar = Math.min(NECTAR.max, this.nectar + def.makes!);
+      this.events.push({ type: 'nectar-made', unit: u.id, level: u.level, lane: u.lane, x: u.x, amount: def.makes! });
+    } else if (u.strikeAt === null && u.cooldown <= 0) {
+      u.cooldown = def.every;
+      u.attackAt = this.time;
+      u.strikeAt = this.time + windupOf(def);
+      this.events.push({ type: 'attack', unit: u.id });
     }
   }
 

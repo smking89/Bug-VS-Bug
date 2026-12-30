@@ -101,6 +101,7 @@ export function warmSfx(name: string) {
 }
 
 const ATTACK: Partial<Record<BugId, string>> = {
+  'nectar-firefly': 'nectar_make',
   'spider-commander': 'attack_ant_swarm',
   'steel-centistag': 'attack_slash', 'magmafrost-beetle': 'attack_rhino_beetle', 'dragon-emperor': 'attack_rhino_beetle',
 };
@@ -109,7 +110,7 @@ const IMPACT: Partial<Record<BugId, string>> = { 'glow-scorpion': 'hit_toxic', v
 const own = (id: BugId, what: string) => `${id.replaceAll('-', '_')}_${what}`;
 export const attackSound = (id: BugId) => ATTACK[id] ?? `attack_${id.replaceAll('-', '_')}`;
 /** These recordings include the wind-up, so they start with the attack. The rest start as the strike lands. */
-const WITH_WINDUP = ['attack_glow_scorpion'];
+const WITH_WINDUP = ['attack_glow_scorpion', 'nectar_make'];
 
 /** Which sounds each battle event makes. */
 export function soundFor(e: GameEvent): string[] {

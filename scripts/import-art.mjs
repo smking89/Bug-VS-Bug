@@ -5,14 +5,14 @@
 import { copyFileSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { basename, dirname, join } from 'node:path';
 import sharp from 'sharp';
-import { blades, gust, plainLawn } from './stand-ins.mjs';
+import { blades, debris, gust, plainLawn } from './stand-ins.mjs';
 
 const src = process.argv[2];
 if (!src) throw new Error('Give the path of the art folder');
 const root = join(import.meta.dirname, '..');
 const dest = join(root, 'assets/art');
 
-const UNITS = ['rhino-beetle', 'spitter', 'ant-swarm', 'web-weaver', 'glow-scorpion', 'thorn-cannon'];
+const UNITS = ['nectar-firefly', 'rhino-beetle', 'spitter', 'ant-swarm', 'web-weaver', 'glow-scorpion', 'thorn-cannon'];
 const HYBRIDS = ['scorpwasp', 'voltwasp', 'crystal-scorpion', 'spider-commander', 'steel-centistag', 'magmafrost-beetle', 'dragon-emperor', 'venom-tanker', 'twin-bombard'];
 const ENEMIES = ['fly', 'crimson-hornet', 'stag-beetle', 'shield-termite', 'black-widow', 'armored-rhino'];
 const TYPES = ['grassland', 'desert', 'snow', 'forest', 'swamp', 'volcanic', 'water', 'electric', 'earth', 'metal', 'toxic', 'wind'];
@@ -173,6 +173,14 @@ ${await table(['green', 'blue', 'red'], async (k) => {
   return `  ${k}: require('../assets/art/${f}'),`;
 })}
 };
+/** Single pieces that fly off bugs, eight to a sheet. */
+export const DEBRIS = {
+${await table(Object.entries({ gold: 'chitin-shards', red: 'crimson-shards', slime: 'slime' }), async ([k, f]) => {
+  await debris(join(src, `fx/${f}.png`), join(dest, `fx/debris-${k}.png`));
+  return `  ${k}: { sheet: require('../assets/art/fx/debris-${k}.png'), frames: 8, fps: 1, cols: 4 },`;
+})}
+};
+export const POPS = { flash: ${await take('fx/hit-flash.png', { width: 320 })}, slime: ${await take('fx/slime.png', { width: 320 })} };
 export const GUST = ${await (async () => { await gust(join(dest, 'fx/gust.png')); return "require('../assets/art/fx/gust.png')"; })()};
 export interface CardArt { id: string; kind: 'bug' | 'hybrid' | 'guardian'; name: string; rarity: 'N' | 'R' | 'SR' | 'SSR' | 'UR'; types: Habitat[]; stage: number; image: number }
 export const CARDS: CardArt[] = [
