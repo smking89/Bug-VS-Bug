@@ -3,12 +3,13 @@ import { memo, useCallback, useMemo, useState } from 'react';
 import { FlatList, Image, Pressable, View } from 'react-native';
 import { type CardArt, CARDS, SKIN } from '../art';
 import { playSfx } from '../audio/sfx';
-import { BUGS, type BugId, formOf, GUARDIANS, RECIPES, UNITS, UNIT_ORDER, type UnitId } from '../game/data';
+import { BUGS, type BugId, formOf, type GuardianId, GUARDIANS, RECIPES, UNITS, UNIT_ORDER, type UnitId } from '../game/data';
 import { Button, GOLD, SHAPE, Skin, STEEL, T } from './kit';
 import { CARD_RATIO, GridLight, LivingCard } from './LivingCard';
 import { useStage } from './stage';
 
-const TABS = [['bug', 'Bugs'], ['hybrid', 'Hybrids'], ['guardian', 'Guardians']] as const;
+const RANK = ['UR', 'SSR', 'SR', 'R', 'N'];
+const TABS = [['bug', 'Bugs'], ['hybrid', 'Hybrids'], ['guardian', 'Guardians'], ['UR', 'UR']] as const;
 const RATIO = CARD_RATIO;
 const key = (c: CardArt) => `${c.kind}-${c.id}-${c.stage}`;
 const CardImage = ({ card, w }: { card: CardArt; w: number }) => (
@@ -17,9 +18,9 @@ const CardImage = ({ card, w }: { card: CardArt; w: number }) => (
 
 export function CardsScreen({ onBack }: { onBack: () => void }) {
   const { u, w, h } = useStage();
-  const [kind, setKind] = useState<CardArt['kind']>('bug');
+  const [kind, setKind] = useState<CardArt['kind'] | 'UR'>('bug');
   const [open, setOpen] = useState<CardArt | null>(null);
-  const shown = useMemo(() => CARDS.filter((c) => c.kind === kind), [kind]);
+  const shown = useMemo(() => CARDS.filter((c) => (kind === 'UR' ? c.rarity === 'UR' : c.kind === kind)).sort((a, b) => RANK.indexOf(a.rarity) - RANK.indexOf(b.rarity)), [kind]);
   const cols = Math.floor((w - 40) / 200);
   const cardW = (w - 40) / cols;
   const pick = useCallback((c: CardArt) => { playSfx('card_select'); setOpen(c); }, []);
@@ -29,9 +30,9 @@ export function CardsScreen({ onBack }: { onBack: () => void }) {
       <View style={{ position: 'absolute', left: -600 * u, right: -600 * u, top: -200 * u, bottom: -200 * u, backgroundColor: '#050604b8' }} />
       <View style={{ height: 96 * u, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 12 * u }}>
         <Button label="Back" onPress={onBack} w={200} size={27} art={SKIN['btn-wide-red']} />
-        <View style={{ flexDirection: 'row' }}>
+        <View style={{ flexDirection: 'row', alignItems: 'center' }}>
           {TABS.map(([id, label]) => (
-            <Button key={id} label={label} onPress={() => { playSfx('ui_confirm'); setKind(id); }} w={230} size={27} art={SKIN[kind === id ? 'btn-wide-green' : 'btn-wide-blue']} style={{ opacity: kind === id ? 1 : 0.75 }} />
+            <Button key={id} label={label} onPress={() => { playSfx('ui_confirm'); setKind(id); }} w={id === 'UR' ? 150 : 206} size={25} art={SKIN[kind === id ? 'btn-wide-green' : 'btn-wide-blue']} style={{ opacity: kind === id ? 1 : 0.75 }} />
           ))}
         </View>
         <View style={{ width: 200 * u, alignItems: 'flex-end' }}><T size={30} color={GOLD} shade>{`${shown.length} CARDS`}</T></View>
@@ -67,9 +68,7 @@ const Cell = memo(function Cell({ card, w, onPress }: { card: CardArt; w: number
 /** What a card means in the battle today. Many characters are painted before they are playable. */
 function facts(card: CardArt): { lines: string[]; stats: [string, string][] } {
   if (card.kind === 'guardian') {
-    return (GUARDIANS as string[]).includes(card.id)
-      ? { lines: ['Guards one lane. When an enemy gets past every bug, it charges once and tramples the whole lane.'], stats: [] }
-      : { lines: ['An Apex Guardian. Not in the battle yet.'], stats: [] };
+    return { lines: ['Guards one lane. When an enemy gets past every bug, it charges and tramples the lane.', GUARDIANS[card.id as GuardianId].blurb], stats: [] };
   }
   if (!(card.id in BUGS)) return { lines: ['Not in the battle yet.'], stats: [] };
   const id = card.id as BugId;

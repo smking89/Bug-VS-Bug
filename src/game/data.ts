@@ -13,10 +13,11 @@ export type UnitId =
   | 'steel-stag' | 'magma-beetle' | 'blade-mantis';
 export type HybridId =
   | 'scorpwasp' | 'voltwasp' | 'crystal-scorpion' | 'spider-commander' | 'steel-centistag'
-  | 'magmafrost-beetle' | 'dragon-emperor' | 'venom-tanker' | 'twin-bombard';
+  | 'magmafrost-beetle' | 'dragon-emperor' | 'venom-tanker' | 'twin-bombard' | 'rhinomantis' | 'radiant-moth' | 'celestial-empress';
 export type BugId = UnitId | HybridId;
-export type EnemyId = 'fly' | 'crimson-hornet' | 'stag-beetle' | 'shield-termite' | 'black-widow' | 'armored-rhino';
-export type GuardianId = 'gold' | 'frost' | 'moss' | 'violet' | 'magma';
+export type EnemyId = 'fly' | 'crimson-hornet' | 'stag-beetle' | 'shield-termite' | 'black-widow' | 'armored-rhino'
+  | 'spring-flea' | 'spike-locust' | 'tin-roach' | 'blood-tick' | 'boss-hornet-queen' | 'boss-tyrant';
+export type GuardianId = 'gold' | 'frost' | 'moss' | 'violet' | 'magma' | 'steel' | 'gale' | 'tide' | 'venom' | 'dune' | 'crimson' | 'glacier' | 'storm' | 'diamond';
 export type ShotId = 'spit' | 'web' | 'venom' | 'thorn' | 'ice' | 'lightning';
 
 export interface BugDef {
@@ -190,6 +191,18 @@ export const HYBRIDS: Record<HybridId, BugDef> = {
     name: 'Twin Bombard', types: ['metal', 'volcanic'], role: 'Hybrid artillery', blurb: 'Armored cannons with a wide blast.',
     hp: 2300, damage: 110, every: 1.9, range: 20, shot: 'thorn', splash: 1.4,
   },
+  rhinomantis: {
+    name: 'Rhinomantis', types: ['metal', 'forest'], role: 'Hybrid brawler', blurb: 'Horn and scythes. Huge cuts to everything close, and they shove.',
+    hp: 2600, damage: 130, every: 0.9, range: 1.5, push: 0.08,
+  },
+  'radiant-moth': {
+    name: 'Radiant Moth', types: ['wind', 'electric'], role: 'Hybrid support', blurb: 'Blinding light that slows whole groups, and it heals the bugs around it.',
+    hp: 900, damage: 48, every: 1.5, range: 20, shot: 'lightning', splash: 1.2, slow: { factor: 0.5, seconds: 2 }, mends: 0.02,
+  },
+  'celestial-empress': {
+    name: 'Celestial Empress', types: ['electric', 'snow'], role: 'Hybrid legend', blurb: 'Falling stars that freeze and burst across the lane.',
+    hp: 1100, damage: 95, every: 1.3, range: 20, shot: 'ice', splash: 1.5, slow: { factor: 0.35, seconds: 2 },
+  },
 };
 export const BUGS: Record<BugId, BugDef> = { ...UNITS, ...HYBRIDS };
 export const isHybrid = (id: BugId): id is HybridId => id in HYBRIDS;
@@ -204,6 +217,9 @@ export const RECIPES: [UnitId, UnitId, HybridId][] = [
   ['rhino-beetle', 'glow-scorpion', 'dragon-emperor'],
   ['thorn-cannon', 'glow-scorpion', 'venom-tanker'],
   ['thorn-cannon', 'rhino-beetle', 'twin-bombard'],
+  ['rhino-beetle', 'blade-mantis', 'rhinomantis'],
+  ['frost-moth', 'nectar-firefly', 'radiant-moth'],
+  ['frost-moth', 'volt-dragonfly', 'celestial-empress'],
 ];
 
 /** Two of the same bug at the same stage evolve. Shop bugs have three stages, hybrids two. */
@@ -279,7 +295,14 @@ export const AUTO_MERGE_EVERY = 0.7;
 export interface EnemyDef {
   name: string; types: Habitat[]; hp: number; speed: number; bite: number; every: number;
   bounty: number; cost: number; fromWave: number; metal: boolean;
+  /** Hops over the first bug in its way. */
+  hops?: boolean;
+  /** Share of its bite it gets back as health. */
+  drains?: number;
+  /** Bosses come alone, at the end of a wave, and call others of this kind to them. */
+  calls?: { id: EnemyId; every: number; many: number };
 }
+export const isBoss = (id: EnemyId) => !!ENEMIES[id].calls;
 export const ENEMIES: Record<EnemyId, EnemyDef> = {
   fly: { name: 'Fly', types: ['swamp'], hp: 130, speed: 0.4, bite: 40, every: 0.8, bounty: 5, cost: 1, fromWave: 1, metal: false },
   'crimson-hornet': { name: 'Crimson Hornet', types: ['volcanic'], hp: 200, speed: 0.55, bite: 45, every: 0.7, bounty: 8, cost: 2, fromWave: 3, metal: false },
@@ -287,10 +310,39 @@ export const ENEMIES: Record<EnemyId, EnemyDef> = {
   'black-widow': { name: 'Black Widow', types: ['toxic'], hp: 480, speed: 0.32, bite: 90, every: 1, bounty: 14, cost: 4, fromWave: 5, metal: false },
   'shield-termite': { name: 'Shield Termite', types: ['earth'], hp: 760, speed: 0.22, bite: 60, every: 1, bounty: 16, cost: 5, fromWave: 4, metal: true },
   'armored-rhino': { name: 'Armored Rhino', types: ['metal'], hp: 1150, speed: 0.18, bite: 130, every: 1.3, bounty: 25, cost: 7, fromWave: 6, metal: true },
+  'spring-flea': { name: 'Spring Flea', types: ['swamp', 'earth'], hp: 190, speed: 0.42, bite: 50, every: 0.8, bounty: 10, cost: 3, fromWave: 5, metal: false, hops: true },
+  'spike-locust': { name: 'Spike Locust', types: ['desert'], hp: 300, speed: 0.56, bite: 55, every: 0.7, bounty: 14, cost: 5, fromWave: 7, metal: false },
+  'tin-roach': { name: 'Tin Roach', types: ['metal', 'swamp'], hp: 540, speed: 0.32, bite: 65, every: 0.9, bounty: 16, cost: 5, fromWave: 6, metal: true },
+  'blood-tick': { name: 'Blood Tick', types: ['toxic', 'swamp'], hp: 780, speed: 0.2, bite: 90, every: 1.2, bounty: 22, cost: 7, fromWave: 8, metal: false, drains: 0.8 },
+  'boss-hornet-queen': { name: 'Hornet Queen', types: ['volcanic', 'wind'], hp: 1900, speed: 0.12, bite: 150, every: 1.2, bounty: 120, cost: 26, fromWave: 99, metal: false, calls: { id: 'crimson-hornet', every: 9, many: 1 } },
+  'boss-tyrant': { name: 'The Tyrant', types: ['metal'], hp: 2800, speed: 0.1, bite: 260, every: 1.6, bounty: 200, cost: 48, fromWave: 99, metal: true, calls: { id: 'shield-termite', every: 11, many: 1 } },
 };
+/** The boss of each sixth wave, in turn. */
+export const BOSS_EVERY = 6;
+export const BOSSES: EnemyId[] = ['boss-hornet-queen', 'boss-tyrant'];
 
-/** One Apex Guardian per lane, top to bottom. */
-export const GUARDIANS: GuardianId[] = ['gold', 'frost', 'moss', 'violet', 'magma'];
+/** Every Apex Guardian tramples its own lane once. Each also does one thing of its own as it charges. */
+export const GUARDIANS: Record<GuardianId, { name: string; blurb: string; /** In the lanes beside it too. */ damage?: number; stun?: number; slow?: number; push?: number; poison?: number; nectar?: number; mends?: number; again?: boolean; all?: boolean }> = {
+  gold: { name: 'Gold', blurb: 'Leaves 150 Nectar behind.', nectar: 150 },
+  frost: { name: 'Frost', blurb: 'Slows every enemy in the lanes beside it.', slow: 6 },
+  moss: { name: 'Moss', blurb: 'Heals your bugs in its lane and the lanes beside it by half.', mends: 0.5 },
+  violet: { name: 'Violet', blurb: 'Poisons the lanes beside it.', poison: 50 },
+  magma: { name: 'Magma', blurb: 'Burns the lanes beside it for 200 damage.', damage: 200 },
+  steel: { name: 'Steel', blurb: 'Fully repairs your bugs in its lane and the lanes beside it.', mends: 1 },
+  gale: { name: 'Gale', blurb: 'Blows enemies in the lanes beside it two tiles back.', push: 2 },
+  tide: { name: 'Tide', blurb: 'A wave pushes every enemy on the lawn one tile back.', push: 1, all: true },
+  venom: { name: 'Venom', blurb: 'Poisons every enemy on the lawn.', poison: 30, all: true },
+  dune: { name: 'Dune', blurb: 'Buries enemies in the lanes beside it: they stand still for four seconds.', stun: 4 },
+  crimson: { name: 'Crimson', blurb: 'Tears the lanes beside it for 350 damage.', damage: 350 },
+  glacier: { name: 'Glacier', blurb: 'Freezes every enemy on the lawn for three seconds.', stun: 3, all: true },
+  storm: { name: 'Storm', blurb: 'Lightning strikes every enemy on the lawn for 180 damage.', damage: 180, all: true },
+  diamond: { name: 'Diamond', blurb: 'So hard that it can charge twice.', again: true },
+};
+export const GUARDIAN_IDS = Object.keys(GUARDIANS) as GuardianId[];
+/** Who stands in front of which lane, top to bottom, until the player chooses. */
+export const STARTER_GUARD: GuardianId[] = ['gold', 'frost', 'moss', 'violet', 'magma'];
+/** After it has been moved, a bug needs this long to dig in before it attacks, and before it can move again. */
+export const MOVE = { settle: 0.8, again: 3 };
 
 export const NECTAR = { start: 225, perTick: 25, tickEvery: 5.5, max: 9990 };
 export const REST_BETWEEN_WAVES = 12;

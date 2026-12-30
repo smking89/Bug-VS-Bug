@@ -31,7 +31,7 @@ export const lifeOf = (f: Fx) => (f.kind === 'burst' ? BURST_ART[f.art].frames /
 /** Painted standing on the ground, so they are drawn on the lane instead of around the bug's middle. */
 export const GROUNDED: BurstId[] = ['dust', 'land', 'evolve', 'death-enemy', 'death-unit', 'impact-glow-scorpion', 'impact-crystal-scorpion', 'impact-twin-bombard'];
 export const SHELL: Record<EnemyId, keyof typeof DEBRIS> = {
-  fly: 'red', 'crimson-hornet': 'red', 'stag-beetle': 'red', 'shield-termite': 'gold', 'black-widow': 'red', 'armored-rhino': 'gold',
+  fly: 'red', 'crimson-hornet': 'red', 'stag-beetle': 'red', 'shield-termite': 'gold', 'black-widow': 'red', 'armored-rhino': 'gold', 'spring-flea': 'red', 'spike-locust': 'gold', 'tin-roach': 'gold', 'blood-tick': 'red', 'boss-hornet-queen': 'red', 'boss-tyrant': 'gold',
 };
 
 export const noise = (n: number) => { const v = Math.sin(n * 127.1) * 43758.5453; return v - Math.floor(v); };

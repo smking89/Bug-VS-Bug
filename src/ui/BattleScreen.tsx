@@ -3,7 +3,7 @@ import { Animated, AppState, Image, ImageSourcePropType, Pressable, View } from 
 import { musicFor, pauseMusic, setMusic } from '../../assets/music';
 import { wornArt, burstOf, SKIN, TYPE_ICON, UI_ART, WordId } from '../art';
 import { attackSound, playSfx, setAmbience, setRolling, soundFor, warmSfx } from '../audio/sfx';
-import { type BugDef, type BugId, COLS, formOf, LANES, POWER_IDS, POWERS, UNITS, UnitId } from '../game/data';
+import { type BugDef, type BugId, COLS, ENEMIES, formOf, LANES, POWER_IDS, POWERS, UNITS, UnitId } from '../game/data';
 import { Battle, GameEvent, Mode } from '../game/engine';
 import type { Lesson } from '../game/lessons';
 import { type Habitat, WEATHER } from '../game/types';
@@ -13,7 +13,7 @@ import { BagScreen } from './BagScreen';
 import { Coach, type Spot } from './Guide';
 import { Sky, Tiles } from './Field';
 import { type Fx, lifeOf, SHELL } from './fx';
-import { paintField } from './paint';
+import { type Drag, paintField } from './paint';
 import { Surface, type SurfaceHandle } from './Surface';
 import { Button, GOLD, Panel, SHAPE, SILVER, Skin, STEEL, T, Word } from './kit';
 import { PowerTray, TRAY } from './Powers';
@@ -49,7 +49,7 @@ export function BattleScreen({ mode, lesson, name, onNext, team, onTeam, muted, 
 }) {
   const stage = useStage();
   const { u, w, h, lawn } = stage;
-  const [battle] = useState(() => new Battle(mode, undefined, team, lesson, [...getSave().powers, { id: 'auto-merge', tier: 1 }]));
+  const [battle] = useState(() => new Battle(mode, undefined, team, lesson, [...getSave().powers, { id: 'auto-merge', tier: 1 }], getSave().guard));
   // The speed check fills the lawn through this; nothing sets it in the game itself.
   useState(() => (globalThis as { benchBattle?: (b: Battle) => void }).benchBattle?.(battle));
   const [, redraw] = useState(0);
@@ -68,6 +68,7 @@ export function BattleScreen({ mode, lesson, name, onNext, team, onTeam, muted, 
   const [picked, setPicked] = useState<number | null>(null);
   const pickedAt = useRef(0);
   useEffect(() => { pickedAt.current = battle.time; }, [battle, picked]);
+  const drag = useRef<Drag | null>(null);
   const fx = useRef<Fx[]>([]);
   const banner = useRef<{ text: string; until: number; word?: WordId; low?: boolean } | null>(null);
   const lastCall = useRef(0);
@@ -99,6 +100,9 @@ export function BattleScreen({ mode, lesson, name, onNext, team, onTeam, muted, 
       case 'place':
         add({ kind: 'burst', at: at + 0.1, lane: e.lane, x: e.x, art: 'land', scale: 1.3 });
         break;
+      case 'move': add({ kind: 'burst', at: at + 0.1, lane: e.lane, x: e.x, art: 'land', scale: 1.1 }); break;
+      case 'boss': jolt(9, 1, 90); banner.current = { text: ENEMIES[e.enemy].name, until: at + 2.4 }; break;
+      case 'boss-call': jolt(5, 0.4); add({ kind: 'ring', at, lane: e.lane, x: e.x, color: '#ff4a2a', size: 2.6 }); break;
       case 'recall': add({ kind: 'burst', at, lane: e.lane, x: e.x, art: 'dust', scale: 0.8 }); break;
       case 'strike': {
         if (!formOf(e.unit, e.level).shot && e.unit !== 'bombardier') break;
@@ -115,6 +119,8 @@ export function BattleScreen({ mode, lesson, name, onNext, team, onTeam, muted, 
           jolt(2, 0.12);
         } else if (e.main) {
           add({ kind: 'burst', at, lane: e.lane, x, art: burstOf('impact', e.by), scale: (IMPACT_SIZE[e.by] ?? 1) * (0.9 + e.level * 0.12) });
+          // Evolved fighters strike with every weapon they have.
+          if (!def.shot) for (let k = 1; k < e.level; k++) add({ kind: 'burst', at: at + k * 0.09, lane: e.lane, x: x + (k % 2 ? 0.2 : -0.12), art: burstOf('impact', e.by), scale: (IMPACT_SIZE[e.by] ?? 1) * 0.95 });
           // The last stage of some bugs explodes on top of its usual hit.
           if (e.level === 3 && e.by === 'spitter') add({ kind: 'burst', at, lane: e.lane, x, art: 'explosion-small', scale: 1.5 });
           if (e.level === 3 && e.by === 'thorn-cannon') add({ kind: 'burst', at, lane: e.lane, x, art: 'explosion-big', scale: 2.6 });
@@ -263,12 +269,30 @@ export function BattleScreen({ mode, lesson, name, onNext, team, onTeam, muted, 
     if (here && picked !== null && battle.merge(picked, here.key)) { setPicked(here.key); return; }
     if (here) { setCard(null); setPicked((p) => (p === here.key ? null : here.key)); return; }
     setPicked(null);
+    // With a bug picked, a tap on a free tile moves it there.
+    if (picked !== null && !card) { if (battle.move(picked, lane, col) === 'resting') say('Still digging in. Try again in a moment'); return; }
     if (!card) return;
     const result = battle.place(card, lane, col);
     if (result === 'ok') { if (!battle.canAfford(card)) setCard(null); }
     else if (result === 'poor') say(`${UNITS[card].name} costs ${UNITS[card].cost} Nectar`);
     else if (result === 'recharging') say(`${UNITS[card].name} is still recharging`);
   }, [battle, card, picked, say]);
+
+  const onDrag = useCallback((from: { lane: number; col: number }, at: { x: number; lane: number } | null, drop?: boolean) => {
+    const bug = drag.current ? battle.units.find((x) => x.key === drag.current!.key) : battle.unitAt(from.lane, from.col);
+    if (!bug || !at || battle.over) { drag.current = null; surface.current?.draw(); return; }
+    if (!drag.current) { playSfx('card_select'); setCard(null); }
+    const lane = Math.round(at.lane), col = Math.floor(at.x);
+    const to = lane >= 0 && lane < LANES && battle.isOpen(lane) && col >= 0 && col < COLS ? { lane, col } : null;
+    if (!drop) { drag.current = { key: bug.key, x: at.x, lane: at.lane, to }; surface.current?.draw(); return; }
+    drag.current = null;
+    if (to) {
+      const there = battle.unitAt(to.lane, to.col);
+      if (there && there !== bug && battle.merge(bug.key, there.key)) setPicked(null);
+      else if (battle.move(bug.key, to.lane, to.col) === 'resting') say('Still digging in. Try again in a moment');
+    }
+    redraw((n) => n + 1);
+  }, [battle, say]);
 
   const now = battle.time;
   const unit = battle.units.find((x) => x.key === picked);
@@ -307,8 +331,8 @@ export function BattleScreen({ mode, lesson, name, onNext, team, onTeam, muted, 
       <Animated.View style={{ position: 'absolute', left: 0, top: 0, right: 0, bottom: 0, transform: sway.getTranslateTransform() }}>
         <Lawn ground={groundKey(battle.ground)} weather={weather} />
         <BareLanes open={battle.open} />
-        <Tiles placing={card} open={battle.open} taken={taken} onTile={onTile} />
-        <Surface handle={surface} forms={battle.formsInReach(card)} paint={(pen) => paintField(pen, battle, fx.current, picked, pickedAt.current, stage)} />
+        <Tiles placing={card} open={battle.open} taken={taken} onTile={onTile} onDrag={onDrag} />
+        <Surface handle={surface} forms={battle.formsInReach(card)} paint={(pen) => paintField(pen, battle, fx.current, picked, pickedAt.current, stage, drag.current)} />
         <Sky weather={weather} />
         {rolled ? null : <RollOut open={battle.open} onDone={onRolled} />}
       </Animated.View>

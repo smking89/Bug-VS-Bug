@@ -274,6 +274,24 @@ export const BUG_ART: Record<BugId, Art[]> = {
     attack: { sheet: require('../assets/art/hybrids/twin-bombard_attack.webp'), frames: 8, fps: 14, cols: 8, trim: [22,50,233,241,14,60,220,241,6,69,203,241,28,50,250,241,28,60,251,241,30,56,255,241,25,45,239,241,22,50,233,241] },
     death: { sheet: require('../assets/art/hybrids/twin-bombard_death.webp'), frames: 8, fps: 12, cols: 8, trim: [22,52,234,242,22,33,226,236,33,16,227,227,46,32,214,218,22,45,228,232,37,77,219,242,37,77,219,241,37,78,219,241] },
   }],
+  'rhinomantis': [{
+    still: require('../assets/art/hybrids/rhinomantis.webp'),
+    idle: { sheet: require('../assets/art/hybrids/rhinomantis_idle.webp'), frames: 8, fps: 8, cols: 8, trim: [23,34,228,241,25,30,229,241,26,29,230,241,26,30,232,241,25,34,232,241,23,38,232,241,22,40,230,241,23,38,229,241] },
+    attack: { sheet: require('../assets/art/hybrids/rhinomantis_attack.webp'), frames: 8, fps: 14, cols: 8, trim: [24,34,230,241,20,45,214,241,15,55,195,241,27,34,251,241,27,45,251,241,29,41,255,241,26,28,237,241,24,34,230,241] },
+    death: { sheet: require('../assets/art/hybrids/rhinomantis_death.webp'), frames: 8, fps: 12, cols: 8, trim: [25,36,231,242,36,8,221,236,75,3,217,232,44,26,216,217,8,89,243,232,39,66,217,243,39,66,217,243,39,66,217,243] },
+  }],
+  'radiant-moth': [{
+    still: require('../assets/art/hybrids/radiant-moth.webp'),
+    idle: { sheet: require('../assets/art/hybrids/radiant-moth_idle.webp'), frames: 8, fps: 8, cols: 8, trim: [21,34,231,241,23,40,231,240,25,46,232,237,26,35,233,235,24,27,234,234,22,42,234,235,20,54,233,237,20,47,232,240] },
+    attack: { sheet: require('../assets/art/hybrids/radiant-moth_attack.webp'), frames: 8, fps: 14, cols: 8, trim: [23,34,232,241,12,53,217,241,1,69,200,241,33,45,252,241,33,44,252,241,32,50,249,241,27,49,239,241,23,45,232,241] },
+    death: { sheet: require('../assets/art/hybrids/radiant-moth_death.webp'), frames: 8, fps: 12, cols: 8, trim: [22,36,233,242,11,37,222,235,6,23,227,226,32,35,217,217,23,17,223,231,37,63,218,242,37,63,218,242,37,63,218,242] },
+  }],
+  'celestial-empress': [{
+    still: require('../assets/art/hybrids/celestial-empress.webp'),
+    idle: { sheet: require('../assets/art/hybrids/celestial-empress_idle.webp'), frames: 8, fps: 8, cols: 8, trim: [26,34,225,241,28,35,225,240,30,31,227,237,31,30,228,235,30,27,228,234,28,38,228,235,26,42,226,237,25,43,225,240] },
+    attack: { sheet: require('../assets/art/hybrids/celestial-empress_attack.webp'), frames: 8, fps: 14, cols: 8, trim: [28,34,226,241,17,50,209,241,5,60,190,241,39,40,248,241,39,44,248,241,41,46,253,241,33,34,234,241,28,40,226,241] },
+    death: { sheet: require('../assets/art/hybrids/celestial-empress_death.webp'), frames: 8, fps: 12, cols: 8, trim: [29,36,227,243,15,13,209,236,10,10,221,232,30,42,221,216,9,8,235,231,42,65,213,243,42,65,213,243,42,65,213,242] },
+  }],
 };
 export const TYPE_ICON: Record<Habitat, number> = {
   grassland: require('../assets/art/icons/types/grassland.webp'),
@@ -519,6 +537,42 @@ export const ENEMY_ART: Record<EnemyId, Art> = {
     attack: { sheet: require('../assets/art/enemies/armored-rhino_attack.webp'), frames: 16, fps: 24, cols: 6, hit: 5, trim: [22,60,233,240,22,67,232,240,23,82,235,240,23,90,240,240,24,47,234,240,20,41,218,240,20,41,217,240,21,40,218,240,24,43,222,240,23,47,228,240,22,54,231,240,21,56,232,240,20,62,233,240,20,63,233,240,20,62,233,240,21,60,232,240] },
     death: { sheet: require('../assets/art/enemies/armored-rhino_death.webp'), frames: 18, fps: 20, cols: 6, trim: [22,59,233,240,35,45,232,236,45,34,232,231,44,35,232,232,42,43,233,235,37,54,236,236,32,70,240,241,24,86,243,242,16,100,245,242,13,107,246,242,14,105,246,242,14,105,246,242,13,107,246,242,13,107,246,242,13,107,246,242,13,107,246,242,13,107,246,242,14,107,245,241] },
   },
+  'spring-flea': {
+    still: require('../assets/art/enemies/spring-flea.webp'),
+    walk: { sheet: require('../assets/art/enemies/spring-flea_walk.webp'), frames: 8, fps: 12, cols: 8, trim: [18,43,229,239,16,38,227,239,16,41,231,238,17,45,237,239,18,43,238,241,19,38,236,239,20,41,233,238,19,45,231,236] },
+    attack: { sheet: require('../assets/art/enemies/spring-flea_attack.webp'), frames: 8, fps: 14, cols: 8, trim: [22,43,233,241,36,53,242,241,52,63,252,241,4,43,233,241,4,53,232,241,0,49,231,241,16,37,232,241,22,43,233,241] },
+    death: { sheet: require('../assets/art/enemies/spring-flea_death.webp'), frames: 8, fps: 12, cols: 8, trim: [21,44,233,242,29,31,238,235,53,18,230,226,44,23,215,217,8,69,215,231,36,72,218,242,36,72,218,242,36,72,218,242] },
+  },
+  'spike-locust': {
+    still: require('../assets/art/enemies/spike-locust.webp'),
+    walk: { sheet: require('../assets/art/enemies/spike-locust_walk.webp'), frames: 8, fps: 12, cols: 8, trim: [17,97,227,241,16,92,227,239,15,94,232,238,16,98,239,239,17,97,239,241,19,92,237,239,19,94,233,238,19,98,230,239] },
+    attack: { sheet: require('../assets/art/enemies/spike-locust_attack.webp'), frames: 8, fps: 14, cols: 8, trim: [22,97,233,241,37,104,235,241,48,111,237,241,3,97,234,241,3,104,233,241,6,101,232,241,16,92,232,241,22,97,233,241] },
+    death: { sheet: require('../assets/art/enemies/spike-locust_death.webp'), frames: 8, fps: 12, cols: 8, trim: [22,98,233,242,22,62,218,236,27,13,195,227,59,20,184,217,18,74,236,232,36,119,218,243,36,119,218,243,36,119,218,243] },
+  },
+  'tin-roach': {
+    still: require('../assets/art/enemies/tin-roach.webp'),
+    walk: { sheet: require('../assets/art/enemies/tin-roach_walk.webp'), frames: 8, fps: 12, cols: 8, trim: [18,69,229,241,17,63,228,239,16,66,231,238,17,70,235,239,18,69,237,241,19,63,235,239,20,66,233,238,19,70,231,239] },
+    attack: { sheet: require('../assets/art/enemies/tin-roach_attack.webp'), frames: 8, fps: 14, cols: 8, trim: [22,69,233,241,36,77,237,241,52,86,241,241,5,69,232,241,4,77,232,241,0,74,230,241,16,63,232,241,22,69,233,241] },
+    death: { sheet: require('../assets/art/enemies/tin-roach_death.webp'), frames: 8, fps: 12, cols: 8, trim: [21,70,233,242,24,50,221,235,13,4,179,220,46,24,201,217,21,77,224,232,36,93,218,241,36,93,218,241,36,93,218,241] },
+  },
+  'blood-tick': {
+    still: require('../assets/art/enemies/blood-tick.webp'),
+    walk: { sheet: require('../assets/art/enemies/blood-tick_walk.webp'), frames: 8, fps: 12, cols: 8, trim: [21,36,228,241,20,30,228,239,18,34,231,238,17,38,237,236,17,36,238,239,20,30,236,239,22,34,233,238,23,38,230,239] },
+    attack: { sheet: require('../assets/art/enemies/blood-tick_attack.webp'), frames: 8, fps: 14, cols: 8, trim: [22,36,233,241,32,46,237,241,46,56,240,241,2,36,233,241,0,46,232,241,4,42,231,241,17,30,232,241,22,36,233,241] },
+    death: { sheet: require('../assets/art/enemies/blood-tick_death.webp'), frames: 8, fps: 12, cols: 8, trim: [21,38,233,242,18,33,224,236,13,7,229,219,38,27,218,217,11,31,203,231,36,66,218,242,36,66,218,242,36,66,218,242] },
+  },
+  'boss-hornet-queen': {
+    still: require('../assets/art/enemies/boss-hornet-queen.webp'),
+    walk: { sheet: require('../assets/art/enemies/boss-hornet-queen_walk.webp'), frames: 8, fps: 12, cols: 8, trim: [19,29,226,235,17,28,224,233,17,31,224,232,18,36,225,233,19,29,226,235,21,33,228,238,22,38,228,239,21,41,228,238] },
+    attack: { sheet: require('../assets/art/enemies/boss-hornet-queen_attack.webp'), frames: 8, fps: 14, cols: 8, trim: [24,34,230,241,39,50,239,241,57,61,250,241,5,40,222,240,4,44,222,241,0,46,220,241,18,34,227,240,24,40,230,241] },
+    death: { sheet: require('../assets/art/enemies/boss-hornet-queen_death.webp'), frames: 8, fps: 12, cols: 8, trim: [24,37,230,243,29,19,241,237,23,0,252,227,36,35,225,217,13,4,232,231,38,63,216,241,38,63,216,241,38,63,216,241] },
+  },
+  'boss-tyrant': {
+    still: require('../assets/art/enemies/boss-tyrant.webp'),
+    walk: { sheet: require('../assets/art/enemies/boss-tyrant_walk.webp'), frames: 8, fps: 12, cols: 8, trim: [17,68,230,241,16,62,229,239,15,65,230,238,16,69,233,239,17,68,235,241,19,62,234,238,20,65,233,238,19,69,231,239] },
+    attack: { sheet: require('../assets/art/enemies/boss-tyrant_attack.webp'), frames: 8, fps: 14, cols: 8, trim: [22,68,233,241,36,76,238,241,52,85,243,241,4,68,231,241,3,76,231,241,0,73,229,241,16,62,231,241,22,68,233,241] },
+    death: { sheet: require('../assets/art/enemies/boss-tyrant_death.webp'), frames: 8, fps: 12, cols: 8, trim: [21,69,233,242,27,43,224,237,23,12,192,227,48,24,197,217,19,79,233,231,36,93,218,242,36,93,218,242,36,93,218,242] },
+  },
 };
 export const GUARDIAN_ART: Record<GuardianId, Art> = {
   'gold': {
@@ -550,6 +604,60 @@ export const GUARDIAN_ART: Record<GuardianId, Art> = {
     running: require('../assets/art/guardians/magma-charging.webp'),
     idle: { sheet: require('../assets/art/guardians/magma_idle.webp'), frames: 8, fps: 8, trim: [41,34,212,241,42,31,212,241,42,29,213,241,42,31,214,241,42,34,215,241,41,37,215,241,40,39,214,241,41,37,213,241] },
     charge: { sheet: require('../assets/art/guardians/magma_charge.webp'), frames: 8, fps: 16, trim: [29,55,237,241,30,50,239,239,24,53,239,238,15,57,239,239,15,55,237,238,18,50,236,238,22,53,235,238,25,57,236,239] },
+  },
+  'steel': {
+    still: require('../assets/art/guardians/steel.webp'),
+    running: require('../assets/art/guardians/steel-charging.webp'),
+    idle: { sheet: require('../assets/art/guardians/steel_idle.webp'), frames: 8, fps: 8, trim: [40,34,213,241,41,31,213,241,41,29,214,241,41,31,215,241,41,34,216,241,40,37,216,241,39,39,215,241,39,37,214,241] },
+    charge: { sheet: require('../assets/art/guardians/steel_charge.webp'), frames: 8, fps: 16, trim: [29,54,237,241,30,48,239,239,24,51,239,238,15,55,239,239,15,54,237,239,18,48,236,238,22,51,235,238,25,55,236,239] },
+  },
+  'gale': {
+    still: require('../assets/art/guardians/gale.webp'),
+    running: require('../assets/art/guardians/gale-charging.webp'),
+    idle: { sheet: require('../assets/art/guardians/gale_idle.webp'), frames: 8, fps: 8, trim: [43,34,209,241,45,31,209,241,45,29,210,241,45,31,211,241,45,34,211,241,44,37,211,241,42,39,210,241,42,37,209,241] },
+    charge: { sheet: require('../assets/art/guardians/gale_charge.webp'), frames: 8, fps: 16, trim: [31,34,233,241,34,28,234,239,33,32,235,238,21,36,234,239,18,34,233,239,20,28,231,238,24,32,231,238,28,36,231,239] },
+  },
+  'tide': {
+    still: require('../assets/art/guardians/tide.webp'),
+    running: require('../assets/art/guardians/tide-charging.webp'),
+    idle: { sheet: require('../assets/art/guardians/tide_idle.webp'), frames: 8, fps: 8, trim: [41,34,213,241,42,31,213,241,42,29,214,241,42,31,215,241,41,34,215,241,41,37,215,241,40,39,214,241,40,37,213,241] },
+    charge: { sheet: require('../assets/art/guardians/tide_charge.webp'), frames: 8, fps: 16, trim: [29,55,237,241,30,50,239,239,24,53,239,238,15,57,239,239,15,55,237,239,18,50,236,238,22,52,235,238,25,57,236,239] },
+  },
+  'venom': {
+    still: require('../assets/art/guardians/venom.webp'),
+    running: require('../assets/art/guardians/venom-charging.webp'),
+    idle: { sheet: require('../assets/art/guardians/venom_idle.webp'), frames: 8, fps: 8, trim: [41,34,212,241,42,31,212,241,42,29,213,241,42,31,214,241,42,34,214,241,41,37,214,241,40,39,213,241,40,37,212,241] },
+    charge: { sheet: require('../assets/art/guardians/venom_charge.webp'), frames: 8, fps: 16, trim: [29,56,237,241,30,51,238,239,24,54,239,238,15,58,238,239,15,56,237,239,18,51,236,238,21,54,235,238,25,58,235,239] },
+  },
+  'dune': {
+    still: require('../assets/art/guardians/dune.webp'),
+    running: require('../assets/art/guardians/dune-charging.webp'),
+    idle: { sheet: require('../assets/art/guardians/dune_idle.webp'), frames: 8, fps: 8, trim: [41,34,212,241,42,31,212,241,42,29,213,241,42,31,214,241,42,34,214,241,41,37,214,241,40,39,213,241,41,37,212,241] },
+    charge: { sheet: require('../assets/art/guardians/dune_charge.webp'), frames: 8, fps: 16, trim: [29,54,237,241,30,48,239,239,24,51,239,238,14,55,239,239,15,54,237,239,18,48,236,238,21,51,235,238,25,55,236,239] },
+  },
+  'crimson': {
+    still: require('../assets/art/guardians/crimson.webp'),
+    running: require('../assets/art/guardians/crimson-charging.webp'),
+    idle: { sheet: require('../assets/art/guardians/crimson_idle.webp'), frames: 8, fps: 8, trim: [39,34,214,241,40,31,214,241,40,29,215,241,40,31,216,241,40,34,216,241,39,37,216,241,38,39,215,241,38,37,214,241] },
+    charge: { sheet: require('../assets/art/guardians/crimson_charge.webp'), frames: 8, fps: 16, trim: [29,53,237,241,30,47,239,239,25,50,239,238,15,55,239,239,15,53,237,239,18,47,236,238,22,50,235,238,26,55,236,239] },
+  },
+  'glacier': {
+    still: require('../assets/art/guardians/glacier.webp'),
+    running: require('../assets/art/guardians/glacier-charging.webp'),
+    idle: { sheet: require('../assets/art/guardians/glacier_idle.webp'), frames: 8, fps: 8, trim: [41,34,212,241,42,31,212,241,42,29,213,241,42,31,214,241,42,34,214,241,41,37,214,241,40,39,213,241,40,37,212,241] },
+    charge: { sheet: require('../assets/art/guardians/glacier_charge.webp'), frames: 8, fps: 16, trim: [29,55,237,241,30,50,239,239,25,53,239,238,15,57,239,239,15,55,237,239,18,50,236,238,22,53,235,238,26,57,236,239] },
+  },
+  'storm': {
+    still: require('../assets/art/guardians/storm.webp'),
+    running: require('../assets/art/guardians/storm-charging.webp'),
+    idle: { sheet: require('../assets/art/guardians/storm_idle.webp'), frames: 8, fps: 8, trim: [42,34,211,240,42,31,211,240,43,29,212,240,43,31,213,240,42,34,214,240,42,37,214,240,41,39,213,240,41,37,212,240] },
+    charge: { sheet: require('../assets/art/guardians/storm_charge.webp'), frames: 8, fps: 16, trim: [29,55,237,241,30,50,239,239,24,53,239,238,15,57,238,239,15,55,237,239,18,50,236,238,21,53,235,238,25,57,236,239] },
+  },
+  'diamond': {
+    still: require('../assets/art/guardians/diamond.webp'),
+    running: require('../assets/art/guardians/diamond-charging.webp'),
+    idle: { sheet: require('../assets/art/guardians/diamond_idle.webp'), frames: 8, fps: 8, trim: [41,34,213,241,42,31,213,241,42,29,214,241,42,31,215,241,41,34,215,241,41,37,215,241,40,39,214,241,40,37,213,241] },
+    charge: { sheet: require('../assets/art/guardians/diamond_charge.webp'), frames: 8, fps: 16, trim: [29,55,237,241,30,49,239,239,25,52,239,238,15,56,238,239,15,55,237,239,18,49,236,239,22,52,235,238,26,56,236,239] },
   },
 };
 /** Every shooter has its own shot. */

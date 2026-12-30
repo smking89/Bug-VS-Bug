@@ -1,5 +1,5 @@
 // Red vs Blue: two teams send bugs at each other from both ends of the lawn. No React, no clock: call step(dt).
-import { type BugDef, type BugId, COLS, formOf, type GuardianId, GUARDIANS, isHybrid, LANES, maxStage, RECIPES, SHOT_SPEED, UNIT_ORDER, type UnitId, UNITS, windupOf } from './data';
+import { type BugDef, type BugId, COLS, formOf, type GuardianId, isHybrid, LANES, maxStage, RECIPES, SHOT_SPEED, STARTER_GUARD, UNIT_ORDER, type UnitId, UNITS, windupOf } from './data';
 import type { GameEvent, Ground } from './engine';
 import { matchup } from './types';
 
@@ -63,8 +63,8 @@ export class Clash {
     if (beast) this.guardianUsed[side] = true; else this.ready[side][id] = this.time + UNITS[id].recharge * 0.5;
     const x = side === 'blue' ? 0.35 : COLS - 0.35;
     const hp = defOf({ id, level: 1 }).hp;
-    this.fighters.push({ key: this.nextKey++, side, id, guardian: beast ? GUARDIANS[lane] : undefined, level: 1, lane, x, hp, maxHp: hp, cost, cooldown: 0.5, bornAt: this.time, attackAt: -9, hitAt: -9, strikeAt: null, walking: true, slowUntil: 0, slowFactor: 1, poisonUntil: 0, poisonRate: 0 });
-    this.events.push(beast ? { type: 'guardian', lane, side } : { type: 'place', unit: id, lane, x, side });
+    this.fighters.push({ key: this.nextKey++, side, id, guardian: beast ? STARTER_GUARD[lane] : undefined, level: 1, lane, x, hp, maxHp: hp, cost, cooldown: 0.5, bornAt: this.time, attackAt: -9, hitAt: -9, strikeAt: null, walking: true, slowUntil: 0, slowFactor: 1, poisonUntil: 0, poisonRate: 0 });
+    this.events.push(beast ? { type: 'guardian', lane, side, id: STARTER_GUARD[lane] } : { type: 'place', unit: id, lane, x, side });
     return 'ok';
   }
 

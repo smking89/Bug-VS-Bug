@@ -58,10 +58,11 @@ export const isPainted = (id: BugId, stage: number) => stage <= BUG_ART[id].leng
 
 // Movement sheets are left out, apart from the Guardians': there are too many to hold in a phone's
 // memory at once, so the battle loads each bug's just before it is needed (see Warm).
-const bodies: Art[] = [...UNIT_ORDER.map((id) => BUG_ART[id][0]), ...Object.values(ENEMY_ART), ...Object.values(GUARDIAN_ART)];
+const bodies: Art[] = [...UNIT_ORDER.map((id) => BUG_ART[id][0]), ...Object.values(ENEMY_ART)];
 const isStrip = (v: unknown): v is Strip => !!v && typeof v === 'object' && 'sheet' in v;
 export const stripsOf = (art: Art) => Object.values(art).filter(isStrip);
-export const STRIPS = [...Object.values(GUARDIAN_ART).flatMap(stripsOf), ...Object.values(BURST_ART)];
+/** A phone loads these for the whole game; the Guardians' come with the battle. */
+export const STRIPS = [...Object.values(BURST_ART)];
 /** What the loading screen itself needs. */
 export const PRELOAD = [require('../assets/brand/loading.jpg'), UI_ART.logo, LOADING_BAR.frame, LOADING_BAR.grass, SOD.sheet, PUSHER.sheet].filter(Boolean) as number[];
 export const LATER = [

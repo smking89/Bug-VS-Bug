@@ -5,6 +5,7 @@ import { BURST_ART, type BurstId, burstOf, DEBRIS, ENEMY_ART, GUARDIAN_ART, shot
 import type { BugId, EnemyId } from '../game/data';
 import { bodySize, sizeOf } from './paint';
 import type { Pen, Place } from './pen';
+import { getSave } from '../save';
 import { sheetFor } from './sheets.web';
 import { useStage } from './stage';
 
@@ -111,6 +112,7 @@ export function Surface({ paint, handle, forms }: { paint: (pen: Pen) => void; h
   useLayoutEffect(() => { latest.current(); });
   useEffect(() => {
     const size = bodySize(stage) * sharp();
+    const { guard } = getSave();
     const warm = (s: Strip | undefined, d: number) => { if (s) { const cols = s.cols ?? s.frames; sheetFor(s.sheet, cols, Math.ceil(s.frames / cols), d, d); } };
     for (const f of forms.split(',').filter(Boolean)) {
       const [id, level] = f.split(':');
@@ -124,7 +126,7 @@ export function Surface({ paint, handle, forms }: { paint: (pen: Pen) => void; h
     }
     for (const id of COMMON) warm(BURST_ART[id], size * 1.6);
     for (const s of Object.values(DEBRIS)) warm(s, size * 0.35);
-    for (const g of Object.values(GUARDIAN_ART)) warm(g.idle, size);
+    for (const id of guard) { warm(GUARDIAN_ART[id].idle, size); warm(GUARDIAN_ART[id].charge, size); }
   }, [forms, stage]);
   return createElement('canvas', { ref: el, style: { position: 'absolute', left: 0, top: 0, width: w, height: h, pointerEvents: 'none' } });
 }

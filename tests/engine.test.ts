@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { BugId, BUGS, COLS, formOf, HYBRIDS, isHybrid, LANES, LEVEL_POWER, NECTAR, type Power, RECIPES, TEAM_SIZE, UNIT_ORDER, UNITS, UnitId } from '../src/game/data';
+import { BugId, BUGS, COLS, formOf, GUARDIAN_IDS, type GuardianId, GUARDIANS, HYBRIDS, isHybrid, LANES, LEVEL_POWER, NECTAR, type Power, RECIPES, TEAM_SIZE, UNIT_ORDER, UNITS, UnitId } from '../src/game/data';
 import { matchup, STRONG_AGAINST, TYPES, WEATHERS, weatherBoost } from '../src/game/types';
 import { Battle } from '../src/game/engine';
 import { LESSONS } from '../src/game/lessons';
@@ -417,4 +417,55 @@ test('bought power-ups outlast a battle, and broken shop saves are repaired', ()
   assert.equal(b.powers.filter(Boolean).length, 5);
   const s = clean({ coins: -5, powers: [{ id: 'gone', tier: 1 }, { id: 'mutiny', tier: 9 }, { id: 'mutiny', tier: 2 }], skins: ['rhino-knight', 'x'], wearing: { 'rhino-beetle': 'rhino-knight', spitter: 'rhino-knight', 'ant-swarm': 'ant-legion' } });
   assert.deepEqual([s.coins, s.powers, s.skins, s.wearing], [100, [{ id: 'mutiny', tier: 2, bought: true }], ['rhino-knight'], { 'rhino-beetle': 'rhino-knight' }]);
+});
+
+test('bugs can be moved, and swapped with another bug', () => {
+  const b = new Battle('campaign', 1);
+  b.nectar = 999;
+  b.place('spitter', 0, 0); b.place('web-weaver', 1, 1);
+  const [a, c] = b.units;
+  assert.equal(b.move(a.key, 2, 4), 'ok');
+  assert.deepEqual([a.lane, a.col, a.x], [2, 4, 4.5]);
+  assert.equal(b.move(a.key, 1, 1), 'ok');
+  assert.deepEqual([a.lane, a.col, c.lane, c.col], [1, 1, 2, 4]);
+  assert.equal(b.move(a.key, 5, 0), 'closed');
+  b.startWave();
+  assert.equal(b.move(a.key, 0, 0), 'resting');
+  run(b, 3.2);
+  assert.equal(b.move(a.key, 0, 0), 'ok');
+  assert.equal(b.move(a.key, 0, 1), 'resting');
+});
+
+test('a boss leads every sixth wave and calls others; no Guardian tramples it', () => {
+  const b = new Battle('campaign', 5);
+  b.wave = 5; b.startWave();
+  assert.equal(b.spawns.filter((s) => s.id === 'boss-hornet-queen').length, 1);
+  b.spawns = [{ id: 'boss-hornet-queen', lane: 2, at: 0 }];
+  const seen = new Set<string>();
+  let hurt = 0;
+  for (let t = 0; t < 120 && !b.over; t += DT) {
+    b.step(DT);
+    for (const e of b.drainEvents()) seen.add(e.type);
+    const q = b.enemies.find((e) => e.id === 'boss-hornet-queen');
+    if (q && seen.has('boss-call') && !seen.has('guardian')) q.x = Math.min(q.x, 0.2);
+    if (b.guardians[2].state === 'spent' && q) { hurt = q.hp / q.maxHp; break; }
+  }
+  assert.ok(seen.has('boss') && seen.has('boss-call') && seen.has('guardian'));
+  assert.ok(hurt > 0.3 && hurt < 0.7, `${hurt}`);
+});
+
+test('every Guardian does its own thing', () => {
+  for (const id of GUARDIAN_IDS) {
+    const b = new Battle('campaign', 2, undefined, undefined, [], ['moss', 'frost', id, 'gold', 'magma'].map((x, i) => (x === id && i !== 2 ? 'dune' : x)) as GuardianId[]);
+    b.nectar = 500; b.place('rhino-beetle', 1, 8); b.units[0].hp = 100;
+    b.wave = 1; b.phase = 'wave';
+    b.spawns = [{ id: 'fly', lane: 2, at: 0 }, { id: 'armored-rhino', lane: 3, at: 0 }];
+    b.step(DT); b.enemies[0].x = 0; b.enemies[1].x = 5;
+    const nectar = b.nectar, rhino = b.enemies[1], hp = rhino.hp;
+    run(b, 1);
+    const did = b.nectar > nectar + 100 || rhino.hp < hp || rhino.x > 5 || (rhino.stunUntil ?? 0) > 0 || rhino.slowUntil > 0 || b.units[0].hp > 500 || GUARDIANS[id].again;
+    assert.ok(did, id);
+    run(b, 1.5);
+    assert.equal(b.guardians[2].state, id === 'diamond' ? 'ready' : 'spent', id);
+  }
 });

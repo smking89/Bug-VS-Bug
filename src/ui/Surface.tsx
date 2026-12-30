@@ -5,6 +5,7 @@ import { Image, type ImageSourcePropType, View } from 'react-native';
 import type { Strip } from '../art';
 import { T } from './kit';
 import type { Pen, Place } from './pen';
+import { getSave } from '../save';
 import { loaded, Warm } from './Sprite';
 import { useStage } from './stage';
 
@@ -55,5 +56,5 @@ export function Surface({ paint, handle, forms }: { paint: (pen: Pen) => void; h
   useImperativeHandle(handle, () => ({ draw: () => redraw((n) => n + 1) }), []);
   const pen = new ViewPen(u);
   paint(pen);
-  return <View pointerEvents="none" style={{ position: 'absolute', left: 0, top: 0, right: 0, bottom: 0 }}><Warm forms={forms} />{pen.nodes}</View>;
+  return <View pointerEvents="none" style={{ position: 'absolute', left: 0, top: 0, right: 0, bottom: 0 }}><Warm forms={forms} guard={getSave().guard} />{pen.nodes}</View>;
 }

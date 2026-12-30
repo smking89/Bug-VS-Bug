@@ -1,7 +1,7 @@
 // The battle rules. No React, no images, no clock: call step(dt) and read the state.
 import {
-  AUTO_MERGE_EVERY, BugDef, BugId, CAMPAIGN_WAVES, COLS, ENEMIES, EnemyId, GUARDIANS, GUARDIAN_SPEED, formOf, GuardianId, isHybrid,
-  LANES, maxStage, NECTAR, Power, PowerId, POWER_FULL, POWER_IDS, POWER_SLOTS, POWERS, QUAKE_DAMAGE, RECIPES, REFUND, REST_BETWEEN_WAVES, ROLL_SPEED, SHOT_SPEED, ShotId, STARTER_TEAM, UNITS, UNIT_ORDER, UnitId, ENEMY_WINDUP, windupOf,
+  AUTO_MERGE_EVERY, BugDef, BugId, CAMPAIGN_WAVES, COLS, ENEMIES, EnemyId, BOSS_EVERY, BOSSES, GUARDIANS, GUARDIAN_SPEED, isBoss, MOVE, formOf, GuardianId, isHybrid,
+  LANES, maxStage, NECTAR, Power, PowerId, POWER_FULL, POWER_IDS, POWER_SLOTS, POWERS, QUAKE_DAMAGE, RECIPES, REFUND, REST_BETWEEN_WAVES, ROLL_SPEED, SHOT_SPEED, ShotId, STARTER_GUARD, STARTER_TEAM, UNITS, UNIT_ORDER, UnitId, ENEMY_WINDUP, windupOf,
 } from './data';
 import type { Lesson } from './lessons';
 import { matchup, Weather, WEATHERS, weatherBoost } from './types';
@@ -14,6 +14,8 @@ export interface Unit {
   hp: number; maxHp: number; cooldown: number; bornAt: number; attackAt: number; hitAt: number;
   /** When the attack in progress lands, or null between attacks. */
   strikeAt: number | null;
+  /** When it may be moved again. */
+  moveAt?: number;
 }
 export interface Enemy {
   key: number; id: EnemyId; lane: number; x: number; hp: number; maxHp: number; cooldown: number;
@@ -27,6 +29,10 @@ export interface Enemy {
   mutinyUntil?: number;
   /** A mutineer facing back toward its own side. */
   turned?: boolean;
+  /** Has used its hop. */
+  hopped?: boolean; hopAt?: number;
+  /** A boss calls its next followers then. */
+  callAt?: number;
 }
 export interface Shot { key: number; id: ShotId; from: BugId; level: number; boost: number; lane: number; x: number; firedAt: number;
   /** Rolling shots: the enemies already run over. */
@@ -35,10 +41,14 @@ export interface Shot { key: number; id: ShotId; from: BugId; level: number; boo
   vx?: number; vy?: number }
 /** Who holds a lane. `front` is where our ground ends, in tiles; `heat` is how strongly it is held, 0 to 1. */
 export interface Ground { front: number; heat: number; side: 'blue' | 'red' | null }
-export interface Guardian { id: GuardianId; lane: number; x: number; state: 'ready' | 'charging' | 'spent'; startedAt: number }
+export interface Guardian { id: GuardianId; lane: number; x: number; state: 'ready' | 'charging' | 'spent'; startedAt: number; charges?: number }
 
 export type GameEvent =
   | { type: 'place'; unit: UnitId; lane: number; x: number }
+  | { type: 'move'; lane: number; x: number; swapped: boolean }
+  | { type: 'boss'; enemy: EnemyId; lane: number }
+  | { type: 'boss-call'; lane: number; x: number }
+  | { type: 'hop'; lane: number; x: number }
   | { type: 'recall'; lane: number; x: number }
   | { type: 'attack'; unit: BugId }
   | { type: 'strike'; unit: BugId; level: number; lane: number; x: number }
@@ -62,7 +72,7 @@ export type GameEvent =
   | { type: 'nectar-made'; unit: BugId; level: number; lane: number; x: number; amount: number }
   | { type: 'wave-start'; wave: number; final: boolean }
   | { type: 'wave-clear'; wave: number }
-  | { type: 'guardian'; lane: number }
+  | { type: 'guardian'; lane: number; id: GuardianId }
   | { type: 'ground'; lane: number; side: 'blue' | 'red' }
   | { type: 'won' }
   | { type: 'lost'; lane: number };
@@ -93,7 +103,7 @@ export class Battle {
   units: Unit[] = [];
   enemies: Enemy[] = [];
   shots: Shot[] = [];
-  guardians: Guardian[] = GUARDIANS.map((id, lane) => ({ id, lane, x: GUARDIAN_HOME, state: 'ready', startedAt: 0 }));
+  guardians: Guardian[] = STARTER_GUARD.map((id, lane) => ({ id, lane, x: GUARDIAN_HOME, state: 'ready', startedAt: 0 }));
   readyAt: Record<UnitId, number>;
   ground: Ground[] = Array.from({ length: LANES }, () => ({ front: COLS / 2, heat: 0, side: null }));
   spawns: { at: number; id: EnemyId; lane: number }[] = [];
@@ -118,7 +128,8 @@ export class Battle {
   private nectarIn = NECTAR.tickEvery;
   private seed: number;
 
-  constructor(mode: Mode = 'campaign', seed = Date.now(), team: UnitId[] = STARTER_TEAM, private readonly lesson?: Lesson, powers: Power[] = [{ id: 'auto-merge', tier: 1 }]) {
+  constructor(mode: Mode = 'campaign', seed = Date.now(), team: UnitId[] = STARTER_TEAM, private readonly lesson?: Lesson, powers: Power[] = [{ id: 'auto-merge', tier: 1 }], guard: GuardianId[] = STARTER_GUARD) {
+    this.guardians.forEach((g, i) => { g.id = guard[i] ?? g.id; g.charges = GUARDIANS[g.id].again ? 2 : 1; });
     this.team = [...(lesson?.team ?? team)];
     this.mode = mode;
     this.lastWave = lesson ? lesson.waves.length : mode === 'campaign' ? CAMPAIGN_WAVES : null;
@@ -191,6 +202,23 @@ export class Battle {
     this.units = this.units.filter((u) => u !== unit);
     this.events.push({ type: 'recall', lane: unit.lane, x: unit.x });
     return refund;
+  }
+
+  /** Why a bug can't be moved to a tile, or 'ok'. Moving onto another bug swaps the two. */
+  move(key: number, lane: number, col: number): 'ok' | 'closed' | 'resting' {
+    const u = this.units.find((x) => x.key === key);
+    if (!u || this.over || lane < 0 || lane >= LANES || !this.isOpen(lane) || col < 0 || col >= COLS || (u.lane === lane && u.col === col)) return 'closed';
+    const other = this.unitAt(lane, col);
+    // Between waves the lawn can be rearranged freely.
+    if (this.phase === 'wave' && [u, other].some((x) => (x?.moveAt ?? 0) > this.time)) return 'resting';
+    const put = (x: Unit, l: number, c: number) => {
+      Object.assign(x, { lane: l, col: c, x: c + 0.5, strikeAt: null, attackAt: -9, bornAt: this.time, moveAt: this.time + MOVE.again });
+      x.cooldown = Math.max(x.cooldown, MOVE.settle);
+    };
+    if (other) put(other, u.lane, u.col);
+    put(u, lane, col);
+    this.events.push({ type: 'move', lane, x: u.x, swapped: !!other });
+    return 'ok';
   }
 
   /** What two placed bugs would become, or null if they don't go together. */
@@ -369,12 +397,7 @@ export class Battle {
   private stepSpawns() {
     while (this.spawns.length && this.spawns[0].at <= this.time) {
       const s = this.spawns.shift()!;
-      const hp = Math.round(ENEMIES[s.id].hp * this.toughness(this.wave));
-      this.enemies.push({
-        key: this.nextKey++, id: s.id, lane: s.lane, x: SPAWN_X, hp, maxHp: hp, cooldown: 0.3,
-        slowUntil: 0, slowFactor: 1, poisonUntil: 0, poisonRate: 0,
-        bornAt: this.time, attackAt: -9, hitAt: -9, biting: false, biteAt: null,
-      });
+      this.spawn(s.id, s.lane);
     }
   }
 
@@ -500,9 +523,42 @@ export class Battle {
     for (const g of this.guardians) {
       if (g.state !== 'charging') continue;
       g.x += GUARDIAN_SPEED * dt;
-      for (const e of this.enemies) if (e.lane === g.lane && e.x <= g.x + 0.6) e.hp = 0;
-      if (g.x > COLS + 1) g.state = 'spent';
+      for (const e of this.enemies) {
+        if (e.lane !== g.lane || e.x > g.x + 0.6 || e.hp <= 0) continue;
+        // A boss is too big to trample, but it is thrown back and badly hurt.
+        if (isBoss(e.id)) { if (e.x < COLS - 2) { e.hp -= e.maxHp * 0.35; e.x = COLS - 0.5; e.hitAt = this.time; e.biteAt = null; } } else e.hp = 0;
+      }
+      if (g.x > COLS + 1) {
+        g.charges = (g.charges ?? 1) - 1;
+        g.state = g.charges > 0 ? 'ready' : 'spent';
+        if (g.charges > 0) g.x = GUARDIAN_HOME;
+      }
     }
+  }
+
+  /** What a Guardian does besides trampling its lane. */
+  private gift(g: Guardian) {
+    const d = GUARDIANS[g.id];
+    if (d.nectar) this.earn(d.nectar);
+    const near = (lane: number) => d.all || Math.abs(lane - g.lane) <= 1;
+    if (d.mends) for (const u of this.units) if (near(u.lane)) u.hp = Math.min(u.maxHp, u.hp + u.maxHp * d.mends);
+    for (const e of this.enemies) {
+      if (!near(e.lane) || e.lane === g.lane || e.hp <= 0) continue;
+      if (d.damage) { e.hp -= d.damage; e.hitAt = this.time; }
+      if (d.stun) { e.stunUntil = this.time + d.stun; e.biteAt = null; }
+      if (d.slow) { e.slowUntil = this.time + d.slow; e.slowFactor = 0.4; }
+      if (d.push) e.x = Math.min(COLS + 0.3, e.x + d.push * (isBoss(e.id) ? 0.3 : 1));
+      if (d.poison) { e.poisonUntil = this.time + 6; e.poisonRate = d.poison; }
+    }
+  }
+
+  private spawn(id: EnemyId, lane: number, x = SPAWN_X) {
+    const hp = Math.round(ENEMIES[id].hp * this.toughness(this.wave));
+    this.enemies.push({
+      key: this.nextKey++, id, lane, x, hp, maxHp: hp, cooldown: 0.3, slowUntil: 0, slowFactor: 1, poisonUntil: 0, poisonRate: 0,
+      bornAt: this.time, attackAt: -9, hitAt: -9, biting: false, biteAt: null, callAt: isBoss(id) ? this.time + 4 : undefined,
+    });
+    if (isBoss(id)) this.events.push({ type: 'boss', enemy: id, lane });
   }
 
   private stepEnemies(dt: number) {
@@ -514,11 +570,23 @@ export class Battle {
       }
       const def = ENEMIES[e.id];
       if ((e.stunUntil ?? 0) > this.time) { e.biting = false; continue; }
+      if (def.calls && this.time >= (e.callAt ?? Infinity) && e.x <= COLS + 0.1) {
+        e.callAt = this.time + def.calls.every;
+        this.events.push({ type: 'boss-call', lane: e.lane, x: e.x });
+        const lanes = Array.from({ length: LANES }, (_, l) => l).filter((l) => this.isOpen(l) && l !== e.lane).sort((a, b) => Math.abs(a - e.lane) - Math.abs(b - e.lane));
+        for (const l of lanes.slice(0, def.calls.many)) { this.spawn(def.calls.id, l); this.spawnTotal += 1; }
+      }
       const mood = weatherBoost(this.weather, def.types);
       const pace = (e.slowUntil > this.time ? e.slowFactor : 1) * (1 + (mood - 1) / 2);
       e.cooldown -= dt * pace;
       if (this.quarrel(e, def, mood, pace, dt)) continue;
       const prey = e.x > COLS + 0.1 ? undefined : this.units.find((u) => u.lane === e.lane && u.hp > 0 && e.x >= u.x - 0.2 && e.x - u.x <= REACH);
+      if (prey && def.hops && !e.hopped && !this.unitAt(e.lane, prey.col - 1)) {
+        // Over the first bug and on, unless another stands right behind it.
+        e.hopped = true; e.hopAt = this.time; e.x = prey.x - 0.55; e.biting = false;
+        this.events.push({ type: 'hop', lane: e.lane, x: prey.x });
+        continue;
+      }
       e.biting = !!prey;
       if (prey) {
         if (e.cooldown <= 0) {
@@ -528,7 +596,9 @@ export class Battle {
         }
         if (e.biteAt !== null && this.time >= e.biteAt) {
           e.biteAt = null;
-          prey.hp -= def.bite * mood * matchup(def.types, formOf(prey.id, prey.level).types);
+          const bite = def.bite * mood * matchup(def.types, formOf(prey.id, prey.level).types);
+          prey.hp -= bite;
+          if (def.drains) e.hp = Math.min(e.maxHp, e.hp + bite * def.drains);
           prey.hitAt = this.time;
           this.events.push({ type: 'enemy-bite', prey: prey.id, lane: prey.lane, x: prey.x });
         }
@@ -540,7 +610,8 @@ export class Battle {
       if (e.x <= BREACH_X && g.state === 'ready') {
         g.state = 'charging';
         g.startedAt = this.time;
-        this.events.push({ type: 'guardian', lane: e.lane });
+        this.events.push({ type: 'guardian', lane: e.lane, id: g.id });
+        this.gift(g);
       } else if (e.x <= LOSE_X && g.state === 'spent') {
         this.phase = 'lost';
         this.events.push({ type: 'lost', lane: e.lane });
@@ -584,7 +655,7 @@ export class Battle {
     e.hp -= def.damage * boost * m;
     e.hitAt = this.time;
     // Heavy enemies are harder to shove.
-    if (def.push) e.x = Math.min(COLS + 0.3, e.x + def.push * (ENEMIES[e.id].metal ? 0.5 : 1));
+    if (def.push) e.x = Math.min(COLS + 0.3, e.x + def.push * (isBoss(e.id) ? 0.15 : ENEMIES[e.id].metal ? 0.5 : 1));
     if (def.slow) { e.slowUntil = this.time + def.slow.seconds; e.slowFactor = def.slow.factor; }
     if (def.poison) { e.poisonUntil = this.time + def.poison.seconds; e.poisonRate = def.poison.perSecond * boost * m; }
     this.events.push({ type: 'hit', by: by.id, level: by.level, main, lane: e.lane, x: e.x, metal: ENEMIES[e.id].metal, matchup: m, shot });
@@ -653,6 +724,9 @@ export class Battle {
     if (this.lesson) return this.sendOff(this.lesson.waves[wave - 1], 4);
     let budget = Math.round(2 + wave * 2 + wave * wave * 0.65);
     const picks: EnemyId[] = [];
+    const boss = wave % BOSS_EVERY ? undefined : BOSSES[(wave / BOSS_EVERY - 1) % BOSSES.length];
+    // A boss replaces part of its wave.
+    if (boss) budget = Math.round(Math.max(4, budget - ENEMIES[boss].cost));
     const pool = (Object.keys(ENEMIES) as EnemyId[]).filter((id) => ENEMIES[id].fromWave <= wave);
     while (budget > 0) {
       const options = pool.filter((id) => ENEMIES[id].cost <= budget);
@@ -661,7 +735,10 @@ export class Battle {
       budget -= ENEMIES[id].cost;
     }
     // Bigger waves arrive faster: a wave takes about half a minute to walk on.
-    return this.sendOff(picks, Math.min(3.4, 32 / picks.length));
+    const plan = this.sendOff(picks, Math.min(3.4, 32 / picks.length));
+    // It arrives when half of the others have.
+    if (boss) plan.splice(picks.length >> 1, 0, { at: plan[picks.length >> 1].at, id: boss, lane: 1 + Math.floor(this.random() * 3) });
+    return plan;
   }
 
   private sendOff(picks: EnemyId[], gap: number) {

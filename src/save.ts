@@ -3,7 +3,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useSyncExternalStore } from 'react';
 import { LESSONS } from './game/lessons';
 import { type SkinId, SKINS, START_COINS } from './game/shop';
-import { type Power, POWER_SLOTS, POWERS, STARTER_TEAM, TEAM_SIZE, type UnitId, UNITS } from './game/data';
+import { GUARDIAN_IDS, type GuardianId, type Power, POWER_SLOTS, POWERS, STARTER_GUARD, STARTER_TEAM, TEAM_SIZE, type UnitId, UNITS } from './game/data';
 
 export interface Save {
   team: UnitId[];
@@ -11,6 +11,8 @@ export interface Save {
   name: string;
   /** How many of the first lessons are done. */
   lessons: number;
+  /** The Apex Guardian of each lane, top to bottom. */
+  guard: GuardianId[];
   coins: number;
   /** Power-ups from the shop that haven't been used yet. */
   powers: Power[];
@@ -22,7 +24,7 @@ export const NAME_MAX = 14;
 /** Letters of any alphabet, digits, spaces and a few marks. */
 export const cleanName = (raw: unknown) => (typeof raw === 'string' ? raw.replace(/[^\p{L}\p{N} ._-]/gu, '').replace(/\s+/g, ' ').trimStart().slice(0, NAME_MAX) : '');
 const KEY = 'bug-vs-bug-save';
-let save: Save = { team: STARTER_TEAM, name: '', lessons: 0, coins: START_COINS, powers: [], skins: [], wearing: {} };
+let save: Save = { team: STARTER_TEAM, name: '', lessons: 0, guard: STARTER_GUARD, coins: START_COINS, powers: [], skins: [], wearing: {} };
 const listeners = new Set<() => void>();
 
 /** Drops anything a different version saved that no longer makes sense. */
@@ -30,12 +32,14 @@ export function clean(raw: unknown): Save {
   const from = (raw && typeof raw === 'object' ? raw : {}) as Partial<Save>;
   const team = [...new Set((Array.isArray(from.team) ? from.team : []).filter((id): id is UnitId => typeof id === 'string' && id in UNITS))].slice(0, TEAM_SIZE);
   for (const id of STARTER_TEAM) if (team.length < TEAM_SIZE && !team.includes(id)) team.push(id);
+  const guard = [...new Set((Array.isArray(from.guard) ? from.guard : []).filter((id) => GUARDIAN_IDS.includes(id)))].slice(0, STARTER_GUARD.length);
+  for (const id of STARTER_GUARD) if (guard.length < STARTER_GUARD.length && !guard.includes(id)) guard.push(id);
   const lessons = Number.isInteger(from.lessons) ? Math.max(0, Math.min(LESSONS.length, from.lessons!)) : 0;
   const coins = typeof from.coins === 'number' && from.coins >= 0 ? Math.floor(Math.min(from.coins, 1e9)) : START_COINS;
   const powers = (Array.isArray(from.powers) ? from.powers : []).filter((p) => p && p.id in POWERS && [1, 2, 3].includes(p.tier)).slice(0, POWER_SLOTS).map(({ id, tier }) => ({ id, tier, bought: true }));
   const skins = [...new Set(Array.isArray(from.skins) ? from.skins : [])].filter((s) => s in SKINS);
   const wearing = Object.fromEntries(Object.entries(from.wearing && typeof from.wearing === 'object' ? from.wearing : {}).filter(([bug, s]) => skins.includes(s) && SKINS[s].bug === bug));
-  return { team, name: cleanName(from.name).trim(), lessons, coins, powers, skins, wearing };
+  return { team, name: cleanName(from.name).trim(), lessons, guard, coins, powers, skins, wearing };
 }
 
 export async function loadSave() {

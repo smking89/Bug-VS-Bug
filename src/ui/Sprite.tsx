@@ -1,8 +1,8 @@
 import { Fragment, memo } from 'react';
 import { Image, Platform, View } from 'react-native';
-import { Art, wornArt, ENEMY_ART, LATER, Pose, Strip, STRIPS, stripsOf } from '../art';
+import { Art, wornArt, ENEMY_ART, GUARDIAN_ART, LATER, Pose, Strip, STRIPS, stripsOf } from '../art';
 
-import type { BugId, EnemyId } from '../game/data';
+import type { BugId, EnemyId, GuardianId } from '../game/data';
 /** How far down its frame a bug's feet are. */
 export const GROUND = 0.94;
 /** Sheets that have finished loading. Until then the bug shows its still picture instead of a gap. */
@@ -95,9 +95,10 @@ const tiny = (s: Strip, i: number) => (
 );
 
 /** Loads the movement of every bug on the lawn or about to be. `forms` looks like "spitter:2,scorpwasp:1,fly". */
-export const Warm = memo(function Warm({ forms }: { forms: string }) {
+export const Warm = memo(function Warm({ forms, guard = [] }: { forms: string; guard?: GuardianId[] }) {
   return (
     <View pointerEvents="none" style={{ position: 'absolute', width: 1, height: 1, overflow: 'hidden', opacity: 0.01 }}>
+      {guard.map((id) => <Fragment key={id}>{stripsOf(GUARDIAN_ART[id]).map(tiny)}</Fragment>)}
       {forms.split(',').filter(Boolean).map((f) => {
         const [id, level] = f.split(':');
         return <Fragment key={f}>{stripsOf(level ? wornArt(id as BugId, Number(level)) : ENEMY_ART[id as EnemyId]).map(tiny)}</Fragment>;

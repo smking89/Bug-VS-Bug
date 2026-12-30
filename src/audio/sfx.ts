@@ -68,7 +68,7 @@ let rumble: AudioPlayer | null = null;
 function prepare() {
   if (modeSet) return;
   modeSet = true;
-  setAudioModeAsync({ playsInSilentMode: false, interruptionMode: 'mixWithOthers' }).catch(() => {});
+  setAudioModeAsync({ playsInSilentMode: true, interruptionMode: 'mixWithOthers' }).catch(() => {});
 }
 
 const takes: Record<string, string[]> = {};
@@ -138,6 +138,10 @@ export function soundFor(e: GameEvent): string[] {
 
 function oneSound(e: GameEvent): string | null {
   switch (e.type) {
+    case 'move': return 'place_bug';
+    case 'boss': return 'boss_arrive';
+    case 'boss-call': return 'enemy_buzz';
+    case 'hop': return 'enemy_buzz';
     case 'place': return 'place_bug';
     case 'recall': return 'remove_bug';
     case 'merge': return e.isNew ? 'merge_discovery' : isHybrid(e.result) ? 'merge_success' : 'evolve';

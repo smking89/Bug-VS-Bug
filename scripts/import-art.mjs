@@ -17,8 +17,8 @@ const UNITS = [
   'digger-cricket', 'needle-mosquito', 'toxic-caterpillar', 'ladybug-medic', 'leaf-archer', 'boulder-dung', 'tide-strider', 'bombardier',
   'stick-sniper', 'gale-cicada', 'frost-moth', 'volt-dragonfly', 'dune-antlion', 'blade-centipede', 'steel-stag', 'magma-beetle', 'blade-mantis',
 ];
-const HYBRIDS = ['scorpwasp', 'voltwasp', 'crystal-scorpion', 'spider-commander', 'steel-centistag', 'magmafrost-beetle', 'dragon-emperor', 'venom-tanker', 'twin-bombard'];
-const ENEMIES = ['fly', 'crimson-hornet', 'stag-beetle', 'shield-termite', 'black-widow', 'armored-rhino'];
+const HYBRIDS = ['scorpwasp', 'voltwasp', 'crystal-scorpion', 'spider-commander', 'steel-centistag', 'magmafrost-beetle', 'dragon-emperor', 'venom-tanker', 'twin-bombard', 'rhinomantis', 'radiant-moth', 'celestial-empress'];
+const ENEMIES = ['fly', 'crimson-hornet', 'stag-beetle', 'shield-termite', 'black-widow', 'armored-rhino', 'spring-flea', 'spike-locust', 'tin-roach', 'blood-tick', 'boss-hornet-queen', 'boss-tyrant'];
 const TYPES = ['grassland', 'desert', 'snow', 'forest', 'swamp', 'volcanic', 'water', 'electric', 'earth', 'metal', 'toxic', 'wind'];
 const WEATHER = ['clear', 'rain', 'sandstorm', 'blizzard', 'heatwave', 'thunderstorm', 'fog', 'toxic-rain'];
 // Layers drawn over the lawn, as [file, sideways speed, falling speed, opacity]. Speeds are layers per second.
@@ -27,7 +27,7 @@ const SKY = {
   blizzard: [['snow-far', -0.15, 0.25, 0.9], ['snow-near', -0.3, 0.5, 1]], heatwave: [['heat-haze', 0.03, -0.05, 0.3], ['embers', 0.05, -0.15, 1]],
   thunderstorm: [['storm-dark', -0.05, 0, 0.55], ['rain', -0.4, 1.9, 0.8]], fog: [['fog', -0.04, 0, 0.5]], 'toxic-rain': [['toxic-rain', -0.15, 1.3, 0.9]],
 };
-const GUARDIANS = ['gold', 'frost', 'moss', 'violet', 'magma'];
+const GUARDIANS = ['gold', 'frost', 'moss', 'violet', 'magma', 'steel', 'gale', 'tide', 'venom', 'dune', 'crimson', 'glacier', 'storm', 'diamond'];
 const SHOOTERS = ['spitter', 'web-weaver', 'glow-scorpion', 'thorn-cannon', 'scorpwasp', 'voltwasp', 'crystal-scorpion', 'venom-tanker', 'twin-bombard', 'leaf-archer', 'needle-mosquito', 'frost-moth', 'volt-dragonfly', 'stick-sniper', 'boulder-dung', 'tide-strider'];
 const HITTERS = ['rhino-beetle', 'ant-swarm', 'slash', 'magma-beetle', 'steel-stag', 'blade-mantis', 'blade-centipede', 'dune-antlion', 'digger-cricket', 'bombardier', 'gale-cicada', 'toxic-caterpillar', 'ladybug-medic'];
 const BURSTS = [
@@ -65,28 +65,19 @@ for (const d of ['units', 'enemies', 'guardians', 'fx', 'board', 'ui-art', 'hybr
 const missing = [];
 const waiting = [];
 // Paintings are saved as WebP: a third of the size of PNG, and every target can show it.
-const WEBP = { quality: 86, alphaQuality: 92, effort: 5 };
+const WEBP = { quality: 90, alphaQuality: 95, effort: 5 };
 const taken = new Map();
 /** Copies one picture in, once, however often it is asked for. */
 const share = (file, opts) => { const k = opts?.to ?? file; if (!taken.has(k)) taken.set(k, take(file, opts)); return taken.get(k); };
-async function take(file, { width, to = file.replace(/\.png$/, '.webp'), jpg, sheet } = {}) {
+async function take(file, { width, to = file.replace(/\.png$/, '.webp'), jpg } = {}) {
   const from = join(src, file);
   if (!existsSync(from)) { missing.push(file); return null; }
   const out = join(dest, to);
   mkdirSync(dirname(out), { recursive: true });
   if (jpg) await sharp(from).flatten({ background: '#6b4526' }).jpeg({ quality: 86 }).toFile(out);
-  else if (sheet) await shrink(from, sheet, out);
-  else if (to.endsWith('.webp')) await sharp(from).resize(width).webp(WEBP).toFile(out);
+  else if (to.endsWith('.webp')) await sharp(from).resize({ width, withoutEnlargement: true }).webp(WEBP).toFile(out);
   else copyFileSync(from, out);
   return `require('../assets/art/${to}')`;
-}
-/** Resizes each frame by itself, so neighbors never bleed into each other. */
-async function shrink(from, { frameWidth: f, cols, frames }, out) {
-  const cells = await Promise.all(Array.from({ length: frames }, async (_, i) => ({
-    input: await sharp(from).extract({ left: (i % cols) * f, top: Math.floor(i / cols) * f, width: f, height: f }).resize(256).png().toBuffer(),
-    left: (i % cols) * 256, top: Math.floor(i / cols) * 256,
-  })));
-  await sharp({ create: { width: cols * 256, height: Math.ceil(frames / cols) * 256, channels: 4, background: '#0000' } }).composite(cells).webp(WEBP).toFile(out);
 }
 /** The painted part of every frame, as left, top, right, bottom in 255ths, so the empty rest is never drawn. */
 async function trimOf(from, cols, frames, width, height) {
@@ -106,9 +97,7 @@ async function strip(file, pose) {
   const info = lookup(manifest, basename(file, '.png'));
   const frames = info?.frames ?? Math.round(width / height);
   const extra = ['cols', 'hit', 'muzzle', 'scale'].filter((k) => info?.[k] !== undefined && !(k === 'scale' && info[k] === 1)).map((k) => `, ${k}: ${JSON.stringify(info[k])}`).join('');
-  // Big frames are cut to 256 px, sharper than any phone shows them, to save memory.
-  const big = info?.frameWidth > 256 && info.frameWidth === info.frameHeight && width === info.frameWidth * info.cols;
-  return `{ sheet: ${await share(file, big ? { sheet: info } : {})}, frames: ${frames}, fps: ${info?.fps ?? FPS[pose]}${extra}${dirname(file).startsWith('ui') || dirname(file).startsWith('icons') ? '' : `, trim: ${await trimOf(join(src, file), info?.cols ?? frames, frames, width, height)}`} }`;
+  return `{ sheet: ${await share(file)}, frames: ${frames}, fps: ${info?.fps ?? FPS[pose]}${extra}${dirname(file).startsWith('ui') || dirname(file).startsWith('icons') ? '' : `, trim: ${await trimOf(join(src, file), info?.cols ?? frames, frames, width, height)}`} }`;
 }
 async function body(dir, name, poses, extra = {}) {
   const parts = [`still: ${await take(`${dir}/${name}.png`, { width: 320 })}`];
@@ -141,7 +130,7 @@ async function cards() {
     return `{ k: '${k}', image: ${image}, r: [${rect}]${clip ? `, clip: [${clip}]` : ''} }`;
   };
   return (await Promise.all(all.map(async (c) => {
-    const image = await take(c.file, { width: 440, to: c.file.replace('.png', '.webp') });
+    const image = await take(c.file, { width: 480, to: c.file.replace('.png', '.webp') });
     return image && `  { id: '${c.id}', kind: '${c.kind}', name: ${JSON.stringify(c.name)}, rarity: '${c.rarity}', types: ${JSON.stringify(c.types)}, stage: ${c.stage}, image: ${image},\n    layers: [${(await Promise.all(layered[c.file.replace('.png', '')].map(layer))).join(', ')}] },`;
   }))).filter(Boolean).join('\n');
 }
@@ -211,7 +200,7 @@ export const SKIN = {
 ${await table(Object.entries(UI), async ([n, old]) => {
   const name = existsSync(join(src, `ui/${n}.png`)) ? n : old;
   if (name !== n) waiting.push(n);
-  return `  '${n}': ${name ? await take(`ui/${name}.png`, { width: { nectar: 128, lock: 192, 'name-entry': 1100, 'speech-bubble': 1000 }[n] ?? 720, to: `ui-art/${n}.webp` }) : null},`;
+  return `  '${n}': ${name ? await take(`ui/${name}.png`, { width: { nectar: 128, lock: 192, 'name-entry': 1100, 'speech-bubble': 1000, 'panel-dialog': 1440, 'plaque-title': 960, 'loading-bar': 1500 }[n] ?? 720, to: `ui-art/${n}.webp` }) : null},`;
 })}
   background: ${await take('board/background.jpg')},
 };

@@ -1,39 +1,61 @@
 // The still parts around the action: touch targets, and weather drifting over the lawn.
-import { memo } from 'react';
-import { Image, Pressable, View } from 'react-native';
+import { memo, useMemo, useRef } from 'react';
+import { Image, PanResponder, Pressable, View } from 'react-native';
 import { SKY } from '../art';
 import { COLS, LANES } from '../game/data';
 import type { Weather } from '../game/types';
 import { Slide } from './motion';
-import { useStage } from './stage';
+import { dragOf, useStage } from './stage';
 
 /** Touch targets, one per tile. Kept still so a frame never rebuilds them. */
-export const Tiles = memo(function Tiles({ placing, taken, open, onTile }: {
+export const Tiles = memo(function Tiles({ placing, taken, open, onTile, onDrag }: {
   placing: string | null; open: number; taken: string; onTile: (lane: number, col: number) => void;
+  /** A bug is being carried from its tile to x (in tiles) and lane; `drop` when it is let go, and null if the drag is called off. */
+  onDrag: (from: { lane: number; col: number }, at: { x: number; lane: number } | null, drop?: boolean) => void;
 }) {
-  const { u, lawn } = useStage();
+  const stage = useStage();
+  const { u, lawn } = stage;
+  const from = useRef<{ lane: number; col: number } | null>(null);
+  const live = useRef({ taken, onDrag, stage });
+  live.current = { taken, onDrag, stage };
+  // A tap goes to the tile. Once the finger has moved off a bug, this takes over and carries it.
+  const pan = useMemo(() => {
+    const at = (g: { dx: number; dy: number }) => {
+      const { stage: s } = live.current, d = dragOf(s, g), f = from.current!;
+      return { x: f.col + 0.5 + d.x / s.lawn.cell, lane: f.lane + d.y / s.lawn.row };
+    };
+    return PanResponder.create({
+      onMoveShouldSetPanResponderCapture: (_, g) => {
+        const f = from.current;
+        return !!f && live.current.taken[f.lane * COLS + f.col] === '1' && Math.hypot(g.dx, g.dy) > 9;
+      },
+      onPanResponderTerminationRequest: () => false,
+      onPanResponderMove: (_, g) => live.current.onDrag(from.current!, at(g)),
+      onPanResponderRelease: (_, g) => { live.current.onDrag(from.current!, at(g), true); from.current = null; },
+      onPanResponderTerminate: () => { if (from.current) live.current.onDrag(from.current, null); from.current = null; },
+    });
+  }, []);
   const tiles = [];
   const skip = (LANES - open) / 2;
   for (let lane = skip; lane < LANES - skip; lane++) for (let col = 0; col < COLS; col++) {
     const full = taken[lane * COLS + col] === '1';
     tiles.push(
+      // Noted at the first touch, before anything decides whether it is a tap or a drag.
+      <View key={`${lane}-${col}`} style={{ position: 'absolute', left: (lawn.x + col * lawn.cell) * u, top: (lawn.y + lane * lawn.row) * u, width: lawn.cell * u, height: lawn.row * u }} onStartShouldSetResponderCapture={() => { from.current = { lane, col }; return false; }}>
       <Pressable
-        key={`${lane}-${col}`}
         testID={`tile-${lane}-${col}`}
         accessibilityLabel={`Lane ${lane + 1}, tile ${col + 1}${full ? ', taken' : ''}`}
         onPress={() => onTile(lane, col)}
-        style={{
-          position: 'absolute', left: (lawn.x + col * lawn.cell) * u, top: (lawn.y + lane * lawn.row) * u,
-          width: lawn.cell * u, height: lawn.row * u,
-        }}
+        style={{ flex: 1 }}
       >
         {({ pressed }) => (placing && !full ? (
           <View pointerEvents="none" style={{ flex: 1, backgroundColor: pressed ? '#ffffff55' : '#ffffff14' }} />
         ) : null)}
-      </Pressable>,
+      </Pressable>
+      </View>,
     );
   }
-  return <>{tiles}</>;
+  return <View {...pan.panHandlers} style={{ position: 'absolute', left: 0, top: 0, width: stage.w * u, height: stage.h * u, pointerEvents: 'box-none' }}>{tiles}</View>;
 });
 
 /** Each layer of weather is one repeating picture that slides by exactly one tile and starts over. */

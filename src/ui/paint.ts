@@ -12,7 +12,7 @@ const SHOT_SIZE: Partial<Record<BugId, number>> = {
   spitter: 72, 'web-weaver': 76, 'glow-scorpion': 74, 'thorn-cannon': 84, scorpwasp: 84, voltwasp: 88, 'crystal-scorpion': 88, 'venom-tanker': 92, 'twin-bombard': 96,
   'needle-mosquito': 50, 'leaf-archer': 60, 'boulder-dung': 88, 'stick-sniper': 104,
 };
-const ENEMY_SCALE: Record<EnemyId, number> = { fly: 0.95, 'crimson-hornet': 0.98, 'black-widow': 1.02, 'shield-termite': 1.05, 'stag-beetle': 1.08, 'armored-rhino': 1.22 };
+const ENEMY_SCALE: Record<EnemyId, number> = { fly: 0.95, 'crimson-hornet': 0.98, 'black-widow': 1.02, 'shield-termite': 1.05, 'stag-beetle': 1.08, 'armored-rhino': 1.22, 'spring-flea': 0.95, 'spike-locust': 1.08, 'tin-roach': 1.08, 'blood-tick': 1.12, 'boss-hornet-queen': 1.75, 'boss-tyrant': 1.95 };
 
 /** How large a bug is drawn, in pixels. */
 export const bodySize = (s: Stage) => Math.min(s.lawn.row * 1.62, s.lawn.cell * 1.32) * s.u;
@@ -60,8 +60,10 @@ function health(pen: Pen, left: number, top: number, size: number, ratio: number
   if (ratio > 0) pen.box(x + 2 * u, y + 2 * u, (w - 4 * u) * ratio, 5 * u, 2 * u, color);
 }
 
+/** A bug being carried to another tile: x is in tiles, lane in lanes, both measured to its feet. */
+export interface Drag { key: number; x: number; lane: number; to: { lane: number; col: number } | null }
 /** `pickedAt` is when the selected bug was tapped, in battle seconds. */
-export function paintField(pen: Pen, battle: Battle, fx: readonly Fx[], selected: number | null, pickedAt: number, s: Stage) {
+export function paintField(pen: Pen, battle: Battle, fx: readonly Fx[], selected: number | null, pickedAt: number, s: Stage, drag?: Drag | null) {
   const { u } = s;
   const now = battle.time;
   const base = bodySize(s);
@@ -84,8 +86,12 @@ export function paintField(pen: Pen, battle: Battle, fx: readonly Fx[], selected
     } });
   }
 
-  for (const b of battle.units) layers.push({ z: b.lane + 0.2, draw: () => {
-    const p = spot(s, b.lane, b.x);
+  if (drag?.to) {
+    const { cell, row, x, y } = s.lawn;
+    layers.push({ z: -1, draw: () => { pen.key('to'); pen.box((x + drag.to!.col * cell) * u, (y + drag.to!.lane * row) * u, cell * u, row * u, 8 * u, '#ffffff40'); } });
+  }
+  for (const b of battle.units) layers.push({ z: drag?.key === b.key ? 8 : b.lane + 0.2, draw: () => {
+    const p = drag?.key === b.key ? spot(s, drag.lane, drag.x) : spot(s, b.lane, b.x);
     const art = wornArt(b.id, b.level);
     const def = formOf(b.id, b.level);
     const size = Math.round(base * stageScale(b.id, b.level));
@@ -126,6 +132,10 @@ export function paintField(pen: Pen, battle: Battle, fx: readonly Fx[], selected
     const slowed = e.slowUntil > now, sick = e.poisonUntil > now;
     const step = e.biting || hasStrip(art, 'walk') ? 0 : Math.abs(Math.sin((now - e.bornAt) * (slowed ? 4 : 8)));
     const biting = e.biting && attack < (swing ? swing.frames / swing.fps : 0.6);
+    // A flea sails over the bug it hopped.
+    const jump = now - (e.hopAt ?? -9) < 0.45 ? 1 - (now - e.hopAt!) / 0.45 : 0;
+    p.left += jump * s.lawn.cell * u * 1.15;
+    p.ground -= Math.sin(jump * Math.PI) * base * 0.75;
     const left = p.left - es / 2, top = p.ground - es * GROUND;
     pen.key(`e${e.key}`);
     shadow(pen, left, top, es);
@@ -148,7 +158,7 @@ export function paintField(pen: Pen, battle: Battle, fx: readonly Fx[], selected
       return;
     }
     const angle = shot.vx === undefined ? 0 : Math.atan2(shot.vy! * s.lawn.row, shot.vx * s.lawn.cell);
-    const ss = (SHOT_SIZE[shot.from] ?? 76) * (1 + (shot.level - 1) * 0.15) * u;
+    const ss = (SHOT_SIZE[shot.from] ?? 76) * (1 - (shot.level - 1) * 0.06) * u;
     // Leaves from the stinger or barrel, then settles to the lane's height.
     const settle = Math.max(0, 1 - (now - shot.firedAt) / 0.25);
     const muzzle = settle ? muzzleOf(wornArt(shot.from, shot.level), base * stageScale(shot.from, shot.level)) : null;
@@ -156,9 +166,12 @@ export function paintField(pen: Pen, battle: Battle, fx: readonly Fx[], selected
     const x = p.left + (muzzle ? muzzle.dx - 0.35 * s.lawn.cell * u : 0) * settle;
     const throb = 1 + Math.sin(now * 45 + shot.key) * 0.08;
     // Two fading copies behind the shot make its trail.
-    for (let i = 2; i >= 0; i--) {
+    // One shot for each stage, side by side: an evolved bug has more barrels.
+    const gap = ss * 0.3;
+    for (let k = 0; k < shot.level; k++) for (let i = 2; i >= 0; i--) {
+      const off = (k - (shot.level - 1) / 2) * gap, lag = k % 2 ? ss * 0.22 : 0;
       const w = ss * (2 - throb) * (1 + i * 0.12), h = ss * throb * (1 - i * 0.16);
-      pen.image(shotOf(shot.from), { x, y, rot: angle, alpha: [1, 0.35, 0.14][i] }, -ss * i * 0.34 - w / 2, -h / 2, w, h);
+      pen.image(shotOf(shot.from), { x, y, rot: angle, alpha: [1, 0.35, 0.14][i] }, -ss * i * 0.34 - w / 2 - lag, -h / 2 + off, w, h);
     }
   } });
 
