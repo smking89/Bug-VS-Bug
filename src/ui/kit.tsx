@@ -29,12 +29,20 @@ export function T({ size, color = SILVER, bold = true, style, children, lines, s
 }
 
 /** A word in the logo's painted lettering. Falls back to plain type until it is painted. */
-export function Word({ word, text, h, maxW, color = GOLD }: { word: WordId; text: string; h: number; maxW: number; color?: string }) {
+export function Word({ word, text, h, maxW, color = GOLD, rim }: { word: WordId; text: string; h: number; maxW: number; color?: string; rim?: string }) {
   const { u } = useStage();
   const art = WORDS[word];
   if (!art) return <T size={h * 0.8} color={color} shade lines={1}>{text.toUpperCase()}</T>;
   const height = Math.min(h, maxW / art.ratio);
-  return <Image source={art.image} accessibilityLabel={text} resizeMode="contain" fadeDuration={0} style={{ height: height * u, width: height * art.ratio * u }} />;
+  const box = { height: height * u, width: height * art.ratio * u };
+  return (
+    <View style={box}>
+      {rim ? [[-3, 0], [3, 0], [0, -3], [0, 3], [-2, -2], [2, -2], [-2, 2], [2, 2]].map(([x, y], i) => (
+        <Image key={i} source={art.image} resizeMode="contain" fadeDuration={0} tintColor={rim} style={[box, { position: 'absolute', left: x * u, top: y * u }]} />
+      )) : null}
+      <Image source={art.image} accessibilityLabel={text} resizeMode="contain" fadeDuration={0} style={box} />
+    </View>
+  );
 }
 
 /** Width divided by height of each painted piece. Always size them by this: stretched horns look wrong. */

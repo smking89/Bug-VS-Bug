@@ -23,7 +23,7 @@ export function BattleScreen({ mode, muted, onMute, onRestart, onQuit }: {
   const [card, setCard] = useState<UnitId | null>(null);
   const [picked, setPicked] = useState<number | null>(null);
   const fx = useRef<Fx[]>([]);
-  const banner = useRef<{ text: string; until: number; word?: WordId } | null>(null);
+  const banner = useRef<{ text: string; until: number; word?: WordId; low?: boolean } | null>(null);
   const lastCall = useRef(0);
   const nudge = useRef<{ text: string; until: number } | null>(null);
 
@@ -48,7 +48,9 @@ export function BattleScreen({ mode, muted, onMute, onRestart, onQuit }: {
       case 'recall': add({ kind: 'burst', at, lane: e.lane, x: e.x, art: 'dust', scale: 0.8 }); break;
       case 'strike': {
         const def = formOf(e.unit, e.level);
-        if (def.shot) add({ kind: 'ring', at, lane: e.lane, x: e.x + 0.5, color: SHOT_GLOW[def.shot], size: 0.4 });
+        if (!def.shot) break;
+        add({ kind: 'ring', at, lane: e.lane, x: e.x + 0.5, color: SHOT_GLOW[def.shot], size: 0.4 });
+        if (def.shot === 'venom') add({ kind: 'bits', at, lane: e.lane, x: e.x + 0.4, seed, n: 4, color: '#b6ff3c', round: true, power: 0.5 });
         break;
       }
       case 'hit': {
@@ -88,7 +90,7 @@ export function BattleScreen({ mode, muted, onMute, onRestart, onQuit }: {
         add({ kind: 'burst', at, lane: e.lane, x: e.x, art: 'merge-vortex', scale: 1.7 });
         add({ kind: 'ring', at: at + 0.15, lane: e.lane, x: e.x, color: GOLD, size: 2 });
         add({ kind: 'bits', at: at + 0.12, lane: e.lane, x: e.x, seed, n: 14, color: GOLD, power: 1.2 });
-        if (e.isNew) banner.current = { text: name, until: at + 2 };
+        if (e.isNew) banner.current = { text: name, until: at + 2, low: e.lane < 3 };
         else add({ kind: 'text', at: at + 0.2, lane: e.lane, x: e.x, text: name.toUpperCase(), color: GOLD });
         jolt(e.isNew ? 7 : 4, 0.35, 60);
         break;
@@ -269,7 +271,7 @@ export function BattleScreen({ mode, muted, onMute, onRestart, onQuit }: {
 
       {/* Messages */}
       {banner.current && now < banner.current.until && !battle.over ? (
-        <View pointerEvents="none" style={{ position: 'absolute', left: lawn.x * u, width: lawn.w * u, top: (lawn.y - 60) * u, alignItems: 'center' }}>
+        <View pointerEvents="none" style={{ position: 'absolute', left: lawn.x * u, width: lawn.w * u, top: (banner.current.low ? lawn.y + lawn.row * 3.1 : lawn.y - 60) * u, alignItems: 'center' }}>
           <View style={{ width: 460 * u, height: (460 / SHAPE.plaque) * u }}>
             <Skin art={SKIN['plaque-title']}>
               <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', paddingTop: 66 * u, paddingBottom: 14 * u }}>
@@ -336,7 +338,7 @@ function Card({ id, x, y, w, h, selected, poor, wait, onPress }: {
         <View style={{ position: 'absolute', left: 0, right: 0, bottom: h * 0.1 * u, alignItems: 'center' }}>
           <T size={w < 135 ? 16 : 19} lines={1} shade>{def.name.toUpperCase()}</T>
         </View>
-        {wait > 0 ? <View pointerEvents="none" style={{ position: 'absolute', left: w * 0.05 * u, right: w * 0.05 * u, top: h * 0.08 * u, height: `${wait * 84}%`, backgroundColor: '#000b' }} /> : null}
+        {wait > 0 ? <View pointerEvents="none" style={{ position: 'absolute', left: w * 0.05 * u, right: w * 0.05 * u, top: h * 0.08 * u, height: `${wait * 57}%`, backgroundColor: '#000b' }} /> : null}
       </Skin>
     </Pressable>
   );
@@ -350,7 +352,7 @@ function Overlay({ title, word, ribbon, children }: { title: string; word: WordI
         <Skin art={SKIN['panel-dialog']}>
           {ribbon ? (
             <View style={{ position: 'absolute', left: 150 * u, top: -40 * u, width: 420 * u, height: (420 / SHAPE.banner) * u }}>
-              <Skin art={ribbon}><View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', paddingTop: 66 * u }}><Word word={word} text={title} h={92} maxW={300} /></View></Skin>
+              <Skin art={ribbon}><View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', paddingTop: 66 * u }}><Word word={word} text={title} h={92} maxW={300} rim={word === 'victory' ? '#ffe08a' : undefined} /></View></Skin>
             </View>
           ) : null}
           <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', gap: 6 * u, paddingTop: 164 * u, paddingBottom: 48 * u }}>

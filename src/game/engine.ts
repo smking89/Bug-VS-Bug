@@ -19,7 +19,7 @@ export interface Enemy {
   slowUntil: number; slowFactor: number; poisonUntil: number; poisonRate: number;
   bornAt: number; attackAt: number; hitAt: number; biting: boolean;
 }
-export interface Shot { key: number; id: ShotId; from: BugId; level: number; boost: number; lane: number; x: number }
+export interface Shot { key: number; id: ShotId; from: BugId; level: number; boost: number; lane: number; x: number; firedAt: number }
 export interface Guardian { id: GuardianId; lane: number; x: number; state: 'ready' | 'charging' | 'spent'; startedAt: number }
 
 export type GameEvent =
@@ -271,7 +271,7 @@ export class Battle {
       this.events.push({ type: 'strike', unit: u.id, level: u.level, lane: u.lane, x: u.x });
       const boost = weatherBoost(this.weather, def.types);
       if (def.shot) {
-        this.shots.push({ key: this.nextKey++, id: def.shot, from: u.id, level: u.level, boost, lane: u.lane, x: u.x + 0.35 });
+        this.shots.push({ key: this.nextKey++, id: def.shot, from: u.id, level: u.level, boost, lane: u.lane, x: u.x + 0.35, firedAt: this.time });
       } else {
         for (const e of targets) this.strike(e, def, boost);
       }

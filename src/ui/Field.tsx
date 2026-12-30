@@ -118,7 +118,7 @@ export function Actors({ battle, fx, selected }: { battle: Battle; fx: Fx[]; sel
     const windup = Math.min(WINDUP, def.every / 2);
     // Lean back, snap forward as the strike lands, then settle.
     const lean = attack < windup ? -Math.sin((attack / windup) * Math.PI * 0.5) : pulse(attack - windup, 0.2);
-    const kick = attack < 0.6 ? lean * (ranged ? 9 : 22) * u : 0;
+    const kick = art.attack?.hit ? 0 : attack < 0.6 ? lean * (ranged ? 9 : 22) * u : 0;
     const age = now - b.bornAt;
     const fall = Math.max(0, 1 - age / 0.13);
     const land = pulse(age - 0.13, 0.22);
@@ -181,7 +181,11 @@ export function Actors({ battle, fx, selected }: { battle: Battle; fx: Fx[]; sel
   for (const shot of battle.shots) {
     const p = spot(s, shot.lane, shot.x);
     const ss = (shot.id === 'thorn' ? 78 : 64) * (1 + (shot.level - 1) * 0.15) * u;
-    const y = p.ground - size * 0.42;
+    // Leaves from the stinger or barrel, then settles to the lane's height.
+    const muzzle = artOf(shot.from, shot.level).attack?.muzzle;
+    const settle = Math.max(0, 1 - (now - shot.firedAt) / 0.25);
+    const from = muzzle ? base * stageScale(shot.from, shot.level) * (0.94 - muzzle[1]) : size * 0.42;
+    const y = p.ground - size * 0.42 + (size * 0.42 - from) * settle;
     const throb = 1 + Math.sin(now * 45 + shot.key) * 0.08;
     layers.push({
       z: shot.lane + 0.7,

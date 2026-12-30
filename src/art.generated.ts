@@ -31,9 +31,9 @@ export const BUG_ART: Record<BugId, Art[]> = {
   }],
   'glow-scorpion': [{
     still: require('../assets/art/units/glow-scorpion.png'),
-    idle: { sheet: require('../assets/art/units/glow-scorpion_idle.png'), frames: 8, fps: 8 },
-    attack: { sheet: require('../assets/art/units/glow-scorpion_attack.png'), frames: 8, fps: 14 },
-    death: { sheet: require('../assets/art/units/glow-scorpion_death.png'), frames: 8, fps: 12 },
+    idle: { sheet: require('../assets/art/units/glow-scorpion_idle.png'), frames: 24, fps: 16, cols: 6 },
+    attack: { sheet: require('../assets/art/units/glow-scorpion_attack.png'), frames: 17, fps: 24, cols: 6, hit: 7, muzzle: [0.756,0.661] },
+    death: { sheet: require('../assets/art/units/glow-scorpion_death.png'), frames: 20, fps: 22, cols: 6 },
   }],
   'thorn-cannon': [{
     still: require('../assets/art/units/thorn-cannon.png'),
