@@ -1,13 +1,13 @@
 // Every image the game uses. The bugs, lawn and panels come from scripts/import-art.mjs.
 import type { ImageSourcePropType } from 'react-native';
 import {
-  AUTO_MERGE_ICON, BLADES, BOULDER, BUG_ART, BURST_ART, CARDS, DEBRIS, ENEMY_ART, GUARDIAN_ART, GUST, LAWN, SHOT_ART, SKIN, SKY, TYPE_ICON, WEATHER_ICON, WORDS,
+  AUTO_MERGE_ICON, BLADES, BOULDER, BUG_ART, BURST_ART, CARD_AIR, CARD_HORNS, CARD_LIGHT, CARDS, DEBRIS, ENEMY_ART, GUARDIAN_ART, GUST, LAWN, SHOT_ART, SKIN, SKY, TYPE_ICON, WEATHER_ICON, WORDS,
 } from './art.generated';
 import { type BugId, UNIT_ORDER } from './game/data';
 import { LOOK } from './game/look';
 
-export { AUTO_MERGE_ICON, BLADES, BOULDER, BURST_ART, CARDS, DEBRIS, ENEMY_ART, GUARDIAN_ART, GUST, LAWN, SHOT_ART, SKIN, SKY, TYPE_ICON, WEATHER_ICON, WORDS };
-export type { CardArt } from './art.generated';
+export { AUTO_MERGE_ICON, BLADES, BOULDER, BURST_ART, CARD_AIR, CARD_HORNS, CARD_LIGHT, CARDS, DEBRIS, ENEMY_ART, GUARDIAN_ART, GUST, LAWN, SHOT_ART, SKIN, SKY, TYPE_ICON, WEATHER_ICON, WORDS };
+export type { CardArt, CardLayer } from './art.generated';
 export type Pose = 'idle' | 'walk' | 'attack' | 'death' | 'charge';
 /** Square frames in a grid, read left to right and top to bottom. */
 export interface Strip {

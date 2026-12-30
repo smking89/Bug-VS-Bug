@@ -23,7 +23,7 @@ code = code.replace(/"\/(assets\/[^"]+?)\.([0-9a-f]{32})\.(\w+)"/g, (_, path, ha
   if (path.includes('/sfx/') && UNUSED.test(base)) return '""';
   let name = `${base}.${ext}`;
   if (taken.has(name) && taken.get(name) !== file) name = `${path.split('/').at(-2)}-${name}`;
-  if (path.includes('/cards/')) name = `card-${name}`;
+  if (path.includes('/cards/')) name = `card-${path.split('/').at(-2)}-${base}.${ext}`;
   const small = MIME[ext] && !path.includes('/music/') && statSync(join(dist, file)).size < SMALL;
   if (!taken.has(name)) {
     taken.set(name, file);

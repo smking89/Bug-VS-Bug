@@ -5,10 +5,11 @@ import { type CardArt, CARDS, SKIN } from '../art';
 import { playSfx } from '../audio/sfx';
 import { BUGS, type BugId, formOf, GUARDIANS, RECIPES, UNITS, UNIT_ORDER, type UnitId } from '../game/data';
 import { Button, GOLD, SHAPE, Skin, STEEL, T } from './kit';
+import { CARD_RATIO, GridLight, LivingCard } from './LivingCard';
 import { useStage } from './stage';
 
 const TABS = [['bug', 'Bugs'], ['hybrid', 'Hybrids'], ['guardian', 'Guardians']] as const;
-const RATIO = 720 / 1020;
+const RATIO = CARD_RATIO;
 const key = (c: CardArt) => `${c.kind}-${c.id}-${c.stage}`;
 const CardImage = ({ card, w }: { card: CardArt; w: number }) => (
   <Image source={card.image} accessibilityLabel={card.name} resizeMode="contain" fadeDuration={0} style={{ width: w, height: w / RATIO }} />
@@ -55,7 +56,10 @@ export function CardsScreen({ onBack }: { onBack: () => void }) {
 const Cell = memo(function Cell({ card, w, onPress }: { card: CardArt; w: number; onPress: (c: CardArt) => void }) {
   return (
     <Pressable testID={`cell-${card.id}-${card.stage}`} accessibilityRole="button" accessibilityLabel={`${card.name}, ${card.rarity}`} onPress={() => onPress(card)} style={({ pressed }) => ({ width: w, alignItems: 'center', paddingVertical: w * 0.03, transform: [{ scale: pressed ? 0.95 : 1 }] })}>
-      <CardImage card={card} w={w * 0.94} />
+      <View>
+        <CardImage card={card} w={w * 0.94} />
+        {card.rarity === 'SSR' || card.rarity === 'UR' ? <GridLight card={card} w={w * 0.94} /> : null}
+      </View>
     </Pressable>
   );
 });
@@ -85,10 +89,12 @@ function Detail({ card, onPick, onClose }: { card: CardArt; onPick: (c: CardArt)
   const { u, h } = useStage();
   const family = CARDS.filter((c) => c.kind === card.kind && c.id === card.id);
   const { lines, stats } = facts(card);
-  const big = Math.min(690, h - 24);
+  // The rarest cards have horns that reach above the frame.
+  const horns = card.rarity === 'UR';
+  const big = Math.min(690, h - 24) * (horns ? 0.93 : 1);
   return (
     <Pressable accessibilityLabel="Close card" onPress={onClose} style={{ position: 'absolute', left: -400 * u, right: -400 * u, top: -400 * u, bottom: -400 * u, backgroundColor: '#050604e6', flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 20 * u }}>
-      <CardImage card={card} w={big * RATIO * u} />
+      <View style={{ marginTop: horns ? 44 * u : 0 }}><LivingCard key={key(card)} card={card} w={big * RATIO * u} /></View>
       <View style={{ alignItems: 'center' }}>
         <View style={{ width: 640 * u, height: (640 / SHAPE.dialog) * u }}>
           <Skin art={SKIN['panel-dialog']}>

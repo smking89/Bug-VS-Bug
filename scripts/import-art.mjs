@@ -65,6 +65,9 @@ const missing = [];
 const waiting = [];
 // Paintings are saved as WebP: a third of the size of PNG, and every target can show it.
 const WEBP = { quality: 86, alphaQuality: 92, effort: 5 };
+const taken = new Map();
+/** Copies one picture in, once, however often it is asked for. */
+const share = (file, opts) => { const k = opts?.to ?? file; if (!taken.has(k)) taken.set(k, take(file, opts)); return taken.get(k); };
 async function take(file, { width, to = file.replace(/\.png$/, '.webp'), jpg, sheet } = {}) {
   const from = join(src, file);
   if (!existsSync(from)) { missing.push(file); return null; }
@@ -116,9 +119,17 @@ async function cards() {
   if (!existsSync(file)) return '';
   const all = Object.values(JSON.parse(readFileSync(file, 'utf8'))).map((c, i) => ({ ...c, i, id: basename(c.file, '.png').replace(/-[23]$/, '') }));
   all.sort((a, b) => RARITY.indexOf(a.rarity) - RARITY.indexOf(b.rarity) || a.i - b.i);
+  const { cards: layered } = JSON.parse(readFileSync(join(src, 'cards/layers.json'), 'utf8'));
+  const layer = async ({ layer: k, file: f, rect, clip }) => {
+    const name = basename(f).replace(/\.\w+$/, '');
+    const image = k === 'scene' ? await share(f, { width: 492, to: `cards/scene/${name}.webp` })
+      : k === 'badge' ? await share(f, { width: 96, to: `icons/types/${name}.webp` })
+      : await share(f, k === 'bug' ? { width: 512, to: `cards/bug/${name}.webp` } : {});
+    return `{ k: '${k}', image: ${image}, r: [${rect}]${clip ? `, clip: [${clip}]` : ''} }`;
+  };
   return (await Promise.all(all.map(async (c) => {
     const image = await take(c.file, { width: 440, to: c.file.replace('.png', '.webp') });
-    return image && `  { id: '${c.id}', kind: '${c.kind}', name: ${JSON.stringify(c.name)}, rarity: '${c.rarity}', types: ${JSON.stringify(c.types)}, stage: ${c.stage}, image: ${image} },`;
+    return image && `  { id: '${c.id}', kind: '${c.kind}', name: ${JSON.stringify(c.name)}, rarity: '${c.rarity}', types: ${JSON.stringify(c.types)}, stage: ${c.stage}, image: ${image},\n    layers: [${(await Promise.all(layered[c.file.replace('.png', '')].map(layer))).join(', ')}] },`;
   }))).filter(Boolean).join('\n');
 }
 const table = async (names, fn) => (await Promise.all(names.map(fn))).join('\n');
@@ -134,13 +145,13 @@ ${await table(UNITS, (n) => stages('units', n, 3))}
 ${await table(HYBRIDS, (n) => stages('hybrids', n, 2))}
 };
 export const TYPE_ICON: Record<Habitat, number> = {
-${await table(TYPES, async (n) => `  ${n}: ${await take(`icons/types/${n}.png`, { width: 96 })},`)}
+${await table(TYPES, async (n) => `  ${n}: ${await share(`icons/types/${n}.png`, { width: 96 })},`)}
 };
 export const WEATHER_ICON: Record<Weather, number> = {
 ${await table(WEATHER, async (n) => `  '${n}': ${await take(`icons/weather/${n}.png`, { width: 128 })},`)}
 };
 export const SKY: Record<Weather, { sheet: number; dx: number; dy: number; opacity: number }[]> = {
-${await table(WEATHER, async (n) => `  '${n}': [${(await Promise.all(SKY[n].map(async ([f, dx, dy, o]) => `{ sheet: ${await take(`weather-fx/${f}.png`, { width: 768 })}, dx: ${dx}, dy: ${dy}, opacity: ${o} }`))).join(', ')}],`)}
+${await table(WEATHER, async (n) => `  '${n}': [${(await Promise.all(SKY[n].map(async ([f, dx, dy, o]) => `{ sheet: ${await share(`weather-fx/${f}.png`, { width: 768 })}, dx: ${dx}, dy: ${dy}, opacity: ${o} }`))).join(', ')}],`)}
 };
 export const AUTO_MERGE_ICON = ${await take('icons/powerups/auto-merge.png', { width: 128 })};
 export const ENEMY_ART: Record<EnemyId, Art> = {
@@ -202,10 +213,29 @@ export const BOULDER = ${await (async () => {
   return "require('../assets/art/fx/boulder.webp')";
 })()};
 export const GUST = ${await (async () => { await gust(join(dest, 'fx/gust.png')); return "require('../assets/art/fx/gust.png')"; })()};
-export interface CardArt { id: string; kind: 'bug' | 'hybrid' | 'guardian'; name: string; rarity: 'N' | 'R' | 'SR' | 'SSR' | 'UR'; types: Habitat[]; stage: number; image: number }
+export interface CardArt { id: string; kind: 'bug' | 'hybrid' | 'guardian'; name: string; rarity: 'N' | 'R' | 'SR' | 'SSR' | 'UR'; types: Habitat[]; stage: number; image: number; layers: CardLayer[] }
+/** One piece of a card, in drawing order. Places are x, y, width, height on a 720 by 1020 card. */
+export interface CardLayer { k: 'scene' | 'glass' | 'frame' | 'shadow' | 'bug' | 'badge' | 'crest' | 'stage' | 'name'; image: number; r: number[]; clip?: number[] }
 export const CARDS: CardArt[] = [
 ${await cards()}
 ];
+${await (async () => {
+  const living = JSON.parse(readFileSync(join(src, 'cards/living.json'), 'utf8'));
+  const lights = await table(Object.entries(living.frame), async ([k, v]) => {
+    const { fps, frames, cols } = lookup(manifest, basename(v.sheet));
+    return `  '${k}': { sheet: ${await take(`${v.sheet}.png`)}, frames: ${frames}, fps: ${fps}, cols: ${cols} },`;
+  });
+  const air = await table(TYPES, async (t) => {
+    const h = living.habitat[t];
+    return `  ${t}: { sheet: ${await share(h.file, { width: basename(h.file).startsWith('b') ? 512 : 768 })}, dx: ${h.moveX}, dy: ${h.moveY}, opacity: ${h.opacity}${h.how === 'flash' ? ', flash: true' : ''} },`;
+  });
+  return `/** The light that plays over a card's frame. Common cards have none. */
+export const CARD_LIGHT: Record<string, Strip> = {\n${lights}\n};
+/** What moves in the air of each habitat, in card pixels per second. */
+export const CARD_AIR: Record<Habitat, { sheet: number; dx: number; dy: number; opacity: number; flash?: boolean }> = {\n${air}\n};
+/** Great horns that reach out from behind the rarest frames. */
+export const CARD_HORNS = { image: ${await take(living.horns.file)}, r: [${living.horns.rect}] };`;
+})()}
 /** Words painted in the logo's lettering, with their width divided by height. */
 export const WORDS: Partial<Record<'${WORDS.join("' | '")}', { image: number; ratio: number }>> = {
 ${await table(WORDS, async (n) => {
