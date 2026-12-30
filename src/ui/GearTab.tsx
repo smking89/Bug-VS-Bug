@@ -4,15 +4,18 @@ import { FlatList, Image, Pressable, View } from 'react-native';
 import { SKIN } from '../art';
 import { playSfx } from '../audio/sfx';
 import { type UnitId, UNITS } from '../game/data';
-import { ALL_GEAR, countWorn, equip, EXTRA_WEAPON, type Gear, gearName, gearNote, isWorn, nextTier, sideOf, type Slot, SLOT_NAME, SLOTS, slotOf, takeOff, tierOf, type Worn } from '../game/gear';
+import { ALL_GEAR, countWorn, equip, EXTRA_WEAPON, type Gear, gearName, gearNote, isWorn, kindOf, nextTier, sideOf, type Slot, SLOT_NAME, SLOTS, slotOf, takeOff, tierOf, type Worn } from '../game/gear';
+import { GEAR_SKINS, type GearSkinId } from '../game/gearskins';
 import { GEAR_ART } from '../gear.generated';
+import { SkinnedGear } from './GearLook';
 import { getSave, mergeOwned, updateSave, useSave } from '../save';
 import { Button, GOLD, SHAPE, Skin, STEEL, T } from './kit';
 import { useStage } from './stage';
 
 /** An item's picture, whole, in a square box. */
 export function GearPicture({ gear, size }: { gear: Gear; size: number }) {
-  const { u } = useStage();
+  const { u } = useStage(), skin = useSave().dressed[kindOf(gear)];
+  if (skin) return <View accessibilityLabel={`${gearName(gear)}, ${GEAR_SKINS[skin].name}`}><SkinnedGear kind={kindOf(gear)} skin={skin} size={size * u} /></View>;
   return <Image source={GEAR_ART[gear].image} accessibilityLabel={gearName(gear)} resizeMode="contain" fadeDuration={0} style={{ width: size * u, height: size * u }} />;
 }
 /** What a bug carries, small, along the bottom of its slot. */
@@ -32,7 +35,7 @@ const ORDER = [...ALL_GEAR].sort((a, b) => (slotOf(a) === slotOf(b) ? tierOf(b) 
 
 export function GearTab({ bug, top, foot, onChange }: { bug: UnitId; top: number; foot: number; /** After anything was put on, taken off or merged. */ onChange?: () => void }) {
   const { u, w, h, up } = useStage();
-  const { gear, outfit } = useSave();
+  const { gear, outfit, gearSkins, dressed } = useSave();
   /** The slot being filled. */
   const [slot, setSlot] = useState<Slot>('weapon'), side = sideOf(slot);
   const mine = ORDER.filter((g) => gear[g] && slotOf(g) === side);
@@ -55,6 +58,13 @@ export function GearTab({ bug, top, foot, onChange }: { bug: UnitId; top: number
     playSfx('upgrade_material');
     setPicked(nextTier(seen!));
     onChange?.();
+  };
+  const look = seen ? dressed[kindOf(seen)] : undefined;
+  /** The next skin owned, then none. */
+  const dress = () => {
+    const kind = kindOf(seen!), all: (GearSkinId | undefined)[] = [undefined, ...gearSkins], next = all[(all.indexOf(look) + 1) % all.length], { [kind]: _, ...rest } = getSave().dressed;
+    playSfx('equip_armor');
+    updateSave({ dressed: next ? { ...rest, [kind]: next } : rest });
   };
   return (
     <>
@@ -110,6 +120,7 @@ export function GearTab({ bug, top, foot, onChange }: { bug: UnitId; top: number
           <T size={24} bold={false} lines={up ? 2 : 1}>{seen ? gearNote(seen, slot === 'weapon' || side === 'armor' ? 1 : EXTRA_WEAPON) : 'Each bug carries three weapons and one armor.'}</T>
         </View>
         <View style={{ flexDirection: 'row', justifyContent: 'center', gap: 10 * u }}>
+        {seen && gearSkins.length ? <Button label={`Skin: ${look ? GEAR_SKINS[look].name : 'none'}`} onPress={dress} w={up ? 210 : 200} art={SKIN['btn-wide-blue']} testID="gear-skin" /> : null}
         {canMerge ? <Button label="Merge two" onPress={merge} w={226} art={SKIN['btn-wide-blue']} /> : null}
         {seen ? <Button label={on ? 'Take off' : 'Put on'} onPress={put} w={226} art={SKIN[on ? 'btn-wide-red' : 'btn-wide-green']} /> : null}
         </View>

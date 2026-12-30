@@ -3,6 +3,7 @@ import {
   ALPHAS_FROM, AUTO_MERGE_EVERY, Build, BUILDS, isTwin, kindsOf, mergedPower, GALE, isSolo, NUKE, WIZARD, POWER_GIFTS, GROWTH, RUNTS_FROM, BugDef, BugId, BUGS, EVOLUTIONS, isComing, CAMPAIGN_WAVES, COLS, ENEMIES, EnemyId, BOSS_EVERY, BOSSES, GUARDIANS, GUARDIAN_SPEED, isBoss, MOVE, formOf, GuardianId, isHybrid,
   LANES, maxStage, NECTAR, Power, PowerId, POWER_FULL, POWER_IDS, POWER_SLOTS, POWERS, QUAKE_DAMAGE, RECIPES, REFUND, REST_BETWEEN_WAVES, ROLL_SPEED, SHOT_SPEED, ShotId, STARTER_GUARD, STARTER_TEAM, UNITS, UNIT_ORDER, UnitId, ENEMY_WINDUP, windupOf, EnemyDef, turned, ZOMBIES,
 } from './data';
+import { countBeaten, type Fame, together, warmUp } from './gearskins';
 import { NIGHT_EVERY, LEVEL_POWER, running } from './data';
 import { other, tuned } from './tuned';
 import { better, canWear, fitted, type Gear, type Outfit, type Worn, GEAR_KINDS, FIND_EVERY } from './gear';
@@ -14,7 +15,7 @@ import { matchup, Weather, WEATHERS, weatherBoost } from './types';
 export type Mode = 'campaign' | 'infinite' | 'zombie' | 'lesson';
 export type Phase = 'prep' | 'wave' | 'won' | 'lost';
 
-export interface Unit {
+export interface Unit extends Fame {
   key: number; id: BugId; level: number; lane: number; col: number; x: number; spent: number;
   hp: number; maxHp: number; cooldown: number; bornAt: number; attackAt: number; hitAt: number;
   /** When the attack in progress lands, or null between attacks. */
@@ -69,7 +70,7 @@ export interface Enemy {
 export interface Grave { key: number; lane: number; x: number; at: number; id: EnemyId; hp: number; was?: { id: BugId; level: number }; build?: Build }
 /** Poison on the ground that hurts every enemy crossing it. */
 export interface Pool { key: number; lane: number; x: number; until: number; rate: number }
-export interface Shot { key: number; id: ShotId; from: BugId; level: number; gear?: Worn; boost: number; lane: number; x: number; firedAt: number;
+export interface Shot { key: number; /** The bug that fired it. */ by?: number; id: ShotId; from: BugId; level: number; gear?: Worn; boost: number; lane: number; x: number; firedAt: number;
   /** Rolling shots: the enemies already run over. */
   crushed?: number[];
   /** Shots from All Directions fly across lanes: columns and lanes per second. */
@@ -109,13 +110,14 @@ export type GameEvent =
   | { type: 'weather'; weather: Weather }
   | { type: 'hit'; by: BugId; lane: number; x: number; metal: boolean; matchup: number; shot?: ShotId;
     level: number;
+    /** Who struck and with what, for skins that show it, and whether it was the last blow. */ key?: number; gear?: Worn; last?: boolean;
     /** The enemy a shot struck, rather than one caught in its blast. */
     main: boolean }
   | { type: 'shatter'; unit: BugId; level: number; lane: number; x: number }
   | { type: 'enemy-bite'; prey: BugId; level: number; lane: number; x: number }
   | { type: 'enemy-death'; enemy: EnemyId; lane: number; x: number; bounty: number; trampled: boolean; risen?: boolean; was?: { id: BugId; level: number }; build?: Build }
   | { type: 'rise'; lane: number; x: number }
-  | { type: 'unit-death'; unit: BugId; level: number; lane: number; x: number; gear?: Worn }
+  | { type: 'unit-death'; unit: BugId; level: number; lane: number; x: number; gear?: Worn; beaten?: number }
   /** A shield stopped a bite. */
   | { type: 'blocked'; lane: number; x: number }
   | { type: 'gear-found'; gear: Gear }
@@ -375,7 +377,7 @@ export class Battle {
     if (isNew) this.discovered.push(result.id);
     this.units = this.units.filter((u) => u !== from);
     Object.assign(into, {
-      ...result, gear, blocked: Math.min(from.blocked ?? 0, into.blocked ?? 0), key: this.nextKey++, spent: from.spent + into.spent, maxHp, hp: Math.ceil(maxHp * health),
+      ...result, ...together(from, into, this.time), gear, blocked: Math.min(from.blocked ?? 0, into.blocked ?? 0), key: this.nextKey++, spent: from.spent + into.spent, maxHp, hp: Math.ceil(maxHp * health),
       cooldown: makes ? Math.min(from.cooldown, into.cooldown) : 0.4, bornAt: this.time, attackAt: -9, hitAt: -9, strikeAt: null,
     });
     this.events.push({ type: 'merge', ...{ result: result.id, level: result.level }, lane: into.lane, x: into.x, isNew, from: { id: from.id, level: from.level, lane: from.lane, x: from.x } });
@@ -645,9 +647,9 @@ export class Battle {
         for (const e of hit) this.strike(e, u, now, boost, true);
         this.feat('storm', u, u.lane, u.x, hit.map(({ lane, x }) => ({ lane, x })));
       } else if (now.shot) {
-        this.shots.push({ key: this.nextKey++, id: now.shot, from: u.id, level: u.level, gear: u.gear, boost, lane: u.lane, x: u.x + 0.35, firedAt: this.time, crushed: now.rolls ? [] : undefined });
+        this.shots.push({ key: this.nextKey++, id: now.shot, from: u.id, level: u.level, gear: u.gear, by: u.key, boost, lane: u.lane, x: u.x + 0.35, firedAt: this.time, crushed: now.rolls ? [] : undefined });
         for (const [dx, dy] of WAYS.slice(0, wide > 1 ? 7 : wide * 2)) {
-          this.shots.push({ key: this.nextKey++, id: now.shot, from: u.id, level: u.level, gear: u.gear, boost, lane: u.lane, x: u.x + dx * 0.35, firedAt: this.time, vx: dx * SHOT_SPEED, vy: dy * SHOT_SPEED });
+          this.shots.push({ key: this.nextKey++, id: now.shot, from: u.id, level: u.level, gear: u.gear, by: u.key, boost, lane: u.lane, x: u.x + dx * 0.35, firedAt: this.time, vx: dx * SHOT_SPEED, vy: dy * SHOT_SPEED });
         }
       } else {
         if (targets.length) {
@@ -783,7 +785,7 @@ export class Battle {
       const hits = def.splash
         ? this.enemies.filter((e) => e.lane === s.lane && e.hp > 0 && Math.abs(e.x - target!.x) <= def.splash!)
         : [target];
-      for (const e of hits) this.strike(e, { id: s.from, level: s.level }, def, s.boost * (e === target ? 1 : def.share ?? 1), e === target, s.id);
+      for (const e of hits) this.strike(e, { id: s.from, level: s.level, key: s.by, gear: s.gear }, def, s.boost * (e === target ? 1 : def.share ?? 1), e === target, s.id);
     }
     this.shots = live;
   }
@@ -793,7 +795,7 @@ export class Battle {
     s.x += s.vx! * dt;
     s.lane += s.vy! * dt;
     const target = this.enemies.find((e) => e.hp > 0 && Math.abs(e.lane - s.lane) < 0.4 && Math.abs(e.x - s.x) < 0.4);
-    if (target) this.strike(target, { id: s.from, level: s.level }, tuned(s.from, s.level, s.gear, this), s.boost, true, s.id);
+    if (target) this.strike(target, { id: s.from, level: s.level, key: s.by, gear: s.gear }, tuned(s.from, s.level, s.gear, this), s.boost, true, s.id);
     return !target && s.x > -0.6 && s.x < COLS + 0.6 && s.lane > -0.6 && s.lane < LANES - 0.4;
   }
 
@@ -805,7 +807,7 @@ export class Battle {
     const under = this.enemies.filter((e) => e.lane === s.lane && e.hp > 0 && !s.crushed!.includes(e.key) && e.x >= from - 0.45 && e.x <= s.x + 0.25);
     for (const e of under.sort((a, b) => a.x - b.x)) {
       s.crushed!.push(e.key);
-      this.strike(e, { id: s.from, level: s.level }, def, s.boost, true, s.id);
+      this.strike(e, { id: s.from, level: s.level, key: s.by, gear: s.gear }, def, s.boost, true, s.id);
       if (s.crushed!.length >= def.rolls!) { this.events.push({ type: 'shatter', unit: s.from, level: s.level, lane: s.lane, x: s.x }); return false; }
     }
     return s.x < COLS + 0.8;
@@ -1034,7 +1036,7 @@ export class Battle {
     return true;
   }
 
-  private strike(e: Enemy, by: { id: BugId; level: number; key?: number }, def: BugDef, boost: number, main: boolean, shot?: ShotId) {
+  private strike(e: Enemy, by: { id: BugId; level: number; key?: number; gear?: Worn }, def: BugDef, boost: number, main: boolean, shot?: ShotId) {
     const m = matchup(def.types, this.defOf(e).types);
     const bare = (e.bareUntil ?? 0) > this.time, still = (e.stunUntil ?? 0) > this.time || (e.slowUntil > this.time && e.slowFactor < 1);
     let blow = def.damage * boost * m * (bare ? 1.25 : 1);
@@ -1044,7 +1046,7 @@ export class Battle {
     for (const u of this.units) { const a = GLOWS.has(u.id) ? this.defNow(u).aura : undefined; if (a?.mark && Math.abs(u.lane - e.lane) <= a.radius && Math.abs(u.x - e.x) <= a.radius + 0.5) mark = Math.max(mark, a.mark); }
     blow *= 1 + mark;
     const plate = e.was || bare ? 0 : ENEMIES[e.id].plate ?? 0;
-    const dealt = Math.min(Math.max(0, e.hp), Math.max(blow / 3, blow - plate));
+    const alive = e.hp > 0, dealt = Math.min(Math.max(0, e.hp), Math.max(blow / 3, blow - plate));
     e.hp -= Math.max(blow / 3, blow - plate);
     e.hitAt = this.time;
     e.burnt = def.types.includes('volcanic');
@@ -1060,7 +1062,9 @@ export class Battle {
     if (def.leech) this.drink(by, dealt * def.leech);
     if (def.slow) { e.slowUntil = this.time + def.slow.seconds; e.slowFactor = def.slow.factor * (1 - (comboOf(by.id, this.weather)?.slow ?? 0)); }
     if (def.poison) { e.poisonUntil = this.time + def.poison.seconds; e.poisonRate = def.poison.perSecond * boost * m; }
-    this.events.push({ type: 'hit', by: by.id, level: by.level, main, lane: e.lane, x: e.x, metal: this.defOf(e).metal, matchup: m, shot });
+    const last = alive && e.hp <= 0, me = by.gear && this.units.find((u) => u.key === by.key);
+    if (me) { if (last) countBeaten(me, this.time); else if (main) warmUp(me, this.time, 0.03); }
+    this.events.push({ type: 'hit', by: by.id, level: by.level, key: by.key, gear: by.gear, last, main, lane: e.lane, x: e.x, metal: this.defOf(e).metal, matchup: m, shot });
   }
 
   /** Half for the leech, half for the most hurt bug beside it. */
@@ -1107,7 +1111,7 @@ export class Battle {
     }
     if (this.units.some((u) => u.hp <= 0)) {
       for (const u of this.units) if (u.hp <= 0) {
-        this.events.push({ type: 'unit-death', unit: u.id, level: u.level, lane: u.lane, x: u.x, gear: u.gear });
+        this.events.push({ type: 'unit-death', unit: u.id, level: u.level, lane: u.lane, x: u.x, gear: u.gear, beaten: u.beaten });
         const pool = comboOf(u.id, this.weather);
         if (pool?.seconds) { this.pools.push({ key: this.nextKey++, lane: u.lane, x: u.x, until: this.time + pool.seconds, rate: pool.damage! * u.level }); this.events.push({ type: 'combo', combo: pool.id, lane: u.lane, x: u.x }); }
         const was = { id: u.id, level: u.level };

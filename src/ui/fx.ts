@@ -33,7 +33,7 @@ export type Fx = At & (
   /** The nuke: falling, going off, and the burnt grass that grows back. */
   | { kind: 'bomb' } | { kind: 'mushroom' } | { kind: 'scorch' }
   | { kind: 'enemy-corpse'; id: EnemyId; trampled: boolean; risen?: boolean; was?: { id: BugId; level: number }; build?: Build }
-  | { kind: 'unit-corpse'; id: BugId; level: number; gear?: Worn; /** Longer for glass and jelly, which break apart. */ life?: number }
+  | { kind: 'unit-corpse'; id: BugId; level: number; gear?: Worn; beaten?: number; /** Longer for glass and jelly, which break apart. */ life?: number }
 );
 export const FX_LIFE: Record<Fx['kind'], number> = {
   burst: 0.4, beam: 0.45, text: 0.9, bits: 0.85, flyer: 0.22, coin: 0.7, chips: 0.42, crack: 1.5, gale: 0.8, bomb: 1.3, mushroom: 1.34, dusk: 1.1, scorch: 9, 'enemy-corpse': 0.9, 'unit-corpse': 0.9,

@@ -3,19 +3,20 @@ import { type Power, POWER_GIFTS, type UnitId } from './data';
 
 export type SkinId = 'spitter-samurai' | 'spitter-cyber' | 'rhino-knight' | 'rhino-pirate' | 'weaver-pumpkin' | 'weaver-holiday'
   | 'scorpion-pharaoh' | 'scorpion-galaxy' | 'thorn-cowboy' | 'ant-legion' | 'mantis-ninja' | 'mantis-blossom';
-export const SKINS: Record<SkinId, { name: string; bug: UnitId; price: number }> = {
+/** `burst` and `sounds` are what its hits add. */
+export const SKINS: Record<SkinId, { name: string; bug: UnitId; price: number; burst?: string; sounds?: string[] }> = {
   'ant-legion': { name: 'Legion Ants', bug: 'ant-swarm', price: 300 },
   'rhino-knight': { name: 'Knight Rhino', bug: 'rhino-beetle', price: 350 },
   'thorn-cowboy': { name: 'Outlaw Cannon', bug: 'thorn-cannon', price: 400 },
-  'rhino-pirate': { name: 'Pirate Rhino', bug: 'rhino-beetle', price: 450 },
+  'rhino-pirate': { name: 'Pirate Rhino', bug: 'rhino-beetle', price: 450, burst: 'explosion-small' },
   'spitter-samurai': { name: 'Samurai Spitter', bug: 'spitter', price: 450 },
   'weaver-pumpkin': { name: 'Pumpkin Weaver', bug: 'web-weaver', price: 500 },
-  'weaver-holiday': { name: 'Frostbite Weaver', bug: 'web-weaver', price: 500 },
-  'scorpion-pharaoh': { name: 'Pharaoh Scorpion', bug: 'glow-scorpion', price: 600 },
-  'spitter-cyber': { name: 'Cyber Spitter', bug: 'spitter', price: 700 },
+  'weaver-holiday': { name: 'Frostbite Weaver', bug: 'web-weaver', price: 500, burst: 'impact-frost-moth', sounds: ['hit_ice'] },
+  'scorpion-pharaoh': { name: 'Pharaoh Scorpion', bug: 'glow-scorpion', price: 600, burst: 'impact-dune-antlion' },
+  'spitter-cyber': { name: 'Cyber Spitter', bug: 'spitter', price: 700, burst: 'impact-volt-dragonfly', sounds: ['hit_electric'] },
   'mantis-blossom': { name: 'Blossom Mantis', bug: 'blade-mantis', price: 800 },
-  'mantis-ninja': { name: 'Shadow Mantis', bug: 'blade-mantis', price: 900 },
-  'scorpion-galaxy': { name: 'Galaxy Scorpion', bug: 'glow-scorpion', price: 1200 },
+  'mantis-ninja': { name: 'Shadow Mantis', bug: 'blade-mantis', price: 900, burst: 'impact-slash' },
+  'scorpion-galaxy': { name: 'Galaxy Scorpion', bug: 'glow-scorpion', price: 1200, burst: 'impact-crystal-scorpion', sounds: ['hit_crystal'] },
 };
 export const SKIN_IDS = Object.keys(SKINS) as SkinId[];
 /** Coats dress the whole team at once. A bug wearing a skin of its own keeps that on. Glass cracks as the bug is hurt. */

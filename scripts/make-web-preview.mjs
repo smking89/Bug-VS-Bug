@@ -22,11 +22,11 @@ const packs = { sounds: [], pictures: [], cards: [] };
 const taken = new Map();
 // The team coats are large and few players wear one, so each has files of its own that come when it is worn.
 const COAT = /\/coats\/((?:glass|jelly)[\w-]*)\//, coats = {};
-// The page may hold 256 MB in all, so only two of the coats are on it, and jelly, which is soft anyway, at three quarters of its size.
+// The page may hold 256 MB in all, so only two of the coats are on it, and jelly, which is soft anyway, at half its size.
 const SHOWN = ['glass-clear', 'jelly'], lighter = new Map();
 for (const [, path, hash] of code.matchAll(/"\/(assets\/[^"]+\/coats\/jelly\/[^"]+?)\.([0-9a-f]{32})\.webp"/g)) {
   const from = sharp(join(dist, `${path}.${hash}.webp`)), { width } = await from.metadata();
-  lighter.set(path, width > 1000 ? await from.resize(width * 0.75).webp({ quality: 60, alphaQuality: 30 }).toBuffer() : null);
+  lighter.set(path, width > 1000 ? await from.resize(Math.round(width * 0.5)).webp({ quality: 55, alphaQuality: 30 }).toBuffer() : null);
 }
 code = code.replace(/"\/(assets\/[^"]+?)\.([0-9a-f]{32})\.(\w+)"/g, (_, path, hash, ext) => {
   const file = `${path}.${hash}.${ext}`;

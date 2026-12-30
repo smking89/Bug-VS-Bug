@@ -23,8 +23,8 @@ async function run(name, go) {
   page.on('console', (m) => { if (m.text().startsWith('COUNT')) console.log(m.text()); });
   page.on('pageerror', (e) => console.log(name, 'ERROR', e.message));
   await page.setViewport(process.env.PANE ? { width: 980, height: 676, hasTouch: true } : { width: 852, height: 393, deviceScaleFactor: Number(process.env.DPR ?? 2), isMobile: true, hasTouch: true, isLandscape: true });
-  await page.evaluateOnNewDocument(() => {
-    localStorage.setItem('bug-vs-bug-save', JSON.stringify({ name: 'Tester', lessons: 3, coins: 900 }));
+  await page.evaluateOnNewDocument((more) => {
+    localStorage.setItem('bug-vs-bug-save', JSON.stringify({ name: 'Tester', lessons: 3, coins: 900, ...JSON.parse(more) }));
     window.benchClash = (c) => { window.clash = c; };
     window.benchBattle = (b) => { if (window.fill) window.fill(b); };
     // A full lawn that stays full: every bug healed, enemies in every lane, shots flying.
@@ -44,7 +44,7 @@ async function run(name, go) {
       };
       window.battle = b;
     };
-  });
+  }, process.env.SAVE ?? '{}');
   await page.goto(`http://127.0.0.1:${server.address().port}/`, { waitUntil: 'domcontentloaded' });
   await page.waitForSelector('[aria-label="Battle"]', { timeout: 60000 });
   const tap = (sel) => page.waitForSelector(sel, { timeout: 30000 }).then((e) => e.evaluate((n) => { const r = n.getBoundingClientRect(); return [r.x + r.width / 2, r.y + r.height / 2]; })).then(([x, y]) => page.touchscreen.tap(x, y));

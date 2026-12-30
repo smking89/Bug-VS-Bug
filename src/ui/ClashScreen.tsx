@@ -25,6 +25,7 @@ import { SettingsScreen } from './SettingsScreen';
 import { Coins } from './ShopScreen';
 import { countFrame, newBattleSpeed, spend } from './speed';
 import { useBack, useLater } from './back';
+import { skinHit } from './skinhits';
 import { barOf, type Stage, useStage } from './stage';
 import { paintsGround, Surface, type SurfaceHandle } from './Surface';
 import { SpeedLabel, TestTools } from './TestTools';
@@ -112,13 +113,14 @@ function Match({ level, team, onRestart, onQuit }: { level: Difficulty; team: Un
         break;
       }
       case 'hit':
+        if (!red) skinHit(e, clash.fighters.find((f) => f.key === e.key), at, add);
         if (e.main) burst(e.lane, e.x, burstOf('impact', e.by), (IMPACT_SIZE[e.by] ?? 1) * (0.9 + e.level * 0.12));
         add({ kind: 'bits', at, lane: e.lane, x: e.x, seed, n: 3, of: red ? 'gold' : 'red', power: 0.7 });
         if (HEAVY.includes(e.by) && e.main) jolt(2 + e.level, 0.2);
         if (e.matchup !== 1 && at - lastCall.current > 0.7) { lastCall.current = at; add({ kind: 'text', at, lane: e.lane, x: e.x, text: e.matchup > 1 ? 'STRONG' : 'RESISTED', color: e.matchup > 1 ? '#ffb347' : '#b9bdb8' }); }
         break;
       case 'unit-death':
-        add({ kind: 'unit-corpse', at, lane: e.lane, x: e.x, id: e.unit, level: e.level, gear: e.gear, flip: red, life: made ? 0.9 : undefined });
+        add({ kind: 'unit-corpse', at, lane: e.lane, x: e.x, id: e.unit, level: e.level, gear: e.gear, beaten: e.beaten, flip: red, life: made ? 0.9 : undefined });
         if (made) playSfx(made === 'glass' ? 'glass_shatter' : 'jelly_splat'); else burst(e.lane, e.x, red ? 'death-enemy' : 'death-unit', 1.6, 0.45);
         add({ kind: 'bits', at, lane: e.lane, x: e.x, seed, n: 6, of: red ? 'red' : 'gold', power: 1.1 });
         jolt(e.level * 1.5, 0.2);

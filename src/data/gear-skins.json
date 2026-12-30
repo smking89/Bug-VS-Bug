@@ -1,0 +1,13 @@
+{
+  "frost": { "name": "Frost Steel", "kind": "standard", "price": 250, "note": "Pale blue ice, hard as steel.", "art": "ice" },
+  "gold": { "name": "Royal Gold", "kind": "standard", "price": 400, "note": "Solid gold from tip to grip." },
+  "glass": { "name": "Stained Glass", "kind": "see-through", "price": 450, "note": "Colored panes you can look through.", "art": "glass" },
+  "jelly": { "name": "Jelly", "kind": "see-through", "price": 450, "note": "Soft, shiny and see-through.", "art": "jelly" },
+  "hive": { "name": "Honeycomb", "kind": "see-through", "price": 550, "note": "Cut through with open honey cells." },
+  "neon": { "name": "Neon Edge", "kind": "glowing", "price": 600, "note": "Its lights shine brightest at night.", "art": "neon", "play": "night", "steps": 4 },
+  "lava": { "name": "Living Lava", "kind": "moving", "price": 800, "note": "Lava flows through cracks in black rock.", "play": "loop" },
+  "galaxy": { "name": "Galaxy", "kind": "moving", "price": 900, "note": "Stars and clouds drift through it.", "play": "loop" },
+  "rage": { "name": "Blood Rage", "kind": "reactive", "price": 1000, "note": "Burns hotter with every enemy beaten, then cools down.", "play": "heat", "steps": 4 },
+  "champion": { "name": "Champion", "kind": "evolving", "price": 1200, "note": "Bronze, silver, gold, then diamond as the bug beats enemies.", "play": "grow", "steps": 4, "at": [4, 10, 20] },
+  "thunder": { "name": "Thunder God", "kind": "sound", "price": 1400, "note": "Crackles with lightning. Hits flash and thunder.", "play": "loop", "burst": "impact-volt-dragonfly", "sounds": ["hit_electric", "hit_electric_2", "hit_electric_3"] }
+}

@@ -36,6 +36,7 @@ import { LiveIcon } from './Live';
 import { groundKey, Lawn } from './Lawn';
 import { BareLanes, RollOut } from './RollOut';
 import { useBack, useLater } from './back';
+import { skinHit } from './skinhits';
 import { barOf, onLawn, useStage } from './stage';
 
 const STEP = 1 / 60;
@@ -154,6 +155,7 @@ export function BattleScreen({ mode, level, onLevels, lesson, name, onNext, onSk
       case 'hit': {
         const x = e.x - 0.1;
         const def = formOf(e.by, e.level);
+        skinHit(e, battle.units.find((b) => b.key === e.key), at, add);
         if (e.by === 'boulder-dung') {
           add({ kind: 'burst', at, lane: e.lane, x, art: 'impact-rhino-beetle', scale: 0.9 });
           jolt(2, 0.12);
@@ -215,7 +217,7 @@ export function BattleScreen({ mode, level, onLevels, lesson, name, onNext, onSk
         later(() => playSfx('zombie_groan'), 700);
         break;
       case 'unit-death':
-        add({ kind: 'unit-corpse', at, lane: e.lane, x: e.x, id: e.unit, level: e.level, gear: e.gear, life: made ? 0.9 : undefined });
+        add({ kind: 'unit-corpse', at, lane: e.lane, x: e.x, id: e.unit, level: e.level, gear: e.gear, beaten: e.beaten, life: made ? 0.9 : undefined });
         if (made) playSfx(made === 'glass' ? 'glass_shatter' : 'jelly_splat');
         else burstApart('unit', e.lane, e.x, 'gold', 0.5);
         jolt(4, 0.25);

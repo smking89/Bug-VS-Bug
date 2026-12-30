@@ -18,6 +18,7 @@ import { testing } from '../testing';
 import { iconOf, LiveIcon } from './Live';
 import { Button, GOLD, Skin, T } from './kit';
 import { battleSpeed } from './speed';
+import { GEAR_SKIN_IDS } from '../game/gearskins';
 import { useBack } from './back';
 import { useStage } from './stage';
 
@@ -31,7 +32,7 @@ export function TestTools({ battle, clash, onClose }: { battle?: Battle; /** A t
   const B = ({ label, on, does, leave }: { label: string; on?: boolean; does: () => void; /** Goes straight back to the battle to watch it. */ leave?: boolean }) => (
     <Button label={label} onPress={act(`${label}: done`, () => { does(); if (leave) onClose(); })} w={up ? 224 : 236} art={SKIN[on ? 'btn-wide-green' : 'btn-wide-blue']} />
   );
-  const all = { skins: SKIN_IDS, boards: BOARD_IDS, coats: COAT_IDS };
+  const all = { skins: SKIN_IDS, gearSkins: GEAR_SKIN_IDS, boards: BOARD_IDS, coats: COAT_IDS };
   return (
     <View accessibilityViewIsModal style={{ position: 'absolute', left: 0, top: 0, right: 0, bottom: 0 }}>
       <View style={{ position: 'absolute', left: -600 * u, right: -600 * u, top: -300 * u, bottom: -300 * u, backgroundColor: '#050604ee' }} />
@@ -44,8 +45,8 @@ export function TestTools({ battle, clash, onClose }: { battle?: Battle; /** A t
         <Part title={`Player: ${save.coins.toLocaleString('en-US')} coins`}>
           <B label="+10,000 coins" does={() => addCoins(10000)} />
           <B label="No coins" does={() => updateSave({ coins: 0 })} />
-          <B label="Own everything" on={save.skins.length === SKIN_IDS.length} does={() => updateSave(all)} />
-          <B label="Own nothing" does={() => updateSave({ skins: [], wearing: {}, boards: [], board: null, coats: [], coat: null, powers: [] })} />
+          <B label="Own everything" on={save.skins.length === SKIN_IDS.length && save.gearSkins.length === GEAR_SKIN_IDS.length} does={() => updateSave(all)} />
+          <B label="Own nothing" does={() => updateSave({ skins: [], wearing: {}, gearSkins: [], dressed: {}, boards: [], board: null, coats: [], coat: null, powers: [] })} />
           <B label="All gear, 4 each" does={() => { updateSave({ gear: Object.fromEntries(ALL_GEAR.map((g) => [g, 4])) }); }} />
           <B label="Starter gear" does={() => { updateSave({ gear: STARTER_GEAR, outfit: {} }); battle?.wear({}); }} />
           {battle || clash ? null : <B label="Open all levels" does={() => updateSave({ campaign: LEVELS.map((_, i) => save.campaign[i] || 1) })} />}

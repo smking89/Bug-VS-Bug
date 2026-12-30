@@ -1,5 +1,6 @@
 // Team deathmatch: two teams send bugs at each other from both ends of the lawn. No React, no clock: call step(dt).
 // The player's side is called blue here, as on the lawn, and is shown in green.
+import { countBeaten, type Fame, together, warmUp } from './gearskins';
 import { isComing, running, type BugDef, type BugId, COLS, formOf, type GuardianId, isHybrid, LANES, maxStage, RECIPES, SHOT_SPEED, STARTER_GUARD, UNIT_ORDER, type UnitId, UNITS, windupOf, type Power, POWER_GIFTS, type PowerId } from './data';
 import { better, fitted, type Outfit, type Worn } from './gear';
 import type { GameEvent, Ground } from './engine';
@@ -24,14 +25,14 @@ const FURY = 1.7;
 const RANGE = 4.2;
 const TOUCH = 0.6;
 
-export interface Fighter {
+export interface Fighter extends Fame {
   key: number; side: Side; id: BugId | 'guardian'; guardian?: GuardianId; level: number; lane: number; x: number; hp: number; maxHp: number; cost: number;
   cooldown: number; bornAt: number; attackAt: number; hitAt: number; strikeAt: number | null; walking: boolean;
   slowUntil: number; slowFactor: number; poisonUntil: number; poisonRate: number;
   gear?: Worn; stunUntil?: number;
   /** Fighting for the other side until then. */ turnedUntil?: number;
 }
-export interface ClashShot { key: number; side: Side; from: BugId; level: number; gear?: Worn; lane: number; x: number; firedAt: number; boost: number }
+export interface ClashShot { key: number; by?: number; side: Side; from: BugId; level: number; gear?: Worn; lane: number; x: number; firedAt: number; boost: number }
 export type ClashEvent = GameEvent & { side?: Side } | { type: 'score'; side: Side; points: number; lane: number; x: number } | { type: 'offer'; side: Side } | { type: 'breach'; side: Side; lane: number } | { type: 'double' } | { type: 'match-point'; side: Side } | { type: 'clash-over'; winner: Side };
 
 const BEAST: BugDef = { ...UNITS['rhino-beetle'], name: 'Apex Guardian', hp: 3600, damage: 130, every: 1.4, range: 0.9, shot: undefined, regen: undefined, types: [] };
@@ -214,7 +215,7 @@ export class Clash {
       if (f.id !== 'guardian') this.events.push({ type: 'strike', unit: f.id, level: f.level, lane: f.lane, x: f.x, side: f.side });
       const wide = this.powerOn(f.side, 'all-directions');
       if (def.shot && f.id !== 'guardian') for (const lane of wide ? [f.lane, f.lane - 1, f.lane + 1] : [f.lane]) {
-        if (lane >= 0 && lane < LANES) this.shots.push({ key: this.nextKey++, side: f.side, from: f.id, level: f.level, gear: f.gear, lane, x: f.x + (f.side === 'blue' ? 0.35 : -0.35), firedAt: this.time, boost: 1 + Math.max(0, wide - 1) * 0.5 });
+        if (lane >= 0 && lane < LANES) this.shots.push({ key: this.nextKey++, side: f.side, from: f.id, level: f.level, gear: f.gear, by: f.key, lane, x: f.x + (f.side === 'blue' ? 0.35 : -0.35), firedAt: this.time, boost: 1 + Math.max(0, wide - 1) * 0.5 });
       }
       else if (foe) for (const o of this.fighters) if (o === foe || (o.side !== f.side && o.lane === f.lane && o.hp > 0 && (def.splash || def.range > 1.4 || f.id === 'guardian') && Math.abs(o.x - foe.x) < (def.splash ?? 1))) this.hurt(o, f, def, o === foe);
       return;
@@ -229,14 +230,17 @@ export class Clash {
     f.x += (f.side === 'blue' ? 1 : -1) * paceOf(def) * pace * dt;
   }
 
-  private hurt(o: Fighter, by: { id: Fighter['id']; level: number; side: Side }, def: BugDef & { share?: number }, main: boolean, boost = 1) {
+  private hurt(o: Fighter, by: { id: Fighter['id']; level: number; side: Side; key?: number; gear?: Worn }, def: BugDef & { share?: number }, main: boolean, boost = 1) {
     const m = matchup(def.types, defOf(o).types);
+    const alive = o.hp > 0;
     o.hp -= def.damage * FURY * m * boost * (main ? 1 : def.share ?? 1) * (1 - (defOf(o).guard ?? 0));
     o.hitAt = this.time;
     if (def.push && o.id !== 'guardian') o.x = Math.max(0, Math.min(COLS, o.x + def.push * (by.side === 'blue' ? 1 : -1)));
     if (def.slow) { o.slowUntil = this.time + def.slow.seconds; o.slowFactor = def.slow.factor; }
     if (def.poison) { o.poisonUntil = this.time + def.poison.seconds; o.poisonRate = def.poison.perSecond * FURY * m; }
-    this.events.push({ type: 'hit', by: by.id === 'guardian' ? 'rhino-beetle' : by.id, level: by.level, main, lane: o.lane, x: o.x, metal: defOf(o).types.includes('metal'), matchup: m, shot: def.shot, side: by.side });
+    const last = alive && o.hp <= 0, me = by.gear && this.fighters.find((f) => f.key === by.key);
+    if (me) { if (last) countBeaten(me, this.time); else if (main) warmUp(me, this.time, 0.03); }
+    this.events.push({ type: 'hit', by: by.id === 'guardian' ? 'rhino-beetle' : by.id, level: by.level, key: by.key, gear: by.gear, last, main, lane: o.lane, x: o.x, metal: defOf(o).types.includes('metal'), matchup: m, shot: def.shot, side: by.side });
   }
 
   private fly(dt: number) {
@@ -245,7 +249,7 @@ export class Clash {
       const hit = this.fighters.find((o) => o.side !== s.side && o.lane === s.lane && o.hp > 0 && Math.abs(o.x - s.x) < 0.3);
       if (hit) {
         const def = defOf({ id: s.from, level: s.level, gear: s.gear }), wide = def.splash ?? (def.rolls ? 0.8 : 0);
-        for (const o of this.fighters) if (o === hit || (wide && o.side !== s.side && o.lane === s.lane && o.hp > 0 && Math.abs(o.x - hit.x) <= wide)) this.hurt(o, { id: s.from, level: s.level, side: s.side }, def, o === hit, s.boost);
+        for (const o of this.fighters) if (o === hit || (wide && o.side !== s.side && o.lane === s.lane && o.hp > 0 && Math.abs(o.x - hit.x) <= wide)) this.hurt(o, { id: s.from, level: s.level, side: s.side, key: s.by, gear: s.gear }, def, o === hit, s.boost);
       }
       return !hit && s.x > -0.5 && s.x < COLS + 0.5;
     });
@@ -270,7 +274,7 @@ export class Clash {
       if (!to || a.id === 'guardian') continue;
       const gear = better(a.gear, b.gear), maxHp = defOf({ ...to, gear }).hp, health = Math.max(a.hp / a.maxHp, b.hp / b.maxHp);
       this.events.push({ type: 'merge', result: to.id, level: to.level, lane: b.lane, x: b.x, isNew: false, from: { id: a.id, level: a.level, lane: a.lane, x: a.x }, side: a.side });
-      Object.assign(b, { ...to, gear, key: this.nextKey++, cost: a.cost + b.cost, maxHp, hp: maxHp * health, cooldown: 0.3, bornAt: this.time, attackAt: -9, hitAt: -9, strikeAt: null });
+      Object.assign(b, { ...to, ...together(a, b, this.time), gear, key: this.nextKey++, cost: a.cost + b.cost, maxHp, hp: maxHp * health, cooldown: 0.3, bornAt: this.time, attackAt: -9, hitAt: -9, strikeAt: null });
       a.hp = 0; a.maxHp = 0; // gone into the other, not beaten
       this.fighters = this.fighters.filter((f) => f !== a);
       return;
@@ -287,7 +291,7 @@ export class Clash {
       const foe = other(f.side);
       this.kills[foe] += 1;
       this.pay(foe, 10 * worth(f));
-      if (f.id !== 'guardian') this.events.push({ type: 'unit-death', unit: f.id, level: f.level, lane: f.lane, x: f.x, side: f.side, gear: f.gear });
+      if (f.id !== 'guardian') this.events.push({ type: 'unit-death', unit: f.id, level: f.level, lane: f.lane, x: f.x, side: f.side, gear: f.gear, beaten: f.beaten });
       this.give(foe, worth(f), f.lane, f.x);
     }
     this.fighters = this.fighters.filter((f) => f.hp > 0);
