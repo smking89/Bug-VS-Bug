@@ -90,9 +90,9 @@ export function NameScreen({ now, onDone, onCancel }: { now: string; onDone: (na
               }, Platform.OS === 'web' ? ({ outlineStyle: 'none' } as object) : null]}
             />
             <View style={{ position: 'absolute', left: 0, right: 0, top: 575 * k * u, flexDirection: 'row', justifyContent: 'center', gap: 8 * u }}>
-              {onCancel ? <Button label="Back" onPress={onCancel} w={230} size={26} art={SKIN['btn-wide-red']} />
-                : <Button label="Surprise me" onPress={() => { playSfx('ui_open'); setName(pick(FIRST) + pick(LAST)); }} w={230} size={26} art={SKIN['btn-wide-blue']} />}
-              <Button label="That's me!" onPress={finish} disabled={!ok} w={230} size={26} style={{ opacity: ok ? 1 : 0.5 }} />
+              {onCancel ? <Button label="Back" onPress={onCancel} w={184} size={22} art={SKIN['btn-wide-red']} /> : null}
+              <Button label="Surprise me" onPress={() => { playSfx('ui_open'); setName(pick(FIRST) + pick(LAST)); }} w={onCancel ? 184 : 230} size={onCancel ? 22 : 26} art={SKIN['btn-wide-blue']} />
+              <Button label="That's me!" onPress={finish} disabled={!ok} w={onCancel ? 184 : 230} size={onCancel ? 22 : 26} style={{ opacity: ok ? 1 : 0.5 }} />
             </View>
           </Skin>
         </View>
