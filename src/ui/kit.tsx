@@ -84,8 +84,9 @@ export function Button({ label, onPress, w, h = w / SHAPE.wide, size = 32, art =
       style={({ pressed }) => [{ width: w * u, height: h * u, transform: [{ scale: pressed ? 0.96 : 1 }] }, style]}
     >
       <Skin art={art}>
-        <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center' }}>
-          {children ?? (word ? <Word word={word} text={label} h={Math.min(h * 0.58, size * 1.5)} maxW={w * 0.66} /> : <T size={size} color="#fff" shade>{label.toUpperCase()}</T>)}
+        {/* The painted face sits below the crest: from 30% to 81% of the height. */}
+        <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', paddingTop: h * 0.11 * u }}>
+          {children ?? (word ? <Word word={word} text={label} h={Math.min(h * 0.44, size * 1.5)} maxW={w * 0.62} /> : <T size={size} color="#fff" shade>{label.toUpperCase()}</T>)}
         </View>
       </Skin>
     </Pressable>
