@@ -2,7 +2,7 @@
 // The floor is 300 wide and 460 long. The rival starts at the top (small y), you at the bottom.
 // Each round both sides pick 1 of 3 cards three times, back and forth, the player sets a formation, and the fight plays itself.
 // The loser of a round drops a heart. The fallen go to a graveyard and stay there unless a card or power-up returns them.
-import { BUGS, type BugDef, type BugId } from './data';
+import { BUGS, type BugDef, GUARDIANS, type GuardianId } from './data';
 
 export const FW = 300, FH = 460, MID = FH / 2;
 export const FIGHT_TIME = 38, PICK_TIME = 30, FORM_TIME = 20, PICKS = 3, HEARTS = 3;
@@ -16,13 +16,14 @@ export type Lines = Line[] | null;
 /** A formation as a deck keeps it: a ready shape, or three drawn lines with x from 0 to 1 across and y from 0 at the middle line to 1 at the back edge. */
 export type Formation = null | 'wedge' | 'pincer' | Line[];
 /** A deck as the deck screen saves it. Only creatures, power-ups and the formation are used here. */
-export interface ArenaDeck { name: string; creatures: string[]; powerups?: string[]; formation?: Formation }
+export interface ArenaDeck { name: string; creatures: string[]; powerups?: string[]; formation?: Formation; /** The Royal that leads from the back, and the Apex that arrives late. '' or left out for none. */ royal?: string; apex?: string }
 
 export interface Kind {
   name: string; rar: Rarity; /** How many one card adds. */ group: number; move: 'walk' | 'fly' | 'dig';
   /** Where it lines up: 0 front, 1 middle, 2 back. */ row: 0 | 1 | 2;
   hp: number; dmg: number; cd: number; range: number; speed: number; size: number; does: string;
   /** Gets up once after falling. */ regen?: boolean; shot?: boolean; /** Seconds its hits slow a rival. */ slow?: number; heal?: number; hero?: boolean;
+  /** A Royal: what it gives those near it. */ royal?: RoyalBoost; /** An Apex Guardian. */ apex?: GuardianId;
 }
 /** How many creatures a card puts on the floor, by rarity: one leader and its helpers. */
 export const GROUP: Record<Rarity, number> = { N: 3, R: 3, SR: 2, SSR: 2, UR: 1 };
@@ -40,6 +41,39 @@ const TUNED: Record<string, Kind> = {
   'nectar-firefly': { name: 'Nectar Firefly', rar: 'SSR', group: 2, move: 'fly', row: 2, hp: 75, dmg: 0, heal: 26, cd: 1.0, range: 80, speed: 60, size: 0.92, does: 'Heals your side' },
   jadehorn: { name: 'Jadehorn', rar: 'UR', group: 1, move: 'walk', row: 1, hp: 520, dmg: 32, cd: 1.2, range: 22, speed: 40, hero: true, size: 1.8, does: 'Leads your army' },
   emberfang: { name: 'Emberfang', rar: 'UR', group: 1, move: 'walk', row: 1, hp: 520, dmg: 32, cd: 1.2, range: 22, speed: 40, hero: true, size: 1.8, does: 'Leads the rival army' },
+};
+/** What a Royal gives while it stands: ant, one more creature on the first card of each round; bee, flyers near her strike faster; beetle, those near him take less harm; spider, rivals near her are slowed. */
+export type RoyalBoost = 'more' | 'swift' | 'guard' | 'web';
+export type Order = 'charge' | 'hold' | 'retreat';
+/** Royals: one a side. They stand at the back, hit softly from afar, and their boost ends when they fall. */
+export const ROYAL = {
+  /** How far a Royal's boost reaches on the floor. */ reach: 120,
+  swift: 1.15, guard: 0.92, webMove: 0.8, webStrike: 0.95,
+  /** An order lasts this long, and the next one can be given after the wait. */ lasts: 4, wait: 20,
+  charge: { move: 1.2, strike: 1.08 }, hold: { harm: 0.45 }, retreat: { heal: 0.07, harm: 0.5 },
+};
+const royal = (name: string, boost: RoyalBoost, does: string): Kind => ({ name, rar: 'SSR', group: 1, move: 'walk', row: 2, hp: 140, dmg: 3, cd: 1.0, range: 95, speed: 34, shot: true, size: 1.5, does, royal: boost });
+const ROYALS: Record<string, Kind> = {
+  'royal-ant': royal('Ant Queen', 'more', 'Your first card each round brings one more'),
+  'royal-bee': royal('Bee Queen', 'swift', 'Flyers near her strike faster'),
+  'royal-beetle': royal('Beetle King', 'guard', 'Those near him take less harm'),
+  'royal-spider': royal('Spider Queen', 'web', 'Rivals near her are slowed'),
+};
+export const ROYAL_IDS = Object.keys(ROYALS);
+export const ORDERS: Record<Order, { name: string; does: string }> = { charge: { name: 'Charge', does: 'Faster and fiercer for 4 seconds' }, hold: { name: 'Hold', does: 'Stand fast and take less harm' }, retreat: { name: 'Retreat', does: 'Fall back and mend' } };
+/** Apex Guardians: one a match. It charges up while your side fights, arrives late from your back edge, makes its one huge move and fights on, slowly, until that fight ends. Then it leaves for the rest of the match. */
+export const APEX = {
+  /** Harm taken, and half the harm dealt, that a side must gather before its Apex arrives. */ need: 7200,
+  hp: 480, dmg: 32, cd: 2.2, speed: 24, size: 2.1,
+  /** Seconds between the entrance and the move. */ wind: 1.1,
+  damage: 0.27, push: 50, stun: 0.75, poisonFor: 6, poison: 0.25, back: 3, mends: 0.5,
+};
+/** A deck's Apex is a Guardian's id; on the floor it is named `apex:` and that id. */
+export const APEX_ID = 'apex:';
+export const APEX_DOES: Record<GuardianId, string> = {
+  gold: 'Calls 3 back from your graveyard', frost: 'Slows every rival for 6 seconds', moss: 'Heals your side by half', violet: 'Poisons every rival', magma: 'Burns every rival',
+  steel: 'Fully heals your side', gale: 'Blows every rival far back', tide: 'A wave pushes every rival back', venom: 'Poisons every rival', dune: 'Buries every rival for 3 seconds',
+  crimson: 'Tears into every rival', glacier: 'Freezes every rival for 2 seconds', storm: 'Lightning strikes every rival', diamond: 'Twice as tough, strikes twice as often',
 };
 /** The realm bosses of the travel map, as the rival's leader. Their pictures are the enemies' own. */
 const BOSSES: Record<string, Kind> = {
@@ -69,6 +103,11 @@ export function kindOf(id: string): Kind | null {
   if (TUNED[id]) return TUNED[id];
   if (id in made) return made[id];
   if (BOSSES[id]) return (made[id] = BOSSES[id]);
+  if (ROYALS[id]) return (made[id] = ROYALS[id]);
+  if (id.startsWith(APEX_ID)) {
+    const g = id.slice(APEX_ID.length) as GuardianId, twice = !!GUARDIANS[g]?.again;
+    return (made[id] = GUARDIANS[g] ? { name: GUARDIANS[g].name, rar: 'UR', group: 1, move: 'walk', row: 0, hp: APEX.hp * (twice ? 2 : 1), dmg: APEX.dmg, cd: APEX.cd / (twice ? 2 : 1), range: 24, speed: APEX.speed, size: APEX.size, does: APEX_DOES[g], apex: g } : null);
+  }
   if (id.startsWith(CHIEF)) {
     // A chief is a smaller leader than the heroes: its own creature, grown.
     const own = kindOf(id.slice(CHIEF.length));
@@ -95,9 +134,9 @@ const K = (id: string) => kindOf(id)!;
 
 /** Decks to play with until the player has built one. */
 export const DECKS: Record<string, ArenaDeck & { does: string }> = {
-  stampede: { name: 'Stampede', does: 'A wall that walks', creatures: ['ant-swarm', 'rhino-beetle', 'digger-cricket', 'nectar-firefly'] },
-  sky: { name: 'Sky Swarm', does: 'Wings and webs', creatures: ['spitter', 'web-weaver', 'nectar-firefly', 'ant-swarm'] },
-  ambush: { name: 'Ambush', does: 'Strikes from below', creatures: ['digger-cricket', 'web-weaver', 'spitter', 'rhino-beetle'] },
+  stampede: { name: 'Stampede', does: 'A wall that walks', royal: 'royal-beetle', apex: 'steel', creatures: ['ant-swarm', 'rhino-beetle', 'digger-cricket', 'nectar-firefly'] },
+  sky: { name: 'Sky Swarm', does: 'Wings and webs', royal: 'royal-bee', apex: 'gale', creatures: ['spitter', 'web-weaver', 'nectar-firefly', 'ant-swarm'] },
+  ambush: { name: 'Ambush', does: 'Strikes from below', royal: 'royal-spider', apex: 'dune', creatures: ['digger-cricket', 'web-weaver', 'spitter', 'rhino-beetle'] },
 };
 /** Ready shapes for your half. Drawn lines use the same form. */
 export const SHAPES: Record<'rows' | 'wedge' | 'pincer', Lines> = {
@@ -126,7 +165,7 @@ export const formationOf = (lines: Line[]): Line[] => lines.map((l) => l.map(([x
 export interface Recruit { rid: number; kind: string; weak: boolean; regenUsed: boolean; fell?: boolean; /** The big one of its card; the rest are its helpers. */ lead?: boolean }
 export interface Unit {
   id: number; rid: number; side: Side; kind: string; x: number; y: number; hp: number; max: number; cd: number;
-  /** Digging under the floor. */ lead: boolean; under: boolean; slowT: number; rushT: number; /** Counts down while it strikes. */ swing: number; moving: boolean; face: 1 | -1; target: Unit | null; think: number;
+  /** Digging under the floor. */ lead: boolean; under: boolean; slowT: number; /** Cannot move or strike. */ stunT: number; poisonT: number; poison: number; rushT: number; /** Counts down while it strikes. */ swing: number; moving: boolean; face: 1 | -1; target: Unit | null; think: number;
 }
 export interface Step { offers: string[]; /** Which pick of the round, from 1. */ n?: number; comeback?: boolean; prize?: boolean }
 export type ArenaEvent =
@@ -139,6 +178,9 @@ export type ArenaEvent =
   | { t: 'heal' | 'rise'; x: number; y: number }
   | { t: 'enter'; x: number; y: number; side: Side }
   | { t: 'die'; x: number; y: number; side: Side; kind: string; stays: boolean }
+  | { t: 'order'; side: Side; order: Order; x: number; y: number }
+  | { t: 'apex'; side: Side; id: GuardianId; x: number; y: number }
+  | { t: 'move'; side: Side; id: GuardianId }
   | { t: 'prize'; side: Side; card?: string }
   | { t: 'end'; who: Side | 'draw' };
 
@@ -177,6 +219,19 @@ export class Match {
   strength = 1;
   /** Those waiting behind each side for room on the floor. */
   bench: Record<Side, Recruit[]> = { you: [], foe: [] };
+  /** Each side's Royal and Apex, '' for none. */
+  readonly royal: Record<Side, string> = { you: '', foe: '' };
+  readonly apex: Record<Side, GuardianId | ''> = { you: '', foe: '' };
+  /** How far each Apex has charged, up to APEX.need; it keeps its charge between rounds. */
+  charge: Record<Side, number> = { you: 0, foe: 0 };
+  apexCame: Record<Side, boolean> = { you: false, foe: false };
+  /** The order in force on each side, the seconds it still lasts, and the wait until the next. */
+  order: Record<Side, Order | null> = { you: null, foe: null };
+  orderT: Record<Side, number> = { you: 0, foe: 0 };
+  orderWait: Record<Side, number> = { you: 0, foe: 0 };
+  /** Sides that give their own orders: the rival always, you only in matches played without a screen. */
+  selfOrders: Record<Side, boolean> = { you: false, foe: true };
+  private pending: { side: Side; id: GuardianId; t: number }[] = [];
   private nextIn = 0;
   private nextId = 1;
   private dropped = false;
@@ -193,6 +248,11 @@ export class Match {
     this.form = { you: linesOf(this.deck.you.formation), foe: linesOf(this.deck.foe.formation) ?? SHAPES[this.pick(['rows', 'wedge', 'pincer'] as const)] };
     this.strength = decks.rival?.strength ?? 1;
     this.add('you', 'jadehorn', 1); this.add('foe', decks.rival?.leader && kindOf(decks.rival.leader)?.hero ? decks.rival.leader : 'emberfang', 1);
+    for (const side of SIDES) {
+      const d = this.deck[side];
+      if (d.royal && ROYALS[d.royal]) { this.royal[side] = d.royal; this.add(side, d.royal, 1); }
+      if (d.apex && GUARDIANS[d.apex as GuardianId]) this.apex[side] = d.apex as GuardianId;
+    }
     this.add('you', this.cards.you[0], K(this.cards.you[0]).group, false, true); this.add('foe', this.cards.foe[0], K(this.cards.foe[0]).group, false, true);
     this.nextRound();
   }
@@ -203,7 +263,26 @@ export class Match {
   /** One heart left on either side: every card brings half as many again. */
   get showdown() { return this.hearts.you === 1 || this.hearts.foe === 1; }
   /** How many creatures a card adds right now. */
-  size(kind: string) { return Math.ceil(K(kind).group * (this.showdown ? 1.5 : 1)); }
+  size(kind: string, side?: Side) { return Math.ceil(K(kind).group * (this.showdown ? 1.5 : 1)) + (side && this.boost(side) === 'more' && !this.taken.some((t) => t.side === side && kindOf(t.card)) ? 1 : 0); }
+  /** The boost of a side's Royal, while it has not fallen. */
+  boost(side: Side): RoyalBoost | null { const id = this.royal[side]; return id && this.roster[side].some((r) => r.kind === id) ? ROYALS[id].royal! : null; }
+  /** A side's Royal on the floor. */
+  royalUnit(side: Side) { const id = this.royal[side]; return id ? this.units.find((u) => u.side === side && u.kind === id && u.hp > 0) ?? null : null; }
+  /** Whether a side can give an order now: in a fight, with its Royal standing and the wait over. */
+  canOrder(side: Side) { return this.phase === 'fight' && this.orderWait[side] <= 0 && !!this.royalUnit(side); }
+  /** The Royal's command. All of the side follows it for a few seconds; then it recharges. */
+  command(side: Side, order: Order) {
+    if (!this.canOrder(side)) return false;
+    const r = this.royalUnit(side)!; this.order[side] = order; this.orderT[side] = ROYAL.lasts; this.orderWait[side] = ROYAL.wait;
+    this.say({ t: 'order', side, order, x: r.x, y: r.y }); return true;
+  }
+  /** The order a side gives by itself: charge while it is ahead or even, hold when behind, retreat when far behind. */
+  private selfOrder(side: Side) {
+    // The rival takes its time, so a player who orders at once has a small edge and one who never does is not lost.
+    if (this.t < (side === 'foe' ? 5 : 1.5) || !this.canOrder(side)) return;
+    const sum = (s: Side) => this.units.reduce((n, u) => n + (u.side === s && u.hp > 0 ? u.hp : 0), 0), mine = sum(side), share = mine / Math.max(1, mine + sum(other(side)));
+    this.command(side, share < 0.36 ? 'retreat' : share < 0.46 ? 'hold' : 'charge');
+  }
   /** Three cards drawn at random from the side's deck. Later picks of a round may hold one power-up. */
   offers(side: Side, i = 0) {
     const d = [...this.cards[side]], o: string[] = [];
@@ -227,14 +306,16 @@ export class Match {
   }
   /** Returns creatures from the graveyard, the toughest first. They start the next fight weak. */
   back(side: Side, n: number) {
-    const got = this.grave[side].sort((a, b) => K(b.kind).hp - K(a.kind).hp).splice(0, n);
+    // An Apex comes once a match and never returns.
+    const can = this.grave[side].filter((r) => !K(r.kind).apex).sort((a, b) => K(b.kind).hp - K(a.kind).hp).slice(0, n), got = can;
+    this.grave[side] = this.grave[side].filter((r) => !can.includes(r));
     for (const r of got) { r.weak = true; this.roster[side].push(r); }
     if (got.length) this.say({ t: 'back', side, n: got.length });
     return got.length;
   }
   private take(side: Side, step: Step, i: number) {
     const k = step.offers[i] ?? step.offers[0]; this.taken.push({ side, card: k });
-    if (kindOf(k)) { this.add(side, k, this.size(k), false, true); this.say({ t: 'join', side, kind: k, n: this.size(k) }); return; }
+    if (kindOf(k)) { const n = this.size(k, side); this.add(side, k, n, false, true); this.say({ t: 'join', side, kind: k, n }); return; }
     const p = k as PowerId;
     if (p === 'revive') this.back(side, TUNE.reviveCount); else this.power[side].push(p);
     this.say({ t: 'power', side, power: p });
@@ -264,7 +345,7 @@ export class Match {
   fight() {
     if (this.phase !== 'pick') return;
     while (this.steps.length) this.choose(this.auto('you', this.steps[0]));
-    this.lineUp(); this.phase = 'fight'; this.t = 0; this.nextIn = 1; this.dropped = false; this.left = FIGHT_TIME; this.drop = null; this.say({ t: 'fight' });
+    this.lineUp(); this.phase = 'fight'; this.t = 0; this.order = { you: null, foe: null }; this.orderT = { you: 0, foe: 0 }; this.orderWait = { you: 0, foe: 0 }; this.pending = []; this.nextIn = 1; this.dropped = false; this.left = FIGHT_TIME; this.drop = null; this.say({ t: 'fight' });
     for (const side of SIDES) {
       const p = this.power[side];
       if (p.includes('quake')) { for (const u of this.units) if (u.side !== side && K(u.kind).move === 'walk') { u.hp -= Math.min(u.hp - 1, 28 + u.max * 0.12); u.slowT = 2.5; } this.say({ t: 'quake', side }); }
@@ -277,7 +358,7 @@ export class Match {
     const spot = (r: Recruit, side: Side, x: number, y: number) => { x = Math.max(10, Math.min(FW - 10, x)); y = Math.max(MID + 24, Math.min(FH - 8, y)); this.units.push(this.unit(r, side, x, side === 'foe' ? FH - y : y)); };
     for (const side of SIDES) {
       // Leaders first, so a big army keeps its strongest on the floor and its helpers behind.
-      const all = [...this.roster[side]].sort((a, b) => Number(!!K(b.kind).hero) - Number(!!K(a.kind).hero) || Number(!!b.lead) - Number(!!a.lead) || a.rid - b.rid), on = all.slice(0, FLOOR);
+      const top = (r: Recruit) => { const k = K(r.kind); return k.hero || k.royal || k.apex ? 1 : 0; }, all = [...this.roster[side]].sort((a, b) => top(b) - top(a) || Number(!!b.lead) - Number(!!a.lead) || a.rid - b.rid), on = all.slice(0, FLOOR);
       this.bench[side] = all.slice(FLOOR);
       const cats = [0, 1, 2].map((cat) => on.filter((x) => K(x.kind).row === cat).sort((a, b) => (a.kind < b.kind ? -1 : a.kind > b.kind ? 1 : a.rid - b.rid))), lines = this.form[side];
       if (lines) { cats.forEach((list, cat) => { if (list.length) this.along(lines[cat] || lines[lines.length - 1], list, (r, x, y) => spot(r, side, x, y)); }); continue; }
@@ -288,8 +369,8 @@ export class Match {
     }
   }
   private unit(r: Recruit, side: Side, x: number, y: number): Unit {
-    const k = K(r.kind), max = k.hp * (k.hero ? 1 : r.lead ? LEAD.hp : HELPER.hp) * (side === 'foe' ? this.strength : 1);
-    return { id: r.rid, rid: r.rid, side, kind: r.kind, x, y, hp: max * (r.weak ? TUNE.weak : 1), max, cd: this.rnd() * 0.5, lead: !!r.lead, under: false, slowT: 0, rushT: 0, swing: 0, moving: false, face: 1, target: null, think: 0 };
+    const k = K(r.kind), max = k.hp * (k.hero || k.royal || k.apex ? 1 : r.lead ? LEAD.hp : HELPER.hp) * (side === 'foe' ? this.strength : 1);
+    return { id: r.rid, rid: r.rid, side, kind: r.kind, x, y, hp: max * (r.weak ? TUNE.weak : 1), max, cd: this.rnd() * 0.5, lead: !!r.lead, under: false, slowT: 0, stunT: 0, poisonT: 0, poison: 0, rushT: 0, swing: 0, moving: false, face: 1, target: null, think: 0 };
   }
   /** Spreads creatures evenly along a line, in more ranks behind it when the line is full. */
   private along(line: Line, list: Recruit[], put: (r: Recruit, x: number, y: number) => void) {
@@ -314,19 +395,37 @@ export class Match {
     this.t += dt; this.left -= dt;
     if (!this.drop && !this.dropped && this.t >= 2.5) { this.dropped = true; this.drop = { x: FW / 2, y: MID, type: this.round % 2 ? 'card' : 'pick' }; this.say({ t: 'drop' }); }
     const ramp = 1 + Math.max(0, this.t - TUNE.rampFrom) * TUNE.ramp, U = this.units;
+    const R = { you: this.royalUnit('you'), foe: this.royalUnit('foe') }, B = { you: R.you ? K(R.you.kind).royal! : null, foe: R.foe ? K(R.foe.kind).royal! : null };
+    const near = (u: Unit, r: Unit | null) => !!r && Math.abs(u.x - r.x) < ROYAL.reach && Math.abs(u.y - r.y) < ROYAL.reach && Math.hypot(u.x - r.x, u.y - r.y) < ROYAL.reach;
+    for (const side of SIDES) {
+      this.orderWait[side] -= dt; if (this.order[side] && ((this.orderT[side] -= dt) <= 0 || !R[side])) this.order[side] = null;
+      if (this.selfOrders[side]) this.selfOrder(side);
+      if (this.apex[side] && !this.apexCame[side] && this.charge[side] >= APEX.need && this.t > 1) this.arrive(side);
+    }
+    for (const p of this.pending) if ((p.t -= dt) <= 0) this.move(p.side, p.id);
+    if (this.pending.length) this.pending = this.pending.filter((p) => p.t > 0);
     for (const u of U) {
       if (u.hp <= 0) continue;
-      const k = K(u.kind); u.cd -= dt * (u.rushT > 0 ? 1.4 : 1); u.swing = Math.max(0, u.swing - dt); u.slowT -= dt; u.rushT -= dt; u.think -= dt;
+      const k = K(u.kind), mine = this.order[u.side], webbed = B[other(u.side)] === 'web' && near(u, R[other(u.side)]);
+      if (u.poisonT > 0) { u.poisonT -= dt; u.hp -= u.poison * dt; if (u.hp <= 0) { this.say({ t: 'die', x: u.x, y: u.y, side: u.side, kind: u.kind, stays: this.stays(u) }); continue; } }
+      if (mine === 'retreat' && !k.royal) u.hp = Math.min(u.max, u.hp + u.max * ROYAL.retreat.heal * dt);
+      if ((u.stunT -= dt) > 0) { u.moving = false; continue; }
+      const quick = (mine === 'charge' ? ROYAL.charge.strike : 1) * (webbed ? ROYAL.webStrike : 1) * (B[u.side] === 'swift' && k.move === 'fly' && near(u, R[u.side]) ? ROYAL.swift : 1);
+      u.cd -= dt * (u.rushT > 0 ? 1.4 : 1) * quick; u.swing = Math.max(0, u.swing - dt); u.slowT -= dt; u.rushT -= dt; u.think -= dt;
       if (u.think <= 0 || !u.target || u.target.hp <= 0 || (u.target.under && u.target.side !== u.side)) { u.think = 0.3 + this.rnd() * 0.2; u.target = this.aim(u, k); if (k.move === 'dig' && this.t < 0.2) u.under = true; }
       const tg = u.target; if (!tg) { u.moving = false; continue; }
+      // Retreat: those who fight up close fall back towards their own edge; shooters and healers keep working.
+      if (mine === 'retreat' && k.range < 30 && !k.royal) { const home = u.side === 'you' ? FH - 30 : 30; if (Math.abs(u.y - home) > 4) { u.y += Math.sign(home - u.y) * k.speed * 1.2 * dt; u.moving = true; u.face = u.side === 'you' ? -1 : 1; } else u.moving = false; continue; }
       const dx = tg.x - u.x, dy = tg.y - u.y, d = Math.hypot(dx, dy) || 1, reach = k.range < 30 ? (k.range + (K(tg.kind).size > 1.2 ? 6 : 0)) * this.space : k.range;
-      if (d > reach) { const v = k.speed * (u.slowT > 0 ? 0.55 : 1) * (u.rushT > 0 ? 1.35 : 1) * (u.under ? 1.5 : 1) * dt; u.x += (dx / d) * v; u.y += (dy / d) * v; u.moving = true; if (Math.abs(dx) > 2) u.face = dx > 0 ? 1 : -1; continue; }
+      if (d > reach && mine === 'hold') { u.moving = false; continue; }
+      if (d > reach) { const v = k.speed * (mine === 'charge' ? ROYAL.charge.move : 1) * (webbed ? ROYAL.webMove : 1) * (u.slowT > 0 ? 0.55 : 1) * (u.rushT > 0 ? 1.35 : 1) * (u.under ? 1.5 : 1) * dt; u.x += (dx / d) * v; u.y += (dy / d) * v; u.moving = true; if (Math.abs(dx) > 2) u.face = dx > 0 ? 1 : -1; continue; }
       u.moving = false;
       if (u.under) { u.under = false; u.cd = 0.25; this.say({ t: 'rise', x: u.x, y: u.y }); }
       if (u.cd > 0) continue;
       u.cd = k.cd; u.swing = 0.4; if (Math.abs(dx) > 2) u.face = dx > 0 ? 1 : -1;
       if (k.heal) { tg.hp = Math.min(tg.max, tg.hp + k.heal); this.say({ t: 'heal', x: tg.x, y: tg.y }); continue; }
-      tg.hp -= k.dmg * ramp * (u.lead ? LEAD.dmg : 1) * (u.side === 'foe' ? this.strength : 1); if (k.slow) tg.slowT = k.slow;
+      const harm = k.dmg * ramp * (u.lead ? LEAD.dmg : 1) * (u.side === 'foe' ? this.strength : 1) * (this.order[tg.side] === 'hold' ? ROYAL.hold.harm : this.order[tg.side] === 'retreat' ? ROYAL.retreat.harm : 1) * (B[tg.side] === 'guard' && near(tg, R[tg.side]) ? ROYAL.guard : 1);
+      tg.hp -= harm; this.charge[tg.side] += harm; this.charge[u.side] += harm * 0.5; if (k.slow) tg.slowT = k.slow;
       this.say({ t: k.shot ? 'shot' : 'hit', x: tg.x, y: tg.y, fx: u.x, fy: u.y, side: u.side, kind: u.kind, hero: !!k.hero });
       if (tg.hp <= 0) this.say({ t: 'die', x: tg.x, y: tg.y, side: tg.side, kind: tg.kind, stays: this.stays(tg) });
     }
@@ -358,6 +457,27 @@ export class Match {
     const a = this.units.some((u) => u.side === 'you'), b = this.units.some((u) => u.side === 'foe');
     if (!a || !b || this.left <= 0) this.finish(a && !b ? 'you' : b && !a ? 'foe' : null);
   }
+  /** The Apex walks in from its side's back edge. Its move follows a moment later. */
+  private arrive(side: Side) {
+    const id = this.apex[side] as GuardianId, kind = APEX_ID + id; this.apexCame[side] = true;
+    const r: Recruit = { rid: this.nextId++, kind, weak: false, regenUsed: false }; this.roster[side].push(r);
+    const u = this.unit(r, side, FW / 2, side === 'you' ? FH - 12 : 12); this.units.push(u); u.stunT = APEX.wind;
+    this.pending.push({ side, id, t: APEX.wind }); this.say({ t: 'apex', side, id, x: u.x, y: u.y });
+  }
+  /** The Apex's one huge move. */
+  private move(side: Side, id: GuardianId) {
+    const g = GUARDIANS[id], foes = this.units.filter((u) => u.side !== side && u.hp > 0), own = this.units.filter((u) => u.side === side && u.hp > 0), away = side === 'you' ? -1 : 1;
+    for (const u of foes) {
+      if (g.damage) { u.hp -= Math.min(u.hp - 1, g.damage * APEX.damage); }
+      if (g.stun) u.stunT = Math.max(u.stunT, g.stun * APEX.stun);
+      if (g.slow) { u.slowT = Math.max(u.slowT, g.slow); u.stunT = Math.max(u.stunT, 1.5); }
+      if (g.push) { u.y = Math.max(8, Math.min(FH - 8, u.y + away * g.push * APEX.push)); u.stunT = Math.max(u.stunT, 1.2); u.under = false; }
+      if (g.poison) { u.poisonT = APEX.poisonFor; u.poison = g.poison * APEX.poison; }
+    }
+    if (g.mends) for (const u of own) u.hp = Math.min(u.max, u.hp + u.max * g.mends * APEX.mends);
+    if (g.nectar) { const before = this.roster[side].length; this.back(side, APEX.back); this.bench[side].push(...this.roster[side].slice(before)); }
+    this.say({ t: 'move', side, id });
+  }
   /** How the match stands for you: hearts kept, who is still with you, and the seconds fought. */
   tally(): Tally {
     return { won: this.over?.who === 'you', rounds: this.round, hearts: this.hearts.you, alive: this.roster.you.length, fallen: this.grave.you.length, leader: this.roster.you.some((r) => K(r.kind).hero), seconds: this.log.reduce((n, l) => n + l.t, 0) };
@@ -388,7 +508,7 @@ export class Match {
   }
   private finish(who: Side | 'draw' | null) {
     if (!who) { const sum = (s: Side) => this.units.filter((u) => u.side === s).reduce((n, u) => n + u.hp, 0), a = sum('you'), b = sum('foe'); who = a > b * 1.03 ? 'you' : b > a * 1.03 ? 'foe' : 'draw'; }
-    for (const s of SIDES) for (const r of this.roster[s]) { if (!r.fell) r.weak = false; r.fell = false; }
+    for (const s of SIDES) { this.roster[s] = this.roster[s].filter((r) => !K(r.kind).apex); this.grave[s] = this.grave[s].filter((r) => !K(r.kind).apex); for (const r of this.roster[s]) { if (!r.fell) r.weak = false; r.fell = false; } }
     this.phase = 'rest'; this.left = 3.2; this.lastLoser = who === 'draw' ? 'draw' : other(who);
     if (who !== 'draw') this.hearts[other(who)]--;
     this.log.push({ round: this.round, who, t: this.t, you: this.roster.you.length, foe: this.roster.foe.length }); this.say({ t: 'end', who });

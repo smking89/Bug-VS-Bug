@@ -1,12 +1,12 @@
 // The arena duel's rules, played without a screen: matches end, stay fair, and follow the graveyard and deck rules.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { type ArenaDeck, DECKS, FH, FLOOR, FW, formationOf, HEARTS, kindOf, linesOf, Match, MID, SHAPES } from '../src/game/arena';
-import { BUGS } from '../src/game/data';
+import { type ArenaDeck, DECKS, FH, FLOOR, FW, formationOf, HEARTS, kindOf, linesOf, Match, MID, SHAPES, APEX_DOES, APEX_ID } from '../src/game/arena';
+import { BUGS, GUARDIAN_IDS } from '../src/game/data';
 
 /** Plays a whole match with both sides picking by themselves. */
 function play(seed: number, decks: ConstructorParameters<typeof Match>[1] = {}, shape: keyof typeof SHAPES = 'rows') {
-  const m = new Match(seed, decks);
+  const m = new Match(seed, decks); m.selfOrders.you = true;
   let most = 0, steps = 0;
   while (m.phase !== 'over' && steps++ < 60 * 60 * 12) {
     if (m.phase === 'pick') { while (m.steps.length) m.choose(m.auto('you', m.steps[0])); m.shape(SHAPES[shape]); m.fight(); }
@@ -79,4 +79,38 @@ test('a big army waits behind and steps in, and the floor stays cheap to step', 
   const t = performance.now();
   for (let i = 0; i < 120 && m.phase === 'fight'; i++) m.step(1 / 60);
   assert.ok((performance.now() - t) / 120 < 4, 'a step takes under 4 ms');
+});
+
+test('a Royal leads one side: it boosts, takes one order at a time, and the boost ends when it falls', () => {
+  const m = new Match(9, { you: { ...DECKS.stampede, royal: 'royal-ant', apex: '' }, foe: { ...DECKS.sky, royal: '', apex: '' } });
+  assert.equal(m.roster.you.filter((r) => kindOf(r.kind)!.royal).length, 1);
+  assert.equal(m.roster.foe.filter((r) => kindOf(r.kind)!.royal).length, 0);
+  assert.equal(m.boost('you'), 'more');
+  assert.equal(m.size('ant-swarm', 'you'), kindOf('ant-swarm')!.group + 1, 'the Ant Queen adds one to the first card of a round');
+  m.choose(0);
+  assert.equal(m.size('ant-swarm', 'you'), kindOf('ant-swarm')!.group);
+  assert.equal(m.command('you', 'charge'), false, 'no orders before the fight');
+  m.fight(); m.step(1 / 30);
+  assert.equal(m.command('you', 'charge'), true);
+  assert.equal(m.command('you', 'hold'), false, 'the order recharges');
+  assert.equal(m.order.you, 'charge');
+  for (let i = 0; i < 30 * 5; i++) m.step(1 / 30);
+  assert.equal(m.order.you, null);
+  const r = m.royalUnit('you'); if (r) { r.hp = 0; m.step(1 / 30); }
+  assert.equal(m.boost('you'), null); assert.equal(m.canOrder('you'), false);
+});
+
+test('an Apex arrives once, late, makes its move and leaves after that fight', () => {
+  for (const g of GUARDIAN_IDS) {
+    const m = new Match(5, { you: { ...DECKS.stampede, royal: '', apex: g }, foe: { ...DECKS.ambush, royal: '', apex: '' } }); let came = 0, moved = 0, round = 0, steps = 0;
+    while (m.phase !== 'over' && steps++ < 400000) {
+      if (m.phase === 'pick') { assert.ok(!m.roster.you.some((r) => kindOf(r.kind)!.apex), 'no Apex between fights'); while (m.steps.length) m.choose(m.auto('you', m.steps[0])); m.fight(); }
+      m.step(1 / 30);
+      for (const e of m.events) { if (e.t === 'apex') { came++; round = m.round; } if (e.t === 'move') moved++; }
+      m.events.length = 0;
+    }
+    assert.equal(m.phase, 'over'); assert.ok(came <= 1 && moved <= came, g);
+    if (came) assert.ok(round >= 2, `${g} came in round ${round}`);
+    assert.ok(kindOf(APEX_ID + g)!.apex === g && APEX_DOES[g]);
+  }
 });

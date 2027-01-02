@@ -6,9 +6,10 @@ import { mark } from '../speedLog';
 import { type ReactNode, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Animated, AppState, Easing, Image, type ImageSourcePropType, PanResponder, Pressable, Text, View } from 'react-native';
 import { pauseMusic, setMusic } from '../../../assets/music';
-import { CARDS, WORDS } from '../../art';
+import { CARDS, GUARDIAN_ART, WORDS } from '../../art';
+import type { GuardianId } from '../../game/data';
 import { playSfx } from '../../audio/sfx';
-import { type ArenaDeck, DECKS, type Formation, HEARTS, kindOf, plainId, POWER, type PowerId, type Rival, type Side, type Tally } from '../../game/arena';
+import { type ArenaDeck, DECKS, type Order, ORDERS, type Formation, HEARTS, kindOf, plainId, POWER, type PowerId, type Rival, type Side, type Tally } from '../../game/arena';
 import { useBack } from '../back';
 import { type CanvasHandle, PackCanvas } from '../packs/PackCanvas';
 import type { Pen } from '../pen';
@@ -33,6 +34,7 @@ interface Props {
   onResult?: (r: ArenaResult) => void;
 }
 
+const SIDES: Side[] = ['you', 'foe'];
 const SHAPE_NAMES: ShapeName[] = ['rows', 'wedge', 'pincer', 'draw'];
 const FLOOR_Y = (STUMP.floor[2] + STUMP.floor[3]) / 2;
 const cardOf = (id: string) => CARDS.find((c) => c.id === id && c.stage === 1) ?? CARDS.find((c) => c.id === id);
@@ -229,6 +231,20 @@ export function ArenaDuel({ deck, rival, onQuit, onFormation, onResult }: Props)
               </View>
             </>
           ) : null}
+          {/* The Royal's orders: one at a time, then they recharge */}
+          {m.phase === 'fight' && m.royal.you ? (
+            <View style={[at(0, 658, 360), { flexDirection: 'row', justifyContent: 'center', gap: 4 * k, opacity: m.canOrder('you') ? 1 : 0.55 }]}>
+              {(Object.keys(ORDERS) as Order[]).map((o) => <Btn key={o} k={k} testID={`arena-order-${o}`} label={m.order.you === o ? `${ORDERS[o].name}!` : ORDERS[o].name} art={m.order.you === o ? UI.green : UI.gold} w={112} h={42} size={17} onPress={() => { duel.command(o); redraw((n) => n + 1); }} style={{}} />)}
+            </View>
+          ) : null}
+          {/* Each side's Apex: its picture fills with the charge, and it is gone once it has come */}
+          {SIDES.map((s) => (m.apex[s] && !m.apexCame[s] && m.phase !== 'over' ? (
+            <View key={s} pointerEvents="none" accessibilityLabel={`${s === 'you' ? 'Your' : 'The rival'} Apex, ${duel.apexShare(s) * 5} percent charged`} style={s === 'you' ? at(306, 572, 50, 62) : at(306, 150, 50, 62)}>
+              <Image source={GUARDIAN_ART[m.apex[s] as GuardianId].still} fadeDuration={0} style={{ width: 46 * k, height: 46 * k, marginLeft: 2 * k, opacity: 0.45 + duel.apexShare(s) * 0.0275, transform: [{ scaleX: s === 'you' ? 1 : -1 }] }} />
+              <Image source={UI.bar} fadeDuration={0} resizeMode="stretch" style={{ position: 'absolute', left: 0, top: 48 * k, width: 50 * k, height: 12 * k }} />
+              <View style={{ position: 'absolute', left: 3 * k, top: 51.5 * k, width: 44 * k * (duel.apexShare(s) / 20), height: 5 * k, backgroundColor: s === 'you' ? '#6fdc2a' : '#ee4a38' }} />
+            </View>
+          ) : null))}
           <View pointerEvents="none" accessibilityRole="text" style={at(0, 704, 360)}><Tx k={k} size={19} color={GOLD} lines={1}>{duel.ask}</Tx></View>
           <Image source={UI.bar} fadeDuration={0} resizeMode="stretch" style={at(44, 736, 272, 30)} />
           <View pointerEvents="none" style={[at(53, 745, 254 * duel.timeLeft, 12), { backgroundColor: m.phase === 'pick' && m.left < 6 ? '#ee5a2a' : '#6fdc2a', borderTopWidth: 3 * k, borderTopColor: m.phase === 'pick' && m.left < 6 ? '#ffd0a0' : '#d8ffa0' }]} />
