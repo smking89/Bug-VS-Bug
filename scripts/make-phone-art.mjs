@@ -6,7 +6,7 @@ import { dirname } from 'node:path';
 import sharp from 'sharp';
 
 const jobs = new Map(), out = (p) => p.replace('assets/art/', 'assets/art-phone/');
-const BODIES = /assets\/art\/(units|enemies|hybrids|skins|guardians)\/|assets\/art\/coats\/[^/]+\/[^/]+_death/;
+const BODIES = /assets\/art\/(units|enemies|hybrids|skins|guardians)\/|assets\/art\/coats\/[^/]+\/[^/]+_(death|idle|attack)/;
 for (const name of ['art', 'coats']) {
   let text = readFileSync(`src/${name}.generated.ts`, 'utf8');
   for (const [, path, frames, cols] of text.matchAll(/sheet: require\('\.\.\/([^']+)'\), frames: (\d+), fps: [\d.]+(?:, cols: (\d+))?/g)) if (BODIES.test(path)) jobs.set(path, { cols: +(cols ?? frames), rows: Math.ceil(frames / (cols ?? frames)) });
@@ -18,7 +18,7 @@ await Promise.all(Array.from({ length: 4 }, async () => {
     if (!jobs.delete(path)) continue;
     const { width, height } = await sharp(path).metadata();
     const w = job.max ? Math.min(width, job.max) : Math.round((width / job.cols) * 0.75) * job.cols;
-    if (w >= width || (!job.max && width / job.cols < 300)) continue;
+    if (w >= width || (!job.max && width / job.cols < (path.includes('coats') ? 230 : 300))) continue;
     const h = job.max ? Math.round((height * w) / width) : Math.round((height / job.rows) * 0.75) * job.rows;
     const to = out(path);
     done.add(path);

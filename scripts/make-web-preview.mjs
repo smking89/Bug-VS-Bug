@@ -34,7 +34,9 @@ for (const [, path, hash, ext] of code.matchAll(/"\/(assets\/[^"]+?)\.([0-9a-f]{
   else if (ext === 'jpg') todo.push(async () => keep(await sharp(file).jpeg({ quality: 74, mozjpeg: true }).toBuffer()));
   // A bug falls apart in under a second, so those sheets can be smaller.
   else if (path.endsWith('_death')) todo.push(async () => { const from = sharp(file), { width } = await from.metadata(); keep(await from.resize(Math.round(width * 0.7)).webp({ quality: 78, alphaQuality: 90, effort: 4 }).toBuffer()); });
-  else todo.push(async () => keep(await sharp(file).webp({ quality: path.includes('/cards/') ? 74 : 78, alphaQuality: 90, effort: 4 }).toBuffer()));
+  // koba judges the art on the dev server; here the moving sheets are a little smaller so that everything fits.
+  else if (/_(idle|attack|walk|charge)$/.test(path)) todo.push(async () => { const from = sharp(file), { width } = await from.metadata(); keep(await from.resize(Math.round(width * 0.85)).webp({ quality: 76, alphaQuality: 90, effort: 4 }).toBuffer()); });
+  else todo.push(async () => keep(await sharp(file).webp({ quality: path.includes('/cards/') ? 70 : 74, alphaQuality: 90, effort: 4 }).toBuffer()));
 }
 for (let i = 0; i < todo.length; i += 8) await Promise.all(todo.slice(i, i + 8).map((f) => f()));
 code = code.replace(/"\/(assets\/[^"]+?)\.([0-9a-f]{32})\.(\w+)"/g, (_, path, hash, ext) => {
@@ -47,7 +49,8 @@ code = code.replace(/"\/(assets\/[^"]+?)\.([0-9a-f]{32})\.(\w+)"/g, (_, path, ha
   const coat = path.match(COAT)?.[1];
   if (coat && !SHOWN.includes(coat)) return '""';
   if (coat) name = `${coat}/${base}.${ext}`;
-  const small = coat || MIME[ext] && !path.includes('/music/') && (path.includes('/sfx/') || statSync(join(dist, file)).size < SMALL);
+  // The page may hold 512 files, so the sheets of falling bugs travel in the packs too.
+  const small = coat || MIME[ext] && !path.includes('/music/') && (path.includes('/sfx/') || path.endsWith('_death') || statSync(join(dist, file)).size < SMALL);
   if (!taken.has(name)) {
     taken.set(name, file);
     if (small) (coat ? (coats[coat] ??= []) : packs[path.includes('/sfx/') ? 'sounds' : path.includes('/cards/') ? 'cards' : 'pictures']).push([name, `data:${MIME[ext]};base64,${(lighter.get(path) ?? readFileSync(join(dist, file))).toString('base64')}`]);
