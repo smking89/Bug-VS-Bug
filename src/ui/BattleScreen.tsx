@@ -101,7 +101,7 @@ export function BattleScreen({ mode, level, onLevels, onMap, lesson, name, onNex
   const [picked, setPicked] = useState<number | null>(null);
   // Android's Back button pauses and goes on again; after the battle it leaves.
   // A map fight is rated: on the lanes the Guardians stand for the army, and the leader lives while none has fallen.
-  const mapReport = useCallback((): Report => { const kept = battle.guardians.filter((g) => g.state === 'ready').length; return { won: battle.phase === 'won', half: kept * 2 >= LANES, quick: battle.time <= 45 * (battle.lastWave ?? 1), leader: kept === LANES }; }, [battle]);
+  const mapReport = useCallback((): Report => { const kept = battle.guardians.filter((g) => g.state === 'ready').length; return { won: battle.phase === 'won', clean: battle.phase === 'won', half: kept * 2 >= LANES, quick: battle.time <= 45 * (battle.lastWave ?? 1), leader: kept === LANES }; }, [battle]);
   const leaving = useRef(false);
   useEffect(() => { if (battle.over && onMap && !leaving.current) { leaving.current = true; later(() => onMap(mapReport()), 1500); } });
   useBack(() => { if (battle.over) { if (onMap) { if (!leaving.current) onMap(mapReport()); } else (level ? onLevels : onQuit)(); } else { playSfx(paused ? 'ui_close' : 'ui_open'); setPaused(!paused); } });

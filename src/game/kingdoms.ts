@@ -1,8 +1,7 @@
 // The travel map: kingdoms are lands, realms are their regions, and a realm is a short journey of stops
 // along trails that split and join, ending at its boss. Nothing here draws: ui/kingdom shows it.
 // Names, numbers and rewards are first guesses, kept together here so they are easy to change.
-import { type Group, type Level } from './campaign';
-import { ENEMIES, type EnemyId } from './data';
+import { type EnemyId } from './data';
 import type { BoardId } from './shop';
 import type { Weather } from './types';
 
@@ -17,8 +16,9 @@ export interface Stop {
 export interface Realm {
   id: RealmId; kingdom: KingdomId; name: string; about: string;
   /** Its plaza on its kingdom's map. */ x: number; y: number;
-  /** Natives, from light to heavy, and one with a trick. */ foes: [EnemyId, EnemyId, EnemyId, EnemyId];
-  boss: EnemyId; /** Times the usual enemy health and bite. */ strength: number;
+  /** Natives, from light to heavy, and one with a trick: the enemies of the old lane battles. */ foes: [EnemyId, EnemyId, EnemyId, EnemyId];
+  /** The creatures at home here, which the rival's cards are drawn from, and the one that leads its smaller armies. */ army: string[]; chief: string;
+  boss: EnemyId; /** Times the usual health and damage of the rival's army. */ strength: number;
   weather: Weather; board?: BoardId;
   stops: Stop[];
 }
@@ -53,37 +53,43 @@ function short(spots: Spot[], names: string[], kinds: StopKind[] = ['home', 'bat
 export const REALMS: Realm[] = [
   {
     id: 'verdant', kingdom: 'insect', name: 'Verdant', about: 'Mossy stumps and tall grass under the great hive.', x: X(605), y: Y(1690),
-    foes: ['fly', 'stag-beetle', 'armored-rhino', 'crimson-hornet'], boss: 'boss-hornet-queen', strength: 0.85, weather: 'clear',
+    foes: ['fly', 'stag-beetle', 'armored-rhino', 'crimson-hornet'], army: ['ant-swarm', 'leaf-archer', 'pebble-pillbug', 'leafhopper-scout', 'rhino-beetle'], chief: 'steel-stag',
+    boss: 'boss-hornet-queen', strength: 0.62, weather: 'clear',
     stops: long([[520, 1700], [285, 1270], [238, 1075], [322, 870], [725, 1265], [800, 1075], [712, 870], [522, 665], [390, 485], [680, 485], [540, 300]],
       ["Jadehorn's Hollow", 'Hornet scouts', 'Mossroot School', 'Burrow cache', 'Armored patrol', 'Gilded chest', 'Strange glow', "Emberfang's raiders", 'Trader Tent', 'Honor guard', 'The Hornet Queen']),
   },
   {
     id: 'swamp', kingdom: 'insect', name: 'Swamp', about: 'Boardwalks over black water. Fog hides what bites.', x: X(390), y: Y(1175),
-    foes: ['gnat', 'skater', 'shield-termite', 'blood-tick'], boss: 'boss-tyrant', strength: 1, weather: 'fog', board: 'swamp',
+    foes: ['gnat', 'skater', 'shield-termite', 'blood-tick'], army: ['toxic-caterpillar', 'tide-strider', 'mire-leech', 'blight-roach', 'needle-mosquito'], chief: 'venom-tanker',
+    boss: 'boss-tyrant', strength: 0.68, weather: 'fog', board: 'swamp',
     stops: long([[515, 1690], [330, 1445], [222, 1225], [285, 1000], [700, 1445], [800, 1225], [745, 1000], [512, 790], [278, 572], [752, 572], [512, 400]],
       ['Lantern Dock', 'Gnat cloud', 'Reedbed School', 'Sunken crate', 'Tick nest', 'Drowned hoard', 'Will-o-wisp', 'Bog raiders', 'Stilt Market', 'Root wardens', 'The Tyrant']),
   },
   {
     id: 'crystal', kingdom: 'insect', name: 'Crystal', about: 'Cold caves of singing crystal above still pools.', x: X(622), y: Y(790),
-    foes: ['mite', 'tin-roach', 'shield-termite', 'spike-locust'], boss: 'boss-goliath-stag', strength: 1.12, weather: 'blizzard', board: 'crystal',
+    foes: ['mite', 'tin-roach', 'shield-termite', 'spike-locust'], army: ['permafrost-earwig', 'frostbite-weevil', 'glow-grub', 'frost-moth', 'crystal-scorpion'], chief: 'glacier-mammoth',
+    boss: 'boss-goliath-stag', strength: 0.74, weather: 'blizzard', board: 'crystal',
     stops: short([[512, 1650], [175, 1255], [262, 1030], [850, 1255], [762, 1030], [512, 850], [265, 585], [760, 585], [512, 420]],
       ['Shard Landing', 'Mite swarm', 'Geode cache', 'Tin sentries', 'Echoing light', 'Prism raiders', 'Gem Cutter', 'Mirror guard', 'Goliath Stag']),
   },
   {
     id: 'volcanic', kingdom: 'insect', name: 'Volcanic', about: 'Basalt bridges over rivers of fire.', x: X(572), y: Y(420),
-    foes: ['crimson-hornet', 'spike-locust', 'armored-rhino', 'tin-roach'], boss: 'boss-hornet-queen', strength: 1.3, weather: 'heatwave', board: 'volcanic',
+    foes: ['crimson-hornet', 'spike-locust', 'armored-rhino', 'tin-roach'], army: ['cinder-flea', 'bombardier', 'lantern-beetle', 'sunburst-wasp', 'magma-beetle'], chief: 'magmafrost-beetle',
+    boss: 'boss-hornet-queen', strength: 0.79, weather: 'heatwave', board: 'volcanic',
     stops: short([[512, 1650], [255, 1340], [245, 1065], [770, 1340], [778, 1065], [512, 870], [215, 560], [815, 560], [512, 430]],
       ['Ash Gate', 'Cinder wing', 'Cooled vault', 'Magma patrol', 'Smoking vent', 'Ember raiders', 'Forge Stall', 'Crater guard', 'The Ember Queen']),
   },
   {
     id: 'webbed', kingdom: 'arachnid', name: 'Webbed Forest', about: 'Silk bridges between old trees, under a pale moon.', x: X(512), y: Y(1290),
-    foes: ['mite', 'spring-flea', 'black-widow', 'blood-tick'], boss: 'boss-tyrant', strength: 1.45, weather: 'fog', board: 'autumn',
+    foes: ['mite', 'spring-flea', 'black-widow', 'blood-tick'], army: ['static-cricket', 'web-weaver', 'trapdoor-spider', 'eclipse-moth', 'glow-scorpion'], chief: 'spider-commander',
+    boss: 'boss-tyrant', strength: 0.84, weather: 'fog', board: 'autumn',
     stops: short([[512, 1680], [230, 1345], [220, 1100], [800, 1345], [818, 1100], [512, 850], [272, 625], [758, 625], [515, 460]],
       ['Silkroot Camp', 'Hatchlings', 'Cocoon cache', 'Widow hunters', 'Humming cocoon', 'Silk raiders', 'Spinner Stall', 'Moon guard', 'The Silk Tyrant'], ['home', 'battle', 'chest', 'elite', 'mystery', 'rival', 'shop', 'elite', 'boss']),
   },
   {
     id: 'dunes', kingdom: 'arachnid', name: 'Scorpion Dunes', about: 'Bones and red arches in a sea of sand.', x: X(515), y: Y(545),
-    foes: ['spring-flea', 'spike-locust', 'armored-rhino', 'shield-termite'], boss: 'boss-goliath-stag', strength: 1.6, weather: 'sandstorm', board: 'desert',
+    foes: ['spring-flea', 'spike-locust', 'armored-rhino', 'shield-termite'], army: ['blade-centipede', 'mirage-scarab', 'dune-antlion', 'boulder-dung', 'scorpwasp'], chief: 'rhinomantis',
+    boss: 'boss-goliath-stag', strength: 0.88, weather: 'sandstorm', board: 'desert',
     stops: short([[512, 1650], [225, 1320], [308, 1100], [800, 1320], [725, 1100], [518, 890], [302, 680], [732, 680], [518, 525]],
       ['Bone Camp', 'Dune hoppers', 'Dune School', 'Sand stalkers', 'Buried hoard', 'Dune raiders', 'Nomad Tent', 'Sting guard', 'The Dune Goliath'], ['home', 'battle', 'school', 'elite', 'gold-chest', 'rival', 'shop', 'elite', 'boss']),
   },
@@ -116,12 +122,17 @@ export interface Journey {
   /** The most stars won in each fight, by `realm/stop`. Kept for good. */ stars: Record<string, number>;
 }
 /** How a fight went, as the battle screen tells it. */
-export interface Report { won: boolean; /** At least half the army still stands. */ half: boolean; quick: boolean; /** The leader is alive. */ leader: boolean }
+export interface Report { won: boolean; /** No heart was lost in the duel. */ clean: boolean; /** At least half the army still stands. */ half: boolean; quick: boolean; /** The leader is alive. */ leader: boolean }
+/** A win counts as quick when its fights took no longer than this together, in seconds. */
+export const QUICK = 70;
+/** What the arena says about a finished duel, as a report. */
+export const reportOf = (t: { won: boolean; hearts: number; alive: number; fallen: number; leader: boolean; seconds: number }): Report =>
+  ({ won: t.won, clean: t.hearts >= HEARTS, half: t.alive >= t.fallen, quick: t.seconds <= QUICK, leader: t.leader });
 /** A star for each, in the order they are listed to the player. */
 export const GOALS = ['Win the fight', 'Lose no heart', 'Half your army alive', 'A quick win', 'Your leader survives'] as const;
 export const STARS = GOALS.length;
-/** Which goals a fight met. "Lose no heart" means every heart of this journey is still whole. */
-export const goalsMet = (j: Journey, r: Report) => [r.won, r.won && j.hearts === HEARTS, r.won && r.half, r.won && r.quick, r.won && r.leader];
+/** Which goals a fight met. */
+export const goalsMet = (r: Report) => [r.won, r.won && r.clean, r.won && r.half, r.won && r.quick, r.won && r.leader];
 const starKey = (realm: RealmId, stop: string) => `${realm}/${stop}`;
 export const starsAt = (j: Pick<Journey, 'stars'>, realm: RealmId, stop: string) => j.stars[starKey(realm, stop)] ?? 0;
 /** The stops of a realm that can earn stars: its set fights, not an ambush. */
@@ -222,8 +233,8 @@ export function visit(j: Journey, stop: string, buy = false, coins = 0): Outcome
  *  A plain true or false is a win or a loss with nothing else known. */
 export function settle(j: Journey, stop: string, how: boolean | Report): Outcome | null {
   if (!j.realm || !canReach(j, stop) || !fightsAt(j, stop)) return null;
-  const s = stopOf(j.realm, stop), report: Report = typeof how === 'boolean' ? { won: how, half: false, quick: false, leader: false } : how;
-  const goals = goalsMet(j, report), n = goals.filter(Boolean).length, rated = isFight(s.kind), best = rated && n > starsAt(j, j.realm, stop);
+  const s = stopOf(j.realm, stop), report: Report = typeof how === 'boolean' ? { won: how, clean: false, half: false, quick: false, leader: false } : how;
+  const goals = goalsMet(report), n = goals.filter(Boolean).length, rated = isFight(s.kind), best = rated && n > starsAt(j, j.realm, stop);
   const stars = best ? { ...j.stars, [starKey(j.realm, stop)]: n } : j.stars;
   const fight = { realm: j.realm, name: s.kind === 'mystery' ? 'Ambush' : s.name, goals, stars: n, best };
   if (!report.won) {
@@ -235,34 +246,20 @@ export function settle(j: Journey, stop: string, how: boolean | Report): Outcome
   return { journey: { ...FRESH, won: j.won.includes(j.realm) ? j.won : [...j.won, j.realm], seed: next(j.seed), stars }, coins, told: 'realm-won', fight };
 }
 
-const g = (id: EnemyId, many: number): Group => ({ id, many });
-/** The waves of each kind of fight, from the realm's natives: light, middle, heavy and the one with a trick. */
-function wavesOf(kind: StopKind, [a, b, c, d]: Realm['foes'], boss: EnemyId): Group[][] {
-  switch (kind) {
-    case 'elite': return [[g(b, 2)], [g(b, 2), g(a, 2)], [g(c, 1), g(b, 2)], [g(c, 2), g(a, 3)], [g(c, 2), g(b, 3), g(d, 1)]];
-    case 'rival': return [[g(d, 2)], [g(d, 2), g(b, 2)], [g(c, 2), g(a, 3)], [g(d, 3), g(b, 2)], [g(c, 2), g(d, 3), g(b, 2)]];
-    case 'boss': return [[g(a, 3), g(b, 1)], [g(b, 2), g(c, 1)], [g(c, 2), g(a, 3)], [g(d, 2), g(b, 2)], [g(boss, 1), g(a, 2)]];
-    default: return [[g(a, 3)], [g(a, 3), g(b, 1)], [g(a, 2), g(b, 2)], [g(a, 4), g(b, 2), g(c, 1)]];
-  }
-}
-const STRONGER: Partial<Record<StopKind, number>> = { elite: 1.1, rival: 1.15, boss: 1.2 };
+const STRONGER: Partial<Record<StopKind, number>> = { battle: 0.9, rival: 1.06, boss: 1.12 };
 
-/** A fight on the map, ready for a battle screen. */
-export interface MapFight { realm: RealmId; stop: string; kind: StopKind; name: string; foes: EnemyId[]; boss?: EnemyId; strength: number; weather: Weather; board?: BoardId }
+/** A fight on the map: a duel in the arena against the realm's own creatures. */
+export interface MapFight {
+  realm: RealmId; stop: string; kind: StopKind; name: string;
+  /** The creatures the rival's cards are drawn from, and who leads them: a chief, the rival Emberfang, or the realm's boss. */ army: string[]; leader: string;
+  /** Times the usual health and damage of the rival's side. */ strength: number;
+}
 export function fightAt(j: Journey, stop: string): MapFight | null {
   if (!j.realm || !fightsAt(j, stop)) return null;
   const r = realmOf(j.realm), s = stopOf(j.realm, stop), kind = s.kind === 'mystery' ? 'battle' : s.kind;
-  const waves = wavesOf(kind, r.foes, r.boss);
   return {
-    realm: r.id, stop, kind, name: s.kind === 'mystery' ? 'Ambush' : s.name, foes: [...new Set(waves.flat().map((x) => x.id))], boss: kind === 'boss' ? r.boss : undefined,
-    strength: Math.round(r.strength * (STRONGER[kind] ?? 1) * (j.trained ? TRAINED : 1) * 100) / 100, weather: r.weather, board: r.board,
-  };
-}
-/** The same fight for the lane battle, which stands in until the stump arena takes map fights. */
-export function levelOf(f: MapFight): Level {
-  const r = realmOf(f.realm);
-  return {
-    n: 0, name: f.name, tip: `${r.name}: ${ENEMIES[r.foes[3]].name}s are at home here.`, nectar: 250, strength: f.strength,
-    weather: [f.weather], waves: wavesOf(f.kind, r.foes, r.boss), reward: { coins: 0 }, board: f.board, boss: f.boss,
+    realm: r.id, stop, kind, name: s.kind === 'mystery' ? 'Ambush' : s.name,
+    army: r.army.slice(0, kind === 'battle' ? 3 : kind === 'elite' ? 4 : 5), leader: kind === 'boss' ? r.boss : kind === 'rival' ? 'emberfang' : `chief:${r.chief}`,
+    strength: Math.round(r.strength * (STRONGER[kind] ?? 1) * (j.trained ? TRAINED : 1) * 100) / 100,
   };
 }

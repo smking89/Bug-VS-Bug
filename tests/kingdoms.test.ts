@@ -1,10 +1,9 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { ENEMIES, isBoss, type UnitId } from '../src/game/data';
-import { Battle } from '../src/game/engine';
-import { ahead, AGAIN, cleanJourney, enter, fightAt, fightsAt, FRESH, GOALS, HEART_PRICE, HEARTS, isFight, type Journey, kingdomOpen, KINGDOMS, levelOf, mysteryAt, PRIZE, realmOpen, REALMS, realmsOf, settle, shutBy, starsAt, starsIn, starsMost, starTotal, visit } from '../src/game/kingdoms';
+import { BUGS, ENEMIES, isBoss } from '../src/game/data';
+import { kindOf, Match } from '../src/game/arena';
+import { ahead, AGAIN, cleanJourney, enter, fightAt, fightsAt, FRESH, GOALS, goalsMet, HEART_PRICE, HEARTS, isFight, type Journey, kingdomOpen, KINGDOMS, mysteryAt, PRIZE, realmOpen, REALMS, realmsOf, reportOf, settle, shutBy, starsAt, starsIn, starsMost, starTotal, visit } from '../src/game/kingdoms';
 
-const TEAM: UnitId[] = ['nectar-firefly', 'spitter', 'rhino-beetle', 'web-weaver', 'thorn-cannon', 'glow-scorpion'];
 /** Walks a realm to its boss, always taking the given branch, winning every fight. */
 function walk(j: Journey, branch: 0 | 1) {
   let coins = 0;
@@ -112,18 +111,23 @@ test('saves from elsewhere are cleaned', () => {
     { won: ['verdant'], realm: 'swamp', at: 'l2', done: ['start', 'l1', 'l2'], hearts: 2, trained: true, seed: 7, stars: { 'verdant/l1': 4 } });
 });
 
-test('every fight on the map plays on the lanes, with its boss only in the last wave', () => {
-  for (const r of REALMS) for (const s of r.stops.filter((x) => isFight(x.kind))) {
-    const before = r.stops.find((x) => x.next.includes(s.id))!;
-    const f = fightAt({ ...FRESH, realm: r.id, at: before.id }, s.id)!, level = levelOf(f);
-    assert.equal(f.boss !== undefined, s.kind === 'boss');
-    level.waves.forEach((w, i) => assert.equal(w.some((g) => isBoss(g.id)), s.kind === 'boss' && i === level.waves.length - 1));
-    const b = new Battle('campaign', 3, TEAM, undefined, [], undefined, {}, level);
-    b.startWave();
-    for (let i = 0; i < 300; i++) b.step(1 / 30);
-    assert.ok(b.enemies.length > 0, `${r.id} ${s.id}`);
-    assert.equal(b.lastWave, level.waves.length);
+test('every fight on the map is a duel in the arena against the realm\'s own creatures', () => {
+  for (const r of REALMS) {
+    assert.ok(r.army.length === 5 && r.army.every((id) => id in BUGS) && r.chief in BUGS && kindOf(`chief:${r.chief}`)!.hero, r.id);
+    for (const s of r.stops.filter((x) => isFight(x.kind))) {
+      const before = r.stops.find((x) => x.next.includes(s.id))!;
+      const f = fightAt({ ...FRESH, realm: r.id, at: before.id }, s.id)!;
+      assert.ok(f.army.length >= 3 && kindOf(f.leader)?.hero, `${r.id} ${s.id}`);
+      assert.equal(f.leader === r.boss, s.kind === 'boss');
+      const m = new Match(7, { you: 'stampede', foe: { name: f.name, creatures: f.army }, rival: f });
+      assert.ok(m.roster.foe.some((x) => x.kind === f.leader) && m.roster.foe.every((x) => x.kind === f.leader || r.army.includes(x.kind)));
+      assert.equal(m.strength, f.strength);
+    }
   }
+  // The duel's own count becomes the five goals.
+  assert.deepEqual(goalsMet(reportOf({ won: true, hearts: 3, alive: 6, fallen: 6, leader: true, seconds: 60 })), [true, true, true, true, true]);
+  assert.deepEqual(goalsMet(reportOf({ won: true, hearts: 2, alive: 3, fallen: 9, leader: false, seconds: 95 })), [true, false, false, false, false]);
+  assert.deepEqual(goalsMet(reportOf({ won: false, hearts: 0, alive: 9, fallen: 2, leader: true, seconds: 40 })), [false, false, false, false, false]);
 });
 
 test('each kingdom has its own realms, and opens when the one before it is won', () => {
@@ -146,14 +150,14 @@ test('fights are rated with up to five stars, and the best is kept for good', ()
   assert.deepEqual(starTotal(FRESH), { won: 0, most: 150 });
   assert.deepEqual([starTotal(FRESH, 'insect').most, starTotal(FRESH, 'arachnid').most, starTotal(FRESH, 'reptile').most], [100, 50, 0]);
   let j = enter(FRESH, 'verdant');
-  const all = settle(j, 'l1', { won: true, half: true, quick: true, leader: true })!;
+  const all = settle(j, 'l1', { won: true, clean: true, half: true, quick: true, leader: true })!;
   assert.deepEqual([all.fight!.stars, all.fight!.goals, all.fight!.best], [5, [true, true, true, true, true], true]);
-  const some = settle(j, 'l1', { won: true, half: true, quick: false, leader: false })!;
+  const some = settle(j, 'l1', { won: true, clean: true, half: true, quick: false, leader: false })!;
   assert.deepEqual([some.fight!.stars, some.fight!.goals], [3, [true, true, true, false, false]]);
-  assert.equal(settle(j, 'l1', true)!.fight!.stars, 2);
+  assert.equal(settle(j, 'l1', true)!.fight!.stars, 1);
   // A heart lost on the way costs that star in every later fight of the journey.
-  assert.deepEqual(settle({ ...j, hearts: 2 }, 'l1', { won: true, half: true, quick: true, leader: true })!.fight!.goals, [true, false, true, true, true]);
-  const lost = settle(j, 'l1', { won: false, half: true, quick: true, leader: true })!;
+  assert.deepEqual(settle({ ...j, hearts: 2 }, 'l1', { won: true, clean: false, half: true, quick: true, leader: true })!.fight!.goals, [true, false, true, true, true]);
+  const lost = settle(j, 'l1', { won: false, clean: true, half: true, quick: true, leader: true })!;
   assert.deepEqual([lost.fight!.stars, lost.journey.stars], [0, {}]);
   j = some.journey;
   assert.equal(starsAt(j, 'verdant', 'l1'), 3);
@@ -162,10 +166,10 @@ test('fights are rated with up to five stars, and the best is kept for good', ()
   assert.deepEqual([out.told, out.journey.stars], ['driven-back', { 'verdant/l1': 3 }]);
   const worse = settle(out.journey, 'l1', true)!;
   assert.deepEqual([worse.fight!.best, starsAt(worse.journey, 'verdant', 'l1')], [false, 3]);
-  const better = settle(out.journey, 'l1', { won: true, half: true, quick: true, leader: false })!;
+  const better = settle(out.journey, 'l1', { won: true, clean: true, half: true, quick: true, leader: false })!;
   assert.deepEqual([better.fight!.best, starsAt(better.journey, 'verdant', 'l1'), starsIn(better.journey, 'verdant')], [true, 4, 4]);
   // Winning the realm keeps them too.
-  const end = settle({ ...better.journey, at: 'ur' }, 'boss', { won: true, half: false, quick: false, leader: true })!;
+  const end = settle({ ...better.journey, at: 'ur' }, 'boss', { won: true, clean: true, half: false, quick: false, leader: true })!;
   assert.deepEqual([end.told, end.journey.realm, end.journey.stars], ['realm-won', null, { 'verdant/l1': 4, 'verdant/boss': 3 }]);
   assert.deepEqual(starTotal(end.journey, 'insect'), { won: 7, most: 100 });
 });

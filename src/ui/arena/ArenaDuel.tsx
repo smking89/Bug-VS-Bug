@@ -7,20 +7,25 @@ import { Animated, AppState, Easing, Image, type ImageSourcePropType, PanRespond
 import { pauseMusic, setMusic } from '../../../assets/music';
 import { CARDS, LOADING_BAR, SKIN, WORDS } from '../../art';
 import { playSfx } from '../../audio/sfx';
-import { type ArenaDeck, DECKS, type Formation, HEARTS, kindOf, POWER, type PowerId, type Side } from '../../game/arena';
+import { type ArenaDeck, DECKS, type Formation, HEARTS, kindOf, plainId, POWER, type PowerId, type Rival, type Side, type Tally } from '../../game/arena';
 import { useBack } from '../back';
 import { type CanvasHandle, PackCanvas } from '../packs/PackCanvas';
 import type { Pen } from '../pen';
 import { useStage } from '../stage';
 import { CREAM, GOLD, GREEN, POWER_ART, SCREEN, STUMP, UI } from './art';
-import { Duel, pack, type ShapeName, STONE } from './show';
+import { Duel, pack, type ShapeName, stillOf, STONE } from './show';
 
 export type { ArenaDeck, Formation } from '../../game/arena';
-export interface ArenaResult { won: boolean; rounds: number; /** Creature ids of the cards won from the middle. */ prizes: string[] }
+export interface ArenaResult extends Tally { /** Creature ids of the cards won from the middle. */ prizes: string[] }
+/** A set rival, as the travel map sends one: its cards, its leader, how strong it is and what to call it. */
+export type ArenaRival = { deck: ArenaDeck; name?: string } & Rival;
 interface Props {
   /** The deck to play. Left out, the player chooses one of three ready decks first. */
   deck?: ArenaDeck | null;
-  onQuit: () => void;
+  /** The player leaves. `playing` says a match was under way, which a set rival counts as lost. */
+  onQuit: (playing?: boolean) => void;
+  /** A set rival instead of a ready deck. Its match can't be restarted, and it ends with onResult: the end screen is the caller's. */
+  rival?: ArenaRival;
   /** The player set a formation: null for rows, a ready shape, or three drawn lines. */
   onFormation?: (f: Formation) => void;
   /** The match is over. Called once, before the end screen. */
@@ -101,7 +106,7 @@ function Call({ call, k }: { call: NonNullable<Duel['call']>; k: number }) {
   );
 }
 
-export function ArenaDuel({ deck, onQuit, onFormation, onResult }: Props) {
+export function ArenaDuel({ deck, rival, onQuit, onFormation, onResult }: Props) {
   const stage = useStage(), W = stage.w * stage.u, H = stage.h * stage.u, k = Math.min(W / SCREEN.w, H / SCREEN.h);
   const [game, setGame] = useState<{ duel: Duel; n: number } | null>(null);
   const [cover, setCover] = useState<'pause' | Side | null>(null), [away, setAway] = useState(false);
@@ -111,10 +116,10 @@ export function ArenaDuel({ deck, onQuit, onFormation, onResult }: Props) {
   const duel = game?.duel ?? null, ended = !!duel?.ended;
 
   const start = useCallback((d: ArenaDeck | string) => {
-    const next = new Duel(d, ((Date.now() % 1e9) + 1) >>> 0, onFormation);
+    const next = new Duel(d, ((Date.now() % 1e9) + 1) >>> 0, onFormation, rival);
     (globalThis as { benchArena?: (d: Duel, fill: typeof pack) => void }).benchArena?.(next, pack);
     playSfx('match_found'); setCover(null); setGame((g) => ({ duel: next, n: (g?.n ?? 0) + 1 }));
-  }, [onFormation]);
+  }, [onFormation, rival]);
   // A built deck starts at once.
   useEffect(() => { if (deck && !game) start(deck); }, [deck, game, start]);
 
@@ -143,14 +148,14 @@ export function ArenaDuel({ deck, onQuit, onFormation, onResult }: Props) {
   useEffect(() => {
     if (!duel || !ended || told.current === duel) return;
     told.current = duel;
-    onResult?.({ won: duel.m.over?.who === 'you', rounds: duel.m.round, prizes: [...duel.m.prizes] });
+    onResult?.({ ...duel.m.tally(), prizes: [...duel.m.prizes] });
   }, [duel, ended, onResult]);
 
   const track = !duel || ended ? null : duel.m.showdown ? 'final' : 'battle';
   useEffect(() => setMusic(track), [track]);
   useEffect(() => pauseMusic(held), [held]);
   useEffect(() => () => { pauseMusic(false); setMusic(null); }, []);
-  useBack(() => { if (!duel || ended) onQuit(); else { playSfx(cover ? 'ui_close' : 'ui_open'); setCover(cover ? null : 'pause'); } });
+  useBack(() => { if (!duel || ended) onQuit(false); else { playSfx(cover ? 'ui_close' : 'ui_open'); setCover(cover ? null : 'pause'); } });
 
   const paint = useMemo(() => (pen: Pen) => duel?.paint(pen, k), [duel, k]);
   const pan = useMemo(() => PanResponder.create({
@@ -179,7 +184,7 @@ export function ArenaDuel({ deck, onQuit, onFormation, onResult }: Props) {
           {/* Top bar */}
           <Image source={UI.board} fadeDuration={0} resizeMode="stretch" style={at(0, 2, 360, 90)} />
           <View pointerEvents="none" style={at(44, 36, 90)}><Tx k={k} size={17} color={GOLD} lines={1}>YOU</Tx></View>
-          <View pointerEvents="none" style={at(226, 36, 90)}><Tx k={k} size={17} color={GOLD} lines={1}>RIVAL</Tx></View>
+          <View pointerEvents="none" style={at(226, 36, 90)}><Tx k={k} size={rival?.name && rival.name.length > 9 ? 13.5 : 17} color={GOLD} lines={1}>{(rival?.name ?? 'Rival').toUpperCase()}</Tx></View>
           <View pointerEvents="none" accessibilityLabel={`Round ${m.round}`} style={at(150, 25, 60)}><Tx k={k} size={12.5}>ROUND</Tx><Tx k={k} size={26} color={GOLD} style={{ marginTop: -5 * k }}>{m.round}</Tx></View>
           <View pointerEvents="none" accessibilityLabel={`You have ${m.hearts.you} hearts`} style={[at(18, 66), { flexDirection: 'row' }]}>{Array.from({ length: HEARTS }, (_, i) => <Heart key={`${game!.n}-${i}`} side="you" k={k} full={i < m.hearts.you} />)}</View>
           <View pointerEvents="none" accessibilityLabel={`The rival has ${m.hearts.foe} hearts`} style={{ position: 'absolute', right: 18 * k, top: 66 * k, flexDirection: 'row' }}>{Array.from({ length: HEARTS }, (_, i) => <Heart key={`${game!.n}-${i}`} side="foe" k={k} full={i >= HEARTS - m.hearts.foe} />)}</View>
@@ -246,7 +251,7 @@ export function ArenaDuel({ deck, onQuit, onFormation, onResult }: Props) {
             ))}
           </View>
           <Say>Then set your formation and press Fight. The fallen go to the graveyard and stay there, unless a card brings them back.</Say>
-          <Btn k={k} testID="arena-quit" label="Back" art={UI.gold} w={156} h={54} size={20} onPress={() => { playSfx('ui_close'); onQuit(); }} />
+          <Btn k={k} testID="arena-quit" label="Back" art={UI.gold} w={156} h={54} size={20} onPress={() => { playSfx('ui_close'); onQuit(false); }} />
         </Cover>
       ) : null}
       {duel && m && (cover === 'you' || cover === 'foe') ? (() => {
@@ -258,7 +263,7 @@ export function ArenaDuel({ deck, onQuit, onFormation, onResult }: Props) {
             <Tx k={k} size={30} color={GOLD}>{cover === 'you' ? 'YOUR' : 'RIVAL'} GRAVEYARD</Tx>
             <Say>{list.length ? 'The fallen rest here until a card or a comeback brings them back.' : 'Nobody has fallen yet.'}</Say>
             <View style={{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', gap: 8 * k, marginBottom: 14 * k }}>
-              {list.map(([id, n]) => <View key={id} style={{ width: 78 * k, alignItems: 'center' }}><Image source={cardOf(id)?.image} fadeDuration={0} resizeMode="contain" style={{ width: 70 * k, height: 99 * k, opacity: 0.7 }} /><Tx k={k} size={16} color={GOLD} lines={2}>{n} {kindOf(id)?.name}</Tx></View>)}
+              {list.map(([id, n]) => <View key={id} style={{ width: 78 * k, alignItems: 'center' }}><Image source={cardOf(plainId(id))?.image ?? stillOf(id)} fadeDuration={0} resizeMode="contain" style={{ width: 70 * k, height: 99 * k, opacity: 0.7 }} /><Tx k={k} size={16} color={GOLD} lines={2}>{n} {kindOf(id)?.name}</Tx></View>)}
             </View>
             <Btn k={k} testID="arena-close" label="Close" art={UI.gold} w={156} h={54} size={20} onPress={() => { playSfx('ui_close'); setCover(null); }} />
           </Cover>
@@ -269,12 +274,12 @@ export function ArenaDuel({ deck, onQuit, onFormation, onResult }: Props) {
           <Tx k={k} size={32} color={GOLD}>PAUSED</Tx>
           <View style={{ gap: 8 * k, marginTop: 12 * k }}>
             <Btn k={k} testID="arena-resume" label="Resume" art={UI.green} w={190} h={58} size={22} onPress={() => { playSfx('ui_close'); setCover(null); }} />
-            <Btn k={k} testID="arena-restart" label="Restart" art={UI.gold} w={190} h={58} size={22} onPress={() => start(duel.m.deck.you)} />
-            <Btn k={k} testID="arena-quit" label="Quit" art={UI.gold} w={190} h={58} size={22} onPress={() => { playSfx('ui_close'); onQuit(); }} />
+            {rival ? null : <Btn k={k} testID="arena-restart" label="Restart" art={UI.gold} w={190} h={58} size={22} onPress={() => start(duel.m.deck.you)} />}
+            <Btn k={k} testID="arena-quit" label={rival ? 'Give up' : 'Quit'} art={UI.gold} w={190} h={58} size={22} onPress={() => { playSfx('ui_close'); onQuit(true); }} />
           </View>
         </Cover>
       ) : null}
-      {duel && m && ended ? (() => {
+      {duel && m && ended && !rival ? (() => {
         const won = m.over?.who === 'you', word = WORDS[won ? 'victory' : 'defeat'];
         return (
           <Cover>

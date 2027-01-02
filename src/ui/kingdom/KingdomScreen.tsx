@@ -6,7 +6,7 @@ import { type ReactNode, useEffect, useRef, useState } from 'react';
 import { Animated, Easing, Image, type ImageSourcePropType, Pressable, View } from 'react-native';
 import { artOf, ENEMY_ART, SKIN, STAR } from '../../art';
 import { playSfx } from '../../audio/sfx';
-import { ENEMIES } from '../../game/data';
+import { kindOf } from '../../game/arena';
 import {
   ahead, bossName, fightAt, fightsAt, GOALS, HEART_PRICE, HEARTS, type Journey, KINGDOM_IDS, kingdomOpen, KINGDOMS, type KingdomId, MAP_SHAPE, type MapFight, mysteryAt, type Outcome, prizeAt,
   type Realm, type RealmId, realmOf, realmOpen, realmsOf, REALMS, shutBy, STARS, starsAt, starsIn, starsMost, starTotal, type Stop, type StopKind, TRAINED,
@@ -317,7 +317,7 @@ function StopPanel({ journey, stop, coins, w, onFight, onTold, onClose }: { jour
   const bw = w * 0.42, go = (label: string, does: () => void, color?: FrameColor) => <PlateButton label={label} testID="stop-go" onPress={does} w={bw} color={color} />;
   const start = () => { const f = fightAt(journey, stop.id); if (f) { playSfx('ui_confirm'); onFight(f); } };
   const says = !can ? (done ? 'You have been here.' : 'Not on your trail yet. Follow the glowing stops.')
-    : fight ? `${fight.foes.map((id) => ENEMIES[id].name).join(', ')}.${journey.trained ? ' Your team is trained for this one.' : ''}`
+    : fight ? `${kindOf(fight.leader)?.name.replace(/ Chief$/, ' chief')} leads ${fight.army.map((id) => kindOf(id)?.name).join(', ')}.${journey.trained ? ' Your team is trained for this one.' : ''}`
       : stop.kind === 'chest' || stop.kind === 'gold-chest' ? 'Nobody guards it.'
         : stop.kind === 'school' ? `Train here and the next foes are ${Math.round((1 - TRAINED) * 100)}% weaker.`
           : stop.kind === 'shop' ? (journey.hearts < HEARTS ? `The trader mends a heart for ${HEART_PRICE} coins.` : 'Your hearts are whole. The trader waves you on.')
