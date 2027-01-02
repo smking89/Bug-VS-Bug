@@ -16,11 +16,12 @@ import { warm } from './warm';
 export interface SurfaceHandle { draw(): void }
 interface Props { /** The lawn and weather, where the canvas paints those too. */ scene: Scene; paint: (pen: Pen) => void; handle: RefObject<SurfaceHandle | null>; /** Bugs whose movement should be ready. */ forms: string; /** The canvas gave up. */ onFail: () => void }
 
-type Kit = { lib: typeof SkiaModule; sheetFor: ReturnType<typeof makeSheets>; font: ReturnType<typeof makeFont>; sharp: number };
+export type Kit = { lib: typeof SkiaModule; sheetFor: ReturnType<typeof makeSheets>; font: ReturnType<typeof makeFont>; sharp: number };
 let kit: Kit | null | undefined;
 /** Why the canvas isn't used, for the sound and speed check. */
 export let drawingTrouble = '';
-function open(): Kit | null {
+/** Skia with its pictures and font, or null on a phone without it. Shared with the pack opening (packs/PackCanvas.tsx). */
+export function open(): Kit | null {
   if (kit !== undefined) return kit;
   try {
     // Asked for here and not at the top, so a phone without it still starts the game.

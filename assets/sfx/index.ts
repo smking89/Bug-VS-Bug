@@ -714,6 +714,15 @@ export const sfx = {
   glow_scorpion_hurt_3: { source: require('./glow_scorpion_hurt_3.mp3'), volume: 0.6, loop: false }, // Glow Scorpion takes a hit, version 3
   glow_scorpion_death: { source: require('./glow_scorpion_death.mp3'), volume: 0.75, loop: false }, // Glow Scorpion dies
   glow_scorpion_death_2: { source: require('./glow_scorpion_death_2.mp3'), volume: 0.75, loop: false }, // Glow Scorpion dies, version 2
+  pack_tear: { source: require('./pack_tear.mp3'), volume: 0.8, loop: false }, // A card pack is torn open
+  pack_box_rip: { source: require('./pack_box_rip.mp3'), volume: 0.8, loop: false }, // The lid comes off a booster box
+  pack_cards_out: { source: require('./pack_cards_out.mp3'), volume: 0.7, loop: false }, // Cards slide out of a pack
+  pack_flip: { source: require('./pack_flip.mp3'), volume: 0.7, loop: false }, // A card is turned over
+  pack_flip_2: { source: require('./pack_flip_2.mp3'), volume: 0.7, loop: false }, // A card is turned over, version 2
+  pack_flip_3: { source: require('./pack_flip_3.mp3'), volume: 0.7, loop: false }, // A card is turned over, version 3
+  pack_ur_pull: { source: require('./pack_ur_pull.mp3'), volume: 0.9, loop: false }, // A UR card: the air is pulled in before the strike
+  pack_ur_strike: { source: require('./pack_ur_strike.mp3'), volume: 1.0, loop: false }, // A UR card: crimson lightning strikes
+  pack_ur_roar: { source: require('./pack_ur_roar.mp3'), volume: 1.0, loop: false }, // A UR card: the creature roars
 } as const;
 
 export type SfxName = keyof typeof sfx;

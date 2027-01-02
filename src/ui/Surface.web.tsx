@@ -13,7 +13,8 @@ export const paintsGround = () => false;
 export interface SurfaceHandle { draw(): void }
 const sharp = () => Math.min(2, devicePixelRatio || 1);
 
-class CanvasPen implements Pen {
+/** Also paints the pack opening (packs/PackCanvas.web.tsx). */
+export class CanvasPen implements Pen {
   dpr = 1;
   private scratch = document.createElement('canvas');
   private sc = this.scratch.getContext('2d')!;
