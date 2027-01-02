@@ -107,7 +107,7 @@ export const stripsOf = (art: Art) => Object.values(art).filter(isStrip);
 /** A phone loads these for the whole game; the Guardians' come with the battle. */
 export const STRIPS = [...Object.values(BURST_ART)];
 /** What the loading screen itself needs. */
-export const PRELOAD = [require('../assets/brand/loading.jpg'), UI_ART.logo, LOADING_BAR.frame, LOADING_BAR.grass, SOD.sheet, PUSHER.sheet].filter(Boolean) as number[];
+export const PRELOAD = [require('../assets/loading/arena.jpg'), require('../assets/loading/bar-open.webp'), require('../assets/loading/energy-green.jpg'), require('../assets/loading/energy-red.jpg'), require('../assets/loading/word-loading.webp'), require('../assets/loading/word-tip.webp'), BUG_ART.jadehorn[0].still, BUG_ART.emberfang[0].still, SKIN['panel-info'], UI_ART.logo, LOADING_BAR.frame, LOADING_BAR.grass, SOD.sheet, PUSHER.sheet].filter(Boolean) as number[];
 /** Painted only on the battle's canvas, which loads its own copies on a phone. */
 export const ON_CANVAS = new Set<number>([...Object.values(LAWN), ...Object.values(BLADES), ...Object.values(SHOT_ART), ...Object.values(DEBRIS).map((d) => d.sheet), GUST, BOULDER, MUTINY_MARK, GROUND_CRACK, GRAVE] as number[]);
 export const LATER = [

@@ -11,14 +11,14 @@ const lasts = (s: Strip) => s.frames / s.fps;
 /** Seconds the light of the clash falls on the letters. */
 const FLARE = 0.35;
 
-export function LiveLogo({ size }: { size: number }) {
+export function LiveLogo({ size, first = 1.6 }: { size: number; /** Seconds until the first lunge. */ first?: number }) {
   // The still logo stands in until every piece has arrived.
   const arrived = useRef(new Set<number>());
   const [ready, setReady] = useState(false);
   const [calm, setCalm] = useState(false);
   const [n, tick] = useState(0);
   /** When the lunge in progress, or the next one, begins. */
-  const clash = useRef(1.6);
+  const clash = useRef(first);
   useEffect(() => { AccessibilityInfo.isReduceMotionEnabled().then(setCalm).catch(() => {}); }, []);
   useEffect(() => {
     if (!ready || calm) return;
