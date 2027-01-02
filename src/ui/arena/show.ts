@@ -1,17 +1,17 @@
 // The arena duel as it is shown: it runs the rules (game/arena.ts), turns what they report into sounds and effects,
 // and paints the floor with the battlefield's pen. The bars, cards and buttons around it are in ArenaDuel.tsx.
-import { type Art, artOf, CARDS, ENEMY_ART, BURST_ART, type BurstId, burstOf, shotOf, type Strip } from '../../art';
+import { type Art, artOf, CARDS, ENEMY_ART, GUARDIAN_ART, BURST_ART, type BurstId, burstOf, shotOf, type Strip } from '../../art';
 import { attackSound, playSfx } from '../../audio/sfx';
 import {
   type ArenaDeck, type ArenaEvent, FH, FIGHT_TIME, FORM_TIME, type Formation, formationOf, FW, HEARTS, kindOf, type Line, linesOf, Match, MID, PICK_TIME, PLAIN_LINES, POWER,
-  SHAPES, type Side, type Step, type Unit,
+  SHAPES, type Side, type Step, type Unit, APEX, APEX_DOES, type Order, ORDERS, APEX_ID,
   plainId, type Rival,
 } from '../../game/arena';
-import type { BugId } from '../../game/data';
+import { type BugId, GUARDIANS } from '../../game/data';
 import { BACK } from '../packs/art';
 import type { Pen } from '../pen';
 import { testing } from '../../testing';
-import { GREEN, RED, STUMP, UI } from './art';
+import { GREEN, RED, ROYAL_ART, STUMP, UI } from './art';
 
 export type ShapeName = 'rows' | 'wedge' | 'pincer' | 'draw';
 const GROUND = 0.94; // how far down its frame a creature's feet are, as in Sprite.tsx
@@ -31,9 +31,11 @@ const SOFT_SHADOW = CARDS[0].layers.find((l) => l.k === 'shadow')!.image;
 const arts: Record<string, Art> = {};
 /** A map boss wears its enemy pictures, which look left; a chief wears its own creature's. */
 const bossArt = (kind: string) => (ENEMY_ART as Record<string, Art | undefined>)[kind];
-const artFor = (kind: string) => (arts[kind] ??= bossArt(kind) ?? artOf(plainId(kind) as BugId, 1));
+/** An Apex Guardian runs in its charging pose and strikes in it too. */
+const apexArt = (kind: string): Art | undefined => { const g = kindOf(kind)?.apex, a = g && GUARDIAN_ART[g]; return a ? { ...a, walk: a.charge, attack: a.charge } : undefined; };
+const artFor = (kind: string) => (arts[kind] ??= bossArt(kind) ?? ROYAL_ART[kind] ?? apexArt(kind) ?? artOf(plainId(kind) as BugId, 1));
 /** The creature whose sparks and sounds a kind uses. */
-const actor = (kind: string) => (bossArt(kind) ? 'emberfang' : plainId(kind)) as BugId;
+const actor = (kind: string) => (bossArt(kind) ? 'emberfang' : ROYAL_ART[kind] ? 'spitter' : kindOf(kind)?.apex ? 'rhino-beetle' : plainId(kind)) as BugId;
 export const stillOf = (kind: string) => artFor(kind).still;
 
 interface Fx { art: Strip; x: number; y: number; size: number; t: number }
@@ -60,6 +62,8 @@ export class Duel {
   ended = false;
   private busy = 0; private picks = 0; private endAt = 0; private ticked = 0; private chanted = false;
   private fx: Fx[] = []; private shots: Shot[] = []; private bits: Bit[] = []; private ghosts: Ghost[] = []; private fans: Fan[] = [];
+  /** When each side's Royal last gave an order: it raises its banner. */
+  ordered: Record<Side, number> = { you: -9, foe: -9 };
   private shake = 0; private mood: Record<Side, Mood> = { you: 'idle', foe: 'idle' }; private moodUntil = 0;
   /** How large creatures are drawn: a size 1 creature in screen points, and how much a card's leader and its helpers differ from it. */
   look = { ...CLOSE };
@@ -88,7 +92,7 @@ export class Duel {
     const s = this.m.steps[0];
     if (this.picking) return this.waiting ? 'RIVAL PICKS' : s.comeback ? 'COMEBACK CARD' : s.prize ? 'PRIZE PICK' : `PICK A CARD  ${s.n} OF 3`;
     if (this.forming) return this.shapeName === 'draw' ? `DRAW THE ${['FRONT', 'MIDDLE', 'BACK'][this.drawn.length % 3]} LINE` : 'SET YOUR FORMATION';
-    return this.m.phase === 'fight' ? 'THE FIGHT PLAYS BY ITSELF' : '';
+    return this.m.phase === 'fight' ? (this.m.royalUnit('you') ? (this.m.canOrder('you') ? 'GIVE YOUR ROYAL AN ORDER' : this.m.order.you ? '' : 'THE ORDER RECHARGES') : 'THE FIGHT PLAYS BY ITSELF') : '';
   }
   /** The graveyard's count, without those still on their way there. */
   buried(side: Side) { return Math.max(0, this.m.grave[side].length - this.ghosts.filter((g) => g.side === side).length); }
@@ -96,8 +100,12 @@ export class Duel {
   /** Everything the bars show. They are redrawn only when this changes. */
   hudKey() {
     const m = this.m;
-    return [m.phase, m.round, m.steps.length, this.picks, this.waiting, this.hide, this.shapeName, this.drawn.length, Math.ceil(this.timeLeft * 100), m.hearts.you, m.hearts.foe, this.buried('you'), this.buried('foe'), this.shownNote, this.call?.at, this.ended].join('|');
+    return [m.phase, m.round, m.steps.length, this.picks, this.waiting, this.hide, this.shapeName, this.drawn.length, Math.ceil(this.timeLeft * 100), m.hearts.you, m.hearts.foe, this.buried('you'), this.buried('foe'), this.shownNote, this.call?.at, this.ended, m.canOrder('you'), m.order.you, Math.ceil(Math.max(0, m.orderWait.you)), this.apexShare('you'), this.apexShare('foe'), m.apexCame.you, m.apexCame.foe, !!m.royalUnit('you')].join('|');
   }
+  /** How far a side's Apex has charged, in twentieths, so the bars redraw only now and then. */
+  apexShare(side: Side) { return this.m.apex[side] ? Math.min(20, Math.floor((this.m.charge[side] / APEX.need) * 20)) : 0; }
+  /** Your Royal's order, when it can give one. */
+  command(order: Order) { if (this.m.command('you', order)) this.react(); }
   cardName(k: string) { const kind = kindOf(k); return kind ? `+${this.m.size(k)} ${kind.name}` : POWER[k as keyof typeof POWER].name; }
 
   // ---------- what the player does ----------
@@ -193,6 +201,9 @@ export class Duel {
       case 'rise': { const [x, y] = at(e.x, e.y); this.burst('land', x, y, 46); this.sound('trapdoor_open', 0.15); break; }
       case 'quake': { this.shake = 0.7; playSfx('earthquake'); const [x, y] = at(FW / 2, e.side === 'you' ? FH * 0.25 : FH * 0.75); this.burst('earthquake', x, y + 40, 240); break; }
       case 'rush': playSfx('buff_up'); break;
+      case 'order': { this.ordered[e.side] = this.clock; playSfx('buff_up'); this.say(`${e.side === 'you' ? 'YOUR' : 'RIVAL'} ROYAL ORDERS: ${ORDERS[e.order].name.toUpperCase()}!`, 1.6); break; }
+      case 'apex': { this.shake = 0.9; playSfx('earthquake'); const [x, y] = at(e.x, e.y); this.burst('land', x, y, 150); this.burst('earthquake', x, y + 10, 200); this.say(`${e.side === 'you' ? 'YOUR' : 'RIVAL'} APEX ARRIVES: ${GUARDIANS[e.id].name.toUpperCase()}`, 2); break; }
+      case 'move': { this.shake = 0.6; playSfx(GUARDIANS[e.id].mends || GUARDIANS[e.id].nectar ? 'status_heal' : 'weapon_cannon_hit'); const [x, y] = at(FW / 2, (e.side === 'you') === !!(GUARDIANS[e.id].mends || GUARDIANS[e.id].nectar) ? FH * 0.75 : FH * 0.25); this.burst(GUARDIANS[e.id].mends || GUARDIANS[e.id].nectar ? 'merge-vortex' : 'earthquake', x, y + 30, 230); this.say(APEX_DOES[e.id].toUpperCase(), 2); break; }
       case 'drop': { const [x, y] = at(FW / 2, MID); this.burst('merge-vortex', x, y + 6, 70); playSfx('card_ready'); break; }
       case 'fight': this.shout({ word: 'fight' }, 1000); playSfx('countdown_go'); this.hide = false; break;
       case 'join': if (e.side === 'foe') this.say(`RIVAL TOOK +${e.n} ${kindOf(e.kind)!.name.toUpperCase()}`); break;
@@ -258,6 +269,8 @@ export class Duel {
     if (m.drop && m.phase === 'fight') { const [x, y] = at(m.drop.x, m.drop.y); pen.image(BACK, { x: x * k + ox, y: (y + Math.sin(t * 4) * 2) * k + oy }, -15 * k, -38 * k, 30 * k, 42.5 * k); }
     const order = m.units.length > 1 ? [...m.units].sort((a, b) => a.y - b.y) : m.units;
     for (const u of order) this.paintUnit(pen, u, k, ox, oy, K, q);
+    // An Apex still to come has its pictures made ready now, so its entrance does not stutter.
+    for (const side of ['you', 'foe'] as const) if (m.apex[side] && !m.apexCame[side]) { const kind = APEX_ID + m.apex[side], a = artFor(kind), full = Math.round(this.look.body * kindOf(kind)!.size * K); for (const strip of [a.idle, a.walk]) if (strip) pen.ready(strip, Math.round(full / (strip.scale ?? 1)), Math.round(full / (strip.scale ?? 1))); }
     for (const s of this.shots) {
       const x = s.ax + (s.bx - s.ax) * s.t, y = s.ay + (s.by - s.ay) * s.t - Math.sin(s.t * Math.PI) * 10;
       pen.image(shotOf(s.kind as BugId), { x: x * k + ox, y: y * k + oy, rot: Math.atan2(s.by - s.ay, s.bx - s.ax) }, -8 * k, -8 * k, 16 * k, 16 * k);
@@ -273,19 +286,20 @@ export class Duel {
   private paintUnit(pen: Pen, u: Unit, k: number, ox: number, oy: number, K: number, q: number) {
     const fancy = pen.cheapTint && !testing.plain, kind = kindOf(u.kind)!, [x, y] = at(u.x, u.y), t = this.clock, you = u.side === 'you';
     if (u.under) { const d = 0.65 * this.look.body * k, dust = BURST_ART.dust; pen.frame(dust, Math.floor((t + u.id) * dust.fps) % dust.frames, { x: x * k + ox, y: y * k + oy }, -d / 2, -d * 0.62, d, d); return; }
-    const grow = kind.hero ? 1 : u.lead ? this.look.lead : this.look.helper, scale = kind.size * grow, full = Math.round(this.look.body * scale * K), size = full * q, up = kind.move === 'fly' ? 7 + Math.sin(t * 3 + u.id) * 2 : 0;
+    const chief = !!(kind.hero || kind.royal || kind.apex), grow = chief ? 1 : u.lead ? this.look.lead : this.look.helper, scale = kind.size * grow, full = Math.round(this.look.body * scale * K), size = full * q, up = kind.move === 'fly' ? 7 + Math.sin(t * 3 + u.id) * 2 : 0;
     const face = (u.moving || u.swing > 0 ? u.face : you ? 1 : -1) * (bossArt(u.kind) ? -1 : 1), place = { x: x * k + ox, y: (y - up) * k + oy, sx: face * q, sy: q };
-    const art = artFor(u.kind), pose = u.swing > 0 ? 'attack' : u.moving ? 'walk' : 'idle', clock = u.swing > 0 ? 1 - u.swing / 0.4 : t + u.id * 0.37;
+    const once = u.swing > 0 || (!!kind.royal && t - this.ordered[u.side] < 1.5), since = kind.royal ? t - this.ordered[u.side] : 9, raise = since < 1.5;
+    const art = raise ? { ...artFor(u.kind), attack: ROYAL_ART[u.kind].order } : artFor(u.kind), pose = raise || u.swing > 0 ? 'attack' : u.moving ? 'walk' : 'idle', clock = raise ? since / 1.5 : u.swing > 0 ? 1 - u.swing / 0.4 : t + u.id * 0.37;
     // Its shadow: on phones its own shape laid flat on the ground. A browser paints a shape in one color slowly, so there it is a soft painted one.
-    if (fancy) body(pen, art, pose, clock, full, { x: place.x + size * 0.04, y: y * k + oy + size * 0.015, sx: face * q, sy: 0.26 * q, alpha: 0.3 }, '#140a02', 1, u.swing > 0);
+    if (fancy) body(pen, art, pose, clock, full, { x: place.x + size * 0.04, y: y * k + oy + size * 0.015, sx: face * q, sy: 0.26 * q, alpha: 0.3 }, '#140a02', 1, once);
     else { const w = Math.round(full * 0.78); pen.image(SOFT_SHADOW, { x: place.x, y: y * k + oy - size * 0.06, sx: q, sy: q, alpha: 0.8 }, -w / 2, -w * 0.09, w, Math.round(w * 0.18)); }
-    if (fancy) body(pen, art, pose, clock, full, place, you ? GREEN : RED, 1.07, u.swing > 0);
-    body(pen, art, pose, clock, full, place, undefined, 1, u.swing > 0);
+    if (fancy) body(pen, art, pose, clock, full, place, you ? GREEN : RED, 1.07, once);
+    body(pen, art, pose, clock, full, place, undefined, 1, once);
     const glow = (this.mended.get(u.id) ?? 0) - t;
-    if (glow > 0 && (fancy || u.lead || kind.hero)) body(pen, art, pose, clock, full, { ...place, alpha: Math.min(0.55, glow * 2) }, '#8dff4a', 1, u.swing > 0);
-    if (fancy && (this.flash.get(u.id) ?? 0) > t) body(pen, art, pose, clock, full, { ...place, alpha: 0.3 }, '#ffffff', 1, u.swing > 0);
+    if (glow > 0 && (fancy || u.lead || kind.hero)) body(pen, art, pose, clock, full, { ...place, alpha: Math.min(0.55, glow * 2) }, '#8dff4a', 1, once);
+    if (fancy && (this.flash.get(u.id) ?? 0) > t) body(pen, art, pose, clock, full, { ...place, alpha: 0.3 }, '#ffffff', 1, once);
     // A leader's health, in the same stone plate as the timer.
-    if (kind.hero && u.hp < u.max) { const w = size * 0.56, h = (w * 60) / 544, left = place.x - w / 2, top = place.y - size * 0.8; pen.image(UI.bar, { x: left, y: top }, 0, 0, w, h); pen.box(left + w * 0.035, top + h * 0.3, w * 0.93 * Math.max(0, u.hp / u.max), h * 0.4, 0, you ? '#6fdc2a' : '#ee4a38'); }
+    if (chief && u.hp < u.max) { const w = size * 0.56, h = (w * 60) / 544, left = place.x - w / 2, top = place.y - size * 0.8; pen.image(UI.bar, { x: left, y: top }, 0, 0, w, h); pen.box(left + w * 0.035, top + h * 0.3, w * 0.93 * Math.max(0, u.hp / u.max), h * 0.4, 0, you ? '#6fdc2a' : '#ee4a38'); }
   }
 }
 

@@ -1,5 +1,6 @@
 // Pictures of the arena duel. They are painted for this screen only and live in assets/arena.
 import type { ImageSourcePropType } from 'react-native';
+import type { Art, Strip } from '../../art';
 import type { PowerId } from '../../game/arena';
 
 /** The arena fills a phone held upright. Everything on this screen is placed on 360 by 780 points. */
@@ -26,3 +27,11 @@ export const POWER_ART: Record<PowerId, ImageSourcePropType> = {
   quake: require('../../../assets/arena/power-quake.webp'), rush: require('../../../assets/arena/power-rush.webp'), revive: require('../../../assets/arena/power-revive.webp'),
 };
 export const GREEN = '#7ed03a', RED = '#ee4a38', GOLD = '#ffd86a', CREAM = '#f3ead2';
+
+/** The four Royals, painted for the arena: they stand, walk, strike softly and raise their banner for an order. */
+export const ROYAL_ART: Record<string, Art & { order: Strip }> = {
+  'royal-ant': { still: require('../../../assets/arena/royals/ant.webp'), idle: { sheet: require('../../../assets/arena/royals/ant_idle.webp'), frames: 16, fps: 12, cols: 6 }, walk: { sheet: require('../../../assets/arena/royals/ant_walk.webp'), frames: 16, fps: 20, cols: 6 }, attack: { sheet: require('../../../assets/arena/royals/ant_attack.webp'), frames: 16, fps: 24, cols: 6, hit: 5 }, order: { sheet: require('../../../assets/arena/royals/ant_order.webp'), frames: 24, fps: 16, cols: 6, hit: 12 } },
+  'royal-bee': { still: require('../../../assets/arena/royals/bee.webp'), idle: { sheet: require('../../../assets/arena/royals/bee_idle.webp'), frames: 16, fps: 12, cols: 6 }, walk: { sheet: require('../../../assets/arena/royals/bee_walk.webp'), frames: 16, fps: 20, cols: 6 }, attack: { sheet: require('../../../assets/arena/royals/bee_attack.webp'), frames: 16, fps: 24, cols: 6, hit: 5 }, order: { sheet: require('../../../assets/arena/royals/bee_order.webp'), frames: 24, fps: 16, cols: 6, hit: 12 } },
+  'royal-beetle': { still: require('../../../assets/arena/royals/beetle.webp'), idle: { sheet: require('../../../assets/arena/royals/beetle_idle.webp'), frames: 16, fps: 12, cols: 6 }, walk: { sheet: require('../../../assets/arena/royals/beetle_walk.webp'), frames: 16, fps: 20, cols: 6 }, attack: { sheet: require('../../../assets/arena/royals/beetle_attack.webp'), frames: 16, fps: 24, cols: 6, hit: 5 }, order: { sheet: require('../../../assets/arena/royals/beetle_order.webp'), frames: 24, fps: 16, cols: 6, hit: 12 } },
+  'royal-spider': { still: require('../../../assets/arena/royals/spider.webp'), idle: { sheet: require('../../../assets/arena/royals/spider_idle.webp'), frames: 16, fps: 12, cols: 6 }, walk: { sheet: require('../../../assets/arena/royals/spider_walk.webp'), frames: 16, fps: 20, cols: 6 }, attack: { sheet: require('../../../assets/arena/royals/spider_attack.webp'), frames: 16, fps: 24, cols: 6, hit: 5 }, order: { sheet: require('../../../assets/arena/royals/spider_order.webp'), frames: 24, fps: 16, cols: 6, hit: 12 } },
+};
