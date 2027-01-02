@@ -34,9 +34,9 @@ const SKY = {
 const EFFECTS = { frost: 'impact-frost-moth', lightning: 'impact-volt-dragonfly', crystal: 'impact-crystal-scorpion', magma: 'impact-magma-beetle', toxic: 'impact-toxic-caterpillar', tide: 'impact-tide-strider' };
 const GUARDIANS = ['gold', 'frost', 'moss', 'violet', 'magma', 'steel', 'gale', 'tide', 'venom', 'dune', 'crimson', 'glacier', 'storm', 'diamond'];
 const SHOOTERS = ['spitter', 'web-weaver', 'glow-scorpion', 'thorn-cannon', 'scorpwasp', 'voltwasp', 'crystal-scorpion', 'venom-tanker', 'twin-bombard', 'leaf-archer', 'needle-mosquito', 'frost-moth', 'volt-dragonfly', 'stick-sniper', 'boulder-dung', 'tide-strider',
-  'leafhopper-scout', 'mirage-scarab', 'blight-roach', 'lantern-beetle', 'frostbite-weevil', 'static-cricket', 'solstice-cicada', 'whirlwind-lacewing', 'eclipse-moth', 'sunburst-wasp', 'acid-bombardier', 'storm-termite-queen', 'solaris-monarch', 'tempest-archon', 'crystalline-behemoth', 'cataclysm-worm'];
+  'leafhopper-scout', 'mirage-scarab', 'blight-roach', 'lantern-beetle', 'frostbite-weevil', 'static-cricket', 'solstice-cicada', 'whirlwind-lacewing', 'eclipse-moth', 'sunburst-wasp', 'acid-bombardier', 'storm-termite-queen', 'solaris-monarch', 'tempest-archon', 'crystalline-behemoth', 'cataclysm-worm', 'dunehood-cobra', 'dewdart-frog'];
 const HITTERS = ['rhino-beetle', 'ant-swarm', 'slash', 'magma-beetle', 'steel-stag', 'blade-mantis', 'blade-centipede', 'dune-antlion', 'digger-cricket', 'bombardier', 'gale-cicada', 'toxic-caterpillar', 'ladybug-medic',
-  'glow-grub', 'pebble-pillbug', 'cinder-flea', 'trapdoor-spider', 'mire-leech', 'permafrost-earwig', 'glacier-mammoth', 'mantis-sovereign', 'jadehorn', 'emberfang'];
+  'glow-grub', 'pebble-pillbug', 'cinder-flea', 'trapdoor-spider', 'mire-leech', 'permafrost-earwig', 'glacier-mammoth', 'mantis-sovereign', 'jadehorn', 'emberfang', 'mirejaw', 'bristleback-tarantula', 'thunderclub-shrimp'];
 /** A few pictures are shared: their line in the manifest names another's file. */
 const SHARED = JSON.parse(readFileSync(join(src, 'manifest.json'), 'utf8'));
 const fileOf = (file) => (existsSync(join(src, file)) ? file : SHARED[file.replace('.png', '')]?.file ?? file);
@@ -352,7 +352,7 @@ export const PUSHER = ${await strip('units/boulder-dung_push.png', 'play')};
 /** The loading bar, with its measures in the pixels of the painting. */
 export const LOADING_BAR = { frame: ${await take('ui/loading-bar.png', { width: 1200, to: 'ui-art/loading-bar.webp' })}, grass: ${await take('ui/loading-bar-grass.png', { width: 1200, to: 'ui-art/loading-bar-grass.webp' })}, ...${JSON.stringify((({ size, x0, x1, rollBottom, rollStart, rollEnd, beetle }) => ({ size, x0, x1, rollBottom, rollStart, rollEnd, beetle }))(JSON.parse(readFileSync(join(src, 'ui/loading-bar.json'), 'utf8'))))} };
 export const GUST = ${await (async () => { await gust(join(dest, 'fx/gust.png')); return "require('../assets/art/fx/gust.png')"; })()};
-export interface CardArt { id: string; kind: 'bug' | 'reptile' | 'hybrid' | 'guardian'; name: string; rarity: 'N' | 'R' | 'SR' | 'SSR' | 'UR'; types: Habitat[]; stage: number; image: number; layers: CardLayer[] }
+export interface CardArt { id: string; kind: 'bug' | 'reptile' | 'arachnid' | 'amphibian' | 'crustacean' | 'hybrid' | 'guardian'; name: string; rarity: 'N' | 'R' | 'SR' | 'SSR' | 'UR'; types: Habitat[]; stage: number; image: number; layers: CardLayer[] }
 /** One piece of a card, in drawing order. Places are x, y, width, height on a 720 by 1020 card. */
 export interface CardLayer { k: 'scene' | 'glass' | 'frame' | 'shadow' | 'bug' | 'badge' | 'crest' | 'stage' | 'name'; image: number; r: number[]; clip?: number[] }
 export const CARDS: CardArt[] = [

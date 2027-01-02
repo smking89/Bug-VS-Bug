@@ -1,6 +1,6 @@
 // Which family voice each bug and enemy uses. Play `voice_<family>_hurt` and `voice_<family>_death`.
 // The Glow Scorpion keeps its own glow_scorpion_hurt and glow_scorpion_death.
-export type Voice = 'beetle_small' | 'beetle_big' | 'beetle_huge' | 'flyer_small' | 'flyer_big' | 'spider' | 'crawler' | 'hopper';
+export type Voice = 'beetle_small' | 'beetle_big' | 'beetle_huge' | 'flyer_small' | 'flyer_big' | 'spider' | 'crawler' | 'hopper' | 'reptile' | 'amphibian';
 export const VOICE: Record<string, Voice> = {
   // player's bugs
   'ladybug-medic': 'beetle_small', bombardier: 'beetle_small', 'boulder-dung': 'beetle_small',
@@ -17,6 +17,8 @@ export const VOICE: Record<string, Voice> = {
   'dewdrop-aphid': 'flyer_small', 'whirlwind-lacewing': 'flyer_small', 'solstice-cicada': 'flyer_big', 'eclipse-moth': 'flyer_big', 'sunburst-wasp': 'flyer_big', 'solaris-monarch': 'flyer_big', 'tempest-archon': 'flyer_big',
   'trapdoor-spider': 'spider', 'glow-grub': 'crawler', 'mire-leech': 'crawler', 'permafrost-earwig': 'crawler', 'cataclysm-worm': 'crawler',
   'cinder-flea': 'hopper', 'leafhopper-scout': 'hopper', 'static-cricket': 'hopper',
+  // the first creatures that are not bugs
+  'dunehood-cobra': 'reptile', mirejaw: 'reptile', 'bristleback-tarantula': 'spider', 'dewdart-frog': 'amphibian', 'thunderclub-shrimp': 'beetle_big',
   // enemies
   jadehorn: 'beetle_huge', emberfang: 'beetle_big', gnat: 'flyer_small', mite: 'crawler', skater: 'hopper',
   fly: 'flyer_small', 'crimson-hornet': 'flyer_big', 'boss-hornet-queen': 'flyer_big', 'stag-beetle': 'beetle_big', 'armored-rhino': 'beetle_huge', 'boss-tyrant': 'beetle_huge',

@@ -18,6 +18,7 @@ export type UnitId =
   | 'glow-grub' | 'pebble-pillbug' | 'dewdrop-aphid' | 'cinder-flea' | 'leafhopper-scout' | 'mirage-scarab' | 'blight-roach' 
   | 'lantern-beetle' | 'frostbite-weevil' | 'static-cricket' | 'trapdoor-spider' | 'solstice-cicada' | 'mire-leech' | 'whirlwind-lacewing' 
   | 'permafrost-earwig' | 'eclipse-moth' | 'sunburst-wasp' | 'acid-bombardier' | 'glacier-mammoth' | 'storm-termite-queen'
+  | 'dunehood-cobra' | 'mirejaw' | 'bristleback-tarantula' | 'dewdart-frog' | 'thunderclub-shrimp'
   | 'jadehorn' | 'emberfang';
 export type HybridId =
   | 'scorpwasp' | 'voltwasp' | 'crystal-scorpion' | 'spider-commander' | 'steel-centistag'

@@ -23,7 +23,7 @@ export function CardsScreen({ onBack }: { onBack: () => void }) {
   useBack(onBack);
   const [kind, setKind] = useState<CardArt['kind'] | 'UR'>('bug');
   const [open, setOpen] = useState<CardArt | null>(null);
-  const shown = useMemo(() => CARDS.filter((c) => (kind === 'UR' ? c.rarity === 'UR' : c.kind === kind || (kind === 'bug' && c.kind === 'reptile'))).sort((a, b) => RANK.indexOf(a.rarity) - RANK.indexOf(b.rarity)), [kind]);
+  const shown = useMemo(() => CARDS.filter((c) => (kind === 'UR' ? c.rarity === 'UR' : c.kind === kind || (kind === 'bug' && c.kind !== 'hybrid' && c.kind !== 'guardian'))).sort((a, b) => RANK.indexOf(a.rarity) - RANK.indexOf(b.rarity)), [kind]);
   const cols = Math.floor((w - 40) / 215);
   const cardW = (w - 40) / cols;
   const pick = useCallback((c: CardArt) => { playSfx('card_select'); setOpen(c); }, []);

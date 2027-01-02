@@ -735,6 +735,46 @@ export const sfx = {
   crowd_boo_big_2: { source: require('./crowd_boo_big_2.mp3'), volume: 0.8, loop: false }, // The crowd boos and jeers: the match is lost, version 2
   heart_swell: { source: require('./heart_swell.wav'), volume: 0.7, loop: false }, // Arena duel: a lost heart swells
   heart_pop: { source: require('./heart_pop.wav'), volume: 0.9, loop: false }, // Arena duel: the swollen heart pops
+  attack_dunehood_cobra: { source: require('./attack_dunehood_cobra.mp3'), volume: 0.55, loop: false }, // Dunehood Cobra hisses and spits venom
+  attack_dunehood_cobra_2: { source: require('./attack_dunehood_cobra_2.mp3'), volume: 0.55, loop: false }, // Dunehood Cobra hisses and spits venom, version 2
+  attack_dunehood_cobra_3: { source: require('./attack_dunehood_cobra_3.mp3'), volume: 0.55, loop: false }, // Dunehood Cobra hisses and spits venom, version 3
+  hit_dunehood_cobra: { source: require('./hit_dunehood_cobra.mp3'), volume: 0.5, loop: false }, // Cobra venom splashes and sizzles
+  hit_dunehood_cobra_2: { source: require('./hit_dunehood_cobra_2.mp3'), volume: 0.5, loop: false }, // Cobra venom splashes and sizzles, version 2
+  hit_dunehood_cobra_3: { source: require('./hit_dunehood_cobra_3.mp3'), volume: 0.5, loop: false }, // Cobra venom splashes and sizzles, version 3
+  attack_mirejaw: { source: require('./attack_mirejaw.mp3'), volume: 0.7, loop: false }, // Mirejaw growls and snaps its jaws shut
+  attack_mirejaw_2: { source: require('./attack_mirejaw_2.mp3'), volume: 0.7, loop: false }, // Mirejaw growls and snaps its jaws shut, version 2
+  attack_mirejaw_3: { source: require('./attack_mirejaw_3.mp3'), volume: 0.7, loop: false }, // Mirejaw growls and snaps its jaws shut, version 3
+  hit_mirejaw: { source: require('./hit_mirejaw.mp3'), volume: 0.68, loop: false }, // Mirejaw's bite crunches bone
+  hit_mirejaw_2: { source: require('./hit_mirejaw_2.mp3'), volume: 0.68, loop: false }, // Mirejaw's bite crunches bone, version 2
+  hit_mirejaw_3: { source: require('./hit_mirejaw_3.mp3'), volume: 0.68, loop: false }, // Mirejaw's bite crunches bone, version 3
+  attack_bristleback_tarantula: { source: require('./attack_bristleback_tarantula.mp3'), volume: 0.55, loop: false }, // Bristleback Tarantula scuttles in and stabs with its fangs
+  attack_bristleback_tarantula_2: { source: require('./attack_bristleback_tarantula_2.mp3'), volume: 0.55, loop: false }, // Bristleback Tarantula scuttles in and stabs with its fangs, version 2
+  attack_bristleback_tarantula_3: { source: require('./attack_bristleback_tarantula_3.mp3'), volume: 0.55, loop: false }, // Bristleback Tarantula scuttles in and stabs with its fangs, version 3
+  hit_bristleback_tarantula: { source: require('./hit_bristleback_tarantula.mp3'), volume: 0.55, loop: false }, // Tarantula fangs punch through shell
+  hit_bristleback_tarantula_2: { source: require('./hit_bristleback_tarantula_2.mp3'), volume: 0.55, loop: false }, // Tarantula fangs punch through shell, version 2
+  hit_bristleback_tarantula_3: { source: require('./hit_bristleback_tarantula_3.mp3'), volume: 0.55, loop: false }, // Tarantula fangs punch through shell, version 3
+  attack_dewdart_frog: { source: require('./attack_dewdart_frog.mp3'), volume: 0.5, loop: false }, // Dewdart Frog croaks and spits a healing droplet
+  attack_dewdart_frog_2: { source: require('./attack_dewdart_frog_2.mp3'), volume: 0.5, loop: false }, // Dewdart Frog croaks and spits a healing droplet, version 2
+  attack_dewdart_frog_3: { source: require('./attack_dewdart_frog_3.mp3'), volume: 0.5, loop: false }, // Dewdart Frog croaks and spits a healing droplet, version 3
+  hit_dewdart_frog: { source: require('./hit_dewdart_frog.mp3'), volume: 0.42, loop: false }, // The droplet lands: a soft healing chime
+  hit_dewdart_frog_2: { source: require('./hit_dewdart_frog_2.mp3'), volume: 0.42, loop: false }, // The droplet lands: a soft healing chime, version 2
+  hit_dewdart_frog_3: { source: require('./hit_dewdart_frog_3.mp3'), volume: 0.42, loop: false }, // The droplet lands: a soft healing chime, version 3
+  attack_thunderclub_shrimp: { source: require('./attack_thunderclub_shrimp.mp3'), volume: 0.7, loop: false }, // Thunderclub Shrimp punches: a crack like a shot under water
+  attack_thunderclub_shrimp_2: { source: require('./attack_thunderclub_shrimp_2.mp3'), volume: 0.7, loop: false }, // Thunderclub Shrimp punches: a crack like a shot under water, version 2
+  attack_thunderclub_shrimp_3: { source: require('./attack_thunderclub_shrimp_3.mp3'), volume: 0.7, loop: false }, // Thunderclub Shrimp punches: a crack like a shot under water, version 3
+  hit_thunderclub_shrimp: { source: require('./hit_thunderclub_shrimp.mp3'), volume: 0.68, loop: false }, // The club lands with a thump and a zap
+  hit_thunderclub_shrimp_2: { source: require('./hit_thunderclub_shrimp_2.mp3'), volume: 0.68, loop: false }, // The club lands with a thump and a zap, version 2
+  hit_thunderclub_shrimp_3: { source: require('./hit_thunderclub_shrimp_3.mp3'), volume: 0.68, loop: false }, // The club lands with a thump and a zap, version 3
+  voice_reptile_hurt: { source: require('./voice_reptile_hurt.mp3'), volume: 0.5, loop: false }, // A reptile is hurt
+  voice_reptile_hurt_2: { source: require('./voice_reptile_hurt_2.mp3'), volume: 0.5, loop: false }, // A reptile is hurt, version 2
+  voice_reptile_hurt_3: { source: require('./voice_reptile_hurt_3.mp3'), volume: 0.5, loop: false }, // A reptile is hurt, version 3
+  voice_reptile_death: { source: require('./voice_reptile_death.mp3'), volume: 0.68, loop: false }, // A reptile dies
+  voice_reptile_death_2: { source: require('./voice_reptile_death_2.mp3'), volume: 0.68, loop: false }, // A reptile dies, version 2
+  voice_amphibian_hurt: { source: require('./voice_amphibian_hurt.mp3'), volume: 0.5, loop: false }, // A frog or other amphibian is hurt
+  voice_amphibian_hurt_2: { source: require('./voice_amphibian_hurt_2.mp3'), volume: 0.5, loop: false }, // A frog or other amphibian is hurt, version 2
+  voice_amphibian_hurt_3: { source: require('./voice_amphibian_hurt_3.mp3'), volume: 0.5, loop: false }, // A frog or other amphibian is hurt, version 3
+  voice_amphibian_death: { source: require('./voice_amphibian_death.mp3'), volume: 0.68, loop: false }, // A frog or other amphibian dies
+  voice_amphibian_death_2: { source: require('./voice_amphibian_death_2.mp3'), volume: 0.68, loop: false }, // A frog or other amphibian dies, version 2
 } as const;
 
 export type SfxName = keyof typeof sfx;

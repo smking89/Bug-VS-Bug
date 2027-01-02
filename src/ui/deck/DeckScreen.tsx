@@ -29,7 +29,7 @@ interface Entry { id: string; kind: Kind; name: string; image: ImageSourcePropTy
 
 const first = (id: string, kinds: CardArt['kind'][]) => CARDS.find((c) => c.id === id && c.stage === 1 && kinds.includes(c.kind));
 const ENTRIES: Record<Kind, Entry[]> = {
-  creature: CARDS.filter((c) => c.stage === 1 && (c.kind === 'bug' || c.kind === 'reptile') && Object.hasOwn(UNITS, c.id))
+  creature: CARDS.filter((c) => c.stage === 1 && c.kind !== 'hybrid' && c.kind !== 'guardian' && Object.hasOwn(UNITS, c.id))
     .sort((a, b) => RANK.indexOf(a.rarity) - RANK.indexOf(b.rarity))
     .map((c) => ({ id: c.id, kind: 'creature' as const, name: c.name, image: c.image, rarity: c.rarity, says: `${UNITS[c.id as UnitId].role}. ${UNITS[c.id as UnitId].blurb}` })),
   royal: ROYAL_IDS.map((id) => ({ id, kind: 'royal' as const, name: ROYALS[id].name, image: ART.royal[id], says: ROYALS[id].blurb })),
