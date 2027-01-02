@@ -40,7 +40,7 @@ interface Play { x: number; y: number; w: number; h: number; ax?: number; ay?: n
 /** Above this many cards the list scrolls, so that every card stays large enough to read. */
 export const MOST_AT_ONCE = 10;
 /** Pulls that get their own moment: the 14 Apex Guardians and the Royals. */
-export const grandOf = (p: PackCard, art = cardOf(p.creature)): 'apex' | 'royal' | null => (p.royal || (art?.kind as string) === 'royal' ? 'royal' : art?.kind === 'guardian' ? 'apex' : null);
+export const grandOf = (p: PackCard, art = cardOf(p.creature)): 'apex' | 'royal' | null => (p.royal || p.creature.startsWith('royal-') || (art?.kind as string) === 'royal' ? 'royal' : art?.kind === 'guardian' ? 'apex' : null);
 export const GRAND_WORD = { apex: 'APEX GUARDIAN', royal: 'ROYAL' } as const;
 export function cardOf(id: string) { return CARDS.find((c) => c.id === id && c.stage === 1) ?? CARDS.find((c) => c.id === id); }
 const lightOf = (art: CardArt): Strip | undefined => CARD_LIGHT[art.kind === 'guardian' ? `guardian-${art.rarity}` : art.rarity];
