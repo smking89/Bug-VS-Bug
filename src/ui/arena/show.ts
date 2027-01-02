@@ -11,7 +11,7 @@ import { type BugId, GUARDIANS } from '../../game/data';
 import { BACK } from '../packs/art';
 import type { Pen } from '../pen';
 import { testing } from '../../testing';
-import { GREEN, RED, ROYAL_ART, STUMP, UI } from './art';
+import { FLAG, GREEN, RED, ROYAL_ART, STUMP, UI } from './art';
 
 export type ShapeName = 'rows' | 'wedge' | 'pincer' | 'draw';
 const GROUND = 0.94; // how far down its frame a creature's feet are, as in Sprite.tsx
@@ -245,9 +245,9 @@ export class Duel {
       else if (mood === 'stomp') { dy = -Math.abs(Math.sin(t * 7.85)) * 4; wave = 8; lift = 3; }
       const x = f.x + dx, y = f.y + dy;
       if (f.flag) {
-        const color = f.team === 'you' ? GREEN : RED, px = x - home * 5, top = y - 28 - lift;
-        pen.box((px - 0.8) * k + ox, top * k + oy, 1.6 * k, (y - 6 - top) * k, 0, '#1a1208');
-        for (let i = 0; i < 4; i++) { const w = Math.sin(t * wave + f.p + i * 0.9) * 1.6; pen.box((home > 0 ? px + i * 3.2 : px - (i + 1) * 3.2) * k + ox, (top + 1 + w + i * 0.5) * k + oy, 3.4 * k, (7 - i) * k, 0, color); }
+        // A painted banner on a black and gold pole, in the team's color; it flies towards the arena.
+        const flag = FLAG[f.team], h = 34 * k, w = (h * 94) / 96, px = x - home * 5, top = y - 36 - lift;
+        pen.frame(flag, Math.floor((t * wave * 5.6 + f.p * 3) % flag.frames), { x: px * k + ox, y: top * k + oy, sx: home }, -w * 0.19, 0, w, h);
       }
       body(pen, artFor(f.kind), pose, t + f.p, Math.round(30 * K), { x: x * k + ox, y: y * k + oy, sx: face * q, sy: q, alpha: mood === 'boo' ? 0.8 : 1 });
     }

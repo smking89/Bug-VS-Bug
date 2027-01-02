@@ -53,3 +53,9 @@ export const ROYAL_ART: Record<string, Art & { order: Strip }> = {
   'royal-beetle': { still: require('../../../assets/arena/royals/beetle.webp'), idle: { sheet: require('../../../assets/arena/royals/beetle_idle.webp'), frames: 16, fps: 12, cols: 6 }, walk: { sheet: require('../../../assets/arena/royals/beetle_walk.webp'), frames: 16, fps: 20, cols: 6 }, attack: { sheet: require('../../../assets/arena/royals/beetle_attack.webp'), frames: 16, fps: 24, cols: 6, hit: 5 }, order: { sheet: require('../../../assets/arena/royals/beetle_order.webp'), frames: 24, fps: 16, cols: 6, hit: 12 } },
   'royal-spider': { still: require('../../../assets/arena/royals/spider.webp'), idle: { sheet: require('../../../assets/arena/royals/spider_idle.webp'), frames: 16, fps: 12, cols: 6 }, walk: { sheet: require('../../../assets/arena/royals/spider_walk.webp'), frames: 16, fps: 20, cols: 6 }, attack: { sheet: require('../../../assets/arena/royals/spider_attack.webp'), frames: 16, fps: 24, cols: 6, hit: 5 }, order: { sheet: require('../../../assets/arena/royals/spider_order.webp'), frames: 24, fps: 16, cols: 6, hit: 12 } },
 };
+
+/** The fans' banners: the game's painted flags without their horned tops, yours turned green. */
+export const FLAG: Record<'you' | 'foe', Strip> = {
+  you: { sheet: require('../../../assets/arena/flag-you.webp'), frames: 20, fps: 14, cols: 6 },
+  foe: { sheet: require('../../../assets/arena/flag-foe.webp'), frames: 20, fps: 14, cols: 6 },
+};
