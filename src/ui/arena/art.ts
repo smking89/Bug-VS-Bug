@@ -7,6 +7,24 @@ import type { PowerId } from '../../game/arena';
 export const SCREEN = { w: 360, h: 780 };
 /** The painting, where it sits on the screen, and its floor: left, right, far edge, near edge. */
 export const STUMP = { image: require('../../../assets/arena/stump.jpg') as ImageSourcePropType, at: [-39.4, 0, 438.75, 780], floor: [22, 342, 142, 546] };
+/** Arena skins: the whole picture changes, the floor stays where it is. Gates are not painted into these; a fortress is drawn over each end. */
+export const ARENAS = {
+  stump: { name: 'Stump', image: STUMP.image, glow: null, gates: true },
+  'moonlit-temple': { name: 'Moonlit Temple', image: require('../../../assets/arena/skins/arena-moonlit-temple.jpg'), glow: require('../../../assets/arena/skins/ov-moonlit-rune-glow.webp'), gates: false },
+  'glass-palace': { name: 'Glass Palace', image: require('../../../assets/arena/skins/arena-glass-palace.jpg'), glow: null, gates: false },
+  'frozen-lake': { name: 'Frozen Lake', image: require('../../../assets/arena/skins/arena-frozen-lake.jpg'), glow: null, gates: false },
+} satisfies Record<string, { name: string; image: ImageSourcePropType; /** A layer of light that pulses over the arena. */ glow: ImageSourcePropType | null; /** Its gates are part of the painting. */ gates: boolean }>;
+export type ArenaId = keyof typeof ARENAS;
+/** Fortress gates, with their place on the 1152 by 2048 arena picture: left, top, width, height. Your end is at the bottom; not every gate has a rival's end yet. */
+export const FORTS = {
+  'frozen-fortress': { name: 'Frozen Fortress', you: { image: require('../../../assets/arena/skins/fort-frozen-fortress-player.webp'), box: [296, 1356, 560, 524] }, foe: { image: require('../../../assets/arena/skins/fort-frozen-fortress-rival.webp'), box: [356, -35, 440, 415] } },
+  'glass-gate': { name: 'Glass Gate', you: { image: require('../../../assets/arena/skins/fort-glass-gate-player.webp'), box: [296, 1295, 560, 585] }, foe: null },
+  'moonlit-gate': { name: 'Moonlit Gate', you: { image: require('../../../assets/arena/skins/fort-moonlit-gate-player.webp'), box: [296, 1361, 560, 519] }, foe: null },
+  'honeycomb-hive': { name: 'Honeycomb Hive', you: { image: require('../../../assets/arena/skins/fort-honeycomb-hive-player.webp'), box: [296, 1405, 560, 475] }, foe: null },
+  'obsidian-keep': { name: 'Obsidian Keep', you: { image: require('../../../assets/arena/skins/fort-obsidian-keep-player.webp'), box: [316, 1342, 520, 538] }, foe: null },
+  'guardian-gate': { name: 'Guardian Gate', you: { image: require('../../../assets/arena/skins/fort-guardian-gate-player.webp'), box: [296, 1284, 560, 596] }, foe: null },
+} satisfies Record<string, { name: string; you: { image: ImageSourcePropType; box: number[] }; foe: { image: ImageSourcePropType; box: number[] } | null }>;
+export type FortId = keyof typeof FORTS;
 export const UI = {
   /** The bar at the top: your name and hearts on the left, the round in the middle, the rival on the right. */
   board: require('../../../assets/arena/sb.webp'),

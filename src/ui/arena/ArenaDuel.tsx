@@ -14,7 +14,7 @@ import { useBack } from '../back';
 import { type CanvasHandle, PackCanvas } from '../packs/PackCanvas';
 import type { Pen } from '../pen';
 import { useStage } from '../stage';
-import { CREAM, GOLD, GREEN, POWER_ART, SCREEN, STUMP, UI } from './art';
+import { type ArenaId, ARENAS, CREAM, type FortId, FORTS, GOLD, GREEN, POWER_ART, SCREEN, STUMP, UI } from './art';
 import { Duel, pack, type ShapeName, stillOf, STONE } from './show';
 
 export type { ArenaDeck, Formation } from '../../game/arena';
@@ -28,6 +28,8 @@ interface Props {
   onQuit: (playing?: boolean) => void;
   /** A set rival instead of a ready deck. Its match can't be restarted, and it ends with onResult: the end screen is the caller's. */
   rival?: ArenaRival;
+  /** The arena skin, and the fortress at each end. Left out: the stump, whose gates are painted in. A fortress shows only on arenas without painted gates. */
+  arena?: ArenaId; fort?: FortId; rivalFort?: FortId;
   /** The player set a formation: null for rows, a ready shape, or three drawn lines. */
   onFormation?: (f: Formation) => void;
   /** The match is over. Called once, before the end screen. */
@@ -109,12 +111,20 @@ function Call({ call, k }: { call: NonNullable<Duel['call']>; k: number }) {
   );
 }
 
-export function ArenaDuel({ deck, rival, onQuit, onFormation, onResult }: Props) {
+export function ArenaDuel({ deck, rival, arena = 'stump', fort, rivalFort, onQuit, onFormation, onResult }: Props) {
   const stage = useStage(), W = stage.w * stage.u, H = stage.h * stage.u, k = Math.min(W / SCREEN.w, H / SCREEN.h);
   const [game, setGame] = useState<{ duel: Duel; n: number } | null>(null);
   const [cover, setCover] = useState<'pause' | Side | null>(null), [away, setAway] = useState(false);
   const [, redraw] = useState(0);
   const [view] = useState(() => ({ x: new Animated.Value(0), y: new Animated.Value(0), zoom: new Animated.Value(1), was: '' }));
+  // An arena's layer of light breathes slowly.
+  const [glow] = useState(() => new Animated.Value(0.35));
+  const lit = !!ARENAS[arena].glow;
+  useEffect(() => {
+    if (!lit) return;
+    const loop = Animated.loop(Animated.sequence([Animated.timing(glow, { toValue: 1, duration: 2000, easing: Easing.inOut(Easing.sin), useNativeDriver: true }), Animated.timing(glow, { toValue: 0.35, duration: 2000, easing: Easing.inOut(Easing.sin), useNativeDriver: true })]));
+    loop.start(); return () => loop.stop();
+  }, [lit, glow]);
   const handle = useRef<CanvasHandle>(null), shown = useRef(''), told = useRef<Duel | null>(null);
   const duel = game?.duel ?? null, ended = !!duel?.ended;
 
@@ -179,7 +189,11 @@ export function ArenaDuel({ deck, rival, onQuit, onFormation, onResult }: Props)
   return (
     <View style={{ position: 'absolute', left: (W - SCREEN.w * k) / 2, top: (H - SCREEN.h * k) / 2, width: SCREEN.w * k, height: SCREEN.h * k, overflow: 'hidden', backgroundColor: '#0c0d09' }}>
       {/* The arena's painting follows the camera without the bars being drawn again. */}
-      <Animated.Image source={STUMP.image} fadeDuration={0} resizeMode="stretch" style={[at(STUMP.at[0], STUMP.at[1], STUMP.at[2], STUMP.at[3]), { transform: [{ translateX: view.x }, { translateY: view.y }, { scale: view.zoom }] }]} />
+      <Animated.View pointerEvents="none" style={[at(STUMP.at[0], STUMP.at[1], STUMP.at[2], STUMP.at[3]), { transform: [{ translateX: view.x }, { translateY: view.y }, { scale: view.zoom }] }]}>
+        <Image source={ARENAS[arena].image} fadeDuration={0} resizeMode="stretch" style={{ position: 'absolute', left: 0, top: 0, width: '100%', height: '100%' }} />
+        {ARENAS[arena].glow ? <Animated.Image source={ARENAS[arena].glow!} fadeDuration={0} resizeMode="stretch" style={{ position: 'absolute', left: 0, top: 0, width: '100%', height: '100%', opacity: glow }} /> : null}
+        {ARENAS[arena].gates ? null : ([[rivalFort && FORTS[rivalFort].foe, 'foe'], [fort && FORTS[fort].you, 'you']] as const).map(([g, s]) => (g ? <Image key={s} source={g.image} fadeDuration={0} resizeMode="stretch" style={{ position: 'absolute', left: `${(g.box[0] / 1152) * 100}%`, top: `${(g.box[1] / 2048) * 100}%`, width: `${(g.box[2] / 1152) * 100}%`, height: `${(g.box[3] / 2048) * 100}%` }} /> : null))}
+      </Animated.View>
       {duel && m ? (
         <>
           <PackCanvas key={game!.n} w={SCREEN.w * k} h={SCREEN.h * k} paint={paint} handle={handle} />
