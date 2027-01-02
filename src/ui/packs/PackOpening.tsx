@@ -9,9 +9,9 @@ import { useBack } from '../back';
 import { Button, GOLD, SILVER, STEEL, T } from '../kit';
 import type { Pen } from '../pen';
 import { dragOf, useStage } from '../stage';
-import { BACK, BACKDROP, EDGE } from './art';
+import { BACK, BACKDROP, CROWN, EDGE } from './art';
 import { type CanvasHandle, PackCanvas } from './PackCanvas';
-import { CARD_RATIO, cardOf, MOST_AT_ONCE, Show } from './show';
+import { CARD_RATIO, cardOf, GRAND_WORD, grandOf, MOST_AT_ONCE, Show } from './show';
 import { FINISH_WORD, type OpenedPack, type PackCard, type PackSize, RANK } from './types';
 
 export type { Finish, OpenedPack, PackCard, PackSize, Rarity } from './types';
@@ -90,7 +90,7 @@ function Many({ cards, kept }: { cards: PackCard[]; kept: number }) {
       contentContainerStyle={{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', columnGap: gap * u, rowGap: 16 * u, paddingHorizontal: w * 0.04 * u, paddingTop: 14 * u, paddingBottom: 18 * u }}
     >
       {cards.map((p, i) => {
-        const art = cardOf(p.creature), words = [p.fresh ? 'NEW' : p.copy ? `Copy ${p.copy}` : '', FINISH_WORD[p.finish]].filter(Boolean).join(' · ');
+        const art = cardOf(p.creature), grand = grandOf(p, art), words = [p.fresh ? 'NEW' : p.copy ? `Copy ${p.copy}` : '', FINISH_WORD[p.finish]].filter(Boolean).join(' · ');
         return (
           <View key={i} style={{ width: cw * u, alignItems: 'center' }}>
             <View style={{ width: cw * u, height: ch * u }}>
@@ -105,7 +105,9 @@ function Many({ cards, kept }: { cards: PackCard[]; kept: number }) {
                 </View>
               )}
             </View>
+              {grand === 'royal' ? <Image source={CROWN.image} fadeDuration={0} style={{ position: 'absolute', left: cw * 0.3 * u, top: (-cw * 0.4 / CROWN.ratio) * 0.5 * u, width: cw * 0.4 * u, height: (cw * 0.4 / CROWN.ratio) * u }} /> : null}
             <T size={19} lines={1} shade style={{ marginTop: 6 * u, textAlign: 'center' }}>{art ? art.name : 'New creature'}</T>
+            {grand ? <T size={16} color={GOLD} shade>{GRAND_WORD[grand]}</T> : null}
             {words ? <T size={16} color={p.fresh ? GOLD : STEEL} shade>{words}</T> : null}
           </View>
         );

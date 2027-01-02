@@ -13,6 +13,8 @@ export interface PackCard {
   fresh?: boolean;
   /** Which copy of it this is, counted from 1. */
   copy?: number;
+  /** One of the Royals. They get a crowned reveal. Left out until their rules are in the game. */
+  royal?: boolean;
 }
 export interface OpenedPack {
   /** Rarest last. */

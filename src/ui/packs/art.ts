@@ -16,6 +16,8 @@ export const PACKS: Record<'mini' | 'booster' | 'jumbo', PackArt> = {
 export const TEAR = 0.078, STRIP_TALL = 0.1;
 export const BOX = { box: require('../../../assets/packs/box.webp'), lid: require('../../../assets/packs/lid.webp'), ratio: 900 / 394, lidRatio: 898 / 329 };
 export const BACK = require('../../../assets/packs/back.webp');
+/** The logo's own crown, cut from it. Never a newly painted one. */
+export const CROWN = { image: require('../../../assets/packs/crown.webp'), ratio: 790 / 545 };
 export const BACKDROP = require('../../../assets/packs/bg.jpg');
 /** The light that comes out of the tear. Painted white, colored by the best card when the pack gives it away. */
 export const CRACK = require('../../../assets/packs/crack.webp');
