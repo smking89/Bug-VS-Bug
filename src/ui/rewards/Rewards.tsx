@@ -50,7 +50,7 @@ export function Rewards() {
     <View style={{ position: 'absolute', left: 0, top: 0, right: 0, bottom: 0 }}>
       <PackCanvas w={w} h={h} paint={paint} handle={handle} />
       <Pressable testID="reward-skip" accessibilityRole="button" accessibilityLabel="Skip the reward show" onPress={() => show.skip()} style={{ position: 'absolute', left: -200 * u, top: -200 * u, right: -200 * u, bottom: -200 * u }} />
-      <View pointerEvents="none" style={{ position: 'absolute', left: 0, right: 0, bottom: 26 * u, alignItems: 'center' }}><T size={24} bold={false} shade color="#ffffffb0">Tap to skip</T></View>
+      <View pointerEvents="none" style={{ position: 'absolute', left: 0, right: 0, bottom: 130 * u, alignItems: 'center' }}><T size={30} bold={false} shade color="#ffffffd0">Tap to skip</T></View>
     </View>
   );
 }

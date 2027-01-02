@@ -58,9 +58,10 @@ export function DeckScreen({ onBack }: { onBack: () => void }) {
 
   // The deck takes the left side when the phone is held wide, the top when upright.
   const deckW = up ? w : Math.min(780, w * 0.48), pad = 12;
-  const cardW = Math.min(122, (deckW - pad * 2 - 5 * 6) / 6), cardH = cardW / CARD_RATIO;
-  const listW = up ? w : w - deckW, cols = Math.max(3, Math.floor((listW - 20) / 150)), cellW = (listW - 20) / cols;
-  const deckH = 52 + cardH * 2 + 112, listH = up ? h - headOf(stage) - deckH - 74 : h - headOf(stage) - 74;
+  // Two rows of four: six creatures, then the Royal and the Apex. Large enough to read a name on a phone.
+  const cardW = Math.min(170, (deckW - pad * 2 - 3 * 8) / 4, up ? 999 : ((h - headOf(stage) - 270) / 2) * CARD_RATIO), cardH = cardW / CARD_RATIO, powerW = 116;
+  const listW = up ? w : w - deckW, cols = Math.max(3, Math.floor((listW - 20) / 230)), cellW = (listW - 20) / cols;
+  const deckH = 56 + (cardH + 10) * 2 + powerW + 12 + 72, listH = up ? h - headOf(stage) - deckH - 74 : h - headOf(stage) - 74;
 
   const tapSlot = (s: Slot) => {
     playSfx('ui_tap');
@@ -102,11 +103,11 @@ export function DeckScreen({ onBack }: { onBack: () => void }) {
     return (
       <Pressable key={`${s.kind}${s.i}`} testID={`slot-${s.kind}-${s.i}`} accessibilityRole="button" accessibilityLabel={`${label}, ${e ? e.name : 'empty'}`} onPress={() => tapSlot(s)} onLongPress={e ? () => setOpen(e) : undefined}
         style={{ width: size * u, height: tall * u, opacity: slot && !on ? 0.5 : 1, transform: [{ scale: on ? 1.1 : 1 }, { translateY: on ? -4 * u : 0 }] }}>
-        {e ? <Deal run={dealt} n={order(s)} from={tall * u}><Face e={e} w={size * u} /></Deal> : s.kind === 'powerup'
-          ? <Skin art={SKIN['team-slot-empty']}><View style={{ flex: 1, alignItems: 'center', justifyContent: 'center' }}><T size={20} color={STEEL} bold={false}>Empty</T></View></Skin>
+        {e ? <Deal run={dealt} n={order(s)} from={tall * u}><Face e={e} w={size * u} />{e.icon ? null : <CardName name={e.name} w={size * u} />}</Deal> : s.kind === 'powerup'
+          ? <Skin art={SKIN['team-slot-empty']}><View style={{ flex: 1, alignItems: 'center', justifyContent: 'center' }}><T size={26} color={STEEL} bold={false}>Empty</T></View></Skin>
           : <View style={{ flex: 1 }}>
               <Image source={ART.slot[s.kind]} resizeMode="stretch" fadeDuration={0} style={{ width: '100%', height: '100%', opacity: 0.8 }} />
-              <View style={{ position: 'absolute', left: 0, right: 0, top: '42%', alignItems: 'center' }}><T size={20} color={STEEL} bold={false}>{s.kind === 'creature' ? 'Empty' : s.kind === 'royal' ? 'Royal' : 'Apex'}</T></View>
+              <View style={{ position: 'absolute', left: 0, right: 0, top: '42%', alignItems: 'center' }}><T size={26} color={STEEL} bold={false}>{s.kind === 'creature' ? 'Empty' : s.kind === 'royal' ? 'Royal' : 'Apex'}</T></View>
             </View>}
       </Pressable>
     );
@@ -114,26 +115,25 @@ export function DeckScreen({ onBack }: { onBack: () => void }) {
 
   const deckView = (
     <View style={{ width: deckW * u, height: deckH * u, paddingHorizontal: pad * u }}>
-      <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', height: 52 * u }}>
-        <T size={32} color={GOLD} shade lines={1}>{deck.name.toUpperCase()}</T>
-        <T size={24} bold={false} color={deckReady(deck) ? '#9fe08a' : STEEL}>{deckReady(deck) ? 'Ready for a duel' : 'Not ready yet'}</T>
+      <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', height: 56 * u }}>
+        <T size={36} color={GOLD} shade lines={1}>{deck.name.toUpperCase()}</T>
+        <T size={28} bold={false} color={deckReady(deck) ? '#9fe08a' : STEEL}>{deckReady(deck) ? 'Ready for a duel' : 'Not ready yet'}</T>
       </View>
-      <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>{deck.creatures.map((_, i) => slotView({ kind: 'creature', i }, cardW))}</View>
-      <View style={{ flexDirection: 'row', alignItems: 'flex-end', gap: 6 * u, marginTop: 8 * u }}>
+      <View style={{ flexDirection: 'row', justifyContent: 'center', gap: 8 * u, height: (cardH + 10) * u }}>{[0, 1, 2, 3].map((i) => slotView({ kind: 'creature', i }, cardW))}</View>
+      <View style={{ flexDirection: 'row', justifyContent: 'center', gap: 8 * u, height: (cardH + 10) * u }}>
+        {[4, 5].map((i) => slotView({ kind: 'creature', i }, cardW))}
         {slotView({ kind: 'royal', i: 0 }, cardW)}
         {slotView({ kind: 'apex', i: 0 }, cardW)}
-        <View style={{ width: 10 * u }} />
-        {deck.powerups.map((_, i) => slotView({ kind: 'powerup', i }, Math.min(cardW, cardH * 0.72)))}
-        <View style={{ flex: 1, alignItems: 'flex-end', justifyContent: 'flex-end' }}>
-          {held ? <Button testID="deck-remove" label="Remove" onPress={remove} w={Math.min(170, deckW - pad * 2 - cardW * 5 - 40)} art={SKIN['btn-wide-red']} /> : null}
+      </View>
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 * u, height: (powerW + 12) * u }}>
+        {deck.powerups.map((_, i) => slotView({ kind: 'powerup', i }, powerW))}
+        <View style={{ flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'flex-end' }}>
+          {held ? <Button testID="deck-remove" label="Remove" onPress={remove} w={150} art={SKIN['btn-wide-red']} /> : canUndo ? <Button testID="deck-undo" label="Undo" onPress={undo} w={150} art={SKIN['btn-wide-blue']} /> : null}
+          <Button testID="deck-auto" label="AutoDeck" onPress={auto} w={Math.min(230, deckW - pad * 2 - powerW * 3 - 24 - 150)} />
         </View>
       </View>
-      <View style={{ height: 96 * u, flexDirection: 'row', alignItems: 'center', gap: 6 * u }}>
-        <View style={{ flex: 1 }}>
-          <T size={24} bold={false} lines={2} color={said ? GOLD : notes.length ? '#ffcf8a' : '#9fe08a'}>{said || (notes.length ? notes.join('  ·  ') : 'A sound deck: shield, shooter, healer and something that comes back.')}</T>
-        </View>
-        {canUndo ? <Button testID="deck-undo" label="Undo" onPress={undo} w={150} art={SKIN['btn-wide-blue']} /> : null}
-        <Button testID="deck-auto" label="AutoDeck" onPress={auto} w={200} />
+      <View style={{ height: 72 * u, justifyContent: 'center' }}>
+        <T size={28} bold={false} lines={2} color={said ? GOLD : notes.length ? '#ffcf8a' : '#9fe08a'}>{said || (notes.length ? notes.join('  ·  ') : 'A sound deck: shield, shooter, healer and something that comes back.')}</T>
       </View>
     </View>
   );
@@ -218,8 +218,8 @@ const Cell = memo(function Cell({ e, w, used, onPress, onHold }: { e: Entry; w: 
     <Pressable testID={`pick-${e.id}`} accessibilityRole="button" accessibilityLabel={`${e.name}${e.rarity ? `, ${e.rarity}` : ''}${used ? ', in this deck' : ''}. Hold to read`} onPress={() => onPress(e)} onLongPress={() => onHold(e)} delayLongPress={350}
       style={({ pressed }) => ({ width: w, alignItems: 'center', paddingVertical: w * 0.03, transform: [{ scale: pressed ? 0.95 : 1 }] })}>
       <View style={{ width: face, height: e.icon ? face : face / CARD_RATIO, opacity: used ? 0.45 : 1 }}><Face e={e} w={face} />{e.icon ? null : <CardName name={e.name} w={face} />}</View>
-      {e.icon ? <T size={fitSize(e.name, wide * 0.95, 24)} fit lines={1} shade>{e.name.toUpperCase()}</T> : null}
-      {used ? <View pointerEvents="none" style={{ position: 'absolute', left: 0, right: 0, top: (e.icon ? face : face / CARD_RATIO) * 0.1, alignItems: 'center' }}><T size={22} color={GOLD} shade>IN DECK</T></View> : null}
+      {e.icon ? <T size={fitSize(e.name, wide * 0.95, 30)} fit lines={1} shade>{e.name.toUpperCase()}</T> : null}
+      {used ? <View pointerEvents="none" style={{ position: 'absolute', left: 0, right: 0, top: (e.icon ? face : face / CARD_RATIO) * 0.1, alignItems: 'center' }}><T size={30} color={GOLD} shade>IN DECK</T></View> : null}
     </Pressable>
   );
 });
@@ -234,11 +234,11 @@ function Detail({ e, onClose }: { e: Entry; onClose: () => void }) {
     <Pressable accessibilityLabel="Close" onPress={onClose} style={{ position: 'absolute', left: -400 * u, right: -400 * u, top: -400 * u, bottom: -400 * u, backgroundColor: '#050604e6', flexDirection: up ? 'column' : 'row', alignItems: 'center', justifyContent: 'center', gap: 16 * u }}>
       <View style={{ width: (e.icon ? 260 : big * CARD_RATIO) * u }}><Face e={e} w={(e.icon ? 260 : big * CARD_RATIO) * u} /></View>
       <View style={{ alignItems: 'center' }}>
-        <View style={{ width: 600 * u, height: (600 / SHAPE.info) * u }}>
+        <View style={{ width: 680 * u, height: (680 / SHAPE.info) * u }}>
           <Skin art={SKIN['panel-info']}>
             <View style={{ flex: 1, paddingTop: 62 * u, paddingHorizontal: 50 * u, paddingBottom: 30 * u, justifyContent: 'center' }}>
               <T size={36} color={GOLD} shade lines={1}>{e.name.toUpperCase()}</T>
-              {lines.map((l) => <T key={l} size={24} bold={false} lines={3}>{l}</T>)}
+              {lines.map((l) => <T key={l} size={28} bold={false} lines={3}>{l}</T>)}
             </View>
           </Skin>
         </View>
@@ -255,14 +255,14 @@ function Starters({ onPick, onClose }: { onPick: (i: number) => void; onClose: (
   return (
     <Pressable accessibilityLabel="Close" onPress={onClose} style={{ position: 'absolute', left: -400 * u, right: -400 * u, top: -400 * u, bottom: -400 * u, backgroundColor: '#050604e6', alignItems: 'center', justifyContent: 'center', gap: 10 * u }}>
       <T size={38} color={GOLD} shade>STARTER DECKS</T>
-      {up ? <T size={24} bold={false}>Pick one to fill this deck. You can change every card after.</T> : null}
+      {up ? <T size={28} bold={false}>Pick one to fill this deck. You can change every card after.</T> : null}
       {STARTER_DECKS.map((s, i) => (
         <Pressable key={s.name} testID={`starter-${i}`} accessibilityRole="button" accessibilityLabel={`${s.name}. ${s.says}`} onPress={() => onPick(i)} style={({ pressed }) => ({ width: rowW * u, height: rowH * u, transform: [{ scale: pressed ? 0.98 : 1 }] })}>
           <Skin art={SKIN['panel-info']}>
-            <View style={{ flex: 1, flexDirection: up ? 'column' : 'row', alignItems: 'center', justifyContent: 'center', paddingTop: rowH * 0.16 * u, paddingHorizontal: rowW * 0.07 * u, gap: (up ? 4 : 14) * u }}>
+            <View style={{ flex: 1, flexDirection: up ? 'column' : 'row', alignItems: 'center', justifyContent: 'center', paddingTop: rowH * (up ? 0.26 : 0.16) * u, paddingHorizontal: rowW * 0.07 * u, gap: (up ? 4 : 14) * u }}>
               <View style={up ? { alignItems: 'center' } : { flex: 1 }}>
                 <T size={32} color={GOLD} shade lines={1}>{s.name.toUpperCase()}</T>
-                <T size={22} bold={false} lines={up ? 1 : 2}>{s.says}</T>
+                <T size={26} bold={false} lines={up ? 1 : 2}>{s.says}</T>
               </View>
               <View style={{ flexDirection: 'row', gap: 3 * u }}>
                 {[...s.creatures.map((id) => entryOf('creature', id)), entryOf('apex', s.apex)].map((e) => (e ? <Image key={e.id} source={e.image} resizeMode="contain" fadeDuration={0} style={{ width: face * u, height: (face / CARD_RATIO) * u }} /> : null))}
