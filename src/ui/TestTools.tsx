@@ -21,6 +21,11 @@ import { battleSpeed } from './speed';
 import { GEAR_SKIN_IDS } from '../game/gearskins';
 import { useBack } from './back';
 import { useStage } from './stage';
+import { TestCards } from './online/TestCards';
+import { GUARDIAN_IDS, type GuardianId, type UnitId } from '../game/data';
+import { LAYOUTS_MAX } from '../game/gear';
+import { getSave } from '../save';
+import { givePacks, PACK_IDS } from '../testkit';
 
 export function TestTools({ battle, clash, onClose }: { battle?: Battle; /** A team deathmatch. */ clash?: Clash; onClose: () => void }) {
   const { u, h, up } = useStage();
@@ -32,6 +37,7 @@ export function TestTools({ battle, clash, onClose }: { battle?: Battle; /** A t
   const B = ({ label, on, does, leave }: { label: string; on?: boolean; does: () => void; /** Goes straight back to the battle to watch it. */ leave?: boolean }) => (
     <Button label={label} onPress={act(`${label}: done`, () => { does(); if (leave) onClose(); })} w={up ? 224 : 236} art={SKIN[on ? 'btn-wide-green' : 'btn-wide-blue']} />
   );
+  const [cards, setCards] = useState(false);
   const all = { skins: SKIN_IDS, gearSkins: GEAR_SKIN_IDS, boards: BOARD_IDS, coats: COAT_IDS };
   return (
     <View accessibilityViewIsModal style={{ position: 'absolute', left: 0, top: 0, right: 0, bottom: 0 }}>
@@ -54,6 +60,13 @@ export function TestTools({ battle, clash, onClose }: { battle?: Battle; /** A t
           {battle || clash ? null : <B label="Tutorial again" does={() => updateSave({ lessons: 0 })} />}
           {battle || clash ? null : <B label="Skip tutorial" does={() => updateSave({ lessons: LESSONS.length })} />}
         </Part>
+        {battle || clash ? null : (
+          <Part title="Cards, packs and decks, on this device only">
+            <B label="Test cards and packs" does={() => setCards(true)} />
+            <B label="10 of every pack" does={() => PACK_IDS.forEach((p) => givePacks(p, 10))} />
+            {DECKS.map((d) => <B key={d.name} label={`Deck: ${d.name}`} on={save.layouts[save.layout]?.name === d.name} does={() => giveDeck(d)} />)}
+          </Part>
+        )}
         <Part title="Battle speed">
           {[0.5, 1, 2, 4].map((s) => <B key={s} label={s === 1 ? 'Normal' : `${s}x`} on={testing.speed === s} does={() => { testing.speed = s; }} />)}
           <B label="Show frames" on={testing.showSpeed} does={() => { testing.showSpeed = !testing.showSpeed; }} />
@@ -99,8 +112,25 @@ export function TestTools({ battle, clash, onClose }: { battle?: Battle; /** A t
           </>
         )}
       </ScrollView>
+      {cards ? <TestCards onClose={() => { playSfx('ui_close'); setCards(false); }} /> : null}
     </View>
   );
+}
+
+/** Finished teams to try: six bugs and five Guardians each. */
+const DECKS: { name: string; team: UnitId[]; guard: GuardianId[] }[] = [
+  { name: 'Small swarm', team: ['nectar-firefly', 'glow-grub', 'pebble-pillbug', 'cinder-flea', 'leafhopper-scout', 'ant-swarm'], guard: GUARDIAN_IDS.slice(0, 5) },
+  { name: 'Frost wall', team: ['nectar-firefly', 'pebble-pillbug', 'frostbite-weevil', 'permafrost-earwig', 'frost-moth', 'glacier-mammoth'], guard: GUARDIAN_IDS.slice(2, 7) },
+  { name: 'Storm', team: ['nectar-firefly', 'static-cricket', 'lantern-beetle', 'volt-dragonfly', 'eclipse-moth', 'storm-termite-queen'], guard: GUARDIAN_IDS.slice(5, 10) },
+  { name: 'Poison', team: ['nectar-firefly', 'blight-roach', 'toxic-caterpillar', 'mire-leech', 'glow-scorpion', 'acid-bombardier'], guard: GUARDIAN_IDS.slice(7, 12) },
+  { name: 'Legends', team: ['nectar-firefly', 'jadehorn', 'emberfang', 'sunburst-wasp', 'blade-mantis', 'trapdoor-spider'], guard: GUARDIAN_IDS.slice(-5) },
+];
+/** Puts the deck into the saved teams and into use. With all places taken it replaces the last one. */
+function giveDeck(deck: (typeof DECKS)[number]) {
+  const { layouts } = getSave(), at = layouts.findIndex((l) => l.name === deck.name), to = at >= 0 ? at : Math.min(layouts.length, LAYOUTS_MAX - 1);
+  const next = [...layouts];
+  next[to] = { name: deck.name, team: deck.team, guard: deck.guard, outfit: {} };
+  updateSave({ layouts: next, layout: to, team: deck.team, guard: deck.guard, outfit: {} });
 }
 
 type ToolButton = (p: { label: string; on?: boolean; does: () => void; leave?: boolean }) => ReactNode;

@@ -28,6 +28,7 @@ import { ShopScreen } from './src/ui/ShopScreen';
 import { Prewarm } from './src/ui/Sprite';
 import { StageView } from './src/ui/stage';
 import { TEST_TOOLS } from './src/testing';
+import { loadThings } from './src/testkit';
 import { TestTools } from './src/ui/TestTools';
 import { TitleScreen } from './src/ui/TitleScreen';
 import { connect } from './src/online/account';
@@ -72,7 +73,7 @@ export default function App() {
   const [dark, setDark] = useState(false);
   useEffect(() => { void readySound(); }, []);
   // The account starts once the save is read: a player's first creatures come from it.
-  useEffect(() => { loadSave().then(() => { setSaved(true); void connect(); }); }, []);
+  useEffect(() => { loadSave().then(() => { setSaved(true); void connect(); if (TEST_TOOLS) void loadThings(); }); }, []);
   const shown = !!(fonts || fontError) && !!(images || imageError);
   useEffect(() => {
     // The page's own loading picture, in a browser, until the game has drawn its first screen.

@@ -13,6 +13,7 @@ import { useBack } from '../back';
 import { Button, GOLD, Head, headOf, STEEL, T } from '../kit';
 import { CARD_RATIO } from '../LivingCard';
 import { useStage } from '../stage';
+import { TestCards } from './TestCards';
 
 const ART = new Map<string, CardArt>(CARDS.map((c) => [`${c.id}:${c.stage}`, c]));
 const PACKS = [['mini', 'Mini Pack', '3 cards'], ['booster', 'Booster Pack', '5 cards'], ['jumbo', 'Jumbo Pack', '10 cards'], ['box', 'Booster Box', '10 boosters']] as const;
@@ -23,7 +24,7 @@ const FOOT = 58;
 const spaced = (code: string) => code.replace(/(.{4})(?=.)/g, '$1-');
 
 /** One card, small: its painting, and what is special about it. */
-function Mini({ card, w, onPress, picked, testID }: { card: Card; w: number; onPress?: () => void; picked?: boolean; testID?: string }) {
+export function Mini({ card, w, onPress, picked, testID }: { card: Card; w: number; onPress?: () => void; picked?: boolean; testID?: string }) {
   const { u } = useStage(), art = ART.get(`${card.creature}:${card.stage}`) ?? ART.get(`${card.creature}:1`);
   const words = [card.fresh ? 'New' : '', FINISH_NAME[card.finish], picked ? 'In the trade' : ''].filter(Boolean).join(' · ');
   return (
@@ -54,6 +55,7 @@ export function OnlineScreen({ onClose }: { onClose: () => void }) {
   const [note, setNote] = useState('');
   const [busy, setBusy] = useState(false);
   const [trade, setTrade] = useState<Trade | null>(null);
+  const [testing, setTesting] = useState(false);
   useBack(trade ? () => setTrade(null) : onClose);
   useEffect(() => { void refresh(); }, []);
   /** Asks the server, and says in the bottom line what came of it. */
@@ -86,10 +88,11 @@ export function OnlineScreen({ onClose }: { onClose: () => void }) {
           <Button key={id} label={id === 'friends' && account && account.requests + account.trades ? `${label} (${account.requests + account.trades})` : label} testID={`tab-${id}`}
             onPress={() => { playSfx('ui_confirm'); setTab(id); setNote(''); }} w={up ? 216 : 236} art={SKIN[tab === id ? 'btn-wide-green' : 'btn-wide-blue']} style={{ opacity: tab === id ? 1 : 0.75 }} />
         ))}
-        right={<View style={{ width: 200 * u, alignItems: 'flex-end' }}>{account ? <T size={28} color={GOLD} shade>{`${cards.length} CARDS`}</T> : null}</View>}
+        right={<View style={{ width: 200 * u, alignItems: 'flex-end' }}>{TEST_TOOLS ? <Button label="Test packs" testID="test-packs" onPress={() => { playSfx('ui_open'); setTesting(true); }} w={200} art={SKIN['btn-wide-red']} /> : account ? <T size={28} color={GOLD} shade>{`${cards.length} CARDS`}</T> : null}</View>}
       />
       {body}
       <View style={{ height: FOOT * u, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 20 * u }}><T size={27} shade lines={2} style={{ textAlign: 'center' }}>{note}</T></View>
+      {testing ? <TestCards onClose={() => { playSfx('ui_close'); setTesting(false); }} /> : null}
     </View>
   );
 }
