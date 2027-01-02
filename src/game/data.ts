@@ -57,6 +57,8 @@ export interface BugDef {
   mends?: number;
   /** For bugs without a card yet: how rare it is, and whose pictures and sounds it borrows until it is painted. */
   rarity?: string; standIn?: BugId;
+  /** Hybrids: the name of the second form, when it has one of its own. */
+  elder?: string;
   /** What is different at night, by day or in some weathers. `power`, `makes` and `faster` multiply, `set` replaces. */
   when?: When[];
   /** Share of every bite its shell takes, and the share it gives back to the biter. */
@@ -131,7 +133,7 @@ export function formOf(id: BugId, stage: number): BugDef {
       poison: base.poison && { ...base.poison, perSecond: base.poison.perSecond * power },
     };
     if (stage === 1) return grown;
-    if (isHybrid(id)) return { ...grown, name: `Elder ${base.name}` };
+    if (isHybrid(id)) return { ...grown, name: base.elder ?? `Elder ${base.name}` };
     const evo = EVOLUTIONS[id];
     grown.name = evo.names[stage - 2];
     return stage === 3 ? { ...grown, blurb: evo.ability, ...evo.gains } : { ...grown, ...evo.second };

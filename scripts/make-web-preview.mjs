@@ -24,12 +24,17 @@ const taken = new Map();
 const COAT = /\/coats\/((?:glass|jelly)[\w-]*)\//, coats = {};
 // The page may hold 256 MB in all, so only two of the coats are on it, at half their size, and the large sheets are packed a little harder.
 const SHOWN = ['glass-clear', 'jelly'], lighter = new Map(), todo = [];
-for (const [, path, hash] of code.matchAll(/"\/(assets\/[^"]+?)\.([0-9a-f]{32})\.webp"/g)) {
-  const file = join(dist, `${path}.${hash}.webp`), coat = path.match(COAT)?.[1];
+for (const [, path, hash, ext] of code.matchAll(/"\/(assets\/[^"]+?)\.([0-9a-f]{32})\.(webp|jpg)"/g)) {
+  const file = join(dist, `${path}.${hash}.${ext}`), coat = path.match(COAT)?.[1], size = statSync(file).size;
   if (lighter.has(path) || (coat && !SHOWN.includes(coat))) continue;
   lighter.set(path, null);
+  const keep = (made) => { if (made.length < size * 0.92) lighter.set(path, made); };
   if (coat) todo.push(async () => { const from = sharp(file), { width } = await from.metadata(); if (width > 1000) lighter.set(path, await from.resize(Math.round(width * 0.5)).webp({ quality: 55, alphaQuality: 30 }).toBuffer()); });
-  else if (statSync(file).size >= SMALL && !path.includes('/brand/')) todo.push(async () => { const made = await sharp(file).webp({ quality: 78, alphaQuality: 90, effort: 4 }).toBuffer(); if (made.length < statSync(file).size * 0.92) lighter.set(path, made); });
+  else if (path.includes('/brand/') || size < 60_000) continue;
+  else if (ext === 'jpg') todo.push(async () => keep(await sharp(file).jpeg({ quality: 74, mozjpeg: true }).toBuffer()));
+  // A bug falls apart in under a second, so those sheets can be smaller.
+  else if (path.endsWith('_death')) todo.push(async () => { const from = sharp(file), { width } = await from.metadata(); keep(await from.resize(Math.round(width * 0.7)).webp({ quality: 78, alphaQuality: 90, effort: 4 }).toBuffer()); });
+  else todo.push(async () => keep(await sharp(file).webp({ quality: path.includes('/cards/') ? 74 : 78, alphaQuality: 90, effort: 4 }).toBuffer()));
 }
 for (let i = 0; i < todo.length; i += 8) await Promise.all(todo.slice(i, i + 8).map((f) => f()));
 code = code.replace(/"\/(assets\/[^"]+?)\.([0-9a-f]{32})\.(\w+)"/g, (_, path, hash, ext) => {
