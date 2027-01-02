@@ -134,7 +134,7 @@ create temp table rolled as select s.slot, game.roll_slot(s.slot) r from (select
 select pg_temp.ok(bool_and(abs(o.percent * 100 / whole - coalesce(got, 0)) < 1.2), 'every place in a pack rolls its own odds: ' || string_agg(format('%s %s %s%%', o.slot, o.rarity, round(coalesce(got, 0), 1)), ', ' order by o.slot, o.percent desc))
   from (select *, sum(percent) over (partition by slot) whole from game.slot_odds) o left join (select slot, r, count(*) / 200.0 got from rolled group by 1, 2) g on g.slot = o.slot and g.r = o.rarity;
 select pg_temp.ok(count(distinct c) = (select count(*) from game.creatures where in_packs and rarity = 'N'), 'every N creature can come out') from (select game.roll_creature('N', '{}') c from generate_series(1, 1000)) q;
-select pg_temp.ok(bool_and(game.roll_creature('UR', array['gold']) = 'diamond') and bool_and(game.roll_creature('UR', array['gold', 'diamond']) is not null), 'no creature twice while there are others') from generate_series(1, 50);
+select pg_temp.ok(bool_and(game.roll_creature('UR', u.most) = u.last) and bool_and(game.roll_creature('UR', u.every) is not null), 'no creature twice while there are others') from generate_series(1, 50), (select array_agg(id order by id) every, (array_agg(id order by id))[2:] most, min(id) last from game.creatures where in_packs and rarity = 'UR') u;
 select pg_temp.ok(bool_and(game.roll_finish('gold') in ('foil', 'full')) and bool_or(game.roll_finish('spitter') = 'glass'), 'glass only for creatures that have a glass card') from generate_series(1, 300);
 insert into game.packs_owned select id, p, 400 from who, unnest(array['mini', 'jumbo', 'box', 'booster']) p where n = 'eve' on conflict (player, pack) do update set count = 400;
 select pg_temp.be('eve');
