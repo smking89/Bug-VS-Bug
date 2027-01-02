@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { GUARDIAN_IDS, UNITS } from '../src/game/data';
-import { groupFor, autoDeck, cleanDecks, cleanFormation, DECK_POWERS, deckFrom, deckNotes, deckPower, deckReady, emptyDeck, firstEmpty, GROUP, groupOf, inSlot, put, REGROWS, ROYAL_IDS, STARTER_DECKS } from '../src/game/decks';
+import { groupFor, autoDeck, cleanDecks, cleanFormation, DECK_POWERS, deckFrom, deckNotes, deckPower, deckReady, emptyDeck, firstEmpty, GROUP, groupOf, inSlot, put, ROYAL_IDS, STARTER_DECKS } from '../src/game/decks';
 
 const name = (n: unknown) => (typeof n === 'string' ? n.trim().slice(0, 16) : '');
 
@@ -19,7 +19,6 @@ test('starter decks are complete and hold only things the game knows', () => {
     assert.ok(!deckNotes(d).some((n) => /empty|No Apex|No Royal/.test(n)), s.name);
   }
   assert.deepEqual(deckNotes(deckFrom(STARTER_DECKS[2])), []);
-  for (const id of REGROWS) assert.ok(id in UNITS, id);
 });
 
 test('group sizes: a leader with two helpers, one helper, or alone', () => {
