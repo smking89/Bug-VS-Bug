@@ -5,7 +5,7 @@
 import { type ReactNode, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Animated, AppState, Easing, Image, type ImageSourcePropType, PanResponder, Pressable, Text, View } from 'react-native';
 import { pauseMusic, setMusic } from '../../../assets/music';
-import { CARDS, LOADING_BAR, SKIN, WORDS } from '../../art';
+import { CARDS, WORDS } from '../../art';
 import { playSfx } from '../../audio/sfx';
 import { type ArenaDeck, DECKS, type Formation, HEARTS, kindOf, plainId, POWER, type PowerId, type Rival, type Side, type Tally } from '../../game/arena';
 import { useBack } from '../back';
@@ -183,12 +183,12 @@ export function ArenaDuel({ deck, rival, onQuit, onFormation, onResult }: Props)
 
           {/* Top bar */}
           <Image source={UI.board} fadeDuration={0} resizeMode="stretch" style={at(0, 2, 360, 90)} />
-          <View pointerEvents="none" style={at(44, 36, 90)}><Tx k={k} size={17} color={GOLD} lines={1}>YOU</Tx></View>
-          <View pointerEvents="none" style={at(226, 36, 90)}><Tx k={k} size={rival?.name && rival.name.length > 9 ? 13.5 : 17} color={GOLD} lines={1}>{(rival?.name ?? 'Rival').toUpperCase()}</Tx></View>
-          <View pointerEvents="none" accessibilityLabel={`Round ${m.round}`} style={at(150, 25, 60)}><Tx k={k} size={12.5}>ROUND</Tx><Tx k={k} size={26} color={GOLD} style={{ marginTop: -5 * k }}>{m.round}</Tx></View>
+          <View pointerEvents="none" style={at(4, 32.5, 146)}><Tx k={k} size={18} color={GOLD} lines={1}>YOU</Tx></View>
+          <View pointerEvents="none" style={at(210, 32.5, 146)}><Tx k={k} size={rival?.name && rival.name.length > 10 ? 15 : 18} color={GOLD} lines={1}>{(rival?.name ?? 'Rival').toUpperCase()}</Tx></View>
+          <View pointerEvents="none" accessibilityLabel={`Round ${m.round}`} style={at(143, 28, 74)}><Tx k={k} size={12.5}>ROUND</Tx><Tx k={k} size={26} color={GOLD} style={{ marginTop: -5 * k }}>{m.round}</Tx></View>
           <View pointerEvents="none" accessibilityLabel={`You have ${m.hearts.you} hearts`} style={[at(18, 66), { flexDirection: 'row' }]}>{Array.from({ length: HEARTS }, (_, i) => <Heart key={`${game!.n}-${i}`} side="you" k={k} full={i < m.hearts.you} />)}</View>
           <View pointerEvents="none" accessibilityLabel={`The rival has ${m.hearts.foe} hearts`} style={{ position: 'absolute', right: 18 * k, top: 66 * k, flexDirection: 'row' }}>{Array.from({ length: HEARTS }, (_, i) => <Heart key={`${game!.n}-${i}`} side="foe" k={k} full={i >= HEARTS - m.hearts.foe} />)}</View>
-          <Pressable testID="arena-pause" accessibilityRole="button" accessibilityLabel="Pause" onPress={() => { playSfx('ui_open'); setCover('pause'); }} style={at(4, 104, 40, 41)}><Image source={SKIN['btn-pause']} fadeDuration={0} resizeMode="stretch" style={{ width: 40 * k, height: 41 * k }} /></Pressable>
+          <Pressable testID="arena-pause" accessibilityRole="button" accessibilityLabel="Pause" onPress={() => { playSfx('ui_open'); setCover('pause'); }} style={at(4, 104, 40, 41)}><Image source={UI.pause} fadeDuration={0} resizeMode="stretch" style={{ width: 40 * k, height: 40 * k }} /></Pressable>
 
           {/* Graveyards: tap one to see who rests there */}
           {(['you', 'foe'] as const).map((s) => (
@@ -222,14 +222,14 @@ export function ArenaDuel({ deck, rival, onQuit, onFormation, onResult }: Props)
               <View style={[at(0, 658, 360), { flexDirection: 'row', justifyContent: 'center', gap: 3 * k }]}>
                 {SHAPE_NAMES.map((n) => {
                   const on = duel.shapeName === n;
-                  return <Btn key={n} k={k} testID={`arena-shape-${n}`} label={n} art={on ? UI.green : UI.gold} w={84} h={42} size={on ? 18 : 16.5} onPress={() => { duel.setShape(n); redraw((x) => x + 1); }} style={{ opacity: on ? 1 : 0.88 }} />;
+                  return <Btn key={n} k={k} testID={`arena-shape-${n}`} label={n} art={on ? UI.green : UI.gold} w={84} h={42} size={on ? 18 : 16.5} onPress={() => { duel.setShape(n); redraw((x) => x + 1); }} style={{}} />;
                 })}
               </View>
             </>
           ) : null}
           <View pointerEvents="none" accessibilityRole="text" style={at(0, 704, 360)}><Tx k={k} size={19} color={GOLD} lines={1}>{duel.ask}</Tx></View>
-          <Image source={LOADING_BAR.frame} fadeDuration={0} resizeMode="stretch" style={at(44, 725.9, 272, 52.1)} />
-          <View pointerEvents="none" style={[at(78.5, 747, 200 * duel.timeLeft, 10.5), { backgroundColor: m.phase === 'pick' && m.left < 6 ? '#ee5a2a' : '#6fdc2a', borderTopWidth: 3 * k, borderTopColor: m.phase === 'pick' && m.left < 6 ? '#ffd0a0' : '#d8ffa0' }]} />
+          <Image source={UI.bar} fadeDuration={0} resizeMode="stretch" style={at(44, 736, 272, 30)} />
+          <View pointerEvents="none" style={[at(53, 745, 254 * duel.timeLeft, 12), { backgroundColor: m.phase === 'pick' && m.left < 6 ? '#ee5a2a' : '#6fdc2a', borderTopWidth: 3 * k, borderTopColor: m.phase === 'pick' && m.left < 6 ? '#ffd0a0' : '#d8ffa0' }]} />
         </>
       ) : null}
 
