@@ -37,7 +37,9 @@ interface Card { p: PackCard; art?: CardArt; x: number; y: number; s: number; ro
 interface Torn { art: PackArt; x: number; y: number; w: number; h: number; /** How far the tear has come, 0 to 1. */ p: number; dir: number; drop: number; dropRot: number; fly: number; color: string; light: number; sx: number; sy: number; item: Item }
 interface Play { x: number; y: number; w: number; h: number; ax?: number; ay?: number; /** Milliseconds per frame. */ times?: number[]; fps?: number; from?: number; to?: number; rot?: number; flip?: boolean; wait?: number; alpha?: number; /** Fades from each frame into the next. */ blend?: boolean; z?: number }
 
-const cardOf = (id: string) => CARDS.find((c) => c.id === id && c.stage === 1) ?? CARDS.find((c) => c.id === id);
+/** Above this many cards the list scrolls, so that every card stays large enough to read. */
+export const MOST_AT_ONCE = 10;
+export const cardOf = (id: string) => CARDS.find((c) => c.id === id && c.stage === 1) ?? CARDS.find((c) => c.id === id);
 const lightOf = (art: CardArt): Strip | undefined => CARD_LIGHT[art.kind === 'guardian' ? `guardian-${art.rarity}` : art.rarity];
 /** The creature's own movement, for when a UR comes out of its card. */
 function bodyOf(card: CardArt): Art | undefined {
@@ -187,12 +189,30 @@ export class Show {
     c.item = this.add(z, (pen) => this.drawCard(pen, c));
     return c;
   }
+  /** Words over the card back of a creature this version doesn't know. */
+  private unknown(pen: Lens, x: number, y: number, w: number, alpha: number) {
+    const size = Math.max(13.5, w * 0.105), bh = size * 3.1;
+    pen.box(x - w * 0.47, y - bh / 2, w * 0.94, bh, size * 0.3, '#050604' + Math.round(Math.min(1, alpha) * 225).toString(16).padStart(2, '0'));
+    pen.text('NEW CREATURE', x, y - size * 1.3, size, 1, '#f0c763', alpha);
+    pen.text(w > size * 9 ? 'Update the game to see it' : 'Update the game', x, y - size * 0.1, size * (w > size * 9 ? 0.9 : 1), 1, '#eceae4', alpha);
+  }
+  /** The cards in the order the summary shows them. */
+  get list(): PackCard[] {
+    const all = this.all;
+    return all.length > MOST_AT_ONCE ? [...all].sort((a, b) => RANK[b.rarity] - RANK[a.rarity] || Number(b.finish !== 'normal') - Number(a.finish !== 'normal')) : all;
+  }
+  get kept() { return this.all.filter((p) => p.fresh === false).length; }
   private drawCard(pen: Lens, c: Card) {
     const { f, now } = this, w = f.w * c.s, h = f.h * c.s, front = c.face >= 0.5 && !!c.art;
     const at: Place = { x: c.x, y: c.y, rot: c.rot * DEG, sx: Math.max(0.02, Math.abs(1 - 2 * c.face)), alpha: c.alpha };
     c.item.z = c.z;
     if (c.edge > 0.01) pen.image(EDGE[c.p.rarity], { ...at, alpha: c.edge * c.alpha }, -w * 0.715, -h * 0.652, w * 1.43, h * 1.304);
-    if (!front) { pen.image(BACK, at, -w / 2, -h / 2, w, h); return; }
+    if (!front) {
+      pen.image(BACK, at, -w / 2, -h / 2, w, h);
+      // A creature this version of the game has no picture of yet: say so, so it isn't taken for a card without art.
+      if (!c.art && c.face >= 1) this.unknown(pen, c.x, c.y, w, c.alpha);
+      return;
+    }
     const art = c.art!, k = w / 720;
     if (art.rarity === 'UR') { const r = CARD_HORNS.r; pen.image(CARD_HORNS.image, at, -w / 2 + r[0] * k, -h / 2 + r[1] * k, r[2] * k, r[3] * k); }
     pen.image(art.image, at, -w / 2, -h / 2, w, h);
@@ -377,7 +397,7 @@ export class Show {
   }
 
   private label({ p, art }: Card) {
-    return [art?.name ?? p.creature, FINISH_WORD[p.finish], p.fresh ? 'new!' : p.copy ? `copy ${p.copy}` : ''].filter(Boolean).join(', ');
+    return [art?.name ?? 'New creature', FINISH_WORD[p.finish], p.fresh ? 'new!' : p.copy ? `copy ${p.copy}` : ''].filter(Boolean).join(', ');
   }
 
   /** Turns the big card over, with more of a show the rarer it is. */
@@ -490,7 +510,7 @@ export class Show {
     this.skip = false; this.dark = 0; this.darkNow = 0; this.flash = 0; this.said = ''; this.warming = false;
     this.phase = 'summary';
     const { W, H, all } = this, n = all.length;
-    const list = n > 10 ? [...all].sort((a, b) => RANK[b.rarity] - RANK[a.rarity] || Number(b.finish !== 'normal') - Number(a.finish !== 'normal')) : all;
+    const list = this.list, many = n > MOST_AT_ONCE;
     const title = Math.max(18, Math.min(40, H * 0.06)), top = H * 0.03 + title * 1.5, bottom = H * 0.76, areaW = W * 0.94, areaH = bottom - top;
     // The number of columns that gives the largest cards.
     let cols = 1, cw = 0, tag = 0;
@@ -499,9 +519,11 @@ export class Show {
       if (w > cw) { cw = w; cols = c; tag = words; }
     }
     const rows = Math.ceil(n / cols), ch = cw / CARD_RATIO, cellW = Math.min(areaW / cols, cw * 1.12), cellH = areaH / rows;
-    const kept = all.filter((p) => p.fresh === false).length, god = this.packs.some((p) => p.god);
+    const kept = this.kept, god = this.packs.some((p) => p.god);
     this.add(10, (pen, t) => {
       pen.text(god ? 'A GOD PACK!' : `YOU GOT ${n} CARDS`, W / 2, H * 0.03, title, 1, '#f0c763', Math.min(1, t / 200));
+      // A long list is laid out by the screen itself, as large cards in a list that scrolls.
+      if (many) return;
       list.forEach((p, i) => {
         const q = Math.max(0, Math.min(1, (t - Math.min(i, 20) * 45) / 260));
         if (!q) return;
@@ -509,11 +531,12 @@ export class Show {
         const x = W / 2 + (col - (inRow - 1) / 2) * cellW, y = top + row * cellH + ch / 2, s = 0.7 + 0.3 * out3(q), w = cw * s, h = ch * s, art = cardOf(p.creature);
         if (RANK[p.rarity] > 2) pen.image(EDGE[p.rarity], { x, y, alpha: q * 0.8 }, -w * 0.715, -h * 0.652, w * 1.43, h * 1.304);
         pen.image(art ? art.image : BACK, { x, y, alpha: q }, -w / 2, -h / 2, w, h);
+        if (!art) this.unknown(pen, x, y, w, q);
         if (p.finish !== 'normal') pen.image(art ? art.image : BACK, { x, y, alpha: (0.13 + 0.09 * Math.sin(this.now / 260)) * q }, -w / 2, -h / 2, w, h, SHINE[p.finish] || FOIL[Math.floor(this.now / 170) % FOIL.length]);
         const words = [p.fresh ? 'NEW' : p.copy ? `Copy ${p.copy}` : '', cw > 90 ? FINISH_WORD[p.finish] : ''].filter(Boolean).join(' · ');
         if (words) pen.text(words, x, y + ch / 2 + tag * 0.1, tag, 1, p.fresh ? '#f0c763' : '#b9bdb8', q);
       });
-      if (kept) pen.text(`${kept} ${kept === 1 ? 'copy' : 'copies'} kept for evolving`, W / 2, bottom + tag * 0.4, Math.max(13, tag), 1, '#eceae4', Math.min(1, t / 400));
+      if (kept && !many) pen.text(`${kept} ${kept === 1 ? 'copy' : 'copies'} kept for evolving`, W / 2, bottom + tag * 0.4, Math.max(13, tag), 1, '#eceae4', Math.min(1, t / 400));
     });
     if (god || this.packs.some((p) => RANK[p.best] > 2)) playSfx('login_reward');
     this.changed();
