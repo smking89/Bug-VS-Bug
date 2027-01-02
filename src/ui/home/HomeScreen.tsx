@@ -72,7 +72,7 @@ function Play({ bottom, ...p }: HomeProps & { bottom: number }) {
   const stage = useStage();
   const [at, setAt] = useState(lastMode);
   const [lawn, setLawn] = useState(false);
-  const fightY = h - bottom - 40 - 168, gemsY = fightY - 52, noteY = gemsY - 56, nameY = noteY - 84, top = 316;
+  const fightY = h - bottom - 40 - 168, gemsY = fightY - 52, noteY = gemsY - 56, nameY = noteY - 84, top = p.lesson === undefined && !p.onTools ? 216 : 316;
   const size = Math.max(240, Math.min(600, nameY - top - 24)), step = size + 16, picY = top + (nameY - top - size) / 2;
   // The swipe: `pos` is the mode in the middle, and may sit between two while a finger drags.
   const pos = useRef(new Animated.Value(lastMode)).current, from = useRef(lastMode), now = useRef(lastMode);
@@ -106,9 +106,9 @@ function Play({ bottom, ...p }: HomeProps & { bottom: number }) {
       </Pressable>
       <Pressable accessibilityRole="button" accessibilityLabel={p.onPass ? 'Kingdom Pass' : 'Kingdom Pass, coming soon'} testID="pass" disabled={!p.onPass} onPress={p.onPass} style={({ pressed }) => ({ position: 'absolute', right: 16 * u, top: 100 * u, transform: [{ scale: pressed ? 0.96 : 1 }] })}>
         <Plate w={336} h={100} color="purple">
-          <Image source={PASS_ICON} resizeMode="contain" fadeDuration={0} style={{ width: 84 * u, height: 60 * u, marginRight: 12 * u }} />
+          <Image source={PASS_ICON} resizeMode="contain" fadeDuration={0} style={{ width: 104 * u, height: 56 * u, marginRight: 12 * u }} />
           <View style={{ alignItems: 'center' }}>
-            <PlateWord text="Kingdom Pass" w={336} h={100} most={SIZE.normal} taken={96} />
+            <PlateWord text="Kingdom Pass" w={336} h={100} most={SIZE.normal} taken={116} />
             {p.onPass ? null : <T size={SIZE.small * 0.8} fit lines={1} color={GOLD_WORD} shade>Soon</T>}
           </View>
         </Plate>
