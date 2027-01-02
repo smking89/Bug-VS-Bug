@@ -6,3 +6,6 @@ create function auth.uid() returns uuid language sql stable as $$ select nullif(
 grant usage on schema auth, public to anon, authenticated;
 alter default privileges in schema public grant all on functions to anon, authenticated;
 alter default privileges in schema public grant all on tables to anon, authenticated;
+-- Supabase Vault, where the ticket key is kept on the real server.
+create schema vault; create table vault.decrypted_secrets (name text primary key, decrypted_secret text);
+insert into vault.decrypted_secrets values ('rk_ticket_key', 'a key that is only for tests');

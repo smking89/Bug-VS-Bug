@@ -139,6 +139,47 @@ create temp table gave as select array(select (j ->> 'id')::bigint from jsonb_ar
 select pg_temp.be('ann'); select pg_temp.ok(public.took_gifts((select ids from gave)) = 0, 'nobody takes another player''s gift');
 select pg_temp.be('bob');
 select pg_temp.ok(public.took_gifts(array(select (j ->> 'id')::bigint from jsonb_array_elements(public.my_gifts()) j)) = 3 and public.my_gifts() = '[]' and public.took_gifts(array[1, 2, 3]::bigint[]) = 0, 'and each gift is taken once');
+-- The gate: players reach neither side of it, the store can't write, and only a good ticket is honored, once.
+select pg_temp.be('bob');
+select pg_temp.fails('select game.sign_ticket(game.me(), ''pack'', ''box'', 9, null, ''x'')', 'permission denied%'), pg_temp.fails('select game.redeem(''x.y'')', 'permission denied%'),
+  pg_temp.fails('select game.ticket_key()', 'permission denied%'), pg_temp.fails('select public.quarantined()', 'not_owner');
+select pg_temp.ok(public.my_items() = '[]', 'a player starts with no items');
+reset role;
+select pg_temp.ok((select count(*) from game.grants) = 3 and (select count(*) from game.quarantine) = 0, 'the three gifts went through the gate');
+grant select on who to rk_store, rk_inventory;
+set local role rk_store;
+select pg_temp.fails('insert into game.cards (owner, creature, source) select id, ''gold'', ''x'' from who where n = ''bob'' ', 'permission denied%'), pg_temp.fails('select game.redeem(''x.y'')', 'permission denied%'),
+  pg_temp.fails('select * from game.players', 'permission denied%');
+set local role rk_inventory;
+select pg_temp.fails('select game.sign_ticket(gen_random_uuid(), ''pack'', ''box'', 1, null, ''x'')', 'permission denied%'), pg_temp.fails('delete from game.grants', 'permission denied%'), pg_temp.fails('select * from game.saves', 'permission denied%');
+reset role;
+insert into game.items values ('skin', 'glass-gold', 'Glass Gold');
+create temp table tk as select
+  game.sign_ticket((select id from who where n = 'bob'), 'item:skin', 'glass-gold', 1, null, 'shop', '00000000-0000-4000-8000-000000000001') good,
+  game.sign_ticket((select id from who where n = 'bob'), 'pack', 'box', 50, null, 'shop', '00000000-0000-4000-8000-000000000001') same_number,
+  game.sign_ticket((select id from who where n = 'bob'), 'pack', 'box', 5, null, 'shop', gen_random_uuid(), -5) old,
+  game.sign_ticket((select id from who where n = 'bob'), 'pack', 'box', 5, null, 'shop', gen_random_uuid(), 5000) long,
+  game.sign_ticket((select id from who where n = 'bob'), 'item:skin', 'made-up', 1, null, 'shop') unknown,
+  game.sign_ticket(gen_random_uuid(), 'pack', 'box', 1, null, 'shop') nobody,
+  game.sign_ticket((select id from who where n = 'bob'), 'pack', 'box', 5, null, 'shop') tampered;
+-- Someone changes 5 boxes into 50 and keeps the signature; someone signs with a key of their own.
+update tk set tampered = translate(encode(convert_to(replace(convert_from(decode(split_part(tampered, '.', 1), 'base64'), 'utf8'), '"amount": 5', '"amount": 50'), 'utf8'), 'base64'), E'\n', '') || '.' || split_part(tampered, '.', 2);
+select pg_temp.ok(convert_from(decode(split_part(tampered, '.', 1), 'base64'), 'utf8') like '%"amount": 50%', 'a ticket is changed for the test') from tk;
+create temp table boxes as select count from game.packs_owned where player = (select id from who where n = 'bob') and pack = 'box';
+select pg_temp.ok(game.redeem(old) = '{"ok": false}' and game.redeem(long) = '{"ok": false}' and game.redeem('rubbish') = '{"ok": false}' and game.redeem(null) = '{"ok": false}' and game.redeem('a.b.c') = '{"ok": false}', 'tried: check 1') from tk;
+select pg_temp.ok((select count(*) from game.quarantine where layer = 1) = 5, 'check 1 stops tickets that are expired, live too long or are no tickets') from tk;
+select pg_temp.ok(game.redeem(tampered) = '{"ok": false}' and game.redeem(split_part(good, '.', 1) || '.' || encode(extensions.hmac(split_part(good, '.', 1), 'my own key', 'sha256'), 'hex')) = '{"ok": false}', 'tried: check 2') from tk;
+select pg_temp.ok((select count(*) from game.quarantine where layer = 2 and reason = 'signature') = 2, 'check 2 stops a changed ticket and a ticket signed with another key') from tk;
+select pg_temp.ok(game.redeem(unknown) = '{"ok": false}' and game.redeem(nobody) = '{"ok": false}', 'tried: check 3') from tk;
+select pg_temp.ok((select count(*) from game.quarantine where layer = 3) = 2, 'check 3 stops things and players that do not exist') from tk;
+select pg_temp.ok(game.redeem(good) ->> 'ok' = 'true' and game.redeem(good) ->> 'again' = 'true', 'tried: good') from tk;
+select pg_temp.ok((select count(*) from game.owned_items) = 1, 'a good ticket is honored, and sent again it gives the same answer and nothing more') from tk;
+select pg_temp.ok(game.redeem(same_number) = '{"ok": false}', 'tried: replay') from tk;
+select pg_temp.ok((select reason from game.quarantine order by id desc limit 1) = 'replayed'
+  and (select count from game.packs_owned where player = (select id from who where n = 'bob') and pack = 'box') = (select count from boxes), 'a used number on another ticket is stopped, and nothing in quarantine changed what Bob owns') from tk;
+set local role authenticated;
+select pg_temp.be('bob'); select pg_temp.ok(public.my_items() -> 0 ->> 'name' = 'Glass Gold', 'the item is Bob''s');
+select pg_temp.be('eve'); select pg_temp.ok(jsonb_array_length(public.quarantined()) = 10 and public.quarantined() -> 0 ->> 'reason' = 'replayed', 'the owner sees what was stopped');
 reset role; update game.players set owner = false; set local role authenticated;
 
 -- A new phone.

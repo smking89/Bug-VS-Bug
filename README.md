@@ -42,3 +42,7 @@ The server is a Supabase project. Everything it does is in `supabase/`:
 In the game: `src/online/` (`server.ts` is the only door to the server, `account.ts` what the player has) and `src/ui/online/OnlineScreen.tsx`.
 The key in `src/online/config.ts` is the publishable one and is meant to be in the app. No other key may ever be in this repository.
 A player gets an account at the first start, with no email or password. Battles work without a connection.
+
+### The gate between store and inventory
+
+Nothing is written to what a player owns from outside the pack and trade rules unless it passes `game.redeem`. The store side (`game.sign_ticket`, database role `rk_store`) can only sign a ticket; the inventory side (`game.redeem`, role `rk_inventory`) checks that the ticket is well formed and fresh, signed with the key, and never used before, and only then writes. Anything else lands in `game.quarantine` and changes nothing. The key lives in Supabase Vault (`rk_ticket_key`), never in this repository. New ways of earning or buying things call `game.redeem(game.sign_ticket(...))` from their own server function.
