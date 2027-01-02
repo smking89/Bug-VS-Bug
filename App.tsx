@@ -23,7 +23,7 @@ import { DeckScreen } from './src/ui/deck/DeckScreen';
 import { Rewards } from './src/ui/rewards/Rewards';
 import { NameScreen } from './src/ui/Guide';
 import { LEVELS } from './src/game/campaign';
-import { levelOf, type MapFight, type Outcome } from './src/game/kingdoms';
+import { levelOf, type MapFight, type Outcome, type Report } from './src/game/kingdoms';
 import { KingdomScreen } from './src/ui/kingdom/KingdomScreen';
 import { settleFight } from './src/ui/kingdom/travel';
 import { LevelScreen } from './src/ui/LevelScreen';
@@ -75,7 +75,7 @@ export default function App() {
   const [mapNews, setMapNews] = useState<Outcome | null>(null);
   // Map fights play on the lanes until the stump arena takes them: swap the screen below, keep endFight.
   const mapLevel = useMemo(() => (fight ? levelOf(fight.at) : undefined), [fight?.at]);
-  const endFight = useCallback((won: boolean) => { if (fight) setMapNews(settleFight(fight.at, won)); setFight(null); }, [fight]);
+  const endFight = useCallback((how: boolean | Report) => { if (fight) setMapNews(settleFight(fight.at, how)); setFight(null); }, [fight]);
   const { team, name, lessons, board, settings } = useSave();
   useEffect(() => setVolumes(settings.music, settings.effects), [settings.music, settings.effects]);
   const setTeam = useCallback((t: UnitId[]) => updateSave({ team: t }), []);

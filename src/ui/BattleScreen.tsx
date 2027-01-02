@@ -9,6 +9,7 @@ import { Battle, GameEvent, Mode } from '../game/engine';
 import type { Lesson } from '../game/lessons';
 import { COMBOS, comboOf } from '../game/combos';
 import { type Level, LEVELS, starsFor } from '../game/campaign';
+import type { Report } from '../game/kingdoms';
 import { Stars } from './LevelScreen';
 import { type Habitat, WEATHER } from '../game/types';
 import { coinsForWave, LESSON_COINS, WIN_COINS } from '../game/shop';
@@ -70,7 +71,7 @@ export function BattleScreen({ mode, level, onLevels, onMap, lesson, name, onNex
   lesson?: Lesson; name: string; onNext: () => void;
   /** Ends the lessons for good. */ onSkip: () => void;
   mode: Mode; /** Set for a level of the campaign. */ level?: Level; onLevels: () => void;
-  /** Set for a fight on the travel map, which keeps its own prizes: hears how it ended when the player leaves. */ onMap?: (won: boolean) => void; team: UnitId[]; onTeam: (team: UnitId[]) => void; muted: boolean; onMute: () => void; onRestart: () => void; onQuit: () => void;
+  /** Set for a fight on the travel map, which keeps its own prizes and shows its own result: hears how it ended. */ onMap?: (how: Report) => void; team: UnitId[]; onTeam: (team: UnitId[]) => void; muted: boolean; onMute: () => void; onRestart: () => void; onQuit: () => void;
 }) {
   const stage = useStage();
   const { u, w, h, up = false, lawn } = stage;
@@ -99,7 +100,11 @@ export function BattleScreen({ mode, level, onLevels, onMap, lesson, name, onNex
   const [card, setCard] = useState<UnitId | null>(null);
   const [picked, setPicked] = useState<number | null>(null);
   // Android's Back button pauses and goes on again; after the battle it leaves.
-  useBack(() => { if (battle.over) { if (onMap) onMap(battle.phase === 'won'); else (level ? onLevels : onQuit)(); } else { playSfx(paused ? 'ui_close' : 'ui_open'); setPaused(!paused); } });
+  // A map fight is rated: on the lanes the Guardians stand for the army, and the leader lives while none has fallen.
+  const mapReport = useCallback((): Report => { const kept = battle.guardians.filter((g) => g.state === 'ready').length; return { won: battle.phase === 'won', half: kept * 2 >= LANES, quick: battle.time <= 45 * (battle.lastWave ?? 1), leader: kept === LANES }; }, [battle]);
+  const leaving = useRef(false);
+  useEffect(() => { if (battle.over && onMap && !leaving.current) { leaving.current = true; later(() => onMap(mapReport()), 1500); } });
+  useBack(() => { if (battle.over) { if (onMap) { if (!leaving.current) onMap(mapReport()); } else (level ? onLevels : onQuit)(); } else { playSfx(paused ? 'ui_close' : 'ui_open'); setPaused(!paused); } });
   const pickedAt = useRef(0);
   useEffect(() => { pickedAt.current = battle.time; }, [battle, picked]);
   const drag = useRef<Drag | null>(null);
@@ -616,20 +621,20 @@ export function BattleScreen({ mode, level, onLevels, onMap, lesson, name, onNex
           </View>
         </Overlay>
       ) : null}
-      {battle.over ? (
+      {battle.over && !onMap ? (
         <Overlay title={battle.phase === 'won' ? 'Victory' : 'Defeat'} word={battle.phase === 'won' ? 'victory' : 'defeat'} ribbon={SKIN[battle.phase === 'won' ? 'banner-victory' : 'banner-defeat']}>
           {prize ? <Stars n={prize.stars} size={76} pop /> : null}
           <T size={30} bold={false} style={{ textAlign: 'center' }}>
-            {level ? battle.phase === 'won' ? onMap ? `${level.name}: beaten. The trail is open.` : `${level.name} is yours!${prize?.gear ? ` You also won: ${gearName(prize.gear)}` : ''}` : `They got through in wave ${battle.wave} of ${battle.lastWave}.\n${level.tip}` : lesson ? battle.phase === 'won' ? `Well fought, ${name || 'friend'}! ${lesson.open < LANES ? 'The next lawn is wider.' : 'You are ready for real battles.'}` : 'They got through. Try again, you nearly had it.' : `${battle.phase === 'won' ? night ? 'The sun is up. You lasted all night' : 'You held all 12 waves' : `You reached wave ${battle.wave}`} and beat ${battle.kills} bugs.\nApex Guardians left: ${battle.guardians.filter((g) => g.state === 'ready').length} of ${LANES}`}
+            {level ? battle.phase === 'won' ? `${level.name} is yours!${prize?.gear ? ` You also won: ${gearName(prize.gear)}` : ''}` : `They got through in wave ${battle.wave} of ${battle.lastWave}.\n${level.tip}` : lesson ? battle.phase === 'won' ? `Well fought, ${name || 'friend'}! ${lesson.open < LANES ? 'The next lawn is wider.' : 'You are ready for real battles.'}` : 'They got through. Try again, you nearly had it.' : `${battle.phase === 'won' ? night ? 'The sun is up. You lasted all night' : 'You held all 12 waves' : `You reached wave ${battle.wave}`} and beat ${battle.kills} bugs.\nApex Guardians left: ${battle.guardians.filter((g) => g.state === 'ready').length} of ${LANES}`}
           </T>
           {won.current ? <Coins n={won.current} /> : null}
           <View style={{ flexDirection: 'row' }}>
-            {onMap ? <Button label="Back to the map" testID="to-map" onPress={() => onMap(battle.phase === 'won')} w={340} /> : <>
+            <>
             {lesson && battle.phase === 'won' ? <Button label={lesson.open < LANES ? 'Next lesson' : 'Finish'} onPress={onNext} w={284} />
               : level && battle.phase === 'won' && level.n < LEVELS.length ? <Button label="Next level" onPress={onNext} w={284} />
               : <Button label="Play again" word="play-again" onPress={onRestart} w={284} />}
             {level ? <Button label="Levels" onPress={onLevels} w={284} art={SKIN['btn-wide-blue']} /> : <Button label="Menu" word="menu" onPress={onQuit} w={284} art={SKIN['btn-wide-blue']} />}
-            </>}
+            </>
           </View>
         </Overlay>
       ) : null}

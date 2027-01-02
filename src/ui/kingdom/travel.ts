@@ -1,5 +1,5 @@
 // What the travel map changes in the save: steps along the trails, and what a fight there ended in.
-import { fightsAt, type Journey, type MapFight, type Outcome, enter, type RealmId, settle, visit } from '../../game/kingdoms';
+import { fightsAt, type Journey, type MapFight, type Outcome, enter, type RealmId, type Report, settle, visit } from '../../game/kingdoms';
 import { getSave, updateSave } from '../../save';
 import { giveRewards } from '../rewards/give';
 
@@ -14,7 +14,7 @@ export const enterRealm = (realm: RealmId) => updateSave({ journey: enter(getSav
 /** A stop without a fight. */
 export const visitStop = (stop: string, buy = false) => keep(visit(getSave().journey, stop, buy, getSave().coins));
 /** Called when a map fight is over, by whichever battle screen played it. */
-export function settleFight(f: MapFight, won: boolean): Outcome | null {
+export function settleFight(f: MapFight, how: boolean | Report): Outcome | null {
   const j: Journey = getSave().journey;
-  return j.realm === f.realm && fightsAt(j, f.stop) ? keep(settle(j, f.stop, won)) : null;
+  return j.realm === f.realm && fightsAt(j, f.stop) ? keep(settle(j, f.stop, how)) : null;
 }
