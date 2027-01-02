@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { GUARDIAN_IDS, UNITS } from '../src/game/data';
-import { autoDeck, cleanDecks, cleanFormation, DECK_POWERS, deckFrom, deckNotes, deckPower, deckReady, emptyDeck, firstEmpty, GROUP, groupOf, inSlot, put, REGROWS, ROYAL_IDS, STARTER_DECKS } from '../src/game/decks';
+import { groupFor, autoDeck, cleanDecks, cleanFormation, DECK_POWERS, deckFrom, deckNotes, deckPower, deckReady, emptyDeck, firstEmpty, GROUP, groupOf, inSlot, put, REGROWS, ROYAL_IDS, STARTER_DECKS } from '../src/game/decks';
 
 const name = (n: unknown) => (typeof n === 'string' ? n.trim().slice(0, 16) : '');
 
@@ -25,6 +25,7 @@ test('starter decks are complete and hold only things the game knows', () => {
 test('group sizes: a leader with two helpers, one helper, or alone', () => {
   assert.deepEqual([groupOf('N'), groupOf('R'), groupOf('SR'), groupOf('SSR'), groupOf('UR')], [3, 3, 2, 2, 1]);
   assert.equal(groupOf('?'), 1);
+  assert.deepEqual([groupFor('ant-swarm', 'N'), groupFor('rhino-beetle', 'R'), groupFor('jadehorn', 'UR')], [3, 2, 1]);
   assert.equal(Object.keys(GROUP).length, 5);
 });
 

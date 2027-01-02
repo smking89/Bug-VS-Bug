@@ -29,6 +29,11 @@ export const GROUP: Record<Rarity, number> = { N: 3, R: 3, SR: 2, SSR: 2, UR: 1 
 /** Whether the deck screen shows how many helpers a card brings. */
 export const GROUPS_SHOWN = true;
 export const groupOf = (rarity: string) => GROUP[rarity as Rarity] ?? 1;
+/** Creatures whose group differs from their rarity's. Until the arena is in main these copy kindOf(id).group in
+ *  game/arena.ts; after that, read the number from there. */
+export const OWN_GROUP: Record<string, number> = { 'rhino-beetle': 2, 'digger-cricket': 2, 'nectar-firefly': 2, jadehorn: 1, emberfang: 1 };
+/** Everyone a creature's card puts on the floor, leader included. */
+export const groupFor = (id: string, rarity: string) => OWN_GROUP[id] ?? groupOf(rarity);
 
 /** Royals are painted as creatures but have no cards or rules yet, so the slot stays optional. */
 export const ROYALS: Record<string, { name: string; blurb: string }> = {

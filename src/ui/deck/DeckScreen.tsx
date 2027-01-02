@@ -6,7 +6,7 @@ import { Animated, Easing, FlatList, Image, type ImageSourcePropType, Platform, 
 import { type CardArt, CARDS, POWER_ICON, SKIN } from '../../art';
 import { playQuiet, playSfx } from '../../audio/sfx';
 import { GUARDIANS, type GuardianId, type PowerId, UNITS, type UnitId } from '../../game/data';
-import { autoDeck, type Deck, DECK_POWERS, deckFrom, deckNotes, deckPower, deckReady, firstEmpty, groupOf, GROUPS_SHOWN, inSlot, put, regrows, RETURNS, ROYAL_IDS, ROYALS, type Slot, STARTER_DECKS } from '../../game/decks';
+import { autoDeck, type Deck, DECK_POWERS, deckFrom, deckNotes, deckPower, deckReady, firstEmpty, groupFor, GROUPS_SHOWN, inSlot, put, regrows, RETURNS, ROYAL_IDS, ROYALS, type Slot, STARTER_DECKS } from '../../game/decks';
 import { useOnline } from '../../online/account';
 import { autoDeckInto, pickDeck, setDeck, undoAutoDeck, useSave } from '../../save';
 import { TEST_TOOLS } from '../../testing';
@@ -206,7 +206,7 @@ function Face({ e, w }: { e: Entry; w: number }) {
   return (
     <View style={{ width: w, height: w / CARD_RATIO }}>
       <Image source={e.image} accessibilityLabel={e.name} resizeMode="contain" fadeDuration={0} style={{ width: w, height: w / CARD_RATIO }} />
-      {GROUPS_SHOWN && e.kind === 'creature' && groupOf(e.rarity!) > 1 ? <View pointerEvents="none" style={{ position: 'absolute', right: w * 0.1, top: w / CARD_RATIO * 0.42 }}><T size={size} fit color={GOLD} shade>{`+${groupOf(e.rarity!) - 1}`}</T></View> : null}
+      {GROUPS_SHOWN && e.kind === 'creature' ? <View pointerEvents="none" style={{ position: 'absolute', right: w * 0.1, top: w / CARD_RATIO * 0.42 }}><T size={size} fit color={GOLD} shade>{`+${groupFor(e.id, e.rarity!)}`}</T></View> : null}
       {e.kind === 'creature' && regrows(e.id) ? <Image source={ART.regrow} accessibilityLabel="Comes back from the graveyard once" fadeDuration={0} style={{ position: 'absolute', left: w * 0.08, top: w / CARD_RATIO * 0.4, width: w * 0.24, height: w * 0.24 }} /> : null}
     </View>
   );
@@ -228,7 +228,7 @@ function Detail({ e, onClose }: { e: Entry; onClose: () => void }) {
   const { u, h, up } = useStage();
   useBack(onClose);
   const big = Math.min(560, up ? h - 780 : h - 60), lines = [e.says];
-  if (e.kind === 'creature') { lines.unshift(!GROUPS_SHOWN ? 'One card puts a leader and its helpers on the board.' : groupOf(e.rarity!) > 1 ? `One card puts a leader and ${groupOf(e.rarity!) - 1} helper${groupOf(e.rarity!) > 2 ? 's' : ''} on the board.` : 'One card puts this creature on the board alone.'); if (regrows(e.id)) lines.push('Regrows: comes back from the graveyard once a match.'); }
+  if (e.kind === 'creature') { lines.unshift(!GROUPS_SHOWN ? 'One card puts a leader and its helpers on the board.' : groupFor(e.id, e.rarity!) > 1 ? `One card puts a leader and ${groupFor(e.id, e.rarity!) - 1} helper${groupFor(e.id, e.rarity!) > 2 ? 's' : ''} on the board.` : 'One card puts this creature on the board alone.'); if (regrows(e.id)) lines.push('Regrows: comes back from the graveyard once a match.'); }
   if (Object.hasOwn(RETURNS, e.id)) lines.push('Works on the graveyard.');
   return (
     <Pressable accessibilityLabel="Close" onPress={onClose} style={{ position: 'absolute', left: -400 * u, right: -400 * u, top: -400 * u, bottom: -400 * u, backgroundColor: '#050604e6', flexDirection: up ? 'column' : 'row', alignItems: 'center', justifyContent: 'center', gap: 16 * u }}>
