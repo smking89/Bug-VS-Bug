@@ -30,3 +30,15 @@ Evolved forms are `<name>-2.png` and `<name>-3.png`; until they exist the earlie
 ## Checks
 `npm test`, `npm run typecheck`, then `npm run build:web && node scripts/play-in-browser.mjs`
 to play it in Chrome at five screen sizes.
+
+## Accounts, packs, friends and trading
+The server is a Supabase project. Everything it does is in `supabase/`:
+- `migrations/`: the tables (all in the schema `game`, which the web API does not show) and the functions in `public` that the game may call. Nothing else is reachable.
+- `cards.sql`: creatures, packs, odds and rewards. Written by `node scripts/make-server-cards.mjs`; run that again after adding creatures, then run the file on the server. Odds, limits and rewards can be changed on the server at any time, with no game update.
+- `tests/run.sh`: builds the server on a throwaway Postgres and checks every rule, cheating included (a second or two).
+- `tests/run.sh serve`, then `EXPO_PUBLIC_SERVER_URL=http://127.0.0.1:54999 EXPO_PUBLIC_TEST_TOOLS=1 npm run build:web && node scripts/play-online.mjs`: two players in two browsers open packs, become friends and trade.
+- `node supabase/tests/live.mjs`: the same journey against the real server. Its test players delete themselves.
+
+In the game: `src/online/` (`server.ts` is the only door to the server, `account.ts` what the player has) and `src/ui/online/OnlineScreen.tsx`.
+The key in `src/online/config.ts` is the publishable one and is meant to be in the app. No other key may ever be in this repository.
+A player gets an account at the first start, with no email or password. Battles work without a connection.

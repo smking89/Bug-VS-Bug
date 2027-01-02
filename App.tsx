@@ -30,6 +30,8 @@ import { StageView } from './src/ui/stage';
 import { TEST_TOOLS } from './src/testing';
 import { TestTools } from './src/ui/TestTools';
 import { TitleScreen } from './src/ui/TitleScreen';
+import { connect } from './src/online/account';
+import { OnlineScreen } from './src/ui/online/OnlineScreen';
 
 export default function App() {
   const [fonts, fontError] = useFonts({ SairaCondensed_600SemiBold, SairaCondensed_800ExtraBold });
@@ -42,6 +44,7 @@ export default function App() {
   const [saved, setSaved] = useState(false);
   const [ready, setReady] = useState(false);
   const [cards, setCards] = useState(false);
+  const [online, setOnline] = useState(false);
   /** Open to pick bugs, and for which battle, if one was chosen. */
   const [picking, setPicking] = useState<{ mode?: Mode; level?: number; clash?: boolean } | null>(null);
   /** Team deathmatch: which match this is, counted from the first. */
@@ -68,7 +71,8 @@ export default function App() {
   /** It is night in the battle. */
   const [dark, setDark] = useState(false);
   useEffect(() => { void readySound(); }, []);
-  useEffect(() => { loadSave().then(() => setSaved(true)); }, []);
+  // The account starts once the save is read: a player's first creatures come from it.
+  useEffect(() => { loadSave().then(() => { setSaved(true); void connect(); }); }, []);
   const shown = !!(fonts || fontError) && !!(images || imageError);
   useEffect(() => {
     // The page's own loading picture, in a browser, until the game has drawn its first screen.
@@ -135,6 +139,8 @@ export default function App() {
           <TestTools onClose={() => { playSfx('ui_close'); setTools(false); }} />
         ) : shop ? (
           <ShopScreen onClose={() => { playSfx('ui_close'); setShop(false); }} />
+        ) : online ? (
+          <OnlineScreen onClose={() => { playSfx('ui_close'); setOnline(false); }} />
         ) : cards ? (
           <CardsScreen onBack={() => { playSfx('ui_close'); setCards(false); }} />
         ) : (
@@ -143,7 +149,7 @@ export default function App() {
             name={name} lesson={lessons < LESSONS.length ? lessons : undefined}
             onName={() => { playSfx('ui_open'); setNaming(true); }}
             onLesson={() => { playSfx('ui_confirm'); setGame({ mode: 'lesson', round: 0, lesson: lessons }); }}
-            onTools={TEST_TOOLS ? () => { playSfx('ui_open'); setTools(true); } : undefined} onSettings={() => { playSfx('ui_open'); setTuning(true); }} onShop={() => { playSfx('ui_open'); setShop(true); }} onCards={() => { playSfx('ui_open'); setCards(true); }} onTeam={() => { playSfx('ui_open'); setPicking({}); }} onClash={() => { playSfx('ui_confirm'); setPicking({ clash: true }); }} onPlay={(mode) => { playSfx('ui_confirm'); setPicking({ mode }); }} />
+            onTools={TEST_TOOLS ? () => { playSfx('ui_open'); setTools(true); } : undefined} onSettings={() => { playSfx('ui_open'); setTuning(true); }} onShop={() => { playSfx('ui_open'); setShop(true); }} onCards={() => { playSfx('ui_open'); setCards(true); }} onOnline={() => { playSfx('ui_open'); setOnline(true); }} onTeam={() => { playSfx('ui_open'); setPicking({}); }} onClash={() => { playSfx('ui_confirm'); setPicking({ clash: true }); }} onPlay={(mode) => { playSfx('ui_confirm'); setPicking({ mode }); }} />
         )}
       </StageView>
     </SafeAreaProvider>

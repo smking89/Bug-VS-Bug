@@ -156,3 +156,10 @@ export function mergeOwned(g: Gear) {
 export const addCoins = (n: number) => updateSave({ coins: Math.max(0, save.coins + n) });
 export const getSave = () => save;
 export const useSave = () => useSyncExternalStore((l) => { listeners.add(l); return () => { listeners.delete(l); }; }, getSave, getSave);
+/** For the player's account: hears every change, and puts back a save that the server kept. */
+export const onSave = (heard: () => void) => { listeners.add(heard); return () => { listeners.delete(heard); }; };
+export function restoreSave(raw: unknown) {
+  save = clean(raw);
+  listeners.forEach((l) => l());
+  try { AsyncStorage.setItem(KEY, JSON.stringify(save)).catch(() => {}); } catch { /* Kept for this visit only. */ }
+}

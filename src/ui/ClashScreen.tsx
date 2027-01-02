@@ -7,6 +7,7 @@ import { attackSound, playSfx, setAmbience, soundFor, warmSfx } from '../audio/s
 import { Clash, CLASH, type ClashEvent, DIFFICULTIES, DIFFICULTY, type Difficulty, LOST_COINS, rivalGuard, rivalOutfit, rivalTeam } from '../game/clash';
 import { COLS, formOf, LANES, POWER_IDS, POWERS, UNITS, type UnitId } from '../game/data';
 import type { GameEvent } from '../game/engine';
+import { wonBattle } from '../online/account';
 import { addCoins, getSave, useSave } from '../save';
 import { quality, qualityOf } from '../quality';
 import { TEST_TOOLS, testing } from '../testing';
@@ -96,7 +97,7 @@ function Match({ level, team, onRestart, onQuit }: { level: Difficulty; team: Un
         const won = e.winner === 'blue';
         playSfx(won ? 'victory' : 'defeat');
         addCoins(won ? DIFFICULTY[level].coins : LOST_COINS);
-        if (won) later(() => playSfx('coin_gain'), 900);
+        if (won) { later(() => playSfx('coin_gain'), 900); void wonBattle('win'); }
         return;
       }
       default:

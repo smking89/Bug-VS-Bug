@@ -13,6 +13,7 @@ import { Stars } from './LevelScreen';
 import { type Habitat, WEATHER } from '../game/types';
 import { coinsForWave, LESSON_COINS, WIN_COINS } from '../game/shop';
 import { EFFECTS } from '../game/shop';
+import { wonBattle } from '../online/account';
 import { addCoins, winLevel, gainGear, getSave, updateSave, useSave } from '../save';
 import { BagScreen } from './BagScreen';
 import { Coach, type Spot } from './Guide';
@@ -246,6 +247,8 @@ export function BattleScreen({ mode, level, onLevels, lesson, name, onNext, onSk
         break;
       case 'power-merged': if (!lesson) updateSave({ powers: carriedOver(battle) }); break;
       case 'won': {
+        // The server decides whether the win earns a pack: each level once, and a few other wins a day.
+        if (!lesson) void wonBattle(level ? 'campaign' : 'win', level ? `level-${level.n}` : undefined);
         if (!level) { payOut(lesson ? LESSON_COINS : WIN_COINS); break; }
         const prize = winLevel(level, starsFor(battle.guardians.filter((g) => g.state === 'ready').length));
         won.current += prize.coins;
