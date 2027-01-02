@@ -5,7 +5,7 @@ import { spawnSync } from 'node:child_process';
 import http from 'node:http';
 
 const [dir, port = '54999'] = process.argv.slice(2);
-const TYPES = { p_name: 'text', p_save: 'jsonb', p_creatures: 'text[]', p_code: 'text', p_reward: 'text', p_ref: 'text', p_pack: 'text', p_request: 'uuid', p_player: 'uuid', p_friend: 'uuid', p_trade: 'uuid', p_cards: 'bigint[]', p_version: 'int' };
+const TYPES = { p_name: 'text', p_save: 'jsonb', p_creatures: 'text[]', p_code: 'text', p_reward: 'text', p_ref: 'text', p_pack: 'text', p_request: 'uuid', p_player: 'uuid', p_friend: 'uuid', p_trade: 'uuid', p_cards: 'bigint[]', p_version: 'int', p_text: 'text', p_kind: 'text', p_what: 'text', p_amount: 'int', p_finish: 'text', p_note: 'text', p_gifts: 'bigint[]', p_most: 'int' };
 const NOTHING = ['accept_friend', 'remove_friend', 'cancel_trade', 'delete_my_account'];
 const sql = (query) => {
   const r = spawnSync('psql', ['-h', dir, '-U', 'postgres', '-X', '-A', '-t', '-q', '-v', 'ON_ERROR_STOP=1', '-c', query], { encoding: 'utf8' });
@@ -31,6 +31,8 @@ http.createServer((q, r) => {
       if (url.pathname === '/auth/v1/signup') return send(200, session(sql('insert into auth.users default values returning id')));
       if (url.pathname === '/auth/v1/token') return send(200, session(body.refresh_token));
       if (url.pathname === '/auth/v1/logout') return send(204);
+      // Only here, never on the real server: the play script names the game's owner.
+      if (url.pathname === '/test/owner') return send(200, sql(`update game.players set owner = true where name = $n$${url.searchParams.get('name')}$n$ returning to_jsonb(name)`));
       if (url.pathname === '/auth/v1/user') return send(200, session(who(q)).user);
       const does = url.pathname.match(/^\/rest\/v1\/rpc\/([a-z_]+)$/)?.[1], me = who(q);
       if (!does) return send(404, { message: 'not here' });

@@ -32,6 +32,7 @@ import { loadThings } from './src/testkit';
 import { TestTools } from './src/ui/TestTools';
 import { TitleScreen } from './src/ui/TitleScreen';
 import { connect } from './src/online/account';
+import { GiftNotice } from './src/ui/online/Gifts';
 import { OnlineScreen } from './src/ui/online/OnlineScreen';
 
 export default function App() {
@@ -152,6 +153,7 @@ export default function App() {
             onLesson={() => { playSfx('ui_confirm'); setGame({ mode: 'lesson', round: 0, lesson: lessons }); }}
             onTools={TEST_TOOLS ? () => { playSfx('ui_open'); setTools(true); } : undefined} onSettings={() => { playSfx('ui_open'); setTuning(true); }} onShop={() => { playSfx('ui_open'); setShop(true); }} onCards={() => { playSfx('ui_open'); setCards(true); }} onOnline={() => { playSfx('ui_open'); setOnline(true); }} onTeam={() => { playSfx('ui_open'); setPicking({}); }} onClash={() => { playSfx('ui_confirm'); setPicking({ clash: true }); }} onPlay={(mode) => { playSfx('ui_confirm'); setPicking({ mode }); }} />
         )}
+        {ready && saved && !game && match === null ? <GiftNotice /> : null}
       </StageView>
     </SafeAreaProvider>
   );

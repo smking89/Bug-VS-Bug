@@ -13,12 +13,13 @@ import { useBack } from '../back';
 import { Button, GOLD, Head, headOf, STEEL, T } from '../kit';
 import { CARD_RATIO } from '../LivingCard';
 import { useStage } from '../stage';
+import { GiveTab } from './Gifts';
 import { TestCards } from './TestCards';
 
 const ART = new Map<string, CardArt>(CARDS.map((c) => [`${c.id}:${c.stage}`, c]));
 const PACKS = [['mini', 'Mini Pack', '3 cards'], ['booster', 'Booster Pack', '5 cards'], ['jumbo', 'Jumbo Pack', '10 cards'], ['box', 'Booster Box', '10 boosters']] as const;
 const TABS = [['packs', 'Packs'], ['friends', 'Friends'], ['account', 'Account']] as const;
-type Tab = (typeof TABS)[number][0];
+type Tab = (typeof TABS)[number][0] | 'give';
 const FOOT = 58;
 /** "ABCD-EFGH" */
 const spaced = (code: string) => code.replace(/(.{4})(?=.)/g, '$1-');
@@ -76,6 +77,7 @@ export function OnlineScreen({ onClose }: { onClose: () => void }) {
   ) : trade ? <TradeView trade={trade} cards={cards} onTrade={setTrade} ask={ask} busy={busy} h={bodyH} left={account.tradesLeft} />
     : tab === 'packs' ? <Packs col={col} h={bodyH} ask={ask} busy={busy} />
     : tab === 'friends' ? <Friends col={col} h={bodyH} ask={ask} busy={busy} onTrade={setTrade} />
+    : tab === 'give' ? <GiveTab col={col} h={bodyH} ask={ask} busy={busy} />
     : <AccountTab h={bodyH} ask={ask} busy={busy} />;
 
   return (
@@ -84,9 +86,9 @@ export function OnlineScreen({ onClose }: { onClose: () => void }) {
       <Head
         left={<Button label="Back" onPress={trade ? () => { playSfx('ui_close'); setTrade(null); } : onClose} w={200} art={SKIN['btn-wide-red']} />}
         title={trade ? <T size={40} color={GOLD} shade lines={1}>{`TRADE WITH ${trade.friend.name.toUpperCase()}`}</T> : undefined}
-        tabs={trade ? undefined : TABS.map(([id, label]) => (
+        tabs={trade ? undefined : (account?.owner ? [...TABS, ['give', 'Give'] as const] : TABS).map(([id, label]) => (
           <Button key={id} label={id === 'friends' && account && account.requests + account.trades ? `${label} (${account.requests + account.trades})` : label} testID={`tab-${id}`}
-            onPress={() => { playSfx('ui_confirm'); setTab(id); setNote(''); }} w={up ? 216 : 236} art={SKIN[tab === id ? 'btn-wide-green' : 'btn-wide-blue']} style={{ opacity: tab === id ? 1 : 0.75 }} />
+            onPress={() => { playSfx('ui_confirm'); setTab(id); setNote(''); }} w={account?.owner ? (up ? 170 : 200) : up ? 216 : 236} art={SKIN[tab === id ? 'btn-wide-green' : 'btn-wide-blue']} style={{ opacity: tab === id ? 1 : 0.75 }} />
         ))}
         right={<View style={{ width: 200 * u, alignItems: 'flex-end' }}>{TEST_TOOLS ? <Button label="Test packs" testID="test-packs" onPress={() => { playSfx('ui_open'); setTesting(true); }} w={200} art={SKIN['btn-wide-red']} /> : account ? <T size={28} color={GOLD} shade>{`${cards.length} CARDS`}</T> : null}</View>}
       />

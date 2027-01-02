@@ -75,8 +75,24 @@ await ann.hit('[data-testid="confirm"]'); await ann.says('Waiting for Bob'); awa
 await Promise.all([ann.shot('5-waiting'), bob.shot('5-your-turn')]);
 await bob.hit('[data-testid="confirm"]'); await bob.says('Traded'); await ann.says('Traded');
 await wait(400); await Promise.all([ann.shot('6-traded'), bob.shot('6-traded')]);
+// Gifts: Bob is made the owner on the server, finds Ann by name and gives her a pack and coins. Ann has no Give tab.
+await ann.hit('[data-testid="trade-done"]'); await bob.hit('[data-testid="trade-done"]');
+if (await ann.page.$('[data-testid="tab-give"]')) { bad++; console.log('Ann sees the Give tab'); }
+const coins = () => ann.page.evaluate(() => JSON.parse(localStorage.getItem('bug-vs-bug-save')).coins);
+const before = (await coins()) ?? 100; // A save that has never been written starts with 100.
+await fetch(`${process.env.EXPO_PUBLIC_SERVER_URL ?? 'http://127.0.0.1:54999'}/test/owner?name=Bob`);
+await bob.hit('[data-testid="tab-give"]');
+await bob.hit('[aria-label="Name or friend code"]'); await bob.page.keyboard.type('an'); await bob.hit('[data-testid="find-player"]'); await bob.says('A gift for Ann');
+await bob.hit('[aria-label="A few words for the player (optional)"]'); await bob.page.keyboard.type('Thanks for playing');
+await bob.hit('[data-testid="give"]'); await bob.says('Given to Ann: 1 x Booster Pack');
+await bob.hit('[data-testid="gift-coins"]'); await bob.hit('[aria-label="How many"]'); await bob.page.keyboard.press('End'); await bob.page.keyboard.type('00');
+await bob.hit('[data-testid="give"]'); await bob.says('Given to Ann: 100 coins');
+await wait(300); await bob.shot('7-give');
+await ann.says('A gift for you'); await ann.says('100 coins'); await ann.says('Thanks for playing'); await ann.shot('7-gift');
+await ann.hit('[data-testid="gift-thanks"]'); await wait(600);
+if ((await coins()) !== before + 100) { bad++; console.log(`The coins did not arrive: ${before} became ${await coins()}`); }
 // A new phone: Ann makes a recovery code, and a third browser brings her account over.
-await ann.hit('[data-testid="trade-done"]'); await ann.hit('[data-testid="tab-account"]'); await ann.hit('[data-testid="make-code"]');
+await ann.hit('[data-testid="tab-account"]'); await ann.hit('[data-testid="make-code"]');
 await ann.page.waitForSelector('[data-testid="recovery-code"]');
 const recovery = await ann.page.$eval('[data-testid="recovery-code"]', (e) => e.textContent);
 const cardsOf = (p) => p.page.evaluate(() => document.body.innerText.match(/(\d+) CARDS/)?.[1]);

@@ -115,6 +115,32 @@ select pg_temp.be('ann'); select pg_temp.fails('select pg_temp.yes(3)', 'card_go
 select public.remove_friend((select id from who where n = 'bob'));
 select pg_temp.ok(public.see_trade((select id from trade)) ->> 'state' = 'cancelled' and public.my_friends() = '[]', 'ending a friendship ends the trade');
 
+-- Gifts: only the owner gives, and the owner is marked on the server alone.
+select pg_temp.be('eve');
+select pg_temp.fails('select public.find_players(''ann'')', 'not_owner'), pg_temp.fails('select public.give((select id from who where n = ''eve''), ''pack'', ''box'', 5)', 'not_owner'),
+  pg_temp.fails('select public.gifts_given()', 'not_owner'), pg_temp.fails('update game.players set owner = true', 'permission denied%');
+select pg_temp.ok(public.my_account() ->> 'owner' = 'false' and public.my_gifts() = '[]', 'a player is no owner and has no gifts');
+reset role; update game.players set owner = true where id = (select id from who where n = 'eve'); set local role authenticated;
+select pg_temp.be('bob');
+create temp table before as select public.my_account() ->> 'friendCode' code, public.my_account() -> 'packs' packs, jsonb_array_length(public.my_cards()) cards; grant select on before to authenticated;
+select pg_temp.be('eve');
+select pg_temp.ok(public.find_players((select lower(code) from before)) -> 0 ->> 'id' = (select id::text from who where n = 'bob'), 'the owner finds a player by friend code');
+select pg_temp.ok(jsonb_array_length(public.find_players('BO')) = 1 and public.find_players('%') = '[]' and public.find_players('') = '[]', 'or by the start of a name');
+select pg_temp.fails('select public.give((select id from who where n = ''bob''), ''pack'', ''nope'', 1)', 'no_pack'), pg_temp.fails('select public.give((select id from who where n = ''bob''), ''pack'', ''box'', 101)', 'too_much'),
+  pg_temp.fails('select public.give((select id from who where n = ''bob''), ''card'', ''gold'', 1, ''glass'')', 'bad_finish'), pg_temp.fails('select public.give((select id from who where n = ''bob''), ''coins'', null, 0)', 'bad_amount'),
+  pg_temp.fails('select public.give(gen_random_uuid(), ''coins'', null, 5)', 'no_player'), pg_temp.fails('select public.give((select id from who where n = ''bob''), ''gems'', null, 5)', 'bad_kind');
+select public.give((select id from who where n = 'bob'), 'pack', 'box', 2, null, 'Thanks for testing'), public.give((select id from who where n = 'bob'), 'card', 'gold', 2, 'foil'), public.give((select id from who where n = 'bob'), 'coins', null, 500);
+select pg_temp.ok(jsonb_array_length(public.gifts_given()) = 3 and public.gifts_given() -> 0 ->> 'kind' = 'coins', 'every gift is written down');
+select pg_temp.be('bob');
+select pg_temp.ok((public.my_account() -> 'packs' ->> 'box')::int = coalesce((select (packs ->> 'box')::int from before), 0) + 2 and jsonb_array_length(public.my_cards()) = (select cards from before) + 2
+  and public.my_cards() @? '$[*] ? (@.creature == "gold" && @.finish == "foil" && @.tradable == true)' and public.my_account() ->> 'gifts' = '3', 'packs and cards arrive at once');
+select pg_temp.ok(jsonb_array_length(public.my_gifts()) = 3 and public.my_gifts() -> 0 ->> 'note' = 'Thanks for testing' and public.my_gifts() -> 2 ->> 'amount' = '500', 'the player sees the gifts');
+create temp table gave as select array(select (j ->> 'id')::bigint from jsonb_array_elements(public.my_gifts()) j) ids; grant select on gave to authenticated;
+select pg_temp.be('ann'); select pg_temp.ok(public.took_gifts((select ids from gave)) = 0, 'nobody takes another player''s gift');
+select pg_temp.be('bob');
+select pg_temp.ok(public.took_gifts(array(select (j ->> 'id')::bigint from jsonb_array_elements(public.my_gifts()) j)) = 3 and public.my_gifts() = '[]' and public.took_gifts(array[1, 2, 3]::bigint[]) = 0, 'and each gift is taken once');
+reset role; update game.players set owner = false; set local role authenticated;
+
 -- A new phone.
 select pg_temp.be('bob');
 create temp table rc as select public.make_recovery_code() c, public.my_account() ->> 'id' id, public.my_cards() cards; grant select on rc to authenticated;
