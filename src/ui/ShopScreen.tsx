@@ -140,7 +140,7 @@ export function ShopScreen({ battle, onClose }: { /** Set when the shop is opene
           <T size={22} bold={false} color={STEEL} lines={up ? 3 : 1}>{status}</T>
         </View>
         {owned ? <Button label={worn ? 'Take off' : seen.skin || seen.coat || seen.look ? 'Wear it' : 'Use it'} onPress={wear} w={250} art={SKIN[worn ? 'btn-wide-blue' : 'btn-wide-green']} />
-          : <Button label={short > 0 ? `${short} short` : `Buy for ${seen.price}`} onPress={buy} w={250} style={{ opacity: short > 0 || !room ? 0.55 : 1 }} />}
+          : <Button label={short > 0 ? `${short} short` : `Buy for ${seen.price}`} onPress={buy} w={250} main={short <= 0 && room} style={{ opacity: short > 0 || !room ? 0.55 : 1 }} />}
       </View>
     </View>
   );

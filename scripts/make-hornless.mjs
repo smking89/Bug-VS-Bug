@@ -3,7 +3,7 @@
 // the face in the same place, so every screen changes at once and words stay where they were measured.
 // Run after import-art.mjs: node scripts/make-hornless.mjs [sheet.png to look at]
 import sharp from 'sharp';
-import { readFileSync } from 'node:fs';
+import { copyFileSync, readdirSync, readFileSync } from 'node:fs';
 const DIR = 'assets/art/ui-art/', SRC = 'assets/plates-src/plate-';
 const area = JSON.parse(readFileSync('src/ui/plates.generated.ts', 'utf8').match(/= (\{[\s\S]*\}) as const/)[1].replace(/'/g, '"').replace(/(\s)(x|y|w|h|tab):/g, '$1"$2":'));
 /** Which stone each picture becomes, and how far the plate reaches past the measured face, in parts of the face's height. */
@@ -30,4 +30,10 @@ for (const [name, [stone, grow]] of Object.entries(MAKE)) {
   if (process.argv[2]) tiles.push(await sharp(made).resize(420, 200, { fit: 'contain', background: '#445' }).flatten({ background: '#445' }).png().toBuffer());
 }
 console.log(`${Object.keys(MAKE).length} pictures repainted without horns`);
+// koba (2027-01-02): the 3D look. assets/plates-3d holds finished pictures (3D renders of the plates above, and
+// hornless versions of the icon buttons, shop tile, counter and name panel) at the same sizes and names; they go
+// over this folder last, so an art import never paints over them. glow-*.webp there is the main buttons' crack light.
+const ready = readdirSync('assets/plates-3d').filter((f) => f.endsWith('.webp') && !f.startsWith('glow-'));
+for (const f of ready) copyFileSync('assets/plates-3d/' + f, DIR + f);
+console.log(`${ready.length} finished 3D pictures copied over`);
 if (process.argv[2]) await sharp({ create: { width: 1680, height: 200 * Math.ceil(tiles.length / 4), channels: 3, background: '#445' } }).composite(tiles.map((input, i) => ({ input, left: (i % 4) * 420, top: (i >> 2) * 200 }))).png().toFile(process.argv[2]);

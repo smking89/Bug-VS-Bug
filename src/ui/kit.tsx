@@ -4,6 +4,7 @@ import { Image, ImageSourcePropType, Pressable, StyleProp, Text, TextStyle, View
 import { SKIN, WordId, WORDS } from '../art';
 import { useStage } from './stage';
 import { PLATE_AREA } from './plates.generated';
+import { BUTTON_GLOW, ButtonLight } from './light';
 
 // Taken from the logo: its silver, its gold, the black plate.
 export const SILVER = '#eceae4';
@@ -98,7 +99,8 @@ export function Label({ text, plate, w, h, most, color = '#fff', caps = true }: 
   return <Face plate={plate}><View {...({ dataSet: { label: plate } } as object)}><T size={labelSize(shown, plate, w, h, most)} fit lines={1} color={color} shade style={{ textAlign: 'center' }}>{shown}</T></View></Face>;
 }
 
-export function Button({ label, onPress, w, h = w / SHAPE.wide, art = SKIN['btn-wide-green'], disabled, style, children, word, testID }: {
+export function Button({ label, onPress, w, h = w / SHAPE.wide, art = SKIN['btn-wide-green'], disabled, style, children, word, testID, main }: {
+  /** The one main button of a screen: light moves through its cracks. */ main?: boolean;
   /** The label in the logo's lettering. */ word?: WordId; label: string; onPress: () => void; w: number; h?: number; art?: ImageSourcePropType;
   disabled?: boolean; style?: StyleProp<ViewStyle>; children?: ReactNode; testID?: string;
 }) {
@@ -113,6 +115,7 @@ export function Button({ label, onPress, w, h = w / SHAPE.wide, art = SKIN['btn-
       style={({ pressed }) => [{ width: w * u, height: h * u, transform: [{ scale: pressed ? 0.96 : 1 }] }, style]}
     >
       <Skin art={art}>
+        {main && !disabled && BUTTON_GLOW[plateOf(art)] ? <ButtonLight art={BUTTON_GLOW[plateOf(art)]} W={w * u} H={h * u} /> : null}
         {children ? <Face plate={plateOf(art)}>{children}</Face> : word ? <Face plate={plateOf(art)}><Word word={word} text={label} h={h * 0.5} maxW={w * 0.68} /></Face> : <Label text={label} plate={plateOf(art)} w={w} h={h} most={46} />}
       </Skin>
     </Pressable>

@@ -72,7 +72,7 @@ export function PackOpening({ size, packs, onDone }: {
       />
       {phase === 'summary' && show.list.length > MOST_AT_ONCE ? <Many cards={show.list} kept={show.kept} /> : null}
       {phase === 'summary'
-        ? <View style={{ position: 'absolute', left: 0, right: 0, bottom: 14 * u, alignItems: 'center' }}><Button testID="pack-done" label="Done" onPress={() => { playSfx('ui_confirm'); onDone(); }} w={250} /></View>
+        ? <View style={{ position: 'absolute', left: 0, right: 0, bottom: 14 * u, alignItems: 'center' }}><Button main testID="pack-done" label="Done" onPress={() => { playSfx('ui_confirm'); onDone(); }} w={250} /></View>
         : <View style={{ position: 'absolute', right: 12 * u, bottom: 12 * u }}><Button testID="pack-skip" label="Skip" onPress={skip} w={170} art={SKIN['btn-wide-blue']} /></View>}
     </View>
   );

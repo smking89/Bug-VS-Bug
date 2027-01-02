@@ -570,6 +570,7 @@ export function BattleScreen({ mode, level, onLevels, onMap, lesson, name, onNex
       ))}
       <Button
         label={battle.phase === 'prep' ? 'Ready!' : 'Fight!'}
+        main={battle.phase === 'prep'}
         onPress={() => { battle.startWave(); }}
         disabled={battle.phase !== 'prep'}
         w={readyW} h={battle.phase === 'prep' ? readyH : readyW / SHAPE.info}
