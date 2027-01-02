@@ -1,7 +1,7 @@
 // Team deathmatch: two teams send bugs at each other from both ends of the lawn. No React, no clock: call step(dt).
 // The player's side is called blue here, as on the lawn, and is shown in green.
 import { countBeaten, type Fame, together, warmUp } from './gearskins';
-import { isComing, running, type BugDef, type BugId, COLS, formOf, GUARDIAN_IDS, type GuardianId, isHybrid, LANES, maxStage, RECIPES, SHOT_SPEED, STARTER_GUARD, UNIT_ORDER, type UnitId, UNITS, windupOf, type Power, POWER_GIFTS, type PowerId } from './data';
+import { furor, isComing, running, type BugDef, type BugId, COLS, formOf, GUARDIAN_IDS, type GuardianId, isHybrid, LANES, maxStage, RECIPES, SHOT_SPEED, STARTER_GUARD, UNIT_ORDER, type UnitId, UNITS, windupOf, type Power, POWER_GIFTS, type PowerId } from './data';
 import { type Armed, type Bolt, fire, flyBolt } from './arms';
 import { better, type Gear, fit, fitted, type Outfit, type Worn } from './gear';
 import type { GameEvent, Ground } from './engine';
@@ -224,7 +224,7 @@ export class Clash {
       return;
     }
     if (foe) {
-      if (def.damage && f.cooldown <= 0) { f.cooldown = def.every; f.attackAt = this.time; f.strikeAt = this.time + windupOf(def); if (f.id !== 'guardian') this.events.push({ type: 'attack', unit: f.id }); }
+      if (def.damage && f.cooldown <= 0) { f.cooldown = def.every / (1 + furor(def, f)); f.attackAt = this.time; f.strikeAt = this.time + windupOf(def); if (f.id !== 'guardian') this.events.push({ type: 'attack', unit: f.id }); }
       // A shooter holds its distance; a fighter with no attack of its own waits behind the others.
       return;
     }

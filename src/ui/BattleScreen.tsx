@@ -1,7 +1,7 @@
 import { memo, useCallback, useEffect, useRef, useState } from 'react';
 import { Animated, AppState, Image, ImageSourcePropType, Pressable, View } from 'react-native';
 import { musicFor, pauseMusic, setMusic } from '../../assets/music';
-import { madeOf, wornArt, burstOf, type BurstId, SKIN, TYPE_ICON, UI_ART, WordId } from '../art';
+import { BURST_ART, madeOf, wornArt, burstOf, type BurstId, SKIN, TYPE_ICON, UI_ART, WordId } from '../art';
 import { attackSound, playSfx, setAmbience, setRolling, soundFor, warmSfx } from '../audio/sfx';
 import { noteNow } from '../game/tuned';
 import { type BugDef, type BugId, BUGS, COLS, ENEMIES, formOf, kindsOf, LANES, POWER_IDS, POWERS, UNITS, UnitId } from '../game/data';
@@ -46,7 +46,7 @@ export const IMPACT_SIZE: Partial<Record<BugId, number>> = {
   spitter: 0.95, 'web-weaver': 1.15, 'glow-scorpion': 1.15, 'thorn-cannon': 1.8, scorpwasp: 1.2, voltwasp: 1.5, 'crystal-scorpion': 1.35, 'venom-tanker': 2, 'twin-bombard': 2.1,
   'rhino-beetle': 0.9, 'ant-swarm': 0.7, 'spider-commander': 0.95, 'magmafrost-beetle': 1.1, 'dragon-emperor': 1.4,
   'needle-mosquito': 0.6, 'leaf-archer': 1, 'boulder-dung': 1.4, 'tide-strider': 1.3, 'stick-sniper': 1.6, 'frost-moth': 1.4, 'volt-dragonfly': 1.4,
-  'digger-cricket': 0.8, 'toxic-caterpillar': 1.1, bombardier: 1.3, 'dune-antlion': 1.7, 'blade-centipede': 0.85, 'blade-mantis': 1.25, 'steel-stag': 1.2, 'magma-beetle': 1.3,
+  'digger-cricket': 0.8, 'toxic-caterpillar': 1.1, bombardier: 1.3, 'dune-antlion': 1.7, 'blade-centipede': 0.85, 'blade-mantis': 1.25, 'steel-stag': 1.2, 'magma-beetle': 1.3, jadehorn: 1.3, emberfang: 1.2, 'glacier-mammoth': 1.4, 'mantis-sovereign': 1.4, 'cataclysm-worm': 1.8, 'crystalline-behemoth': 1.6, 'solaris-monarch': 1.5, 'tempest-archon': 1.5,
 };
 export const HEAVY: BugId[] = ['thorn-cannon', 'boulder-dung', 'stick-sniper', 'dune-antlion', 'venom-tanker', 'twin-bombard'];
 
@@ -206,7 +206,7 @@ export function BattleScreen({ mode, level, onLevels, lesson, name, onNext, onSk
       }
       case 'enemy-death':
         add({ kind: 'enemy-corpse', at, lane: e.lane, x: e.x, id: e.enemy, trampled: e.trampled, risen: e.risen, was: e.was, build: e.build });
-        if (e.risen) playSfx('zombie_groan');
+        if (e.risen) { playSfx('zombie_groan'); if ('brain-pop' in BURST_ART) add({ kind: 'burst', at, lane: e.lane, x: e.x, art: 'brain-pop' as BurstId, scale: 1.1 }); }
         burstApart('enemy', e.lane, e.x, SHELL[e.enemy], e.trampled ? 0 : 0.5);
         add({ kind: 'coin', at: at + 0.15, lane: e.lane, x: e.x });
         add({ kind: 'text', at, lane: e.lane, x: e.x, text: `+${e.bounty}`, color: GOLD });
@@ -214,7 +214,7 @@ export function BattleScreen({ mode, level, onLevels, lesson, name, onNext, onSk
         else if (e.bounty >= 16) jolt(4, 0.2, 40);
         break;
       case 'rise':
-        add({ kind: 'burst', at, lane: e.lane, x: e.x, art: 'earthquake', scale: 1.6 });
+        add({ kind: 'burst', at, lane: e.lane, x: e.x, art: 'zombie-rise' in BURST_ART ? 'zombie-rise' as BurstId : 'earthquake', scale: 1.6 });
         add({ kind: 'bits', at, lane: e.lane, x: e.x, seed, n: 6, of: 'gold', power: 1 });
         jolt(3, 0.25);
         later(() => playSfx('zombie_groan'), 700);
@@ -281,7 +281,7 @@ export function BattleScreen({ mode, level, onLevels, lesson, name, onNext, onSk
           case 'strip': chips(6, 'gold', 1.1); shout('ARMOR OFF', GOLD); break;
           case 'leech': here('impact-ladybug-medic', 0.8); break;
           case 'soldier': here('dust', 1); break;
-          case 'soldier-hit': here('impact-ant-swarm', 0.7); break;
+          case 'soldier-hit': here('impact-termite-soldier' in BURST_ART ? 'impact-termite-soldier' as BurstId : 'impact-ant-swarm', 0.7); break;
           case 'soldier-death': here('death-unit', 0.9); chips(4, 'gold', 0.8); break;
           case 'beam': add({ kind: 'beam', at, lane, x, id: e.unit, level: e.level, muzzle: { id: e.unit, level: e.level } }); jolt(2, 0.15); break;
           case 'cleave': for (const l of [lane - 1, lane, lane + 1]) if (l >= 0 && l < LANES) here(burstOf('impact', e.unit), 1.7, 1.1, Math.abs(l - lane) * 0.06, l); jolt(3, 0.2); break;

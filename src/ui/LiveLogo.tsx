@@ -1,4 +1,4 @@
-// The logo: its two bugs breathe, and every few seconds they lunge at each other and the painted sparks burst.
+// The logo: its two creatures breathe, and every few seconds they lunge at each other and the painted sparks burst.
 import { useEffect, useRef, useState } from 'react';
 import { AccessibilityInfo, Image, View } from 'react-native';
 import { LOGO_LIVE, type Strip, UI_ART } from '../art';
@@ -31,7 +31,7 @@ export function LiveLogo({ size }: { size: number }) {
   const here = (i: number) => { arrived.current.add(i); if (arrived.current.size === sheets.length) setReady(true); };
   const at = (r: number[]) => ({ position: 'absolute', left: r[0] * k, top: r[1] * k }) as const;
   return (
-    <View accessibilityLabel="Bug VS Bug Infinite Swarm" style={{ width: size, height: size }}>
+    <View accessibilityLabel="Rumble Kingdom" style={{ width: size, height: size }}>
       {!ready || calm ? <Image source={UI_ART.logo} resizeMode="contain" fadeDuration={0} style={{ width: size, height: size }} /> : layers.map(({ name, image, strip, r }) => {
         if (image) return <Image key={name} source={image} resizeMode="stretch" fadeDuration={0} style={[at(r), { width: r[2] * k, height: r[3] * k }]} />;
         let s = strip!, clock = t;

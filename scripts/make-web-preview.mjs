@@ -22,12 +22,16 @@ const packs = { sounds: [], pictures: [], cards: [] };
 const taken = new Map();
 // The team coats are large and few players wear one, so each has files of its own that come when it is worn.
 const COAT = /\/coats\/((?:glass|jelly)[\w-]*)\//, coats = {};
-// The page may hold 256 MB in all, so only two of the coats are on it, and jelly, which is soft anyway, at half its size.
-const SHOWN = ['glass-clear', 'jelly'], lighter = new Map();
-for (const [, path, hash] of code.matchAll(/"\/(assets\/[^"]+\/coats\/jelly\/[^"]+?)\.([0-9a-f]{32})\.webp"/g)) {
-  const from = sharp(join(dist, `${path}.${hash}.webp`)), { width } = await from.metadata();
-  lighter.set(path, width > 1000 ? await from.resize(Math.round(width * 0.5)).webp({ quality: 55, alphaQuality: 30 }).toBuffer() : null);
+// The page may hold 256 MB in all, so only two of the coats are on it, at half their size, and the large sheets are packed a little harder.
+const SHOWN = ['glass-clear', 'jelly'], lighter = new Map(), todo = [];
+for (const [, path, hash] of code.matchAll(/"\/(assets\/[^"]+?)\.([0-9a-f]{32})\.webp"/g)) {
+  const file = join(dist, `${path}.${hash}.webp`), coat = path.match(COAT)?.[1];
+  if (lighter.has(path) || (coat && !SHOWN.includes(coat))) continue;
+  lighter.set(path, null);
+  if (coat) todo.push(async () => { const from = sharp(file), { width } = await from.metadata(); if (width > 1000) lighter.set(path, await from.resize(Math.round(width * 0.5)).webp({ quality: 55, alphaQuality: 30 }).toBuffer()); });
+  else if (statSync(file).size >= SMALL && !path.includes('/brand/')) todo.push(async () => { const made = await sharp(file).webp({ quality: 78, alphaQuality: 90, effort: 4 }).toBuffer(); if (made.length < statSync(file).size * 0.92) lighter.set(path, made); });
 }
+for (let i = 0; i < todo.length; i += 8) await Promise.all(todo.slice(i, i + 8).map((f) => f()));
 code = code.replace(/"\/(assets\/[^"]+?)\.([0-9a-f]{32})\.(\w+)"/g, (_, path, hash, ext) => {
   const file = `${path}.${hash}.${ext}`;
   const base = path.split('/').pop();
@@ -42,6 +46,7 @@ code = code.replace(/"\/(assets\/[^"]+?)\.([0-9a-f]{32})\.(\w+)"/g, (_, path, ha
   if (!taken.has(name)) {
     taken.set(name, file);
     if (small) (coat ? (coats[coat] ??= []) : packs[path.includes('/sfx/') ? 'sounds' : path.includes('/cards/') ? 'cards' : 'pictures']).push([name, `data:${MIME[ext]};base64,${(lighter.get(path) ?? readFileSync(join(dist, file))).toString('base64')}`]);
+    else if (lighter.get(path)) writeFileSync(join(out, 'a', name), lighter.get(path));
     else copyFileSync(join(dist, file), join(out, 'a', name));
   }
   return small ? `PACK[${JSON.stringify(name)}]` : `"./a/${name}"`;
@@ -78,6 +83,6 @@ writeFileSync(join(out, 'index.html'), readFileSync(join(dist, 'index.html'), 'u
   .replace(/<script src="[^"]+" defer>/, `${ADD_PACK}${scripts.map((n) => `<script src="./${n}" defer></script>`).join('')}<script src="./game.js" defer>`)
   .replace('url(/loading.jpg)', 'url(./a/boot.jpg)')
   .replace(/<link rel="icon"[^>]*>/, '')
-  .replace(/<title>.*<\/title>/, `<title>Bug VS Bug battle</title>
-<meta name="claude:search" content="Playable lane tower defense game in the style of Plants vs. Zombies. The player places painted cartoon bugs on a five-lane lawn, spends Nectar, and holds off waves of flies and beetles, with Apex Guardians as the last defense. Has a 12-wave battle, an infinite mode, sound effects and animated enemies.">`));
+  .replace(/<title>.*<\/title>/, `<title>Rumble Kingdom</title>
+<meta name="claude:search" content="Playable lane tower defense game in a painted cartoon style. The player places painted cartoon bugs on a five-lane lawn, spends Nectar, and holds off waves of flies and beetles, with Apex Guardians as the last defense. Has a 12-wave battle, an infinite mode, sound effects and animated enemies.">`));
 console.log(`${readdirSync(join(out, 'a')).length + scripts.length + Object.values(later).flat().length + 2} files in ${out}: ${scripts.join(' ')}`);

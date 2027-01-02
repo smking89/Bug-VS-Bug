@@ -1,6 +1,6 @@
 // Draws everything that moves on the lawn, straight from the battle's state, once per frame.
 import { getSave } from '../save';
-import { type Art, BOULDER, formName, cracksOf, GLASS_CHIP, madeOf, BURST_ART, DEBRIS, foeArt, GRAVE, GROUND_CRACK, GALE_WIND, GUARDIAN_ART, isPainted, MUTINY_MARK, NUKE_ART, type Pose, shotOf, SKIN, type Strip, wornArt } from '../art';
+import { type Art, BOULDER, formName, cracksOf, GLASS_CHIP, madeOf, BURST_ART, DEBRIS, foeArt, GRAVE, GROUND_CRACK, GALE_WIND, GUARDIAN_ART, isPainted, LID, SOLDIER_ART, MUTINY_MARK, NUKE_ART, type Pose, shotOf, SKIN, type Strip, wornArt } from '../art';
 import { type Build, BUILDS, type BugId, COLS, ENEMY_WINDUP, type EnemyId, formOf, isHybrid, windupOf, ZOMBIES } from '../game/data';
 import type { Battle } from '../game/engine';
 import { fitted, type Worn } from '../game/gear';
@@ -19,7 +19,7 @@ const SHOT_SIZE: Partial<Record<BugId, number>> = {
   spitter: 72, 'web-weaver': 76, 'glow-scorpion': 74, 'thorn-cannon': 84, scorpwasp: 84, voltwasp: 88, 'crystal-scorpion': 88, 'venom-tanker': 92, 'twin-bombard': 96,
   'needle-mosquito': 50, 'leaf-archer': 60, 'boulder-dung': 88, 'stick-sniper': 104,
 };
-const ENEMY_SCALE: Record<EnemyId, number> = { fly: 0.95, 'crimson-hornet': 0.98, 'black-widow': 1.02, 'shield-termite': 1.05, 'stag-beetle': 1.08, 'armored-rhino': 1.22, 'spring-flea': 0.95, 'spike-locust': 1.08, 'tin-roach': 1.08, 'blood-tick': 1.12, 'boss-hornet-queen': 1.75, 'boss-tyrant': 1.95, 'boss-goliath-stag': 1.95 };
+const ENEMY_SCALE: Record<EnemyId, number> = { fly: 0.95, 'crimson-hornet': 0.98, 'black-widow': 1.02, 'shield-termite': 1.05, 'stag-beetle': 1.08, 'armored-rhino': 1.22, 'spring-flea': 0.95, 'spike-locust': 1.08, 'tin-roach': 1.08, 'blood-tick': 1.12, gnat: 0.72, mite: 0.8, skater: 1, 'boss-hornet-queen': 1.75, 'boss-tyrant': 1.95, 'boss-goliath-stag': 1.95 };
 
 /** How large a bug is drawn, in pixels. */
 export const bodySize = (s: Stage) => (s.up ? Math.min(s.lawn.row * 1.2, s.lawn.cell * 1.5) : Math.min(s.lawn.row * 1.62, s.lawn.cell * 1.32)) * s.u;
@@ -166,6 +166,8 @@ export function paintField(pen: Pen, battle: Battle, fx: readonly Fx[], selected
     const rock = partners.has(b.key) ? Math.sin(now * 7) * 0.07 : tapped < 0.9 ? Math.sin(tapped * 17) * Math.exp(-tapped * 4.5) * 0.12 : 0;
     pen.key(`u${b.key}`);
     shadow(pen, left, top, size);
+    // Under its lid, a lurking spider is only a patch of ground.
+    if (b.hidden && def.lurks && drag?.key !== b.key) { pen.image(LID, facing(s, { x: p.left, y: top + size }, size), -size / 2, -size, size, size); return; }
     const place = facing(s, { ...(b.hidden ? { alpha: 0.42 + Math.sin(now * 2 + b.key) * 0.06 } : null), x: p.left + (s.up ? kick * 0.3 : kick) - hurt * 7 * u, y: top + size - (s.up ? kick * 0.9 : 0) - fall * fall * 90 * u, rot: rock, sx: ((1 + land * 0.18 + hurt * 0.05) / breathe) * (1 + jelly), sy: (1 - land * 0.22 - hurt * 0.05) * breathe * (1 - jelly) }, size);
     wornGear(pen, formName(b.id, b.level), art, attacking ? 'attack' : 'idle', attacking ? attackClock(strike, attack, windup) : now + b.key * 0.37, size, place, -size, b.gear, false, false, true, dress);
     bug(pen, art, attacking ? 'attack' : 'idle', attacking ? attackClock(strike, attack, windup) : now + b.key * 0.37, size, place, -size / 2, -size,
@@ -186,12 +188,12 @@ export function paintField(pen: Pen, battle: Battle, fx: readonly Fx[], selected
     }
   } });
   for (const t of battle.troops) layers.push({ z: depth(t.lane, t.x, 0.35), draw: () => {
-    // One of the enemy's termites, but ours: greener, smaller, and facing the other way.
-    const p = spot(s, t.lane - (s.up ? APART : 0), t.x), size = Math.round(base * (0.62 + t.level * 0.07)), art = foeArt({ id: 'shield-termite' }).art;
+    // The queen's own soldiers, smaller than she is.
+    const p = spot(s, t.lane - (s.up ? APART : 0), t.x), size = Math.round(base * (0.62 + t.level * 0.07)), art = SOLDIER_ART;
     const hit = now - t.attackAt, fights = hit < 0.5, top = p.ground - size * GROUND;
     pen.key(`t${t.key}`);
     shadow(pen, p.left - size / 2, top, size);
-    bug(pen, art, fights ? 'attack' : 'walk', fights ? hit : t.marching ? now - t.bornAt : 0, size, facing(s, { x: p.left, y: top + size, sx: -1, alpha: Math.min(1, (now - t.bornAt) * 4) }, size), -size / 2, -size, { flash: now - t.hitAt < 0.05, wash: '#59d437', washAlpha: 0.3 });
+    bug(pen, art, fights ? 'attack' : 'walk', fights ? hit : t.marching ? now - t.bornAt : 0, size, facing(s, { x: p.left, y: top + size, alpha: Math.min(1, (now - t.bornAt) * 4) }, size), -size / 2, -size, { flash: now - t.hitAt < 0.05 });
     health(pen, p.left - size / 2, top, size, t.hp / t.maxHp, '#5fd04a', u);
   } });
 

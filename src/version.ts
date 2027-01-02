@@ -1,2 +1,2 @@
 // Written by scripts/stamp.mjs before each release.
-export const VERSION = 'Build 52, Jan 1';
+export const VERSION = 'Build 53, Jan 1';

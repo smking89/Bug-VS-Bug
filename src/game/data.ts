@@ -17,14 +17,15 @@ export type UnitId =
   | 'steel-stag' | 'magma-beetle' | 'blade-mantis'
   | 'glow-grub' | 'pebble-pillbug' | 'dewdrop-aphid' | 'cinder-flea' | 'leafhopper-scout' | 'mirage-scarab' | 'blight-roach' 
   | 'lantern-beetle' | 'frostbite-weevil' | 'static-cricket' | 'trapdoor-spider' | 'solstice-cicada' | 'mire-leech' | 'whirlwind-lacewing' 
-  | 'permafrost-earwig' | 'eclipse-moth' | 'sunburst-wasp' | 'acid-bombardier' | 'glacier-mammoth' | 'storm-termite-queen';
+  | 'permafrost-earwig' | 'eclipse-moth' | 'sunburst-wasp' | 'acid-bombardier' | 'glacier-mammoth' | 'storm-termite-queen'
+  | 'jadehorn' | 'emberfang';
 export type HybridId =
   | 'scorpwasp' | 'voltwasp' | 'crystal-scorpion' | 'spider-commander' | 'steel-centistag'
   | 'magmafrost-beetle' | 'dragon-emperor' | 'venom-tanker' | 'twin-bombard' | 'rhinomantis' | 'radiant-moth' | 'celestial-empress'
   | 'mantis-sovereign' | 'solaris-monarch' | 'cataclysm-worm' | 'tempest-archon' | 'crystalline-behemoth';
 export type BugId = UnitId | HybridId;
 export type EnemyId = 'fly' | 'crimson-hornet' | 'stag-beetle' | 'shield-termite' | 'black-widow' | 'armored-rhino'
-  | 'spring-flea' | 'spike-locust' | 'tin-roach' | 'blood-tick' | 'boss-hornet-queen' | 'boss-tyrant' | 'boss-goliath-stag';
+  | 'spring-flea' | 'spike-locust' | 'tin-roach' | 'blood-tick' | 'gnat' | 'mite' | 'skater' | 'boss-hornet-queen' | 'boss-tyrant' | 'boss-goliath-stag';
 export type GuardianId = 'gold' | 'frost' | 'moss' | 'violet' | 'magma' | 'steel' | 'gale' | 'tide' | 'venom' | 'dune' | 'crimson' | 'glacier' | 'storm' | 'diamond';
 export type ShotId = 'spit' | 'web' | 'venom' | 'thorn' | 'ice' | 'lightning';
 
@@ -64,6 +65,8 @@ export interface BugDef {
   stun?: number;
   /** Tiles that a hit blows light enemies back. */
   blows?: number;
+  /** Hurt below this share of its health, it attacks so much faster. */
+  rage?: { below: number; faster: number };
   /** No weather weakens it. */
   steady?: boolean;
   /** Its shots leave a puddle: damage per second, for so long. */
@@ -206,6 +209,9 @@ export const ENEMIES: Record<EnemyId, EnemyDef> = {
   'spike-locust': { name: 'Spike Locust', types: ['desert'], hp: 300, speed: 0.64, bite: 55, every: 0.7, bounty: 14, cost: 5, fromWave: 7, metal: false },
   'tin-roach': { name: 'Tin Roach', types: ['metal', 'swamp'], hp: 540, speed: 0.32, bite: 65, every: 0.9, bounty: 16, cost: 5, fromWave: 6, metal: true },
   'blood-tick': { name: 'Blood Tick', types: ['toxic', 'swamp'], hp: 780, speed: 0.17, bite: 90, every: 1.2, bounty: 22, cost: 7, fromWave: 8, metal: false, drains: 0.8 },
+  gnat: { name: 'Gnat', types: ['swamp', 'wind'], hp: 70, speed: 0.78, bite: 22, every: 0.6, bounty: 3, cost: 1, fromWave: 2, metal: false },
+  mite: { name: 'Mite', types: ['earth'], hp: 260, speed: 0.3, bite: 35, every: 0.9, bounty: 6, cost: 2, fromWave: 3, metal: false, plate: 6 },
+  skater: { name: 'Pond Skater', types: ['water'], hp: 240, speed: 0.7, bite: 48, every: 0.8, bounty: 10, cost: 3, fromWave: 4, metal: false },
   'boss-hornet-queen': { name: 'Hornet Queen', types: ['volcanic', 'wind'], hp: 1900, speed: 0.1, bite: 150, every: 1.2, bounty: 120, cost: 26, fromWave: 99, metal: false, calls: { id: 'crimson-hornet', every: 9, many: 1 } },
   'boss-tyrant': { name: 'The Tyrant', types: ['metal'], hp: 2800, speed: 0.085, bite: 260, every: 1.6, bounty: 200, cost: 48, fromWave: 99, metal: true, calls: { id: 'shield-termite', every: 11, many: 1 } },
   'boss-goliath-stag': { name: 'Goliath Stag', types: ['forest', 'metal'], hp: 2600, speed: 0.1, bite: 220, every: 1.5, bounty: 200, cost: 45, fromWave: 99, metal: true, plate: 10,
@@ -265,6 +271,8 @@ export const ROLL_SPEED = 3.4;
 /** Seconds between a bug starting its attack and the strike landing. Matches the attack animations. */
 export const WINDUP = 0.22;
 export const ENEMY_WINDUP = 0.21;
+/** How much faster a hurt bug with a temper attacks. */
+export const furor = (def: BugDef, b: { hp: number; maxHp: number }) => (def.rage && b.hp < b.maxHp * def.rage.below ? def.rage.faster : 0);
 export const windupOf = (def: BugDef) => Math.min(def.windup ?? WINDUP, def.every / 2);
 export const GUARDIAN_SPEED = 7;
 

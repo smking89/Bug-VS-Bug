@@ -1,4 +1,4 @@
-# Bug VS Bug: Infinite Swarm
+# Rumble Kingdom
 
 The battle, with merging, evolution, types and weather. One Expo project (SDK 58) for iPhone, Android and web.
 

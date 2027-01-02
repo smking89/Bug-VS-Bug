@@ -15,7 +15,7 @@ import { useBack } from './back';
 import { Carrier, Liftable, type Load, useHeld, useSpot } from './carry';
 import { useStage } from './stage';
 
-const OWNED = CARDS.filter((c) => c.kind === 'bug' && c.stage === 1 && c.id in UNITS);
+const OWNED = CARDS.filter((c) => (c.kind === 'bug' || c.kind === 'reptile') && c.stage === 1 && c.id in UNITS);
 const GUARD = CARDS.filter((c) => c.kind === 'guardian' && c.stage === 1 && c.id in GUARDIANS);
 const RATIO = 720 / 1020;
 

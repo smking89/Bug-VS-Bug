@@ -43,9 +43,9 @@ export const FX_LIFE: Record<Fx['kind'], number> = {
 /** How long an effect lasts. A painted one lasts as long as its frames. */
 export const lifeOf = (f: Fx) => (f.kind === 'burst' ? BURST_ART[f.art].frames / BURST_ART[f.art].fps : f.kind === 'unit-corpse' && f.life ? f.life : FX_LIFE[f.kind]);
 /** Painted standing on the ground, so they are drawn on the lane instead of around the bug's middle. */
-export const GROUNDED: BurstId[] = ['dust', 'land', 'evolve', 'death-enemy', 'death-unit', 'impact-glow-scorpion', 'impact-crystal-scorpion', 'impact-twin-bombard'];
+export const GROUNDED: BurstId[] = ['dust', 'land', 'evolve', 'death-enemy', 'death-unit', 'zombie-rise', 'impact-glow-scorpion', 'impact-crystal-scorpion', 'impact-twin-bombard'];
 export const SHELL: Record<EnemyId, keyof typeof DEBRIS> = {
-  fly: 'red', 'crimson-hornet': 'red', 'stag-beetle': 'red', 'shield-termite': 'gold', 'black-widow': 'red', 'armored-rhino': 'gold', 'spring-flea': 'red', 'spike-locust': 'gold', 'tin-roach': 'gold', 'blood-tick': 'red', 'boss-hornet-queen': 'red', 'boss-tyrant': 'gold', 'boss-goliath-stag': 'gold',
+  fly: 'red', 'crimson-hornet': 'red', 'stag-beetle': 'red', 'shield-termite': 'gold', 'black-widow': 'red', 'armored-rhino': 'gold', 'spring-flea': 'red', 'spike-locust': 'gold', 'tin-roach': 'gold', 'blood-tick': 'red', gnat: 'red', mite: 'gold', skater: 'red', 'boss-hornet-queen': 'red', 'boss-tyrant': 'gold', 'boss-goliath-stag': 'gold',
 };
 
 export const noise = (n: number) => { const v = Math.sin(n * 127.1) * 43758.5453; return v - Math.floor(v); };

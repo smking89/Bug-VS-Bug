@@ -4,7 +4,7 @@ import { Image, ImageSourcePropType, Pressable, StyleProp, Text, TextStyle, View
 import { SKIN, WordId, WORDS } from '../art';
 import { useStage } from './stage';
 
-// Taken from the logo: the silver of "Infinite Swarm", the gold of "VS", the black plate.
+// Taken from the logo: its silver, its gold, the black plate.
 export const SILVER = '#eceae4';
 export const GOLD = '#f0c763';
 export const STEEL = '#b9bdb8';

@@ -1,7 +1,7 @@
 // Every image the game uses. The bugs, lawn and panels come from scripts/import-art.mjs.
 import type { ImageSourcePropType } from 'react-native';
 import {
-  GALE_WIND, NUKE_ART, BLADES, BOARD_ART, BOULDER, BUG_ART as PAINTED, BURST_ART, CARD_AIR, CARD_HORNS, CARD_LIGHT, CARDS, COIN, DEBRIS, DIRT, EFFECT_ICON, ENEMY_ART, FIREFLIES, GRAVE, GROUND_CRACK, GUARDIAN_ART, GUST, ICON_LIVE, LAWN, LIVE, LOADING_BAR, LOGO_LIVE, MUTINY_MARK, POWER_ICON, PUSHER, SOD, SHOT_ART, SKIN, SKIN_ART, SKY, STAR, TYPE_ICON, WEATHER_ICON, WORDS, ZOMBIE_ART,
+  GALE_WIND, NUKE_ART, BLADES, BOARD_ART, BOULDER, BUG_ART as PAINTED, BURST_ART, CARD_AIR, CARD_HORNS, CARD_LIGHT, CARDS, COIN, DEBRIS, DIRT, EFFECT_ICON, ENEMY_ART, SOLDIER_ART, LID, FIREFLIES, GRAVE, GROUND_CRACK, GUARDIAN_ART, GUST, ICON_LIVE, LAWN, LIVE, LOADING_BAR, LOGO_LIVE, MUTINY_MARK, POWER_ICON, PUSHER, SOD, SHOT_ART, SKIN, SKIN_ART, SKY, STAR, TYPE_ICON, WEATHER_ICON, WORDS, ZOMBIE_ART,
 } from './art.generated';
 import { BUGS, type BugId, type EnemyId, UNIT_ORDER, type UnitId } from './game/data';
 import { looksOf } from './game/look';
@@ -11,7 +11,7 @@ import { getSave, updateSave } from './save';
 
 import { COAT_ART, COAT_ICON, CRACKS, GLASS_CHIP } from './coats.generated';
 export { COAT_ICON, GLASS_CHIP };
-export { STAR, GALE_WIND, NUKE_ART, BOARD_ART, EFFECT_ICON, BLADES, BOULDER, BURST_ART, CARD_AIR, CARD_HORNS, CARD_LIGHT, CARDS, COIN, DEBRIS, DIRT, ENEMY_ART, FIREFLIES, GRAVE, GROUND_CRACK, GUARDIAN_ART, GUST, ICON_LIVE, LAWN, LIVE, LOADING_BAR, LOGO_LIVE, MUTINY_MARK, POWER_ICON, PUSHER, SOD, SHOT_ART, SKIN, SKIN_ART, SKY, TYPE_ICON, WEATHER_ICON, WORDS };
+export { SOLDIER_ART, LID, STAR, GALE_WIND, NUKE_ART, BOARD_ART, EFFECT_ICON, BLADES, BOULDER, BURST_ART, CARD_AIR, CARD_HORNS, CARD_LIGHT, CARDS, COIN, DEBRIS, DIRT, ENEMY_ART, FIREFLIES, GRAVE, GROUND_CRACK, GUARDIAN_ART, GUST, ICON_LIVE, LAWN, LIVE, LOADING_BAR, LOGO_LIVE, MUTINY_MARK, POWER_ICON, PUSHER, SOD, SHOT_ART, SKIN, SKIN_ART, SKY, TYPE_ICON, WEATHER_ICON, WORDS };
 export type { CardArt, CardLayer, LiveLayer } from './art.generated';
 export type Pose = 'idle' | 'walk' | 'attack' | 'death' | 'charge';
 /** Square frames in a grid, read left to right and top to bottom. */
@@ -30,7 +30,7 @@ export interface Strip {
 }
 export type Art = {
   still: ImageSourcePropType;
-  /** Guardians only: the still pose without its pedestal. */
+  /** Guardians only: the pose it charges in. */
   running?: ImageSourcePropType;
 } & Partial<Record<Pose, Strip>>;
 export type WordId = keyof typeof WORDS;

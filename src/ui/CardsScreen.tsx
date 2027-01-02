@@ -11,7 +11,7 @@ import { useBack } from './back';
 import { useStage } from './stage';
 
 const RANK = ['UR', 'SSR', 'SR', 'R', 'N'];
-const TABS = [['bug', 'Bugs'], ['hybrid', 'Hybrids'], ['guardian', 'Guardians'], ['UR', 'UR']] as const;
+const TABS = [['bug', 'Creatures'], ['hybrid', 'Hybrids'], ['guardian', 'Guardians'], ['UR', 'UR']] as const;
 const RATIO = CARD_RATIO;
 const key = (c: CardArt) => `${c.kind}-${c.id}-${c.stage}`;
 const CardImage = ({ card, w }: { card: CardArt; w: number }) => (
@@ -23,7 +23,7 @@ export function CardsScreen({ onBack }: { onBack: () => void }) {
   useBack(onBack);
   const [kind, setKind] = useState<CardArt['kind'] | 'UR'>('bug');
   const [open, setOpen] = useState<CardArt | null>(null);
-  const shown = useMemo(() => CARDS.filter((c) => (kind === 'UR' ? c.rarity === 'UR' : c.kind === kind)).sort((a, b) => RANK.indexOf(a.rarity) - RANK.indexOf(b.rarity)), [kind]);
+  const shown = useMemo(() => CARDS.filter((c) => (kind === 'UR' ? c.rarity === 'UR' : c.kind === kind || (kind === 'bug' && c.kind === 'reptile'))).sort((a, b) => RANK.indexOf(a.rarity) - RANK.indexOf(b.rarity)), [kind]);
   const cols = Math.floor((w - 40) / 215);
   const cardW = (w - 40) / cols;
   const pick = useCallback((c: CardArt) => { playSfx('card_select'); setOpen(c); }, []);

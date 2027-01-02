@@ -19,7 +19,7 @@ const UNPAINTED = [['units', 'units'], ['hybrids', 'hybrids']].flatMap(([k, d]) 
 writeFileSync(join(root, 'src/painted.generated.ts'), `// Written by scripts/import-art.mjs: bugs whose own pictures are still to come.\nexport const UNPAINTED: string[] = [${UNPAINTED.map((n) => `'${n}'`).join(', ')}];\n`);
 const UNITS = Object.keys(BUGS.units).filter(drawn('units'));
 const HYBRIDS = Object.keys(BUGS.hybrids).filter(drawn('hybrids'));
-const ENEMIES = ['fly', 'crimson-hornet', 'stag-beetle', 'shield-termite', 'black-widow', 'armored-rhino', 'spring-flea', 'spike-locust', 'tin-roach', 'blood-tick', 'boss-hornet-queen', 'boss-tyrant', 'boss-goliath-stag'];
+const ENEMIES = ['fly', 'crimson-hornet', 'stag-beetle', 'shield-termite', 'black-widow', 'armored-rhino', 'spring-flea', 'spike-locust', 'tin-roach', 'blood-tick', 'gnat', 'mite', 'skater', 'boss-hornet-queen', 'boss-tyrant', 'boss-goliath-stag'];
 /** Enemies that wear another's pictures until their own are painted. */
 const BORROWED = { 'boss-goliath-stag': 'stag-beetle' };
 const TYPES = ['grassland', 'desert', 'snow', 'forest', 'swamp', 'volcanic', 'water', 'electric', 'earth', 'metal', 'toxic', 'wind'];
@@ -33,12 +33,17 @@ const SKY = {
 /** Shop effects and the painted burst each one uses. Keep in step with EFFECTS in src/game/shop.ts. */
 const EFFECTS = { frost: 'impact-frost-moth', lightning: 'impact-volt-dragonfly', crystal: 'impact-crystal-scorpion', magma: 'impact-magma-beetle', toxic: 'impact-toxic-caterpillar', tide: 'impact-tide-strider' };
 const GUARDIANS = ['gold', 'frost', 'moss', 'violet', 'magma', 'steel', 'gale', 'tide', 'venom', 'dune', 'crimson', 'glacier', 'storm', 'diamond'];
-const SHOOTERS = ['spitter', 'web-weaver', 'glow-scorpion', 'thorn-cannon', 'scorpwasp', 'voltwasp', 'crystal-scorpion', 'venom-tanker', 'twin-bombard', 'leaf-archer', 'needle-mosquito', 'frost-moth', 'volt-dragonfly', 'stick-sniper', 'boulder-dung', 'tide-strider'];
-const HITTERS = ['rhino-beetle', 'ant-swarm', 'slash', 'magma-beetle', 'steel-stag', 'blade-mantis', 'blade-centipede', 'dune-antlion', 'digger-cricket', 'bombardier', 'gale-cicada', 'toxic-caterpillar', 'ladybug-medic'];
+const SHOOTERS = ['spitter', 'web-weaver', 'glow-scorpion', 'thorn-cannon', 'scorpwasp', 'voltwasp', 'crystal-scorpion', 'venom-tanker', 'twin-bombard', 'leaf-archer', 'needle-mosquito', 'frost-moth', 'volt-dragonfly', 'stick-sniper', 'boulder-dung', 'tide-strider',
+  'leafhopper-scout', 'mirage-scarab', 'blight-roach', 'lantern-beetle', 'frostbite-weevil', 'static-cricket', 'solstice-cicada', 'whirlwind-lacewing', 'eclipse-moth', 'sunburst-wasp', 'acid-bombardier', 'storm-termite-queen', 'solaris-monarch', 'tempest-archon', 'crystalline-behemoth', 'cataclysm-worm'];
+const HITTERS = ['rhino-beetle', 'ant-swarm', 'slash', 'magma-beetle', 'steel-stag', 'blade-mantis', 'blade-centipede', 'dune-antlion', 'digger-cricket', 'bombardier', 'gale-cicada', 'toxic-caterpillar', 'ladybug-medic',
+  'glow-grub', 'pebble-pillbug', 'cinder-flea', 'trapdoor-spider', 'mire-leech', 'permafrost-earwig', 'glacier-mammoth', 'mantis-sovereign', 'jadehorn', 'emberfang'];
+/** A few pictures are shared: their line in the manifest names another's file. */
+const SHARED = JSON.parse(readFileSync(join(src, 'manifest.json'), 'utf8'));
+const fileOf = (file) => (existsSync(join(src, file)) ? file : SHARED[file.replace('.png', '')]?.file ?? file);
 const BURSTS = [
-  ...SHOOTERS.flatMap((id) => [`muzzle-${id}`, `impact-${id}`]), ...HITTERS.map((id) => `impact-${id}`), 'muzzle-bombardier',
+  ...SHOOTERS.flatMap((id) => [`muzzle-${id}`, `impact-${id}`]), ...HITTERS.map((id) => `impact-${id}`), 'muzzle-bombardier', 'impact-termite-soldier',
   'explosion-small', 'explosion-big', 'death-enemy', 'death-unit', 'evolve', 'land', 'dust', 'merge-vortex', 'merge-n', 'merge-r', 'merge-sr', 'merge-ssr', 'merge-ur', 'zombie-rise', 'brain-pop', 'earthquake', 'radial-burst', 'boss-call', 'mutiny-take', 'guardian-roar',
-].filter((n) => existsSync(join(process.argv[2] ?? '', `fx/${n}_play.png`)));
+].filter((n) => existsSync(join(src, fileOf(`fx/${n}_play.png`))));
 // Each piece is painted to the shape it is shown at. The second name is used until the first exists.
 const UI = {
   nectar: 'nectar',
@@ -120,7 +125,8 @@ async function trimOf(from, cols, frames, width, height) {
   }
   return JSON.stringify(out);
 }
-async function strip(file, pose) {
+async function strip(name, pose) {
+  const file = fileOf(name);
   if (!existsSync(join(src, file))) return null;
   const { width, height } = await sharp(join(src, file)).metadata();
   const info = lookup(manifest, basename(file, '.png'));
@@ -239,6 +245,11 @@ export const FIREFLIES = ${await take('weather-fx/fireflies.png', { width: 768 }
 export const GUARDIAN_ART: Record<GuardianId, Art> = {
 ${await table(GUARDIANS, (n) => body('guardians', n, ['idle', 'charge'], { running: `guardians/${n}-charging.png` }))}
 };
+/** The soldier a termite queen sends out, and the spider under its lid. */
+export const SOLDIER_ART: Art = (({
+${await body('units', 'termite-soldier', ['idle', 'walk', 'attack', 'death'])}
+}) as Record<string, Art>)['termite-soldier'];
+export const LID = ${await take('units/trapdoor-spider-hidden.png', { width: 512 })};
 /** Every shooter has its own shot. */
 export const SHOT_ART: Partial<Record<BugId, number>> = {
 ${await table(SHOOTERS.filter((n) => existsSync(join(src, `fx/shot-${n}.png`))), async (n) => `  '${n}': ${await take(`fx/shot-${n}.png`, { width: 192 })},`)}
@@ -341,7 +352,7 @@ export const PUSHER = ${await strip('units/boulder-dung_push.png', 'play')};
 /** The loading bar, with its measures in the pixels of the painting. */
 export const LOADING_BAR = { frame: ${await take('ui/loading-bar.png', { width: 1200, to: 'ui-art/loading-bar.webp' })}, grass: ${await take('ui/loading-bar-grass.png', { width: 1200, to: 'ui-art/loading-bar-grass.webp' })}, ...${JSON.stringify((({ size, x0, x1, rollBottom, rollStart, rollEnd, beetle }) => ({ size, x0, x1, rollBottom, rollStart, rollEnd, beetle }))(JSON.parse(readFileSync(join(src, 'ui/loading-bar.json'), 'utf8'))))} };
 export const GUST = ${await (async () => { await gust(join(dest, 'fx/gust.png')); return "require('../assets/art/fx/gust.png')"; })()};
-export interface CardArt { id: string; kind: 'bug' | 'hybrid' | 'guardian'; name: string; rarity: 'N' | 'R' | 'SR' | 'SSR' | 'UR'; types: Habitat[]; stage: number; image: number; layers: CardLayer[] }
+export interface CardArt { id: string; kind: 'bug' | 'reptile' | 'hybrid' | 'guardian'; name: string; rarity: 'N' | 'R' | 'SR' | 'SSR' | 'UR'; types: Habitat[]; stage: number; image: number; layers: CardLayer[] }
 /** One piece of a card, in drawing order. Places are x, y, width, height on a 720 by 1020 card. */
 export interface CardLayer { k: 'scene' | 'glass' | 'frame' | 'shadow' | 'bug' | 'badge' | 'crest' | 'stage' | 'name'; image: number; r: number[]; clip?: number[] }
 export const CARDS: CardArt[] = [

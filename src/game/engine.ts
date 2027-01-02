@@ -1,6 +1,6 @@
 // The battle rules. No React, no images, no clock: call step(dt) and read the state.
 import {
-  ALPHAS_FROM, AUTO_MERGE_EVERY, Build, BUILDS, isTwin, kindsOf, mergedPower, GALE, isSolo, NUKE, WIZARD, POWER_GIFTS, GROWTH, RUNTS_FROM, BugDef, BugId, BUGS, EVOLUTIONS, isComing, CAMPAIGN_WAVES, COLS, ENEMIES, EnemyId, BOSS_EVERY, BOSSES, GUARDIANS, GUARDIAN_SPEED, isBoss, MOVE, formOf, GuardianId, isHybrid,
+  ALPHAS_FROM, AUTO_MERGE_EVERY, Build, BUILDS, isTwin, kindsOf, mergedPower, GALE, isSolo, NUKE, WIZARD, POWER_GIFTS, GROWTH, RUNTS_FROM, BugDef, BugId, BUGS, EVOLUTIONS, furor, isComing, CAMPAIGN_WAVES, COLS, ENEMIES, EnemyId, BOSS_EVERY, BOSSES, GUARDIANS, GUARDIAN_SPEED, isBoss, MOVE, formOf, GuardianId, isHybrid,
   LANES, maxStage, NECTAR, Power, PowerId, POWER_FULL, POWER_IDS, POWER_SLOTS, POWERS, QUAKE_DAMAGE, RECIPES, REFUND, REST_BETWEEN_WAVES, ROLL_SPEED, SHOT_SPEED, ShotId, STARTER_GUARD, STARTER_TEAM, UNITS, UNIT_ORDER, UnitId, ENEMY_WINDUP, windupOf, EnemyDef, turned, ZOMBIES,
 } from './data';
 import { countBeaten, type Fame, together, warmUp } from './gearskins';
@@ -635,7 +635,7 @@ export class Battle {
       );
       if (u.strikeAt === null) {
         if (!targets.length) { u.cooldown = 0; continue; }
-        u.cooldown = def.every / (1 + (combo?.faster ?? 0));
+        u.cooldown = def.every / (1 + (combo?.faster ?? 0) + furor(def, u));
         u.attackAt = this.time;
         u.strikeAt = this.time + windupOf(def);
         this.events.push({ type: 'attack', unit: u.id });
