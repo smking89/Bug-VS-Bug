@@ -55,14 +55,18 @@ export function wornGear(pen: Pen, form: string, art: Art, pose: Pose, clock: nu
     // A skin that moves in its own way has no places marked.
     if (!list || list.length !== strip.frames * 4) continue;
     const [x, y, turn, wide] = list.slice(n * 4, n * 4 + 4);
-    const art = GEAR_ART[g], w = (wide / 1000) * d, h = w * art.tall;
+    const w = (wide / 1000) * d;
     const px = (x / 1000 - 0.5) * d * sx, py = (b + (size - d) * GROUND + (y / 1000) * d) * sy;
     const spot: Place = { ...at, x: at.x + px * Math.cos(r) - py * Math.sin(r), y: at.y + px * Math.sin(r) + py * Math.cos(r), rot: r + (Math.sign(sx) * turn * Math.PI) / 180, sx: foe ? -sx : sx, sy };
-    const skin = dress?.skins[kindOf(g)], sheet = skin && GEAR_SKIN_ART[`${skin}-${kindOf(g)}`];
-    if (sheet) {
-      const fw = w * sheet.wide, fh = fw * sheet.tall;
-      if (pen.ready(sheet, fw, fh)) { pen.frame(sheet, skinFrame(skin, sheet.frames, dress.now, dress.night, dress.fame), spot, -fw / 2, -fh / 2, fw, fh); continue; }
-    }
-    pen.image(art.image, spot, -w / 2, -h / 2, w, h);
+    item(pen, g, spot, w, dress);
   }
+}
+/** A weapon or a piece of armor by itself, in its skin, around a point. */
+export function item(pen: Pen, g: Gear, spot: Place, w: number, dress?: Dress) {
+  const art = GEAR_ART[g], h = w * art.tall, skin = dress?.skins[kindOf(g)], sheet = skin && GEAR_SKIN_ART[`${skin}-${kindOf(g)}`];
+  if (sheet) {
+    const fw = w * sheet.wide, fh = fw * sheet.tall;
+    if (pen.ready(sheet, fw, fh)) { pen.frame(sheet, skinFrame(skin, sheet.frames, dress.now, dress.night, dress.fame), spot, -fw / 2, -fh / 2, fw, fh); return; }
+  }
+  pen.image(art.image, spot, -w / 2, -h / 2, w, h);
 }

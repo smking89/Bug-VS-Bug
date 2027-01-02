@@ -10,7 +10,9 @@ import { type Fx, FX_LIFE, GROUNDED, lifeOf, noise } from './fx';
 import type { Pen, Place } from './pen';
 import { attackClock, frameOf, GROUND, hasStrip, muzzleOf } from './Sprite';
 import { onLawn, type Stage } from './stage';
-import { type Dress, wornGear } from './worn';
+import type { Bolt } from '../game/arms';
+import { kindOf, tierOf } from '../game/gear';
+import { type Dress, item, wornGear } from './worn';
 
 /** How large each shot is drawn. */
 const SHOT_SIZE: Partial<Record<BugId, number>> = {
@@ -193,6 +195,7 @@ export function paintField(pen: Pen, battle: Battle, fx: readonly Fx[], selected
     health(pen, p.left - size / 2, top, size, t.hp / t.maxHp, '#5fd04a', u);
   } });
 
+  bolts(layers, pen, battle.bolts, s, now, base, battle.night, depth);
   for (const g of battle.graves) layers.push({ z: depth(g.lane, g.x, 0.15), draw: () => {
     // A mound that swells and glows, and shakes just before something comes out.
     const p = spot(s, g.lane, g.x), wait = Math.max(0, g.at - now), full = Math.min(1, (ZOMBIES.buried - wait) * 3);
@@ -308,6 +311,7 @@ export function paintClash(pen: Pen, clash: Clash, fx: readonly Fx[], s: Stage) 
     wornGear(pen, form, art, shown, clock, size, at, -size, f.gear, false, false, false, dress);
     health(pen, left, top, size, f.hp / f.maxHp, red ? '#e8382a' : '#5fd04a', u, true);
   } });
+  bolts(layers, pen, clash.bolts, s, now, base, false, depth);
   for (const shot of clash.shots) layers.push({ z: depth(shot.lane, shot.x, 0.7), draw: () => {
     const red = shot.side === 'red', p = spot(s, shot.lane, shot.x), ss = (SHOT_SIZE[shot.from] ?? 76) * (1 - (shot.level - 1) * 0.06) * u, settle = Math.max(0, 1 - (now - shot.firedAt) / 0.25);
     const muzzle = settle ? mouth(s, shot.from, shot.level, base * stageScale(shot.from, shot.level), red) : null, y = p.ground - base * 0.42 - (muzzle ? (muzzle.up - base * 0.42) * settle : 0), x = p.left;
@@ -326,6 +330,20 @@ function play(pen: Pen, strip: Strip, clock: number, at: Place, l: number, t: nu
   if (pen.ready(strip, d, d)) pen.frame(strip, frameOf(strip, clock, once), at, l, t, d, d);
 }
 
+const BALL: BugId[] = ['boulder-dung', 'boulder-dung', 'thorn-cannon', 'crystal-scorpion', 'volt-dragonfly'];
+/** Cannonballs, blades and lances on their way. */
+function bolts(layers: { z: number; draw: () => void }[], pen: Pen, all: Bolt[], s: Stage, now: number, base: number, night: boolean, depth: (lane: number, x: number, over: number) => number) {
+  for (const b of all) layers.push({ z: depth(b.lane, b.x, 0.7), draw: () => {
+    const kind = kindOf(b.gear), tier = tierOf(b.gear), age = now - b.firedAt, p = spot(s, b.lane, b.x), y = p.ground - base * 0.5, way = ahead(s) + (b.dir < 0 ? Math.PI : 0);
+    const dress: Dress | undefined = b.dir < 0 ? undefined : { skins: getSave().dressed, now, night };
+    pen.key(`a${b.key}`);
+    if (kind === 'cannon') {
+      const w = base * (0.3 + tier * 0.025), rolls = tier < 3;
+      for (let i = 1; i >= 0; i--) pen.image(shotOf(BALL[tier - 1]), { x: p.left - (s.up ? 0 : b.dir * i * w * 0.4), y: y + (s.up ? b.dir * i * w * 0.4 : 0), rot: rolls ? age * 9 * b.dir : way, alpha: i ? 0.3 : 1 }, -w / 2, -w / 2, w * (rolls ? 1 : 1.5), w);
+    } else item(pen, b.gear, { x: p.left, y, rot: kind === 'dagger' ? age * 20 * b.dir : way }, base * (kind === 'dagger' ? 0.34 : 0.62), dress);
+  } });
+}
+
 const blastSize = (s: Stage) => Math.round((s.up ? s.lawn.w * 1.5 : s.lawn.h * 1.25) * s.u);
 export const galeWidth = (s: Stage) => s.lawn.cell * (s.up ? 3 : 4) * s.u;
 function effect(pen: Pen, f: Fx, now: number, size: number, s: Stage) {
@@ -342,6 +360,15 @@ function effect(pen: Pen, f: Fx, now: number, size: number, s: Stage) {
       // Muzzle blasts point right, so they turn with the shots.
       const blast = f.art.startsWith('muzzle');
       play(pen, strip, t * (strip.frames / strip.fps), { x, y: GROUNDED.includes(f.art) ? ground - d * 0.43 : mid, rot: blast ? ahead(s) : 0, sx: blast && f.flip ? -1 : 1, alpha: 1 - t ** 6 }, blast ? -d * 0.06 : -d / 2, -d / 2, d, true);
+      return;
+    }
+    case 'swing': {
+      // The scythe itself, swept from high behind to low in front, with its own trail.
+      const turn = f.flip ? -1 : 1, w = size * 0.85, far = s.lawn.cell * (s.up ? 0.75 : 0.62) * u, face = ahead(s) + (f.flip ? Math.PI : 0);
+      for (let i = 2; i >= 0; i--) {
+        const k = Math.max(0, t - i * 0.1), a = (-1.5 + k * k * (3 - 2 * k) * 2.7) * turn, way = face + a;
+        item(pen, f.gear, { x: x + Math.cos(way) * far, y: mid + Math.sin(way) * far, rot: way + 0.5 * turn, sy: turn, alpha: (i ? 0.28 : 1) * (1 - t ** 5) }, w, f.flip ? undefined : { skins: getSave().dressed, now, night: false });
+      }
       return;
     }
     case 'chips': { const d = Math.round(size * 1.1); play(pen, GLASS_CHIP, t * (GLASS_CHIP.frames / GLASS_CHIP.fps), { x, y: ground - size * 0.4 }, -d / 2, -d / 2, d, true); return; }

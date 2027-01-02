@@ -1,5 +1,7 @@
 import type { AudioSource } from 'expo-audio';
 import type { BugId } from '../game/data';
+import type { ArmKind } from '../game/arms';
+import { kindOf } from '../game/gear';
 import { looksOf } from '../game/look';
 import type { Feat, GameEvent } from '../game/engine';
 import type { Weather } from '../game/types';
@@ -71,13 +73,16 @@ export function setRolling(on: boolean) {
 const takes: Record<string, string[]> = {};
 for (const key of Object.keys(SFX)) (takes[key.replace(/_\d+$/, '')] ??= []).push(key);
 
+let lastAny = 0;
+/** For sounds that make way for all others, like footsteps. */
+export const playQuiet = (name: string) => { if (Date.now() - lastAny > 60) playSfx(name); };
 /** The one way to make a sound. Unknown names are silent, so files can arrive in any order. */
 export function playSfx(name: string) {
   const options = takes[name] ?? (SFX[name] && [name]);
   if (muted || !effects || !options) return;
   const now = Date.now();
   if (now - (lastPlayed[name] ?? 0) < (name.endsWith('_hurt') ? HURT_GAP_MS : MIN_GAP_MS)) return;
-  lastPlayed[name] = now;
+  lastPlayed[name] = lastAny = now;
   const fresh = options.length > 1 ? options.filter((o) => o !== lastTake[name]) : options;
   const key = fresh[Math.floor(Math.random() * fresh.length)];
   lastTake[name] = key;
@@ -118,6 +123,7 @@ const FEAT: Partial<Record<Feat, string>> = {
   double: 'hit_crit', stun: 'status_stun', shatters: 'frost_shatter', swallow: 'swallow_whole', quake: 'earthquake', storm: 'hit_tempest_archon', trap: 'trapdoor_open', beam: 'beam_solar', strip: 'armor_break',
   leech: 'status_heal', soldier: 'soldier_march', 'soldier-hit': 'hit_ant_swarm', 'soldier-death': 'voice_beetle_small_death', pool: 'hit_toxic', reflect: 'armor_block', blow: 'hit_wind',
 };
+const ARM_SOUND: Record<ArmKind, [string, string]> = { cannon: ['attack_thorn_cannon', 'hit_thorn_cannon'], dagger: ['attack_slash', 'hit_chitin'], lance: ['attack_stick_sniper', 'hit_stick_sniper'], scythe: ['attack_blade_mantis', 'hit_blade_mantis'] };
 function oneSound(e: GameEvent): string | null {
   switch (e.type) {
     case 'feat': return FEAT[e.feat] ?? null;
@@ -143,6 +149,8 @@ function oneSound(e: GameEvent): string | null {
     case 'power-merged': return `powerup_merge_t${Math.max(2, Math.min(3, e.tier))}`;
     case 'traitor-bite': return 'enemy_bite';
     case 'weather': return 'weather_change';
+    // A weapon somebody wears. It borrows a sound until its own is there.
+    case 'arm': case 'arm-hit': { const kind = kindOf(e.gear) as ArmKind, name = `weapon_${kind}${e.type === 'arm' ? '' : '_hit'}`; return e.type === 'arm-hit' && !e.main ? null : takes[name] ? name : ARM_SOUND[kind][e.type === 'arm' ? 0 : 1]; }
     // Every weapon lands with its own sound.
     case 'shatter': return soundOf('hit', e.unit) ?? 'hit_chitin';
     case 'hit': return e.by === 'boulder-dung' ? 'boulder_crush' : (takes[`hit_${e.by.replaceAll('-', '_')}`] ? soundOf('hit', e.by) : HIT[e.by]) ?? soundOf('hit', e.by) ?? (e.metal ? 'hit_metal' : 'hit_chitin');

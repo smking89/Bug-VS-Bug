@@ -583,6 +583,126 @@ export const sfx = {
   hit_crystalline_behemoth: { source: require('./hit_crystalline_behemoth.mp3'), volume: 0.88, loop: false }, // Hot and cold shatter in an explosion
   hit_crystalline_behemoth_2: { source: require('./hit_crystalline_behemoth_2.mp3'), volume: 0.88, loop: false }, // Hot and cold shatter in an explosion, version 2
   hit_crystalline_behemoth_3: { source: require('./hit_crystalline_behemoth_3.mp3'), volume: 0.88, loop: false }, // Hot and cold shatter in an explosion, version 3
+  step_grass: { source: require('./step_grass.mp3'), volume: 0.2, loop: false }, // A bug walks on grass
+  step_grass_2: { source: require('./step_grass_2.mp3'), volume: 0.2, loop: false }, // A bug walks on grass, version 2
+  step_grass_3: { source: require('./step_grass_3.mp3'), volume: 0.2, loop: false }, // A bug walks on grass, version 3
+  step_grass_4: { source: require('./step_grass_4.mp3'), volume: 0.2, loop: false }, // A bug walks on grass, version 4
+  step_grass_5: { source: require('./step_grass_5.mp3'), volume: 0.2, loop: false }, // A bug walks on grass, version 5
+  step_grass_big: { source: require('./step_grass_big.mp3'), volume: 0.34, loop: false }, // A big bug walks on grass
+  step_grass_big_2: { source: require('./step_grass_big_2.mp3'), volume: 0.34, loop: false }, // A big bug walks on grass, version 2
+  step_grass_big_3: { source: require('./step_grass_big_3.mp3'), volume: 0.34, loop: false }, // A big bug walks on grass, version 3
+  step_autumn: { source: require('./step_autumn.mp3'), volume: 0.2, loop: false }, // A bug walks on dry autumn leaves
+  step_autumn_2: { source: require('./step_autumn_2.mp3'), volume: 0.2, loop: false }, // A bug walks on dry autumn leaves, version 2
+  step_autumn_3: { source: require('./step_autumn_3.mp3'), volume: 0.2, loop: false }, // A bug walks on dry autumn leaves, version 3
+  step_autumn_4: { source: require('./step_autumn_4.mp3'), volume: 0.2, loop: false }, // A bug walks on dry autumn leaves, version 4
+  step_autumn_5: { source: require('./step_autumn_5.mp3'), volume: 0.2, loop: false }, // A bug walks on dry autumn leaves, version 5
+  step_autumn_big: { source: require('./step_autumn_big.mp3'), volume: 0.34, loop: false }, // A big bug walks on dry autumn leaves
+  step_autumn_big_2: { source: require('./step_autumn_big_2.mp3'), volume: 0.34, loop: false }, // A big bug walks on dry autumn leaves, version 2
+  step_autumn_big_3: { source: require('./step_autumn_big_3.mp3'), volume: 0.34, loop: false }, // A big bug walks on dry autumn leaves, version 3
+  step_candy: { source: require('./step_candy.mp3'), volume: 0.2, loop: false }, // A bug walks on hard candy
+  step_candy_2: { source: require('./step_candy_2.mp3'), volume: 0.2, loop: false }, // A bug walks on hard candy, version 2
+  step_candy_3: { source: require('./step_candy_3.mp3'), volume: 0.2, loop: false }, // A bug walks on hard candy, version 3
+  step_candy_4: { source: require('./step_candy_4.mp3'), volume: 0.2, loop: false }, // A bug walks on hard candy, version 4
+  step_candy_5: { source: require('./step_candy_5.mp3'), volume: 0.2, loop: false }, // A bug walks on hard candy, version 5
+  step_candy_big: { source: require('./step_candy_big.mp3'), volume: 0.34, loop: false }, // A big bug walks on hard candy
+  step_candy_big_2: { source: require('./step_candy_big_2.mp3'), volume: 0.34, loop: false }, // A big bug walks on hard candy, version 2
+  step_candy_big_3: { source: require('./step_candy_big_3.mp3'), volume: 0.34, loop: false }, // A big bug walks on hard candy, version 3
+  step_crystal: { source: require('./step_crystal.mp3'), volume: 0.2, loop: false }, // A bug walks on crystal
+  step_crystal_2: { source: require('./step_crystal_2.mp3'), volume: 0.2, loop: false }, // A bug walks on crystal, version 2
+  step_crystal_3: { source: require('./step_crystal_3.mp3'), volume: 0.2, loop: false }, // A bug walks on crystal, version 3
+  step_crystal_4: { source: require('./step_crystal_4.mp3'), volume: 0.2, loop: false }, // A bug walks on crystal, version 4
+  step_crystal_5: { source: require('./step_crystal_5.mp3'), volume: 0.2, loop: false }, // A bug walks on crystal, version 5
+  step_crystal_big: { source: require('./step_crystal_big.mp3'), volume: 0.34, loop: false }, // A big bug walks on crystal
+  step_crystal_big_2: { source: require('./step_crystal_big_2.mp3'), volume: 0.34, loop: false }, // A big bug walks on crystal, version 2
+  step_crystal_big_3: { source: require('./step_crystal_big_3.mp3'), volume: 0.34, loop: false }, // A big bug walks on crystal, version 3
+  step_desert: { source: require('./step_desert.mp3'), volume: 0.2, loop: false }, // A bug walks on dry sand
+  step_desert_2: { source: require('./step_desert_2.mp3'), volume: 0.2, loop: false }, // A bug walks on dry sand, version 2
+  step_desert_3: { source: require('./step_desert_3.mp3'), volume: 0.2, loop: false }, // A bug walks on dry sand, version 3
+  step_desert_4: { source: require('./step_desert_4.mp3'), volume: 0.2, loop: false }, // A bug walks on dry sand, version 4
+  step_desert_5: { source: require('./step_desert_5.mp3'), volume: 0.2, loop: false }, // A bug walks on dry sand, version 5
+  step_desert_big: { source: require('./step_desert_big.mp3'), volume: 0.34, loop: false }, // A big bug walks on dry sand
+  step_desert_big_2: { source: require('./step_desert_big_2.mp3'), volume: 0.34, loop: false }, // A big bug walks on dry sand, version 2
+  step_desert_big_3: { source: require('./step_desert_big_3.mp3'), volume: 0.34, loop: false }, // A big bug walks on dry sand, version 3
+  step_forge: { source: require('./step_forge.mp3'), volume: 0.2, loop: false }, // A bug walks on iron plates
+  step_forge_2: { source: require('./step_forge_2.mp3'), volume: 0.2, loop: false }, // A bug walks on iron plates, version 2
+  step_forge_3: { source: require('./step_forge_3.mp3'), volume: 0.2, loop: false }, // A bug walks on iron plates, version 3
+  step_forge_4: { source: require('./step_forge_4.mp3'), volume: 0.2, loop: false }, // A bug walks on iron plates, version 4
+  step_forge_5: { source: require('./step_forge_5.mp3'), volume: 0.2, loop: false }, // A bug walks on iron plates, version 5
+  step_forge_big: { source: require('./step_forge_big.mp3'), volume: 0.34, loop: false }, // A big bug walks on iron plates
+  step_forge_big_2: { source: require('./step_forge_big_2.mp3'), volume: 0.34, loop: false }, // A big bug walks on iron plates, version 2
+  step_forge_big_3: { source: require('./step_forge_big_3.mp3'), volume: 0.34, loop: false }, // A big bug walks on iron plates, version 3
+  step_glass: { source: require('./step_glass.mp3'), volume: 0.2, loop: false }, // A bug walks on glass tiles
+  step_glass_2: { source: require('./step_glass_2.mp3'), volume: 0.2, loop: false }, // A bug walks on glass tiles, version 2
+  step_glass_3: { source: require('./step_glass_3.mp3'), volume: 0.2, loop: false }, // A bug walks on glass tiles, version 3
+  step_glass_4: { source: require('./step_glass_4.mp3'), volume: 0.2, loop: false }, // A bug walks on glass tiles, version 4
+  step_glass_5: { source: require('./step_glass_5.mp3'), volume: 0.2, loop: false }, // A bug walks on glass tiles, version 5
+  step_glass_big: { source: require('./step_glass_big.mp3'), volume: 0.34, loop: false }, // A big bug walks on glass tiles
+  step_glass_big_2: { source: require('./step_glass_big_2.mp3'), volume: 0.34, loop: false }, // A big bug walks on glass tiles, version 2
+  step_glass_big_3: { source: require('./step_glass_big_3.mp3'), volume: 0.34, loop: false }, // A big bug walks on glass tiles, version 3
+  step_jelly: { source: require('./step_jelly.mp3'), volume: 0.2, loop: false }, // A bug walks on jelly
+  step_jelly_2: { source: require('./step_jelly_2.mp3'), volume: 0.2, loop: false }, // A bug walks on jelly, version 2
+  step_jelly_3: { source: require('./step_jelly_3.mp3'), volume: 0.2, loop: false }, // A bug walks on jelly, version 3
+  step_jelly_4: { source: require('./step_jelly_4.mp3'), volume: 0.2, loop: false }, // A bug walks on jelly, version 4
+  step_jelly_5: { source: require('./step_jelly_5.mp3'), volume: 0.2, loop: false }, // A bug walks on jelly, version 5
+  step_jelly_big: { source: require('./step_jelly_big.mp3'), volume: 0.34, loop: false }, // A big bug walks on jelly
+  step_jelly_big_2: { source: require('./step_jelly_big_2.mp3'), volume: 0.34, loop: false }, // A big bug walks on jelly, version 2
+  step_jelly_big_3: { source: require('./step_jelly_big_3.mp3'), volume: 0.34, loop: false }, // A big bug walks on jelly, version 3
+  step_neon: { source: require('./step_neon.mp3'), volume: 0.2, loop: false }, // A bug walks on neon panels
+  step_neon_2: { source: require('./step_neon_2.mp3'), volume: 0.2, loop: false }, // A bug walks on neon panels, version 2
+  step_neon_3: { source: require('./step_neon_3.mp3'), volume: 0.2, loop: false }, // A bug walks on neon panels, version 3
+  step_neon_4: { source: require('./step_neon_4.mp3'), volume: 0.2, loop: false }, // A bug walks on neon panels, version 4
+  step_neon_5: { source: require('./step_neon_5.mp3'), volume: 0.2, loop: false }, // A bug walks on neon panels, version 5
+  step_neon_big: { source: require('./step_neon_big.mp3'), volume: 0.34, loop: false }, // A big bug walks on neon panels
+  step_neon_big_2: { source: require('./step_neon_big_2.mp3'), volume: 0.34, loop: false }, // A big bug walks on neon panels, version 2
+  step_neon_big_3: { source: require('./step_neon_big_3.mp3'), volume: 0.34, loop: false }, // A big bug walks on neon panels, version 3
+  step_snow: { source: require('./step_snow.mp3'), volume: 0.2, loop: false }, // A bug walks on snow
+  step_snow_2: { source: require('./step_snow_2.mp3'), volume: 0.2, loop: false }, // A bug walks on snow, version 2
+  step_snow_3: { source: require('./step_snow_3.mp3'), volume: 0.2, loop: false }, // A bug walks on snow, version 3
+  step_snow_4: { source: require('./step_snow_4.mp3'), volume: 0.2, loop: false }, // A bug walks on snow, version 4
+  step_snow_5: { source: require('./step_snow_5.mp3'), volume: 0.2, loop: false }, // A bug walks on snow, version 5
+  step_snow_big: { source: require('./step_snow_big.mp3'), volume: 0.34, loop: false }, // A big bug walks on snow
+  step_snow_big_2: { source: require('./step_snow_big_2.mp3'), volume: 0.34, loop: false }, // A big bug walks on snow, version 2
+  step_snow_big_3: { source: require('./step_snow_big_3.mp3'), volume: 0.34, loop: false }, // A big bug walks on snow, version 3
+  step_swamp: { source: require('./step_swamp.mp3'), volume: 0.2, loop: false }, // A bug walks on swamp mud
+  step_swamp_2: { source: require('./step_swamp_2.mp3'), volume: 0.2, loop: false }, // A bug walks on swamp mud, version 2
+  step_swamp_3: { source: require('./step_swamp_3.mp3'), volume: 0.2, loop: false }, // A bug walks on swamp mud, version 3
+  step_swamp_4: { source: require('./step_swamp_4.mp3'), volume: 0.2, loop: false }, // A bug walks on swamp mud, version 4
+  step_swamp_5: { source: require('./step_swamp_5.mp3'), volume: 0.2, loop: false }, // A bug walks on swamp mud, version 5
+  step_swamp_big: { source: require('./step_swamp_big.mp3'), volume: 0.34, loop: false }, // A big bug walks on swamp mud
+  step_swamp_big_2: { source: require('./step_swamp_big_2.mp3'), volume: 0.34, loop: false }, // A big bug walks on swamp mud, version 2
+  step_swamp_big_3: { source: require('./step_swamp_big_3.mp3'), volume: 0.34, loop: false }, // A big bug walks on swamp mud, version 3
+  step_volcanic: { source: require('./step_volcanic.mp3'), volume: 0.2, loop: false }, // A bug walks on hot cracked rock
+  step_volcanic_2: { source: require('./step_volcanic_2.mp3'), volume: 0.2, loop: false }, // A bug walks on hot cracked rock, version 2
+  step_volcanic_3: { source: require('./step_volcanic_3.mp3'), volume: 0.2, loop: false }, // A bug walks on hot cracked rock, version 3
+  step_volcanic_4: { source: require('./step_volcanic_4.mp3'), volume: 0.2, loop: false }, // A bug walks on hot cracked rock, version 4
+  step_volcanic_5: { source: require('./step_volcanic_5.mp3'), volume: 0.2, loop: false }, // A bug walks on hot cracked rock, version 5
+  step_volcanic_big: { source: require('./step_volcanic_big.mp3'), volume: 0.34, loop: false }, // A big bug walks on hot cracked rock
+  step_volcanic_big_2: { source: require('./step_volcanic_big_2.mp3'), volume: 0.34, loop: false }, // A big bug walks on hot cracked rock, version 2
+  step_volcanic_big_3: { source: require('./step_volcanic_big_3.mp3'), volume: 0.34, loop: false }, // A big bug walks on hot cracked rock, version 3
+  weapon_cannon: { source: require('./weapon_cannon.mp3'), volume: 0.42, loop: false }, // Worn cannon fires a small shot
+  weapon_cannon_2: { source: require('./weapon_cannon_2.mp3'), volume: 0.42, loop: false }, // Worn cannon fires a small shot, version 2
+  weapon_cannon_3: { source: require('./weapon_cannon_3.mp3'), volume: 0.42, loop: false }, // Worn cannon fires a small shot, version 3
+  weapon_cannon_hit: { source: require('./weapon_cannon_hit.mp3'), volume: 0.45, loop: false }, // The cannonball explodes
+  weapon_cannon_hit_2: { source: require('./weapon_cannon_hit_2.mp3'), volume: 0.45, loop: false }, // The cannonball explodes, version 2
+  weapon_cannon_hit_3: { source: require('./weapon_cannon_hit_3.mp3'), volume: 0.45, loop: false }, // The cannonball explodes, version 3
+  weapon_dagger: { source: require('./weapon_dagger.mp3'), volume: 0.36, loop: false }, // Worn dagger is thrown
+  weapon_dagger_2: { source: require('./weapon_dagger_2.mp3'), volume: 0.36, loop: false }, // Worn dagger is thrown, version 2
+  weapon_dagger_3: { source: require('./weapon_dagger_3.mp3'), volume: 0.36, loop: false }, // Worn dagger is thrown, version 3
+  weapon_dagger_hit: { source: require('./weapon_dagger_hit.mp3'), volume: 0.38, loop: false }, // The dagger sticks in
+  weapon_dagger_hit_2: { source: require('./weapon_dagger_hit_2.mp3'), volume: 0.38, loop: false }, // The dagger sticks in, version 2
+  weapon_dagger_hit_3: { source: require('./weapon_dagger_hit_3.mp3'), volume: 0.38, loop: false }, // The dagger sticks in, version 3
+  weapon_lance: { source: require('./weapon_lance.mp3'), volume: 0.42, loop: false }, // Worn lance is hurled
+  weapon_lance_2: { source: require('./weapon_lance_2.mp3'), volume: 0.42, loop: false }, // Worn lance is hurled, version 2
+  weapon_lance_3: { source: require('./weapon_lance_3.mp3'), volume: 0.42, loop: false }, // Worn lance is hurled, version 3
+  weapon_lance_hit: { source: require('./weapon_lance_hit.mp3'), volume: 0.45, loop: false }, // The lance punches through
+  weapon_lance_hit_2: { source: require('./weapon_lance_hit_2.mp3'), volume: 0.45, loop: false }, // The lance punches through, version 2
+  weapon_lance_hit_3: { source: require('./weapon_lance_hit_3.mp3'), volume: 0.45, loop: false }, // The lance punches through, version 3
+  weapon_scythe: { source: require('./weapon_scythe.mp3'), volume: 0.42, loop: false }, // Worn scythe sweeps wide
+  weapon_scythe_2: { source: require('./weapon_scythe_2.mp3'), volume: 0.42, loop: false }, // Worn scythe sweeps wide, version 2
+  weapon_scythe_3: { source: require('./weapon_scythe_3.mp3'), volume: 0.42, loop: false }, // Worn scythe sweeps wide, version 3
+  weapon_scythe_hit: { source: require('./weapon_scythe_hit.mp3'), volume: 0.45, loop: false }, // The scythe rips across the shell
+  weapon_scythe_hit_2: { source: require('./weapon_scythe_hit_2.mp3'), volume: 0.45, loop: false }, // The scythe rips across the shell, version 2
+  weapon_scythe_hit_3: { source: require('./weapon_scythe_hit_3.mp3'), volume: 0.45, loop: false }, // The scythe rips across the shell, version 3
   attack_glow_scorpion: { source: require('./attack_glow_scorpion.mp3'), volume: 0.7, loop: false }, // Glow Scorpion whips its tail and fires venom
   attack_glow_scorpion_2: { source: require('./attack_glow_scorpion_2.mp3'), volume: 0.7, loop: false }, // Glow Scorpion whips its tail and fires venom, version 2
   attack_glow_scorpion_3: { source: require('./attack_glow_scorpion_3.mp3'), volume: 0.7, loop: false }, // Glow Scorpion whips its tail and fires venom, version 3

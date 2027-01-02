@@ -6,6 +6,7 @@ import {
 import { countBeaten, type Fame, together, warmUp } from './gearskins';
 import { NIGHT_EVERY, LEVEL_POWER, running } from './data';
 import { other, tuned } from './tuned';
+import { type Armed, type Bolt, fire, flyBolt, type Foe } from './arms';
 import { better, canWear, chargeOf, fitted, type Gear, type Outfit, type Worn, GEAR_KINDS, FIND_EVERY } from './gear';
 import type { Lesson } from './lessons';
 import { comboOf } from './combos';
@@ -16,6 +17,7 @@ export type Mode = 'campaign' | 'infinite' | 'zombie' | 'lesson';
 export type Phase = 'prep' | 'wave' | 'won' | 'lost';
 
 export interface Unit extends Fame {
+  /** When each weapon may strike again. */ armAt?: Armed['armAt'];
   key: number; id: BugId; level: number; lane: number; col: number; x: number; spent: number;
   hp: number; maxHp: number; cooldown: number; bornAt: number; attackAt: number; hitAt: number;
   /** When the attack in progress lands, or null between attacks. */
@@ -77,7 +79,7 @@ export interface Shot { key: number; /** The bug that fired it. */ by?: number; 
   vx?: number; vy?: number }
 /** Who holds a lane. `front` is where our ground ends, in tiles; `heat` is how strongly it is held, 0 to 1. */
 export interface Ground { front: number; heat: number; side: 'blue' | 'red' | null }
-export interface Guardian { id: GuardianId; lane: number; x: number; state: 'ready' | 'charging' | 'spent'; startedAt: number; charges?: number; gear?: Worn }
+export interface Guardian { id: GuardianId; lane: number; x: number; state: 'ready' | 'charging' | 'spent'; startedAt: number; charges?: number; gear?: Worn; armAt?: Armed['armAt'] }
 
 /** What only some bugs can do: a hit that counts twice, a freeze, a broken freeze, eating an enemy whole, a shaken lawn, a lightning storm,
  * a sprung trap, armor torn off, shared health, a new soldier, a puddle, a beam down the lane, a cut across lanes. */
@@ -126,6 +128,9 @@ export type GameEvent =
   | { type: 'nectar-made'; unit: BugId; level: number; lane: number; x: number; amount: number }
   | { type: 'wave-start'; wave: number; final: boolean }
   | { type: 'wave-clear'; wave: number }
+  /** A worn weapon goes off, and hits. `key` is who wears it. */
+  | { type: 'arm'; gear: Gear; lane: number; x: number; key: number }
+  | { type: 'arm-hit'; gear: Gear; lane: number; x: number; key: number; last: boolean; main: boolean }
   | { type: 'guardian'; lane: number; id: GuardianId }
   | { type: 'ground'; lane: number; side: 'blue' | 'red' }
   | { type: 'won' }
@@ -160,6 +165,8 @@ export class Battle {
   units: Unit[] = [];
   enemies: Enemy[] = [];
   shots: Shot[] = [];
+  /** What worn weapons have fired. */
+  bolts: Bolt[] = [];
   graves: Grave[] = [];
   pools: Pool[] = [];
   troops: Troop[] = [];
@@ -491,6 +498,7 @@ export class Battle {
   private explode() {
     this.nukeAt = null;
     this.shots = [];
+    this.bolts = [];
     for (const e of this.enemies) {
       if (isBoss(e.id)) { e.hp -= e.maxHp * NUKE.boss; e.hitAt = this.time; e.biteAt = null; } else e.hp = 0;
       e.burnt = true;
@@ -560,6 +568,7 @@ export class Battle {
     this.stepUnits(dt);
     if (this.troops.length) this.stepTroops(dt);
     this.stepShots(dt);
+    this.stepArms(dt);
     this.stepGuardians(dt);
     this.stepEnemies(dt);
     if (this.pools.length) {
@@ -662,8 +671,6 @@ export class Battle {
         const meal = now.swallows && targets.filter((e) => this.fits(e, now.swallows!)).sort((a, b) => a.x - b.x)[0];
         if (meal) { meal.hp = 0; meal.burnt = true; this.feat('swallow', u, meal.lane, meal.x); }
         for (const e of targets) if (e !== meal) this.strike(e, u, now, boost, true);
-        // A bug with a cannon that bites also hurts the lanes beside it.
-        if (def.share) for (const e of this.enemies) if (Math.abs(e.lane - u.lane) === 1 && e.hp > 0 && !targets.includes(e) && e.x > u.x - 0.4 && e.x - u.x <= now.range) this.strike(e, u, now, boost * def.share, false);
       }
       if (now.quakes && targets.length) {
         const q = now.quakes;
@@ -671,6 +678,25 @@ export class Battle {
         for (const e of this.enemies) if (e.hp > 0 && Math.abs(e.lane - u.lane) <= 1 && Math.abs(e.x - u.x) <= q.reach) { e.hp -= q.damage * LEVEL_POWER[u.level]; e.hitAt = this.time; this.daze(e, q.stun); }
       }
     }
+  }
+
+  /** Every weapon worn strikes on its own. Guardians on their posts use theirs too, at half strength. */
+  private stepArms(dt: number) {
+    const cut = (by: number) => (f: Foe, n: number, arm: { gear: Gear }, main: boolean) => this.wound(f as Enemy, n, arm.gear, by, main);
+    if (this.enemies.length) {
+      const use = (me: Armed, share: number) => fire(me, this.time, 1, this.enemies, share, (b) => this.bolts.push({ ...b, key: this.nextKey++ }), cut(me.key), (a) => this.events.push({ type: 'arm', gear: a.gear, lane: me.lane, x: me.x, key: me.key }));
+      for (const u of this.units) if (u.gear && u.hp > 0) use(u, 1);
+      for (const g of this.guardians) if (g.gear && g.state === 'ready' && this.isOpen(g.lane)) { const me: Armed = { key: -1 - g.lane, lane: g.lane, x: g.x, level: 1, gear: g.gear, armAt: (g.armAt ??= {}) }; use(me, 0.5); }
+    }
+    this.bolts = this.bolts.filter((b) => flyBolt(b, dt, this.enemies, (f, n, main) => this.wound(f as Enemy, n, b.gear, b.by, main)));
+  }
+  private wound(e: Enemy, n: number, gear: Gear, by: number, main: boolean) {
+    const bare = (e.bareUntil ?? 0) > this.time, plate = e.was || bare ? 0 : ENEMIES[e.id].plate ?? 0, blow = n * (bare ? 1.25 : 1), alive = e.hp > 0;
+    e.hp -= Math.max(blow / 3, blow - plate);
+    e.hitAt = this.time;
+    const last = alive && e.hp <= 0, me = this.units.find((u) => u.key === by);
+    if (me) { if (last) countBeaten(me, this.time); else if (main) warmUp(me, this.time, 0.02); }
+    this.events.push({ type: 'arm-hit', gear, lane: e.lane, x: e.x, key: by, last, main });
   }
 
   private feat(feat: Feat, by: { id: BugId; level: number }, lane: number, x: number, hits?: { lane: number; x: number }[]) { this.events.push({ type: 'feat', feat, unit: by.id, level: by.level, lane, x, hits }); }
@@ -786,7 +812,7 @@ export class Battle {
       const hits = def.splash
         ? this.enemies.filter((e) => e.lane === s.lane && e.hp > 0 && Math.abs(e.x - target!.x) <= def.splash!)
         : [target];
-      for (const e of hits) this.strike(e, { id: s.from, level: s.level, key: s.by, gear: s.gear }, def, s.boost * (e === target ? 1 : def.share ?? 1), e === target, s.id);
+      for (const e of hits) this.strike(e, { id: s.from, level: s.level, key: s.by, gear: s.gear }, def, s.boost, e === target, s.id);
     }
     this.shots = live;
   }

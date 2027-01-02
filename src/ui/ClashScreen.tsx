@@ -25,7 +25,8 @@ import { SettingsScreen } from './SettingsScreen';
 import { Coins } from './ShopScreen';
 import { countFrame, newBattleSpeed, spend } from './speed';
 import { useBack, useLater } from './back';
-import { skinHit } from './skinhits';
+import { steps } from '../audio/steps';
+import { armFired, armHit, skinHit } from './skinhits';
 import { barOf, type Stage, useStage } from './stage';
 import { paintsGround, Surface, type SurfaceHandle } from './Surface';
 import { SpeedLabel, TestTools } from './TestTools';
@@ -112,6 +113,8 @@ function Match({ level, team, onRestart, onQuit }: { level: Difficulty; team: Un
         add({ kind: 'burst', at, lane: e.lane, x: e.x, flip: red, art: burstOf('muzzle', e.unit), scale: (big ? 1.05 : 0.75) + e.level * 0.08, muzzle: { id: e.unit, level: e.level } });
         break;
       }
+      case 'arm': armFired(e, at, add, red); break;
+      case 'arm-hit': armHit(e, clash.fighters.find((b) => b.key === e.key), at, add, red); break;
       case 'hit':
         if (!red) skinHit(e, clash.fighters.find((f) => f.key === e.key), at, add);
         if (e.main) burst(e.lane, e.x, burstOf('impact', e.by), (IMPACT_SIZE[e.by] ?? 1) * (0.9 + e.level * 0.12));
@@ -160,6 +163,7 @@ function Match({ level, team, onRestart, onQuit }: { level: Difficulty; team: Un
       while (owed >= STEP) { clash.step(STEP); owed -= STEP; moved = true; }
       if (moved) {
         clash.drainEvents().forEach(react);
+        steps(clash.time, getSave().board, () => clash.fighters.filter((f) => f.walking && f.hp > 0).map((f) => ({ id: f.id, big: f.id === 'guardian' || f.maxHp >= 1200 })));
         fx.current = fx.current.filter((f) => clash.time - f.at < lifeOf(f));
         const ruled = performance.now(); spend('rules', ruled - began);
         if (quality() !== 'low' || (turn ^= 1)) surface.current?.draw();

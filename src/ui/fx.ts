@@ -1,7 +1,7 @@
 // Everything that flashes, flies or splashes. Each effect is a record of what happened and
 // when; its picture is worked out from the battle clock, so nothing here keeps state.
 // paint.ts draws them.
-import type { Worn } from '../game/gear';
+import type { Gear, Worn } from '../game/gear';
 import { BURST_ART, type BurstId, type DEBRIS } from '../art';
 import type { BugId, Build, EnemyId } from '../game/data';
 
@@ -14,7 +14,9 @@ interface At {
 }
 export type Fx = At & (
   /** A painted effect, played once. Muzzle blasts start at the bug's muzzle and point right. */
-  | { kind: 'burst'; art: BurstId; scale?: number }
+  | { kind: 'burst'; art: BurstId; scale?: number; /** From a weapon's barrel, not the bug's own. */ blast?: boolean }
+  /** A scythe swung through its lanes. */
+  | { kind: 'swing'; gear: Gear }
   | { kind: 'text'; text: string; color: string }
   /** Pieces of shell flying off. */
   | { kind: 'bits'; seed: number; n: number; of: keyof typeof DEBRIS; power: number }
@@ -36,7 +38,7 @@ export type Fx = At & (
   | { kind: 'unit-corpse'; id: BugId; level: number; gear?: Worn; beaten?: number; /** Longer for glass and jelly, which break apart. */ life?: number }
 );
 export const FX_LIFE: Record<Fx['kind'], number> = {
-  burst: 0.4, beam: 0.45, text: 0.9, bits: 0.85, flyer: 0.22, coin: 0.7, chips: 0.42, crack: 1.5, gale: 0.8, bomb: 1.3, mushroom: 1.34, dusk: 1.1, scorch: 9, 'enemy-corpse': 0.9, 'unit-corpse': 0.9,
+  burst: 0.4, swing: 0.34, beam: 0.45, text: 0.9, bits: 0.85, flyer: 0.22, coin: 0.7, chips: 0.42, crack: 1.5, gale: 0.8, bomb: 1.3, mushroom: 1.34, dusk: 1.1, scorch: 9, 'enemy-corpse': 0.9, 'unit-corpse': 0.9,
 };
 /** How long an effect lasts. A painted one lasts as long as its frames. */
 export const lifeOf = (f: Fx) => (f.kind === 'burst' ? BURST_ART[f.art].frames / BURST_ART[f.art].fps : f.kind === 'unit-corpse' && f.life ? f.life : FX_LIFE[f.kind]);

@@ -58,3 +58,12 @@ test('the starter team can beat an easy computer', () => {
   let n = 0; for (let i = 0; i < 12; i++) { let s = i + 5; const c = new Clash({ blue: STARTER_TEAM, red: rivalTeam(() => ((s = (s * 16807) % 2147483647) / 2147483647)) }, i * 991, 'easy', { blue: 'normal', red: 'easy' }); run(c, 900); if (c.winner === 'blue') n++; }
   console.log(`starter team: ${n}/12`); assert.ok(n >= 8);
 });
+test('worn weapons fight in a match, for both sides', () => {
+  const gear = { 'rhino-beetle': { weapon: 'cannon-4' } } as const;
+  const c = new Clash({ blue: ['rhino-beetle'], red: ['rhino-beetle'] }, 3, 'normal', {}, { blue: gear, red: gear });
+  c.nectar = { blue: 900, red: 900 };
+  c.send('blue', 'rhino-beetle', 1); c.send('red', 'rhino-beetle', 1);
+  const seen = new Set<string>();
+  for (let t = 0; t < 4; t += 1 / 60) { c.step(1 / 60); for (const e of c.drainEvents()) if (e.type === 'arm-hit') seen.add((e as { side: string }).side); }
+  assert.deepEqual([...seen].sort(), ['blue', 'red']);
+});

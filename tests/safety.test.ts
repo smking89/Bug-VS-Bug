@@ -34,8 +34,8 @@ test('a long name is never cut through the middle of a letter', () => {
 test('the same items in other slots fight differently under every sky', () => {
   const id = (Object.keys(BUGS) as BugId[]).find((b) => BUGS[b].when?.some((w) => w.weather) && BUGS[b].damage > 0)!;
   const sky = { weather: BUGS[id].when!.find((w) => w.weather)!.weather![0], night: false };
-  const a = tuned(id, 1, { weapon: 'cannon-5', weapon2: 'dagger-1' } as never, sky), b = tuned(id, 1, { weapon2: 'dagger-1', weapon: 'cannon-5' } as never, sky);
-  const c = tuned(id, 1, { weapon2: 'cannon-5', weapon: 'dagger-1' } as never, sky), d = tuned(id, 1, { weapon: 'dagger-1', weapon2: 'cannon-5' } as never, sky);
+  const a = tuned(id, 1, { armor: 'shell-5', armor2: 'helmet-1' } as never, sky), b = tuned(id, 1, { armor2: 'helmet-1', armor: 'shell-5' } as never, sky);
+  const c = tuned(id, 1, { armor2: 'shell-5', armor: 'helmet-1' } as never, sky), d = tuned(id, 1, { armor: 'helmet-1', armor2: 'shell-5' } as never, sky);
   assert.deepEqual(a, b); assert.deepEqual(c, d); assert.notDeepEqual(a, c);
 });
 test('a weaker power-up adds time to a stronger one instead of replacing it', () => {

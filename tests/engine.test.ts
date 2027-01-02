@@ -1,4 +1,5 @@
-import { chargeOf, moveGear, type Outfit, roomFor, better, equip, fitted, mergeGear, refit } from '../src/game/gear';
+import { armsOf } from '../src/game/arms';
+import { type Gear, chargeOf, moveGear, type Outfit, roomFor, better, equip, fitted, mergeGear, refit } from '../src/game/gear';
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { BugId, BUGS, COLS, formOf, GUARDIAN_IDS, type GuardianId, GUARDIANS, HYBRIDS, isHybrid, LANES, LEVEL_POWER, NECTAR, type Power, RECIPES, TEAM_SIZE, UNIT_ORDER, UNITS, type EnemyId, UnitId } from '../src/game/data';
@@ -596,7 +597,6 @@ test('two different power-ups of one tier merge into one that does both', () => 
 });
 
 test('weapons and armor change what a bug can do, on the lawn too', () => {
-  assert.ok(fitted('spitter', 1, { weapon: 'dagger-3' }).every < formOf('spitter', 1).every);
   assert.equal(fitted('rhino-beetle', 1, { armor: 'shell-5' }).hp, formOf('rhino-beetle', 1).hp * 2);
   const b = new Battle('campaign', 6, undefined, undefined, undefined, undefined, { 'rhino-beetle': { armor: 'shield-1' } });
   b.nectar = 900;
@@ -612,14 +612,33 @@ test('weapons and armor change what a bug can do, on the lawn too', () => {
   b.wear({ spitter: { armor: 'shell-2' } });
   assert.ok(Math.abs(spitter.hp / spitter.maxHp - 0.5) < 0.01 && spitter.maxHp > before);
 });
-test('a cannon also hurts the enemy beside the one it hits', () => {
-  const b = new Battle('campaign', 6, undefined, undefined, undefined, undefined, { spitter: { weapon: 'cannon-3' } });
-  b.nectar = 900; b.place('spitter', 0, 1);
-  b.startWave(); b.spawns = [{ at: 0, id: 'armored-rhino', lane: 0 }, { at: 0, id: 'armored-rhino', lane: 0 }, { at: 1e9, id: 'fly', lane: 1 }];
-  b.step(DT); b.enemies[0].x = 5; b.enemies[1].x = 5.5;
-  while (b.enemies[0].hp === b.enemies[0].maxHp && b.time < 20) b.step(DT);
-  const [front, back] = b.enemies.map((e) => e.maxHp - e.hp);
-  assert.ok(Math.abs(back / front - 0.4) < 0.02, `${front} ${back}`);
+test('worn weapons fight by themselves, also on a bug with no attack of its own', () => {
+  const field = (weapon: Gear, foes: [number, number][], bug: UnitId = 'nectar-firefly') => {
+    const b = new Battle('campaign', 6, undefined, undefined, undefined, undefined, { [bug]: { weapon } });
+    b.nectar = 900; b.place(bug, 2, 1);
+    b.startWave(); b.spawns = [...foes.map(([lane]) => ({ at: 0, id: 'stag-beetle' as const, lane })), { at: 1e9, id: 'fly' as const, lane: 0 }];
+    b.step(DT);
+    b.enemies.forEach((e, i) => { e.x = foes[i][1]; e.hp = e.maxHp = 1e6; e.stunUntil = 1e9; });
+    const seen: string[] = [];
+    while (b.time < 6) { b.step(DT); seen.push(...b.drainEvents().map((e) => e.type)); }
+    return { lost: b.enemies.map((e) => e.maxHp - e.hp), fired: seen.filter((t) => t === 'arm').length };
+  };
+  const ball = field('cannon-3', [[2, 6], [2, 6.5], [1, 6]]);
+  assert.ok(ball.fired >= 2 && ball.lost[0] > 0 && Math.abs(ball.lost[1] / ball.lost[0] - 0.5) < 0.01 && ball.lost[2] === 0, JSON.stringify(ball));
+  const spear = field('lance-3', [[2, 4], [2, 5.5], [2, 7], [2, 8.5]]);
+  assert.ok(spear.lost[0] > 0 && spear.lost[2] > 0 && spear.lost[3] < spear.lost[0], JSON.stringify(spear));
+  const blade = field('dagger-3', [[2, 5], [2, 8.5]]);
+  assert.ok(blade.lost[0] > 0 && blade.lost[1] === 0 && blade.fired >= 5, JSON.stringify(blade));
+  const sweep = field('scythe-3', [[2, 2.5], [1, 2.5], [2, 6]]);
+  assert.ok(sweep.lost[0] > 0 && Math.abs(sweep.lost[1] / sweep.lost[0] - 0.5) < 0.01 && sweep.lost[2] === 0, JSON.stringify(sweep));
+});
+test('a Guardian on its post uses its weapons, and extra weapons strike half as often', () => {
+  const b = new Battle('campaign', 6, undefined, undefined, undefined, undefined, { gold: { weapon: 'cannon-5' } });
+  b.startWave(); b.spawns = [{ at: 0, id: 'armored-rhino', lane: 0 }, { at: 1e9, id: 'fly', lane: 1 }];
+  while (b.time < 8) b.step(DT);
+  assert.ok(b.enemies[0].hp < b.enemies[0].maxHp && b.guardians[0].state === 'ready');
+  const two = armsOf({ weapon: 'cannon-1', weapon3: 'cannon-1' });
+  assert.equal(two[1].every, two[0].every * 2);
 });
 test('gear is owned once, moves between bugs and merges in every layout', () => {
   let out = equip({}, { 'lance-1': 1 }, 'spitter', 'lance-1');
@@ -644,9 +663,7 @@ test('an old save keeps its team as the first layout', () => {
 });
 
 test('several weapons and armor: the extra ones count for half, and none is worn twice', () => {
-  const one = fitted('spitter', 1, { weapon: 'scythe-5' }), all = fitted('spitter', 1, { weapon: 'scythe-5', weapon2: 'scythe-5', weapon3: 'dagger-5', armor: 'shell-5' }), base = formOf('spitter', 1);
-  assert.ok(Math.abs(all.damage - one.damage * 1.275) < 1e-6);
-  assert.ok(Math.abs(all.every - base.every / 1.2) < 1e-6);
+  const all = fitted('spitter', 1, { weapon: 'scythe-5', armor: 'shell-5' }), base = formOf('spitter', 1);
   assert.equal(all.hp, base.hp * 2);
   assert.ok(Math.abs(fitted('spitter', 1, { armor: 'shell-5', armor2: 'shell-5' }).hp - base.hp * 3) <= 1, 'a second shell adds half');
   let out = equip({}, { 'lance-1': 1, 'shell-1': 1 }, 'spitter', 'lance-1', 'weapon3');

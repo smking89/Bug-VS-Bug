@@ -159,7 +159,7 @@ function WearSlot({ s, worn, on, h, load, onPress }: { s: Slot; worn?: Worn; on:
         <View style={{ width: h * SHAPE.card * u, height: h * u, transform: [{ scale: lit ? 1.14 : on ? 1.04 : 0.96 }] }}>
           <Skin art={SKIN[bright ? 'team-slot' : 'team-slot-empty']}>
             <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', opacity: empty ? 0.25 : 1 }}>
-              {has ? <GearPicture gear={has} size={h * 0.66} /> : <><View style={{ position: 'absolute', opacity: 0.16 }}><GearPicture gear={GHOST[s]} size={h * 0.62} /></View><T size={up ? 18 : 20} color={STEEL} shade>EMPTY</T>{shareIn(worn, s) < 1 && !up ? <T size={16} bold={false} color={STEEL}>half power</T> : null}</>}
+              {has ? <GearPicture gear={has} size={h * 0.66} /> : <><View style={{ position: 'absolute', opacity: 0.16 }}><GearPicture gear={GHOST[s]} size={h * 0.62} /></View><T size={up ? 18 : 20} color={STEEL} shade>EMPTY</T>{shareIn(worn, s) < 1 && !up ? <T size={16} bold={false} color={STEEL}>{s.startsWith('w') ? 'half as often' : 'half power'}</T> : null}</>}
             </View>
           </Skin>
         </View>

@@ -36,7 +36,8 @@ import { LiveIcon } from './Live';
 import { groundKey, Lawn } from './Lawn';
 import { BareLanes, RollOut } from './RollOut';
 import { useBack, useLater } from './back';
-import { skinHit } from './skinhits';
+import { steps } from '../audio/steps';
+import { armFired, armHit, skinHit } from './skinhits';
 import { barOf, onLawn, useStage } from './stage';
 
 const STEP = 1 / 60;
@@ -152,6 +153,8 @@ export function BattleScreen({ mode, level, onLevels, lesson, name, onNext, onSk
         if (big) jolt(1.5, 0.1);
         break;
       }
+      case 'arm': armFired(e, at, add); break;
+      case 'arm-hit': armHit(e, battle.units.find((b) => b.key === e.key), at, add); break;
       case 'hit': {
         const x = e.x - 0.1;
         const def = formOf(e.by, e.level);
@@ -367,6 +370,7 @@ export function BattleScreen({ mode, level, onLevels, lesson, name, onNext, onSk
       while (owed >= STEP) { battle.step(STEP); owed -= STEP; moved = true; }
       if (moved) {
         battle.drainEvents().forEach(react);
+        steps(battle.time, board, () => battle.enemies.filter((e) => !e.biting && e.hp > 0 && (e.stunUntil ?? 0) <= battle.time).map((e) => ({ id: e.id, big: !!ENEMIES[e.id] && (ENEMIES[e.id].hp >= 700 || e.build === 'alpha') })));
         fx.current = fx.current.filter((f) => battle.time - f.at < lifeOf(f));
         const ruled = performance.now();
         spend('rules', ruled - began);

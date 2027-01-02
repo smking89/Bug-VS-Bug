@@ -26,14 +26,15 @@ export type Owned = Partial<Record<Gear, number>>;
 export const MATERIAL = ['Wooden', 'Stone', 'Metal', 'Crystal', 'Diamond'];
 const tiles = (n: number) => `${n} tile${n === 1 ? '' : 's'}`;
 const pct = (n: number) => `${Math.round(n * 100)}%`;
-/** What a Guardian makes of an item's strength. */
-const APEX = { cannon: 400, dagger: 100, helmet: 10 };
-/** `by` is the strength in each material, wood to diamond. */
-export const GEAR: Record<GearKind, { name: string; slot: Side; by: [number, number, number, number, number]; does: (n: number) => string; /** On an Apex Guardian, when it charges. */ apex: (n: number) => string }> = {
-  cannon: { name: 'Cannon', slot: 'weapon', by: [0.2, 0.3, 0.4, 0.5, 0.65], does: (n) => `Hits also hurt enemies close by, for ${pct(n)} of the damage.`, apex: (n) => `Its charge also hits the lanes beside it for ${Math.round(n * APEX.cannon)} damage.` },
-  dagger: { name: 'Dagger', slot: 'weapon', by: [0.1, 0.16, 0.23, 0.31, 0.4], does: (n) => `Attacks ${pct(n)} faster. Nectar makers work faster too.`, apex: (n) => `Its charge cuts the lanes beside it: ${Math.round(n * APEX.dagger)} damage a second for six seconds.` },
-  lance: { name: 'Lance', slot: 'weapon', by: [0.5, 0.8, 1.1, 1.5, 2], does: (n) => `Reaches ${tiles(n)} further and hits ${pct(n / 10)} harder.`, apex: (n) => `Its charge throws enemies in the lanes beside it ${tiles(n)} back.` },
-  scythe: { name: 'Scythe', slot: 'weapon', by: [0.12, 0.2, 0.3, 0.42, 0.55], does: (n) => `Hits ${pct(n)} harder.`, apex: (n) => `Takes ${pct(n)} more health from a boss.` },
+const n1 = (n: number) => Math.round(n * 10) / 10;
+/** What a Guardian's charge makes of a weapon's damage and an armor's strength. */
+const APEX = { cannon: 4, dagger: 1.6, lance: 1 / 30, scythe: 1 / 130, helmet: 10 };
+/** `by` is a weapon's damage or an armor's strength in each material, wood to diamond; `every` is the seconds between a weapon's attacks. arms.ts holds how they fly. */
+export const GEAR: Record<GearKind, { name: string; slot: Side; every?: number; by: [number, number, number, number, number]; does: (n: number, every: number) => string; /** On an Apex Guardian, when it charges. */ apex: (n: number) => string }> = {
+  cannon: { name: 'Cannon', slot: 'weapon', every: 2.6, by: [13, 21, 31, 44, 65], does: (n, s) => `Fires a cannonball every ${n1(s)} seconds: ${n1(n)} damage, and half to those close by.`, apex: (n) => `Fires. When it charges, the lanes beside it take ${Math.round(n * APEX.cannon)} damage.` },
+  dagger: { name: 'Dagger', slot: 'weapon', every: 0.9, by: [5, 8, 12, 17, 25], does: (n, s) => `Throws a blade every ${n1(s)} seconds, up to five tiles: ${n1(n)} damage.`, apex: (n) => `Throws blades. When it charges, it cuts the lanes beside it: ${Math.round(n * APEX.dagger)} damage a second for six seconds.` },
+  lance: { name: 'Lance', slot: 'weapon', every: 2.2, by: [13, 20, 29, 41, 60], does: (n, s) => `Flies down the lane every ${n1(s)} seconds, through three enemies: ${n1(n)} damage each.`, apex: (n) => `Throws lances. When it charges, enemies in the lanes beside it fly ${tiles(n1(n * APEX.lance))} back.` },
+  scythe: { name: 'Scythe', slot: 'weapon', every: 1.8, by: [16, 25, 36, 50, 72], does: (n, s) => `Sweeps close enemies in three lanes every ${n1(s)} seconds: ${n1(n)} damage, half to the sides.`, apex: (n) => `Sweeps close enemies. Its charge takes ${pct(n * APEX.scythe)} more health from a boss.` },
   helmet: { name: 'Helmet', slot: 'armor', by: [0.1, 0.16, 0.23, 0.31, 0.4], does: (n) => `Bites hurt ${pct(n)} less.`, apex: (n) => `Its charge stuns the lanes beside it for ${Math.round(n * APEX.helmet * 10) / 10} seconds.` },
   shell: { name: 'Shell', slot: 'armor', by: [0.2, 0.33, 0.5, 0.7, 1], does: (n) => `${pct(n)} more health.`, apex: (n) => `Its charge heals your bugs in its lane and beside it by ${pct(Math.min(1, n))}.` },
   shield: { name: 'Shield', slot: 'armor', by: [2, 3, 5, 7, 10], does: (n) => `Blocks the first ${Math.ceil(n)} bites of every wave.`, apex: (n) => `Its charge lets your bugs in its lane and beside it each block ${Math.ceil(n)} more bites.` },
@@ -45,7 +46,10 @@ export const tierOf = (g: Gear) => Number(g.slice(-1)) as GearTier;
 export const slotOf = (g: Gear) => GEAR[kindOf(g)].slot;
 const strength = (g: Gear) => GEAR[kindOf(g)].by[tierOf(g) - 1];
 export const gearName = (g: Gear) => `${MATERIAL[tierOf(g) - 1]} ${GEAR[kindOf(g)].name}`;
-export const gearNote = (g: Gear, share = 1, apex = false) => GEAR[kindOf(g)][apex ? 'apex' : 'does'](Math.round(strength(g) * share * 1000) / 1000);
+export const gearNote = (g: Gear, share = 1, apex = false) => {
+  const k = GEAR[kindOf(g)], n = Math.round(strength(g) * (k.every && !apex ? 1 : share) * 1000) / 1000;
+  return apex ? k.apex(n) : k.does(n, (k.every ?? 0) / share);
+};
 /** Each item worn, with its strength where it is. */
 const worked = (worn: Worn) => SLOTS.flatMap((s) => (worn[s] ? [{ kind: kindOf(worn[s]), n: strength(worn[s]) * shareIn(worn, s) }] : []));
 export const isGear = (g: unknown): g is Gear => ALL_GEAR.includes(g as Gear);
@@ -60,28 +64,21 @@ export const STARTER_GEAR: Owned = { 'scythe-1': 2, 'dagger-1': 1, 'shell-1': 2 
 export const FIND_EVERY = 3;
 
 /** What a bug can do with its gear on. */
-export type Fitted = BugDef & { /** Share of the damage for those hit beside the target. */ share?: number; /** Bites a shield stops each wave. */ blocks?: number };
+export type Fitted = BugDef & { /** Bites a shield stops each wave. */ blocks?: number };
 const made: Record<string, Fitted> = {};
 export function fitted(id: BugId, level: number, worn?: Worn): Fitted {
   return fit(formOf(id, level), `${id}${level}`, worn);
 }
-/** Anyone who fights, with its gear on. `key` names it. */
+/** Anyone who fights, with its armor on; weapons fight by themselves, see arms.ts. `key` names it. */
 export function fit(bare: BugDef, key: string, worn?: Worn): Fitted {
-  const on = worn ? SLOTS.flatMap((s) => worn[s] ?? []) : [];
+  const on = worn ? PLATES.flatMap((s) => worn[s] ?? []) : [];
   if (!on.length) return bare;
   return (made[`${key}${on}`] ??= (() => {
     const def: Fitted = { ...bare };
     for (const { kind, n } of worked(worn!)) {
-      const harder = (by: number) => { def.damage *= 1 + by; if (def.poison) def.poison = { ...def.poison, perSecond: def.poison.perSecond * (1 + by) }; };
-      switch (kind) {
-        case 'cannon': if (!def.splash) { def.splash = 0.9; def.share = n; } else harder(n / 2); break;
-        case 'dagger': def.every /= 1 + n; break;
-        case 'lance': if (def.range) def.range += n; harder(n / 10); break;
-        case 'scythe': harder(n); break;
-        case 'helmet': def.guard = 1 - (1 - (def.guard ?? 0)) * (1 - n); break;
-        case 'shell': def.hp = Math.round(def.hp * (1 + n)); break;
-        case 'shield': def.blocks = (def.blocks ?? 0) + Math.ceil(n); break;
-      }
+      if (kind === 'helmet') def.guard = 1 - (1 - (def.guard ?? 0)) * (1 - n);
+      else if (kind === 'shell') def.hp = Math.round(def.hp * (1 + n));
+      else if (kind === 'shield') def.blocks = (def.blocks ?? 0) + Math.ceil(n);
     }
     return def;
   })());
@@ -92,8 +89,8 @@ export function chargeOf(worn?: Worn) {
   for (const { kind, n } of worn ? worked(worn) : []) {
     if (kind === 'cannon') out.damage += Math.round(n * APEX.cannon);
     else if (kind === 'dagger') out.poison += n * APEX.dagger;
-    else if (kind === 'lance') out.push += n;
-    else if (kind === 'scythe') out.boss += n;
+    else if (kind === 'lance') out.push += n * APEX.lance;
+    else if (kind === 'scythe') out.boss += n * APEX.scythe;
     else if (kind === 'helmet') out.stun += n * APEX.helmet;
     else if (kind === 'shell') out.mends = Math.min(1, out.mends + n);
     else out.blocks += Math.ceil(n);
