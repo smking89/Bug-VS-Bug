@@ -25,6 +25,9 @@ export interface Deck {
 export const DECK_CREATURES = 6, DECK_POWERUPS = 3, DECKS_MAX = 6, DECK_NAME_MAX = 16;
 /** How many of a creature one card puts on the board. Royals and Apex are always one. */
 export const GROUP: Record<Rarity, number> = { N: 5, R: 4, SR: 3, SSR: 2, UR: 1 };
+/** Off while the numbers are being rebalanced (koba wants fewer, larger creatures: a leader and a few helpers a card).
+ *  The deck screen then shows no count and says "a leader and helpers". */
+export const GROUPS_SHOWN = false;
 export const groupOf = (rarity: string) => GROUP[rarity as Rarity] ?? 1;
 
 /** Royals are painted as creatures but have no cards or rules yet, so the slot stays optional. */
