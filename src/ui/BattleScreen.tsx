@@ -64,12 +64,13 @@ const barKey = (b: Battle) => [
 /** How fast time runs during a rare merge. */
 export const SLOW = 0.4;
 const noDrag = () => {};
-export function BattleScreen({ mode, level, onLevels, lesson, name, onNext, onSkip, team, onTeam, muted, onMute, onRestart, onQuit, onNight }: {
+export function BattleScreen({ mode, level, onLevels, onMap, lesson, name, onNext, onSkip, team, onTeam, muted, onMute, onRestart, onQuit, onNight }: {
   /** Tells the view behind the lawn that it got dark or light. */ onNight: (night: boolean) => void;
   /** Set for one of the first battles, which the guide explains. */
   lesson?: Lesson; name: string; onNext: () => void;
   /** Ends the lessons for good. */ onSkip: () => void;
-  mode: Mode; /** Set for a level of the campaign. */ level?: Level; onLevels: () => void; team: UnitId[]; onTeam: (team: UnitId[]) => void; muted: boolean; onMute: () => void; onRestart: () => void; onQuit: () => void;
+  mode: Mode; /** Set for a level of the campaign. */ level?: Level; onLevels: () => void;
+  /** Set for a fight on the travel map, which keeps its own prizes: hears how it ended when the player leaves. */ onMap?: (won: boolean) => void; team: UnitId[]; onTeam: (team: UnitId[]) => void; muted: boolean; onMute: () => void; onRestart: () => void; onQuit: () => void;
 }) {
   const stage = useStage();
   const { u, w, h, up = false, lawn } = stage;
@@ -98,7 +99,7 @@ export function BattleScreen({ mode, level, onLevels, lesson, name, onNext, onSk
   const [card, setCard] = useState<UnitId | null>(null);
   const [picked, setPicked] = useState<number | null>(null);
   // Android's Back button pauses and goes on again; after the battle it leaves.
-  useBack(() => { if (battle.over) (level ? onLevels : onQuit)(); else { playSfx(paused ? 'ui_close' : 'ui_open'); setPaused(!paused); } });
+  useBack(() => { if (battle.over) { if (onMap) onMap(battle.phase === 'won'); else (level ? onLevels : onQuit)(); } else { playSfx(paused ? 'ui_close' : 'ui_open'); setPaused(!paused); } });
   const pickedAt = useRef(0);
   useEffect(() => { pickedAt.current = battle.time; }, [battle, picked]);
   const drag = useRef<Drag | null>(null);
@@ -249,7 +250,8 @@ export function BattleScreen({ mode, level, onLevels, lesson, name, onNext, onSk
       case 'power-merged': if (!lesson) updateSave({ powers: carriedOver(battle) }); break;
       case 'won': {
         // The server decides whether the win earns a pack: each level once, and a few other wins a day.
-        if (!lesson) void wonBattle(level ? 'campaign' : 'win', level ? `level-${level.n}` : undefined);
+        if (!lesson) void wonBattle(level && !onMap ? 'campaign' : 'win', level && !onMap ? `level-${level.n}` : undefined);
+        if (onMap) break;
         if (!level) { const n = lesson ? LESSON_COINS : WIN_COINS; won.current += n; giveRewards([{ type: 'coins', n }], { big: true }); break; }
         const prize = winLevel(level, starsFor(battle.guardians.filter((g) => g.state === 'ready').length));
         won.current += prize.coins;
@@ -357,7 +359,7 @@ export function BattleScreen({ mode, level, onLevels, lesson, name, onNext, onSk
         if (!lesson) { payOut(coinsForWave(e.wave)); playSfx('coin_gain'); }
         banner.current = { text: `Wave ${e.wave} cleared`, until: at + 1.8 }; break;
     }
-  }, [battle, lesson, level, payOut, up, later]);
+  }, [battle, lesson, level, onMap, payOut, up, later]);
 
   useEffect(() => {
     if (paused) return;
@@ -620,14 +622,16 @@ export function BattleScreen({ mode, level, onLevels, lesson, name, onNext, onSk
         <Overlay title={battle.phase === 'won' ? 'Victory' : 'Defeat'} word={battle.phase === 'won' ? 'victory' : 'defeat'} ribbon={SKIN[battle.phase === 'won' ? 'banner-victory' : 'banner-defeat']}>
           {prize ? <Stars n={prize.stars} size={76} pop /> : null}
           <T size={30} bold={false} style={{ textAlign: 'center' }}>
-            {level ? battle.phase === 'won' ? `${level.name} is yours!${prize?.gear ? ` You also won: ${gearName(prize.gear)}` : ''}` : `They got through in wave ${battle.wave} of ${battle.lastWave}.\n${level.tip}` : lesson ? battle.phase === 'won' ? `Well fought, ${name || 'friend'}! ${lesson.open < LANES ? 'The next lawn is wider.' : 'You are ready for real battles.'}` : 'They got through. Try again, you nearly had it.' : `${battle.phase === 'won' ? night ? 'The sun is up. You lasted all night' : 'You held all 12 waves' : `You reached wave ${battle.wave}`} and beat ${battle.kills} bugs.\nApex Guardians left: ${battle.guardians.filter((g) => g.state === 'ready').length} of ${LANES}`}
+            {level ? battle.phase === 'won' ? onMap ? `${level.name}: beaten. The trail is open.` : `${level.name} is yours!${prize?.gear ? ` You also won: ${gearName(prize.gear)}` : ''}` : `They got through in wave ${battle.wave} of ${battle.lastWave}.\n${level.tip}` : lesson ? battle.phase === 'won' ? `Well fought, ${name || 'friend'}! ${lesson.open < LANES ? 'The next lawn is wider.' : 'You are ready for real battles.'}` : 'They got through. Try again, you nearly had it.' : `${battle.phase === 'won' ? night ? 'The sun is up. You lasted all night' : 'You held all 12 waves' : `You reached wave ${battle.wave}`} and beat ${battle.kills} bugs.\nApex Guardians left: ${battle.guardians.filter((g) => g.state === 'ready').length} of ${LANES}`}
           </T>
           {won.current ? <Coins n={won.current} /> : null}
           <View style={{ flexDirection: 'row' }}>
+            {onMap ? <Button label="Back to the map" testID="to-map" onPress={() => onMap(battle.phase === 'won')} w={340} /> : <>
             {lesson && battle.phase === 'won' ? <Button label={lesson.open < LANES ? 'Next lesson' : 'Finish'} onPress={onNext} w={284} />
               : level && battle.phase === 'won' && level.n < LEVELS.length ? <Button label="Next level" onPress={onNext} w={284} />
               : <Button label="Play again" word="play-again" onPress={onRestart} w={284} />}
             {level ? <Button label="Levels" onPress={onLevels} w={284} art={SKIN['btn-wide-blue']} /> : <Button label="Menu" word="menu" onPress={onQuit} w={284} art={SKIN['btn-wide-blue']} />}
+            </>}
           </View>
         </Overlay>
       ) : null}

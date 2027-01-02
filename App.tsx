@@ -5,7 +5,7 @@ import { useFonts } from 'expo-font';
 import { NavigationBar, setVisibilityAsync } from 'expo-navigation-bar';
 import * as ScreenOrientation from 'expo-screen-orientation';
 import { StatusBar } from 'expo-status-bar';
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { AppState, Image, Platform, View } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { BOARD_ART, PRELOAD, SKIN } from './src/art';
@@ -23,6 +23,9 @@ import { DeckScreen } from './src/ui/deck/DeckScreen';
 import { Rewards } from './src/ui/rewards/Rewards';
 import { NameScreen } from './src/ui/Guide';
 import { LEVELS } from './src/game/campaign';
+import { levelOf, type MapFight, type Outcome } from './src/game/kingdoms';
+import { KingdomScreen } from './src/ui/kingdom/KingdomScreen';
+import { settleFight } from './src/ui/kingdom/travel';
 import { LevelScreen } from './src/ui/LevelScreen';
 import { LoadingScreen } from './src/ui/LoadingScreen';
 import { SettingsScreen } from './src/ui/SettingsScreen';
@@ -66,6 +69,13 @@ export default function App() {
   /** Team deathmatch: which match this is, counted from the first. */
   const [match, setMatch] = useState<number | null>(null);
   const [levels, setLevels] = useState(false);
+  /** The travel map, the fight chosen on it, and what the last one ended in. */
+  const [kingdom, setKingdom] = useState(false);
+  const [fight, setFight] = useState<{ at: MapFight; round: number } | null>(null);
+  const [mapNews, setMapNews] = useState<Outcome | null>(null);
+  // Map fights play on the lanes until the stump arena takes them: swap the screen below, keep endFight.
+  const mapLevel = useMemo(() => (fight ? levelOf(fight.at) : undefined), [fight?.at]);
+  const endFight = useCallback((won: boolean) => { if (fight) setMapNews(settleFight(fight.at, won)); setFight(null); }, [fight]);
   const { team, name, lessons, board, settings } = useSave();
   useEffect(() => setVolumes(settings.music, settings.effects), [settings.music, settings.effects]);
   const setTeam = useCallback((t: UnitId[]) => updateSave({ team: t }), []);
@@ -107,8 +117,8 @@ export default function App() {
           // Its fence ends just above the lawn.
           const bh = up ? ((h - 60) * u) / 0.8125 : h * u * 1.08, bw = Math.max((bh * 1600) / 720, w * u * 1.2);
           if (!ready) return <View style={{ position: 'absolute', left: -w * u, top: -h * u, width: w * u * 3, height: h * u * 3, backgroundColor: '#0a0c08' }} />;
-          const ground = board ?? (game?.level || picking?.level || levels ? LEVELS[0].board : null);
-          return <Image source={game && dark ? SKIN.night : (ground && BOARD_ART[ground].background) || SKIN.background} resizeMode="stretch" style={{ position: 'absolute', height: bh, width: bw, left: (w * u - bw) / 2, top: up ? 160 * u - bh * 0.1875 : -44 * u }} />;
+          const ground = board ?? fight?.at.board ?? (fight ? null : game?.level || picking?.level || levels ? LEVELS[0].board : null);
+          return <Image source={(game || fight) && dark ? SKIN.night : (ground && BOARD_ART[ground].background) || SKIN.background} resizeMode="stretch" style={{ position: 'absolute', height: bh, width: bw, left: (w * u - bw) / 2, top: up ? 160 * u - bh * 0.1875 : -44 * u }} />;
         }}
       >
         {!ready || !saved ? <LoadingScreen onDone={loaded} /> : duel ? (
@@ -117,6 +127,14 @@ export default function App() {
             onQuit={() => { playSfx('ui_close'); setDuel(false); }}
             onFormation={(f) => setFormation(getSave().deck, f)}
             onResult={({ won }) => { giveRewards([{ type: 'coins', n: won ? DUEL_COINS.won : DUEL_COINS.lost }], { big: won }); if (won) void wonBattle('win'); }}
+          />
+        ) : fight && mapLevel ? (
+          <BattleScreen
+            key={`map-${fight.round}`} mode="campaign" level={mapLevel} name={name} team={team} onTeam={setTeam}
+            muted={mute} onMute={() => { setMuted(!mute); setMute(!mute); }} onNight={setDark}
+            onLevels={() => endFight(false)} onNext={() => {}} onSkip={() => {}}
+            onRestart={() => setFight({ ...fight, round: fight.round + 1 })}
+            onQuit={() => endFight(false)} onMap={endFight}
           />
         ) : game ? (
           <BattleScreen
@@ -151,6 +169,8 @@ export default function App() {
             onClose={() => { playSfx('ui_close'); setPicking(null); }}
             onBattle={picking.clash ? () => { playSfx('ui_confirm'); setMatch(0); setPicking(null); } : picking.mode ? () => { playSfx('ui_confirm'); setGame({ mode: picking.mode!, level: picking.level, round: 0 }); setPicking(null); } : undefined}
           />
+        ) : kingdom ? (
+          <KingdomScreen key={mapNews ? `${mapNews.told}-${mapNews.journey.seed}-${mapNews.journey.at}-${mapNews.journey.hearts}` : 'map'} news={mapNews} onBack={() => { setKingdom(false); setMapNews(null); }} onFight={(at) => { setMapNews(null); setFight({ at, round: 0 }); }} />
         ) : levels ? (
           <LevelScreen onBack={() => { playSfx('ui_close'); setLevels(false); }} onPlay={(level) => { playSfx('ui_confirm'); setPicking({ mode: 'campaign', level }); }} />
         ) : hearing ? (
@@ -171,13 +191,14 @@ export default function App() {
           <TitleScreen
             onDuel={() => { playSfx('ui_confirm'); setDuel(true); }}
             onDecks={() => { playSfx('ui_open'); setDecks(true); }}
+            onKingdoms={() => { playSfx('ui_confirm'); setKingdom(true); }}
             onCampaign={() => { playSfx('ui_confirm'); setLevels(true); }}
             name={name} lesson={lessons < LESSONS.length ? lessons : undefined}
             onName={() => { playSfx('ui_open'); setNaming(true); }}
             onLesson={() => { playSfx('ui_confirm'); setGame({ mode: 'lesson', round: 0, lesson: lessons }); }}
             onTools={TEST_TOOLS ? () => { playSfx('ui_open'); setTools(true); } : undefined} onSettings={() => { playSfx('ui_open'); setTuning(true); }} onShop={() => { playSfx('ui_open'); setShop(true); }} onCards={() => { playSfx('ui_open'); setCards(true); }} onOnline={() => { playSfx('ui_open'); setOnline('friends'); }} onPacks={() => { playSfx('ui_open'); setOnline('packs'); }} onTeam={() => { playSfx('ui_open'); setPicking({}); }} onClash={() => { playSfx('ui_confirm'); setPicking({ clash: true }); }} onPlay={(mode) => { playSfx('ui_confirm'); setPicking({ mode }); }} />
         )}
-        {ready && saved && !game && match === null ? <GiftNotice /> : null}
+        {ready && saved && !game && !fight && match === null ? <GiftNotice /> : null}
         {ready && saved ? <Rewards /> : null}
       </StageView>
     </SafeAreaProvider>

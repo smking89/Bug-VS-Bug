@@ -3,6 +3,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useSyncExternalStore } from 'react';
 import { LESSONS } from './game/lessons';
 import { AGAIN, type Level, LEVELS } from './game/campaign';
+import { cleanJourney, FRESH, type Journey } from './game/kingdoms';
 import { type BoardId, BOARDS, type CoatId, COATS, type EffectId, EFFECTS, EFFECTS_ON_SALE, type SkinId, SKINS, START_COINS } from './game/shop';
 import { addGear, affordable, freshName, GEAR, type Gear, isGear, type Layout, LAYOUTS_MAX, mergeGear, type Outfit, type Owned, refit, STARTER_GEAR } from './game/gear';
 import { type Dressed, GEAR_SKINS, type GearSkinId } from './game/gearskins';
@@ -54,6 +55,8 @@ export interface Save {
   deckBefore: { i: number; deck: Deck; /** What AutoDeck made of it: pressed again on that, the first deck is still the one kept. */ made?: Deck } | null;
   /** A rare earned currency. Stays 0 while game/decks.ts has it switched off. */
   crystals: number;
+  /** Where the player is on the travel map (game/kingdoms.ts). */
+  journey: Journey;
 }
 export const LAYOUT_NAME_MAX = 16;
 export const NAME_MAX = 14;
@@ -64,7 +67,7 @@ function cut(s: string, most: number) { let out = ''; for (const c of s) { if (o
 /** Is it one of ours? `in` would also say yes to "constructor". */
 const knows = <T extends object>(table: T, key: unknown): key is keyof T => typeof key === 'string' && Object.hasOwn(table, key);
 const KEY = 'bug-vs-bug-save';
-let save: Save = { settings: SETTINGS, team: STARTER_TEAM, name: '', lessons: 0, guard: STARTER_GUARD, coins: START_COINS, powers: [], skins: [], wearing: {}, gearSkins: [], dressed: {}, coats: [], coat: null, boards: [], board: null, effects: [], effect: null, gear: STARTER_GEAR, outfit: {}, campaign: [], layout: 0, layouts: [{ name: 'Layout 1', team: STARTER_TEAM, guard: STARTER_GUARD, outfit: {} }], decks: cleanDecks(null, () => ''), deck: 0, crystals: 0 , deckBefore: null };
+let save: Save = { settings: SETTINGS, team: STARTER_TEAM, name: '', lessons: 0, guard: STARTER_GUARD, coins: START_COINS, powers: [], skins: [], wearing: {}, gearSkins: [], dressed: {}, coats: [], coat: null, boards: [], board: null, effects: [], effect: null, gear: STARTER_GEAR, outfit: {}, campaign: [], layout: 0, layouts: [{ name: 'Layout 1', team: STARTER_TEAM, guard: STARTER_GUARD, outfit: {} }], decks: cleanDecks(null, () => ''), deck: 0, crystals: 0 , deckBefore: null, journey: FRESH };
 const listeners = new Set<() => void>();
 
 /** Drops anything a different version saved that no longer makes sense. */
@@ -98,7 +101,7 @@ export function clean(raw: unknown): Save {
   const was = from.deckBefore && typeof from.deckBefore === 'object' && Number.isInteger(from.deckBefore.i) && decks[from.deckBefore.i] && from.deckBefore.deck ? from.deckBefore : null;
   const one = (d: unknown) => cleanDecks([d], (n) => cleanName(n, DECK_NAME_MAX).trim())[0];
   const deckBefore = was ? { i: was.i, deck: one(was.deck), ...(was.made && typeof was.made === 'object' ? { made: one(was.made) } : null) } : null;
-  return { deckBefore, decks, deck, crystals, settings, campaign, team, name: cleanName(from.name).trim(), lessons, guard, coins: coins + refund, powers, skins, wearing, gearSkins, dressed, coats, coat, boards, board, effects, effect, gear, layouts, layout, outfit };
+  return { journey: cleanJourney(from.journey), deckBefore, decks, deck, crystals, settings, campaign, team, name: cleanName(from.name).trim(), lessons, guard, coins: coins + refund, powers, skins, wearing, gearSkins, dressed, coats, coat, boards, board, effects, effect, gear, layouts, layout, outfit };
 }
 function sixOf(raw: unknown) {
   const team = [...new Set((Array.isArray(raw) ? raw : []).filter((id): id is UnitId => knows(UNITS, id)))].slice(0, TEAM_SIZE);

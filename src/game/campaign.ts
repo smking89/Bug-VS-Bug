@@ -14,7 +14,7 @@ export interface Level {
   /** One for each wave, starting over when they run out. */ weather: Weather[];
   waves: Group[][];
   /** For the first win. */ reward: { coins: number; gear?: Gear };
-  board: BoardId;
+  /** Left out: the player's own lawn. */ board?: BoardId;
   boss?: EnemyId;
   /** Fought in the dark. */ night?: boolean;
 }
