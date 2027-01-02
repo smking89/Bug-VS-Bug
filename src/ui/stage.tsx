@@ -24,7 +24,8 @@ export const CAN_STAND = true;
 
 /** The upright game, in design units: 720 wide on phones. Bars at the top, cards and buttons at the bottom. */
 export function tall(width: number, height: number): Stage {
-  const aspect = Math.min(2.3, Math.max(1.3, height / width));
+  // A window wider than an upright tablet shows the game in a phone's shape, in the middle.
+  const aspect = Math.min(2.3, Math.max(width > height * 0.8 ? 1.9 : 1.3, height / width));
   const h = aspect >= 16 / 9 ? 720 * aspect : 1280;
   const w = h / aspect;
   const u = Math.min(width / w, height / h);

@@ -57,21 +57,21 @@ export function TestTools({ battle, clash, onClose }: { battle?: Battle; /** A t
           <B label="Battle win" does={() => { onClose(); giveRewards([{ type: 'coins', n: 900 }, { type: 'nectar', n: 300 }, { type: 'crystals', n: 12 }, { type: 'pack', kind: 'booster' }], { big: true }); }} />
         </Part>
         <Part title={`Player: ${save.coins.toLocaleString('en-US')} coins`}>
-          <B label="+10,000 coins" does={() => addCoins(10000)} />
+          <B label="+10k coins" does={() => addCoins(10000)} />
           <B label="No coins" does={() => updateSave({ coins: 0 })} />
           <B label="Own everything" on={save.skins.length === SKIN_IDS.length && save.gearSkins.length === GEAR_SKIN_IDS.length} does={() => updateSave(all)} />
           <B label="Own nothing" does={() => updateSave({ skins: [], wearing: {}, gearSkins: [], dressed: {}, boards: [], board: null, coats: [], coat: null, powers: [] })} />
-          <B label="All gear, 4 each" does={() => { updateSave({ gear: Object.fromEntries(ALL_GEAR.map((g) => [g, 4])) }); }} />
+          <B label="All gear x4" does={() => { updateSave({ gear: Object.fromEntries(ALL_GEAR.map((g) => [g, 4])) }); }} />
           <B label="Starter gear" does={() => { updateSave({ gear: STARTER_GEAR, outfit: {} }); battle?.wear({}); }} />
-          {battle || clash ? null : <B label="Open all levels" does={() => updateSave({ campaign: LEVELS.map((_, i) => save.campaign[i] || 1) })} />}
+          {battle || clash ? null : <B label="All levels" does={() => updateSave({ campaign: LEVELS.map((_, i) => save.campaign[i] || 1) })} />}
           {battle || clash ? null : <B label="Campaign again" does={() => updateSave({ campaign: [] })} />}
           {battle || clash ? null : <B label="Tutorial again" does={() => updateSave({ lessons: 0 })} />}
           {battle || clash ? null : <B label="Skip tutorial" does={() => updateSave({ lessons: LESSONS.length })} />}
         </Part>
         {battle || clash ? null : (
           <Part title="Cards, packs and decks, on this device only">
-            <B label="Test cards and packs" does={() => setCards(true)} />
-            <B label="10 of every pack" does={() => PACK_IDS.forEach((p) => givePacks(p, 10))} />
+            <B label="Test packs" does={() => setCards(true)} />
+            <B label="10 of each pack" does={() => PACK_IDS.forEach((p) => givePacks(p, 10))} />
             {DECKS.map((d) => <B key={d.name} label={`Deck: ${d.name}`} on={save.layouts[save.layout]?.name === d.name} does={() => giveDeck(d)} />)}
           </Part>
         )}
@@ -127,7 +127,7 @@ export function TestTools({ battle, clash, onClose }: { battle?: Battle; /** A t
 
 /** Finished teams to try: six bugs and five Guardians each. */
 const DECKS: { name: string; team: UnitId[]; guard: GuardianId[] }[] = [
-  { name: 'Small swarm', team: ['nectar-firefly', 'glow-grub', 'pebble-pillbug', 'cinder-flea', 'leafhopper-scout', 'ant-swarm'], guard: GUARDIAN_IDS.slice(0, 5) },
+  { name: 'Swarm', team: ['nectar-firefly', 'glow-grub', 'pebble-pillbug', 'cinder-flea', 'leafhopper-scout', 'ant-swarm'], guard: GUARDIAN_IDS.slice(0, 5) },
   { name: 'Frost wall', team: ['nectar-firefly', 'pebble-pillbug', 'frostbite-weevil', 'permafrost-earwig', 'frost-moth', 'glacier-mammoth'], guard: GUARDIAN_IDS.slice(2, 7) },
   { name: 'Storm', team: ['nectar-firefly', 'static-cricket', 'lantern-beetle', 'volt-dragonfly', 'eclipse-moth', 'storm-termite-queen'], guard: GUARDIAN_IDS.slice(5, 10) },
   { name: 'Poison', team: ['nectar-firefly', 'blight-roach', 'toxic-caterpillar', 'mire-leech', 'glow-scorpion', 'acid-bombardier'], guard: GUARDIAN_IDS.slice(7, 12) },

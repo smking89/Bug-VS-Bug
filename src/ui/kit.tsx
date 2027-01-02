@@ -9,8 +9,8 @@ export const SILVER = '#eceae4';
 export const GOLD = '#f0c763';
 export const STEEL = '#b9bdb8';
 
-/** The smallest type in design units: about 11.5 points on a phone, where the design's 20 would be 10. */
-export const leastSize = (u: number) => Math.min(24, 11.5 / u);
+/** The smallest type in design units: about 13.5 points on a phone (koba found 11.5 hard to read). */
+export const leastSize = (u: number) => Math.min(28, 13.5 / u);
 /** The largest type, up to `most`, that keeps a line of capitals within `w`. */
 export const fitSize = (text: string, w: number, most: number) => Math.min(most, w / (Math.max(3, text.length) * 0.49));
 

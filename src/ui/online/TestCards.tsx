@@ -12,7 +12,7 @@ import { useStage } from '../stage';
 import { Mini } from './OnlineScreen';
 import { PackOpening } from '../packs/PackOpening';
 
-const NAMES: Record<PackId, string> = { mini: 'Mini Pack', booster: 'Booster Pack', jumbo: 'Jumbo Pack', box: 'Booster Box' };
+const NAMES: Record<PackId, string> = { mini: 'Mini', booster: 'Booster', jumbo: 'Jumbo', box: 'Box' };
 const RARITIES: Rarity[] = ['N', 'R', 'SR', 'SSR', 'UR'];
 const FINISHES: Finish[] = ['normal', 'foil', 'full', 'glass'];
 const VIEWS = [['opened', 'Opened'], ['cards', 'Test cards'], ['give', 'Give a card']] as const;
@@ -56,9 +56,9 @@ export function TestCards({ onClose }: { onClose: () => void }) {
           {PACK_IDS.map((id) => (
             <View key={id} style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
               <View style={{ flex: 1 }}><T size={28} color={GOLD} shade lines={1} fit>{`${NAMES[id].toUpperCase()}  ×${things.packs[id]}`}</T></View>
-              <Button label="+1" testID={`give-${id}`} onPress={() => give(id, 1)} w={124} art={SKIN['btn-wide-blue']} />
-              <Button label="+10" testID={`give10-${id}`} onPress={() => give(id, 10)} w={136} art={SKIN["btn-wide-blue"]} />
-              <Button label="Open" testID={`test-open-${id}`} onPress={() => open(id)} disabled={!things.packs[id]} w={140} style={{ opacity: things.packs[id] ? 1 : 0.45 }} />
+              <Button label="+1" testID={`give-${id}`} onPress={() => give(id, 1)} w={150} art={SKIN['btn-wide-blue']} />
+              <Button label="+10" testID={`give10-${id}`} onPress={() => give(id, 10)} w={160} art={SKIN["btn-wide-blue"]} />
+              <Button label="Open" testID={`test-open-${id}`} onPress={() => open(id)} disabled={!things.packs[id]} w={170} style={{ opacity: things.packs[id] ? 1 : 0.45 }} />
             </View>
           ))}
           <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center' }}>
