@@ -62,9 +62,10 @@ export function TitleScreen({ onDuel, onKingdoms, onDecks, onPacks, name, lesson
 function Plate({ w, mode, label, note, onPress }: { w: number; mode: 'mode-campaign' | 'mode-battle' | 'mode-infinite' | 'mode-zombie' | 'mode-team-deathmatch'; label: string; note: string; onPress: () => void }) {
   const { u } = useStage();
   return (
-    <Pressable accessibilityRole="button" accessibilityLabel={label} onPress={onPress} style={({ pressed }) => ({ alignItems: 'center', transform: [{ scale: pressed ? 0.96 : 1 }] })}>
-      <Live name={mode} w={w} />
-      <T size={24} bold={false} shade>{note}</T>
-    </Pressable>
+    <View style={{ alignItems: 'center', width: w * u }}>
+      {/* A plain stone plate: the painted mode plates had horned frames, which koba turned down. */}
+      <Button label={label} onPress={onPress} w={w} h={w / 3.6} art={SKIN['text-field']} />
+      <T size={24} bold={false} shade lines={1}>{note}</T>
+    </View>
   );
 }

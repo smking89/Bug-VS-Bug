@@ -400,3 +400,8 @@ writeFileSync(join(root, 'src/art.generated.ts'), code);
 if (missing.length) { console.error('Missing:', missing.join(', ')); process.exitCode = 1; }
 const count = (code.match(/sheet:/g) ?? []).length;
 console.log(`Imported. ${count} animation strips found.`);
+// The buttons and panels come painted with horned frames; the game shows plain stone plates instead (koba, 2027-01-02).
+// Their faces are measured first, so words stay centered where the old faces were.
+const { execFileSync } = await import('node:child_process');
+execFileSync('node', [join(root, 'scripts/measure-plates.mjs')], { cwd: root, stdio: 'ignore' });
+execFileSync('node', [join(root, 'scripts/make-hornless.mjs')], { cwd: root, stdio: 'inherit' });
