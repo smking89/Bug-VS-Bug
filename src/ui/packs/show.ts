@@ -5,7 +5,7 @@ import { type Art, artOf, CARD_HORNS, CARD_LIGHT, type CardArt, CARDS, GUARDIAN_
 import { playSfx } from '../../audio/sfx';
 import { type BugId, BUGS, type GuardianId } from '../../game/data';
 import type { Pen, Place } from '../pen';
-import { BACK, BOX, COLOR, CRACK, EDGE, FX, type PackArt, PACKS, STRIP_TALL, TEAR } from './art';
+import { BACK, BOX, COLOR, CRACK, CROWN, EDGE, FX, type PackArt, PACKS, STRIP_TALL, TEAR } from './art';
 import { FINISH_WORD, type OpenedPack, type PackCard, type PackSize, RANK } from './types';
 
 export const CARD_RATIO = 720 / 1020;
@@ -33,13 +33,16 @@ class Lens implements Pen {
 }
 
 interface Item { z: number; t0: number; dead?: boolean; draw: (pen: Lens, t: number) => boolean | void }
-interface Card { p: PackCard; art?: CardArt; x: number; y: number; s: number; rot: number; /** 0 shows the back, 1 the front. */ face: number; z: number; edge: number; alpha: number; /** When its frame began to move, or -1. */ live: number; item: Item }
+interface Card { /** The word above an Apex or a Royal while it is the big card. */ word?: Item; p: PackCard; art?: CardArt; x: number; y: number; s: number; rot: number; /** 0 shows the back, 1 the front. */ face: number; z: number; edge: number; alpha: number; /** When its frame began to move, or -1. */ live: number; item: Item }
 interface Torn { art: PackArt; x: number; y: number; w: number; h: number; /** How far the tear has come, 0 to 1. */ p: number; dir: number; drop: number; dropRot: number; fly: number; color: string; light: number; sx: number; sy: number; item: Item }
 interface Play { x: number; y: number; w: number; h: number; ax?: number; ay?: number; /** Milliseconds per frame. */ times?: number[]; fps?: number; from?: number; to?: number; rot?: number; flip?: boolean; wait?: number; alpha?: number; /** Fades from each frame into the next. */ blend?: boolean; z?: number }
 
 /** Above this many cards the list scrolls, so that every card stays large enough to read. */
 export const MOST_AT_ONCE = 10;
-export const cardOf = (id: string) => CARDS.find((c) => c.id === id && c.stage === 1) ?? CARDS.find((c) => c.id === id);
+/** Pulls that get their own moment: the 14 Apex Guardians and the Royals. */
+export const grandOf = (p: PackCard, art = cardOf(p.creature)): 'apex' | 'royal' | null => (p.royal || (art?.kind as string) === 'royal' ? 'royal' : art?.kind === 'guardian' ? 'apex' : null);
+export const GRAND_WORD = { apex: 'APEX GUARDIAN', royal: 'ROYAL' } as const;
+export function cardOf(id: string) { return CARDS.find((c) => c.id === id && c.stage === 1) ?? CARDS.find((c) => c.id === id); }
 const lightOf = (art: CardArt): Strip | undefined => CARD_LIGHT[art.kind === 'guardian' ? `guardian-${art.rarity}` : art.rarity];
 /** The creature's own movement, for when a UR comes out of its card. */
 function bodyOf(card: CardArt): Art | undefined {
@@ -346,11 +349,11 @@ export class Show {
       if (RANK[c.p.rarity] > 1) c.edge = 0.55;
       await this.tapped();
       if (this.skip) break;
-      await this.reveal(c);
+      await this.grand(c);
       this.say(this.label(c));
       await this.wait(120);
       await this.tapped();
-      c.live = -1; c.edge = 0;
+      c.live = -1; c.edge = 0; if (c.word) c.word.dead = true;
       void this.to(c, ...small(i), 300, 20 + i);
     }
     this.say('');
@@ -387,9 +390,9 @@ export class Show {
       c.edge = 0.6;
       this.say(`Pack ${i + 1} of ${this.packs.length}${pack.god ? ', a God Pack!' : ''}: tap to flip`);
       await this.tapped();
-      if (!this.skip) { await this.reveal(c); this.say(this.label(c)); await this.wait(120); await this.tapped(); }
+      if (!this.skip) { await this.grand(c); this.say(this.label(c)); await this.wait(120); await this.tapped(); }
       this.say('');
-      c.live = -1; c.edge = 0;
+      c.live = -1; c.edge = 0; if (c.word) c.word.dead = true;
       await this.to(c, f.x, -f.h, 0.5, -8, 240);
       c.item.dead = true;
     }
@@ -397,9 +400,37 @@ export class Show {
   }
 
   private label({ p, art }: Card) {
-    return [art?.name ?? 'New creature', FINISH_WORD[p.finish], p.fresh ? 'new!' : p.copy ? `copy ${p.copy}` : ''].filter(Boolean).join(', ');
+    const grand = grandOf(p, art);
+    return [art?.name ?? 'New creature', grand === 'apex' ? 'Apex Guardian' : grand === 'royal' ? 'Royal' : '', FINISH_WORD[p.finish], p.fresh ? 'new!' : p.copy ? `copy ${p.copy}` : ''].filter(Boolean).join(', ');
   }
 
+  /** An Apex Guardian or a Royal is announced by name before its card turns, and again once it has. Only words, a shake and the crown: nothing heavy. */
+  private async grand(c: Card) {
+    const kind = grandOf(c.p, c.art);
+    if (!kind || this.skip) { await this.reveal(c); return; }
+    const { f } = this, word = GRAND_WORD[kind], size = Math.min(this.H * 0.075, (this.W * 0.86) / (word.length * 0.5)), wy = f.y - f.h / 2 - size * 1.55;
+    let hit = this.now, crownAt = -1;
+    this.say(''); this.dark = Math.max(this.dark, 0.72);
+    this.sfx('login_reward'); this.shake(10, 300);
+    c.word = this.add(80, (pen) => {
+      // The word slams down to size, with a darker copy behind it as a rim.
+      // The crown takes the word's place as it lands.
+      const q = Math.min(1, (this.now - hit) / 240), s = 1 + (1 - out3(q)) * 1.3, a = Math.min(1, q * 2) * (crownAt >= 0 ? Math.max(0, 1 - (this.now - crownAt) / 200) : 1);
+      pen.text(word, f.x, wy + size * 0.06, size, s * 1.03, '#1a0d02', a * 0.9);
+      pen.text(word, f.x, wy, size, s, kind === 'royal' ? '#ffd76a' : '#f0c763', a);
+      if (crownAt >= 0) {
+        // The logo's crown comes down onto the card.
+        const d = Math.min(1, (this.now - crownAt) / 320), cw = f.w * 0.62, ch = cw / CROWN.ratio, y = f.y - f.h / 2 - ch * 0.42 - (1 - in2(d)) * this.H * 0.6;
+        pen.image(CROWN.image, { x: f.x, y, alpha: Math.min(1, d * 3) }, -cw / 2, -ch / 2, cw, ch);
+      }
+    });
+    await this.wait(620);
+    await this.reveal(c);
+    if (this.skip) return;
+    if (kind === 'apex') { hit = this.now; this.sfx('login_reward'); this.shake(12, 320); }
+    if (kind === 'royal') { crownAt = this.now; await this.wait(320); this.sfx('reveal_ssr'); this.shake(18, 420); }
+    await this.wait(260);
+  }
   /** Turns the big card over, with more of a show the rarer it is. */
   private async reveal(c: Card) {
     const { f } = this, r = c.p.rarity, x = f.x, y = f.y;
@@ -533,8 +564,10 @@ export class Show {
         pen.image(art ? art.image : BACK, { x, y, alpha: q }, -w / 2, -h / 2, w, h);
         if (!art) this.unknown(pen, x, y, w, q);
         if (p.finish !== 'normal') pen.image(art ? art.image : BACK, { x, y, alpha: (0.13 + 0.09 * Math.sin(this.now / 260)) * q }, -w / 2, -h / 2, w, h, SHINE[p.finish] || FOIL[Math.floor(this.now / 170) % FOIL.length]);
-        const words = [p.fresh ? 'NEW' : p.copy ? `Copy ${p.copy}` : '', cw > 90 ? FINISH_WORD[p.finish] : ''].filter(Boolean).join(' · ');
-        if (words) pen.text(words, x, y + ch / 2 + tag * 0.1, tag, 1, p.fresh ? '#f0c763' : '#b9bdb8', q);
+        const grand = grandOf(p, art);
+        if (grand === 'royal') pen.image(CROWN.image, { x, y: y - h / 2, alpha: q }, -w * 0.2, ((-w * 0.4) / CROWN.ratio) * 0.5, w * 0.4, (w * 0.4) / CROWN.ratio);
+        const words = [grand === 'apex' ? 'APEX' : grand === 'royal' ? 'ROYAL' : '', p.fresh ? 'NEW' : p.copy ? `Copy ${p.copy}` : '', cw > 90 ? FINISH_WORD[p.finish] : ''].filter(Boolean).join(' · ');
+        if (words) pen.text(words, x, y + ch / 2 + tag * 0.1, tag, 1, p.fresh || grand ? '#f0c763' : '#b9bdb8', q);
       });
       if (kept && !many) pen.text(`${kept} ${kept === 1 ? 'copy' : 'copies'} kept for evolving`, W / 2, bottom + tag * 0.4, Math.max(13, tag), 1, '#eceae4', Math.min(1, t / 400));
     });
