@@ -1,0 +1,2 @@
+// Counters for the speed readout of the test tools. Anything may add to them; they cost nothing when nobody looks.
+export const tally = { /** Sounds started. */ sounds: 0, /** Pictures read and shrunk for the canvas. */ loads: 0, /** Milliseconds that took. */ loadMs: 0, /** Megabytes of pictures held for the canvas. */ sheetMb: 0, sheets: 0, /** Milliseconds the game waited on the sound system. */ soundMs: 0 };

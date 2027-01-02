@@ -1,6 +1,7 @@
 // How sounds come out of a phone. speakers.web.ts does the same for browsers.
 import { Asset } from 'expo-asset';
 import { AT, QUIET } from './all.generated';
+import { tally } from '../tally';
 import { type AudioPlayer, type AudioSource, createAudioPlayer, setAudioModeAsync, setIsAudioActiveAsync } from 'expo-audio';
 
 export interface Sound { source: AudioSource; volume: number }
@@ -24,7 +25,7 @@ let lastStart = 0;
 export async function ready(_all?: Record<string, Sound>) {
   // Played even when a phone is silenced, like other games. The player has a sound button for quiet.
   setAudioModeAsync({ playsInSilentMode: true, interruptionMode: 'mixWithOthers', allowsRecording: false, shouldPlayInBackground: false }).catch(trouble);
-  const file = require('../../assets/sfx-phone/all.m4a') as number;
+  const file = require('../../assets/sfx-phone/all.wav') as number;
   let here: AudioSource = file;
   try {
     const got = await Asset.fromModule(file).downloadAsync();
@@ -68,6 +69,7 @@ export function play(key: string, s: Sound) {
   if (!spot || !voices.length) return;
   try {
     const now = Date.now();
+    tally.sounds++;
     const free = voices.filter((v) => v.until <= now);
     // In a crowd some sounds are left out: nobody can tell fifteen a second apart.
     if (free.length < VOICES / 2 && now - lastStart < BUSY) return;
@@ -84,6 +86,7 @@ export function play(key: string, s: Sound) {
       jump(v, QUIET);
       v.end = setTimeout(() => { v.running = false; try { v.player.pause(); } catch (e) { trouble(e); } }, REST);
     }, (spot[1] + TAIL) * 1000);
+    tally.soundMs += Date.now() - now;
   } catch (e) { trouble(e); } // A sound that fails must never stop the battle.
 }
 

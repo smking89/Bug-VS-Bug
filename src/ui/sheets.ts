@@ -3,6 +3,7 @@ import { Asset } from 'expo-asset';
 import { Image, type ImageSourcePropType } from 'react-native';
 import type { SkFont, SkTypeface } from '@shopify/react-native-skia';
 import { type PhoneSheet, shrink, type SkiaApi } from './skiaPen';
+import { tally } from '../tally';
 
 const BUDGET = 170e6; // bytes of ready pictures
 const sheets = new Map<ImageSourcePropType, PhoneSheet>();
@@ -20,6 +21,7 @@ async function place(module: number) {
 export const makeSheets = (Skia: SkiaApi) => {
   const load = async (src: ImageSourcePropType, s: PhoneSheet, cols: number, rows: number, w: number, h: number) => {
     const data = await Skia.Data.fromURI(await place(src as number));
+    const began = Date.now();
     const img = Skia.Image.MakeImageFromEncoded(data);
     data.dispose();
     if (!img) throw new Error('A picture could not be read');
@@ -27,11 +29,13 @@ export const makeSheets = (Skia: SkiaApi) => {
     Object.assign(s, shrink(Skia, img, cols, rows, w, h));
     // The last frame handed over may still show the old one.
     if (old) setTimeout(() => old.dispose(), 500);
+    tally.loads++; tally.loadMs += Date.now() - began;
     trim();
   };
   const trim = () => {
     let total = 0;
     for (const s of sheets.values()) if (s.pic) total += s.pic.width() * s.pic.height() * 4;
+    tally.sheetMb = total / 1e6; tally.sheets = sheets.size;
     const now = Date.now();
     for (const [src, s] of [...sheets].sort((a, b) => a[1].used - b[1].used)) {
       if (total < BUDGET || now - s.used < 15000) return;

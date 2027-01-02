@@ -1,5 +1,6 @@
 // The home screen: coins and name on top, one big mode picture to swipe, one FIGHT button, and five
 // tabs at the bottom. It takes the place of the title screen's wall of buttons and takes the same props.
+import { mark } from '../speedLog';
 import { useMemo, useRef, useState } from 'react';
 import { Animated, Image, PanResponder, Pressable, View } from 'react-native';
 import { artOf, CARDS, COIN, GUARDIAN_ART, SKIN, WORDS } from '../../art';
@@ -49,6 +50,7 @@ export function HomeScreen(p: HomeProps) {
   const [tab, setTabNow] = useState<Tab>(lastTab);
   const setTab = (t: Tab) => { lastTab = t; setTabNow(t); };
   const nav = navOf(w);
+  mark(tab === 'cards' ? 'Cards tab' : 'Home');
   return (
     <View style={{ position: 'absolute', left: 0, top: 0, right: 0, bottom: 0 }}>
       <View pointerEvents="none" style={{ position: 'absolute', left: -600 * u, right: -600 * u, top: -200 * u, bottom: -200 * u, backgroundColor: '#050604c4' }} />

@@ -10,6 +10,7 @@ import {
 import type { BugId } from '../../game/data';
 import { BACK } from '../packs/art';
 import type { Pen } from '../pen';
+import { testing } from '../../testing';
 import { GREEN, RED, STUMP, UI } from './art';
 
 export type ShapeName = 'rows' | 'wedge' | 'pincer' | 'draw';
@@ -270,19 +271,19 @@ export class Duel {
     for (const b of this.bits) if (b.t >= 0) { const w = (Math.abs(Math.cos(b.r)) * 1.6 + 0.5) * b.s * k, h = b.s * 0.75 * k; pen.oval(b.x * k + ox - w / 2, b.y * k + oy - h / 2, w, h, b.c + hex((b.life - b.t) * 2)); }
   }
   private paintUnit(pen: Pen, u: Unit, k: number, ox: number, oy: number, K: number, q: number) {
-    const kind = kindOf(u.kind)!, [x, y] = at(u.x, u.y), t = this.clock, you = u.side === 'you';
+    const fancy = pen.cheapTint && !testing.plain, kind = kindOf(u.kind)!, [x, y] = at(u.x, u.y), t = this.clock, you = u.side === 'you';
     if (u.under) { const d = 0.65 * this.look.body * k, dust = BURST_ART.dust; pen.frame(dust, Math.floor((t + u.id) * dust.fps) % dust.frames, { x: x * k + ox, y: y * k + oy }, -d / 2, -d * 0.62, d, d); return; }
     const grow = kind.hero ? 1 : u.lead ? this.look.lead : this.look.helper, scale = kind.size * grow, full = Math.round(this.look.body * scale * K), size = full * q, up = kind.move === 'fly' ? 7 + Math.sin(t * 3 + u.id) * 2 : 0;
     const face = (u.moving || u.swing > 0 ? u.face : you ? 1 : -1) * (bossArt(u.kind) ? -1 : 1), place = { x: x * k + ox, y: (y - up) * k + oy, sx: face * q, sy: q };
     const art = artFor(u.kind), pose = u.swing > 0 ? 'attack' : u.moving ? 'walk' : 'idle', clock = u.swing > 0 ? 1 - u.swing / 0.4 : t + u.id * 0.37;
     // Its shadow: on phones its own shape laid flat on the ground. A browser paints a shape in one color slowly, so there it is a soft painted one.
-    if (pen.cheapTint) body(pen, art, pose, clock, full, { x: place.x + size * 0.04, y: y * k + oy + size * 0.015, sx: face * q, sy: 0.26 * q, alpha: 0.3 }, '#140a02', 1, u.swing > 0);
+    if (fancy) body(pen, art, pose, clock, full, { x: place.x + size * 0.04, y: y * k + oy + size * 0.015, sx: face * q, sy: 0.26 * q, alpha: 0.3 }, '#140a02', 1, u.swing > 0);
     else { const w = Math.round(full * 0.78); pen.image(SOFT_SHADOW, { x: place.x, y: y * k + oy - size * 0.06, sx: q, sy: q, alpha: 0.8 }, -w / 2, -w * 0.09, w, Math.round(w * 0.18)); }
-    if (pen.cheapTint) body(pen, art, pose, clock, full, place, you ? GREEN : RED, 1.07, u.swing > 0);
+    if (fancy) body(pen, art, pose, clock, full, place, you ? GREEN : RED, 1.07, u.swing > 0);
     body(pen, art, pose, clock, full, place, undefined, 1, u.swing > 0);
     const glow = (this.mended.get(u.id) ?? 0) - t;
-    if (glow > 0 && (pen.cheapTint || u.lead || kind.hero)) body(pen, art, pose, clock, full, { ...place, alpha: Math.min(0.55, glow * 2) }, '#8dff4a', 1, u.swing > 0);
-    if (pen.cheapTint && (this.flash.get(u.id) ?? 0) > t) body(pen, art, pose, clock, full, { ...place, alpha: 0.3 }, '#ffffff', 1, u.swing > 0);
+    if (glow > 0 && (fancy || u.lead || kind.hero)) body(pen, art, pose, clock, full, { ...place, alpha: Math.min(0.55, glow * 2) }, '#8dff4a', 1, u.swing > 0);
+    if (fancy && (this.flash.get(u.id) ?? 0) > t) body(pen, art, pose, clock, full, { ...place, alpha: 0.3 }, '#ffffff', 1, u.swing > 0);
     // A leader's health, in the same stone plate as the timer.
     if (kind.hero && u.hp < u.max) { const w = size * 0.56, h = (w * 60) / 544, left = place.x - w / 2, top = place.y - size * 0.8; pen.image(UI.bar, { x: left, y: top }, 0, 0, w, h); pen.box(left + w * 0.035, top + h * 0.3, w * 0.93 * Math.max(0, u.hp / u.max), h * 0.4, 0, you ? '#6fdc2a' : '#ee4a38'); }
   }

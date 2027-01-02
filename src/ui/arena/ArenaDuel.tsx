@@ -2,6 +2,7 @@
 // The rules are in game/arena.ts and the floor is painted by show.ts; this file is the bars, cards and buttons around it.
 //   <ArenaDuel deck={chosenDeck()} onQuit={...} onFormation={(f) => setFormation(i, f)} onResult={({ won }) => ...} />
 // Without a deck it offers three ready ones. It is an upright screen and fits itself into whatever stage it is given.
+import { mark } from '../speedLog';
 import { type ReactNode, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Animated, AppState, Easing, Image, type ImageSourcePropType, PanResponder, Pressable, Text, View } from 'react-native';
 import { pauseMusic, setMusic } from '../../../assets/music';
@@ -130,6 +131,7 @@ export function ArenaDuel({ deck, rival, onQuit, onFormation, onResult }: Props)
     const frame = (ms: number) => {
       raf = requestAnimationFrame(frame);
       const dt = Math.min(0.1, last ? (ms - last) / 1000 : 0); last = ms;
+      mark(duel.m.phase === 'fight' ? 'Arena fight' : duel.forming ? 'Arena formation' : 'Arena cards');
       duel.tick(dt, held);
       handle.current?.draw();
       const c = duel.cam, z = c.zoom, [l, t, w, h] = STUMP.at, seen = `${z.toFixed(3)},${c.x.toFixed(1)},${c.y.toFixed(1)}`;

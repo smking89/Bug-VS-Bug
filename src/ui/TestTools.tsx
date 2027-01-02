@@ -16,6 +16,9 @@ import { WEATHER, WEATHERS } from '../game/types';
 import { addCoins, updateSave, useSave } from '../save';
 import { giveRewards } from './rewards/give';
 import { testing } from '../testing';
+import AsyncStorage from '@react-native-async-storage/async-storage';
+import { clearSpeed, loadsLine, onSpeed, setSpeedOn, speedLine, speedOn, speedReport } from './speedLog';
+import { drawnWith } from './Surface';
 import { iconOf, LiveIcon } from './Live';
 import { Button, GOLD, Skin, T } from './kit';
 import { battleSpeed } from './speed';
@@ -78,6 +81,14 @@ export function TestTools({ battle, clash, onClose }: { battle?: Battle; /** A t
         <Part title="Battle speed">
           {[0.5, 1, 2, 4].map((s) => <B key={s} label={s === 1 ? 'Normal' : `${s}x`} on={testing.speed === s} does={() => { testing.speed = s; }} />)}
           <B label="Show frames" on={testing.showSpeed} does={() => { testing.showSpeed = !testing.showSpeed; }} />
+        </Part>
+        <Part title="Speed of every screen">
+          <B label="Speed line" on={speedOn()} does={() => keepSpeedOn(!speedOn())} />
+          <B label="Plain creatures" on={testing.plain} does={() => { testing.plain = !testing.plain; }} />
+          <B label="Start over" does={clearSpeed} />
+          <View style={{ width: '100%', marginTop: 8 * u }}>
+            {(speedOn() ? [...speedReport(), loadsLine(), drawnWith()] : ['Turn the speed line on, play the slow screens, then come back here and take a screenshot.']).map((l) => <T key={l} size={22} bold={false}>{l}</T>)}
+          </View>
         </Part>
         {clash ? <MatchTools clash={clash} B={B} take={(name, does) => act(name, does)()} /> : !battle ? <T size={22} bold={false} style={{ marginTop: 16 * u }}>Start a battle and press Pause, then Test tools, for power-ups, waves, enemies and weather.</T> : (
           <>
@@ -199,4 +210,16 @@ export function SpeedLabel() {
   const [line, setLine] = useState('');
   useEffect(() => { const id = setInterval(() => setLine(testing.showSpeed ? battleSpeed() : ''), 1000); return () => clearInterval(id); }, []);
   return line ? <View pointerEvents="none" style={{ position: 'absolute', left: 8 * u, top: 96 * u, backgroundColor: '#000a', paddingHorizontal: 8 * u }}><T size={20}>{line}</T></View> : null;
+}
+
+const SPEED_KEY = 'rumble-kingdom-speed-line';
+/** The speed line stays on through restarts, so the start of the game is counted too. */
+export function keepSpeedOn(v: boolean) { setSpeedOn(v); AsyncStorage.setItem(SPEED_KEY, v ? '1' : '').catch(() => {}); }
+export function recallSpeedOn() { AsyncStorage.getItem(SPEED_KEY).then((v) => { if (v) setSpeedOn(true); }).catch(() => {}); }
+/** One small line at the top of every screen: the screen's name, frames a second, the longest stop of the last second. */
+export function SpeedLine() {
+  const { u, w } = useStage();
+  const [, again] = useState(0);
+  useEffect(() => onSpeed(() => again((n) => n + 1)), []);
+  return speedOn() ? <View pointerEvents="none" style={{ position: 'absolute', left: 0, top: 0, width: w * u, alignItems: 'center' }}><View style={{ backgroundColor: '#000c', paddingHorizontal: 8 * u }}><T size={18} bold={false}>{speedLine()}</T></View></View> : null;
 }

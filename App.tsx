@@ -33,8 +33,9 @@ import { ShopScreen } from './src/ui/ShopScreen';
 import { Prewarm } from './src/ui/Sprite';
 import { StageView } from './src/ui/stage';
 import { TEST_TOOLS } from './src/testing';
+import { mark } from './src/ui/speedLog';
 import { loadThings } from './src/testkit';
-import { TestTools } from './src/ui/TestTools';
+import { recallSpeedOn, SpeedLine, TestTools } from './src/ui/TestTools';
 import { HomeScreen } from './src/ui/home/HomeScreen';
 import { PassScreen } from './src/ui/pass/PassScreen';
 import { connect } from './src/online/account';
@@ -101,6 +102,7 @@ export default function App() {
   const [dark, setDark] = useState(false);
   useEffect(() => { void readySound(); }, []);
   // The account starts once the save is read: a player's first creatures come from it.
+  useEffect(() => { if (TEST_TOOLS) recallSpeedOn(); }, []);
   useEffect(() => { loadSave().then(() => { setSaved(true); void connect(); if (TEST_TOOLS) void loadThings(); }); }, []);
   const shown = !!(fonts || fontError) && !!(images || imageError);
   useEffect(() => {
@@ -110,6 +112,7 @@ export default function App() {
 
   if (!shown) return <View style={{ flex: 1, backgroundColor: Platform.OS === 'web' ? undefined : '#0a0c08' }} />;
 
+  mark(!ready || !saved ? 'Loading' : duel ? 'Arena' : fight ? 'Map fight' : game ? 'Lawn battle' : match !== null ? 'Team deathmatch' : tools ? 'Test tools' : tuning ? 'Settings' : shop ? 'Shop' : cards ? 'All cards' : decks ? 'Decks' : online ? (online === 'packs' ? 'Packs' : 'Friends') : passOpen ? 'Kingdom Pass' : kingdom ? 'Kingdom map' : picking ? 'Team' : levels ? 'Campaign' : 'Home');
   return (
     <SafeAreaProvider>
       <StatusBar hidden />
@@ -207,6 +210,7 @@ export default function App() {
         )}
         {ready && saved && !game && !fight && match === null ? <GiftNotice /> : null}
         {ready && saved ? <Rewards /> : null}
+        {TEST_TOOLS ? <SpeedLine /> : null}
       </StageView>
     </SafeAreaProvider>
   );
