@@ -10,7 +10,7 @@ import { playSfx } from '../../audio/sfx';
 import { dailyQuests, daysLeft, freeReward, intoLevel, LEVEL_POINTS, levelAt, PASS_LEVELS, type PassReward, premiumReward, type PremiumReward, progress, type Quest, SEASON, waiting, WEEKLY } from '../../game/pass';
 import { useSave } from '../../save';
 import { useBack } from '../back';
-import { PASS_ICON } from '../home/art';
+import { PASS_ICON, PASS_ICON_PREMIUM } from '../home/art';
 import { Counter, MainButton, Plate, PlateWord, QuietTab } from '../home/Plate';
 import { T } from '../kit';
 import { PACKS } from '../packs/art';
@@ -89,8 +89,8 @@ export function PassScreen({ onBack }: { onBack: () => void }) {
       {tab === 'rewards' ? (
         <>
           <View pointerEvents="none" style={{ position: 'absolute', left: 12 * u, right: 12 * u, top: 456 * u, height: 48 * u, flexDirection: 'row', justifyContent: 'space-between' }}>
-            <View style={{ width: TILE_W * u, alignItems: 'center' }}><T size={SIZE.normal} fit color={CREAM} shade>FREE</T></View>
-            <View style={{ width: TILE_W * u, alignItems: 'center' }}><T size={SIZE.normal} fit color={GOLD_WORD} shade>PREMIUM</T></View>
+            <View style={{ width: TILE_W * u, flexDirection: 'row', alignItems: 'center', justifyContent: 'center' }}><Image source={PASS_ICON} resizeMode="contain" fadeDuration={0} style={{ width: 74 * u, height: 40 * u, marginRight: 10 * u }} /><T size={SIZE.normal} fit color={CREAM} shade>FREE</T></View>
+            <View style={{ width: TILE_W * u, flexDirection: 'row', alignItems: 'center', justifyContent: 'center' }}><Image source={PASS_ICON_PREMIUM} resizeMode="contain" fadeDuration={0} style={{ width: 74 * u, height: 40 * u, marginRight: 10 * u }} /><T size={SIZE.normal} fit color={GOLD_WORD} shade>PREMIUM</T></View>
           </View>
           <FlatList
             data={levels} keyExtractor={(l) => String(l)} testID="pass-levels"
