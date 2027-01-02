@@ -22,7 +22,7 @@ export interface HomeProps {
   /** Deck building for the arena duel. */ onDecks: () => void;
   /** Opening packs. */ onPacks: () => void;
   /** Friends, trading and the account. */ onOnline: () => void;
-  onShop: () => void; onSettings: () => void; /** Only when the test tools are on. */ onTools?: () => void;
+  onShop: () => void; onSettings: () => void; /** Only when the test tools are on. */ onTools?: () => void; /** The player's fortress: Forge, Lab and Evolution room. */ onFortress?: () => void;
   name: string; /** The next lesson, while there is one. */ lesson?: number; onName: () => void; onLesson: () => void;
   onPlay: (mode: Mode) => void; onClash: () => void; onCampaign: () => void; onTeam: () => void; onCards: () => void;
   /** The Kingdom Pass screen. Without it the banner says Soon. */ onPass?: () => void;
@@ -74,7 +74,7 @@ function Play({ bottom, ...p }: HomeProps & { bottom: number }) {
   const stage = useStage();
   const [at, setAt] = useState(lastMode);
   const [lawn, setLawn] = useState(false);
-  const fightY = h - bottom - 40 - 168, gemsY = fightY - 52, noteY = gemsY - 56, nameY = noteY - 84, top = p.lesson === undefined && !p.onTools ? 216 : 316;
+  const fightY = h - bottom - 40 - 168, gemsY = fightY - 52, noteY = gemsY - 56, nameY = noteY - 84, top = p.lesson === undefined && !p.onTools && !p.onFortress ? 216 : 316, smallW = p.onFortress ? 222 : 304;
   const size = Math.max(240, Math.min(600, nameY - top - 24)), step = size + 16, picY = top + (nameY - top - size) / 2;
   // The swipe: `pos` is the mode in the middle, and may sit between two while a finger drags.
   const pos = useRef(new Animated.Value(lastMode)).current, from = useRef(lastMode), now = useRef(lastMode);
@@ -119,8 +119,9 @@ function Play({ bottom, ...p }: HomeProps & { bottom: number }) {
           </View>
         </Plate>
       </Pressable>
-      {p.lesson === undefined ? null : <PlainButton label={`Training ${p.lesson + 1}/3`} testID="lesson" onPress={p.onLesson} w={304} h={84} most={SIZE.normal} style={{ position: 'absolute', left: 16 * u, top: 216 * u }} />}
-      {p.onTools ? <PlainButton label="Test tools" testID="tools" onPress={p.onTools} w={304} h={84} color="blue" most={SIZE.normal} style={{ position: 'absolute', right: 16 * u, top: 216 * u }} /> : null}
+      {p.lesson === undefined ? null : <PlainButton label={`Training ${p.lesson + 1}/3`} testID="lesson" onPress={p.onLesson} w={smallW} h={84} most={SIZE.normal} style={{ position: 'absolute', left: 16 * u, top: 216 * u }} />}
+      {p.onTools ? <PlainButton label="Test tools" testID="tools" onPress={p.onTools} w={smallW} h={84} color="blue" most={SIZE.normal} style={{ position: 'absolute', right: 16 * u, top: 216 * u }} /> : null}
+      {p.onFortress ? <PlainButton label="Fortress" testID="fortress" onPress={p.onFortress} w={smallW} h={84} color="crimson" most={SIZE.normal} style={{ position: 'absolute', left: ((w - smallW) / 2) * u, top: 216 * u }} /> : null}
 
       {/* The modes: one picture in the middle, the next one peeking in at the edge. */}
       <View style={{ position: 'absolute', left: 0, top: picY * u, width: w * u, height: size * u, overflow: 'hidden' }}>

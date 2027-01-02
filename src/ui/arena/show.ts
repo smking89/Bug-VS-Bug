@@ -6,6 +6,7 @@ import {
   type ArenaDeck, type ArenaEvent, FH, FIGHT_TIME, FORM_TIME, type Formation, formationOf, FW, HEARTS, kindOf, type Line, linesOf, Match, MID, PICK_TIME, PLAIN_LINES, POWER,
   SHAPES, type Side, type Step, type Unit, APEX, APEX_DOES, type Order, ORDERS, APEX_ID,
   plainId, type Rival,
+  type Fort,
 } from '../../game/arena';
 import { type BugId, GUARDIANS } from '../../game/data';
 import { BACK } from '../packs/art';
@@ -71,8 +72,8 @@ export class Duel {
   cam = { zoom: 1, x: 180, y: (Y0 + Y1) / 2 };
   private owed = 0; private flash = new Map<number, number>(); private mended = new Map<number, number>(); private heard: Record<string, number> = {};
 
-  constructor(deck: ArenaDeck | string, seed: number, private readonly saveFormation?: (f: Formation) => void, rival?: { deck: ArenaDeck } & Rival) {
-    this.m = new Match(seed, rival ? { you: deck, foe: rival.deck, rival } : { you: deck });
+  constructor(deck: ArenaDeck | string, seed: number, private readonly saveFormation?: (f: Formation) => void, rival?: { deck: ArenaDeck } & Rival, fort?: Partial<Record<Side, Fort>>) {
+    this.m = new Match(seed, rival ? { you: deck, foe: rival.deck, rival, fort } : { you: deck, fort });
     const f = this.m.deck.you.formation;
     if (f) { this.shapeName = typeof f === 'string' ? f : 'draw'; if (typeof f !== 'string') this.drawn = linesOf(f) ?? []; }
     this.seat();
@@ -201,6 +202,13 @@ export class Duel {
       case 'rise': { const [x, y] = at(e.x, e.y); this.burst('land', x, y, 46); this.sound('trapdoor_open', 0.15); break; }
       case 'quake': { this.shake = 0.7; playSfx('earthquake'); const [x, y] = at(FW / 2, e.side === 'you' ? FH * 0.25 : FH * 0.75); this.burst('earthquake', x, y + 40, 240); break; }
       case 'rush': playSfx('buff_up'); break;
+      // A fortress tower shoots: a thorn or a glob of acid flies in from its corner.
+      case 'tower': {
+        const [x, y] = at(e.x, e.y), [ax, ay] = at(e.fx, e.fy), as = e.kind === 'thorn' ? 'thorn-cannon' : 'bombardier';
+        this.shots.push({ ax, ay: ay - 12, bx: x, by: y - 10, t: 0, kind: as as BugId }); this.burst(burstOf('impact', as as BugId), x, y - 8, e.kind === 'thorn' ? 64 : 84);
+        playSfx('weapon_cannon_hit'); this.say(`${e.side === 'you' ? 'YOUR' : 'RIVAL'} ${e.kind === 'thorn' ? 'THORN LAUNCHER' : 'ACID CANNON'} FIRES`, 1.4); break;
+      }
+      case 'banner': playSfx('buff_up'); this.say(`${e.side === 'you' ? 'YOUR' : 'RIVAL'} WAR BANNER: RUSH!`, 1.6); break;
       case 'order': { this.ordered[e.side] = this.clock; playSfx('buff_up'); this.say(`${e.side === 'you' ? 'YOUR' : 'RIVAL'} ROYAL ORDERS: ${ORDERS[e.order].name.toUpperCase()}!`, 1.6); break; }
       case 'apex': { this.shake = 0.9; playSfx('earthquake'); const [x, y] = at(e.x, e.y); this.burst('land', x, y, 150); this.burst('earthquake', x, y + 10, 200); this.say(`${e.side === 'you' ? 'YOUR' : 'RIVAL'} APEX ARRIVES: ${GUARDIANS[e.id].name.toUpperCase()}`, 2); break; }
       case 'move': { this.shake = 0.6; playSfx(GUARDIANS[e.id].mends || GUARDIANS[e.id].nectar ? 'status_heal' : 'weapon_cannon_hit'); const [x, y] = at(FW / 2, (e.side === 'you') === !!(GUARDIANS[e.id].mends || GUARDIANS[e.id].nectar) ? FH * 0.75 : FH * 0.25); this.burst(GUARDIANS[e.id].mends || GUARDIANS[e.id].nectar ? 'merge-vortex' : 'earthquake', x, y + 30, 230); this.say(APEX_DOES[e.id].toUpperCase(), 2); break; }

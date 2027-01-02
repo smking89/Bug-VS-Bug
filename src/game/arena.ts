@@ -162,6 +162,15 @@ export function linesOf(f: Formation | undefined): Lines {
 }
 export const formationOf = (lines: Line[]): Line[] => lines.map((l) => l.map(([x, y]) => [Math.round((x / FW) * 1000) / 1000, Math.round(((y - MID) / (FH - MID)) * 1000) / 1000] as [number, number]));
 
+/** What a side's fortress brings (game/fortress.ts makes it). Left out, a match plays exactly as without one. */
+export interface Fort {
+  /** Each tower shoots once a round, at FORT.fireAt: a thorn at the strongest rival, acid at rivals standing together. */ towers?: { kind: 'thorn' | 'acid'; harm: number }[];
+  /** The share of harm taken off this side's creatures in the third of the floor by their own gate. */ gate?: number;
+  /** Seconds of rush for the whole side, once a match, at the first showdown. */ banner?: number;
+  /** Levels of the power-ups the side has made. Only these are offered, and higher levels are stronger. */ lab?: Partial<Record<PowerId, number>>;
+  /** Times the usual health and harm, by creature, and for every creature not named. */ might?: Record<string, number>; all?: number;
+}
+export const FORT = { fireAt: 3, splash: 42, most: 4, /** The gate never takes off more than this. */ gateMost: 0.12, quake: 0.08, rush: 1 };
 export interface Recruit { rid: number; kind: string; weak: boolean; regenUsed: boolean; fell?: boolean; /** The big one of its card; the rest are its helpers. */ lead?: boolean }
 export interface Unit {
   id: number; rid: number; side: Side; kind: string; x: number; y: number; hp: number; max: number; cd: number;
@@ -182,6 +191,8 @@ export type ArenaEvent =
   | { t: 'apex'; side: Side; id: GuardianId; x: number; y: number }
   | { t: 'move'; side: Side; id: GuardianId }
   | { t: 'prize'; side: Side; card?: string }
+  | { t: 'tower'; side: Side; kind: 'thorn' | 'acid'; x: number; y: number; fx: number; fy: number }
+  | { t: 'banner'; side: Side }
   | { t: 'end'; who: Side | 'draw' };
 
 export class Match {
@@ -235,16 +246,22 @@ export class Match {
   private nextIn = 0;
   private nextId = 1;
   private dropped = false;
+  readonly fort: Record<Side, Fort | null>;
+  private fired = true;
+  private rallied: Record<Side, boolean> = { you: false, foe: false };
 
   /** A deck is one of the ready decks by name, or one the player built. The rival gets a ready deck when none is given. */
-  constructor(seed = 1, decks: { you?: ArenaDeck | string; foe?: ArenaDeck | string; rival?: Rival } = {}) {
+  constructor(seed = 1, decks: { you?: ArenaDeck | string; foe?: ArenaDeck | string; rival?: Rival; fort?: Partial<Record<Side, Fort>> } = {}) {
     this.seed = seed >>> 0 || 1;
+    this.fort = { you: decks.fort?.you ?? null, foe: decks.fort?.foe ?? null };
     const deckOf = (d: ArenaDeck | string | undefined, or: string) => (typeof d === 'string' ? DECKS[d] : d) ?? DECKS[or];
     this.deck = { you: deckOf(decks.you, 'stampede'), foe: deckOf(decks.foe, this.pick(Object.keys(DECKS))) };
     const cardsOf = (d: ArenaDeck) => { const c = [...new Set(d.creatures.filter((id) => kindOf(id)))]; for (const id of DECKS.stampede.creatures) if (c.length < 3 && !c.includes(id)) c.push(id); return c; };
     const powersOf = (d: ArenaDeck) => { const p = [...new Set((d.powerups ?? []).map((id) => DECK_POWER[id]).filter(Boolean))]; return p.length ? p : (Object.keys(POWER) as PowerId[]); };
     this.cards = { you: cardsOf(this.deck.you), foe: cardsOf(this.deck.foe) };
     this.powers = { you: powersOf(this.deck.you), foe: powersOf(this.deck.foe) };
+    // A side with a Lab is offered only the power-ups it has made.
+    for (const side of SIDES) { const lab = this.fort[side]?.lab; if (lab) this.powers[side] = this.powers[side].filter((p) => (lab[p] ?? 0) > 0); }
     this.form = { you: linesOf(this.deck.you.formation), foe: linesOf(this.deck.foe.formation) ?? SHAPES[this.pick(['rows', 'wedge', 'pincer'] as const)] };
     this.strength = decks.rival?.strength ?? 1;
     this.add('you', 'jadehorn', 1); this.add('foe', decks.rival?.leader && kindOf(decks.rival.leader)?.hero ? decks.rival.leader : 'emberfang', 1);
@@ -287,7 +304,7 @@ export class Match {
   offers(side: Side, i = 0) {
     const d = [...this.cards[side]], o: string[] = [];
     while (o.length < 3) o.push(d.splice(Math.floor(this.rnd() * d.length), 1)[0]);
-    if (i > 0 && this.rnd() < TUNE.powerChance) o[2] = this.pick(this.powers[side]);
+    if (i > 0 && this.powers[side].length && this.rnd() < TUNE.powerChance) o[2] = this.pick(this.powers[side]);
     return o;
   }
   /** What one side picks this round: a comeback card for the last loser, three picks, then one for every prize pick it won. */
@@ -317,7 +334,7 @@ export class Match {
     const k = step.offers[i] ?? step.offers[0]; this.taken.push({ side, card: k });
     if (kindOf(k)) { const n = this.size(k, side); this.add(side, k, n, false, true); this.say({ t: 'join', side, kind: k, n }); return; }
     const p = k as PowerId;
-    if (p === 'revive') this.back(side, TUNE.reviveCount); else this.power[side].push(p);
+    if (p === 'revive') this.back(side, TUNE.reviveCount + this.labOver(side, 'revive')); else this.power[side].push(p);
     this.say({ t: 'power', side, power: p });
   }
   /** Your pick, then the rival's: back and forth. When both are done, there is time left to set the formation. Returns false when there is nothing to pick. */
@@ -348,10 +365,20 @@ export class Match {
     this.lineUp(); this.phase = 'fight'; this.t = 0; this.order = { you: null, foe: null }; this.orderT = { you: 0, foe: 0 }; this.orderWait = { you: 0, foe: 0 }; this.pending = []; this.nextIn = 1; this.dropped = false; this.left = FIGHT_TIME; this.drop = null; this.say({ t: 'fight' });
     for (const side of SIDES) {
       const p = this.power[side];
-      if (p.includes('quake')) { for (const u of this.units) if (u.side !== side && K(u.kind).move === 'walk') { u.hp -= Math.min(u.hp - 1, 28 + u.max * 0.12); u.slowT = 2.5; } this.say({ t: 'quake', side }); }
-      if (p.includes('rush')) { for (const u of this.units) if (u.side === side) u.rushT = 7; this.say({ t: 'rush', side }); }
+      if (p.includes('quake')) { for (const u of this.units) if (u.side !== side && K(u.kind).move === 'walk') { u.hp -= Math.min(u.hp - 1, (28 + u.max * 0.12) * (1 + FORT.quake * this.labOver(side, 'quake'))); u.slowT = 2.5; } this.say({ t: 'quake', side }); }
+      if (p.includes('rush')) { for (const u of this.units) if (u.side === side) u.rushT = 7 + FORT.rush * this.labOver(side, 'rush'); this.say({ t: 'rush', side }); }
+      // The war banner: once a match, when the showdown begins.
+      const banner = this.fort[side]?.banner ?? 0;
+      if (banner > 0 && this.showdown && !this.rallied[side]) { this.rallied[side] = true; for (const u of this.units) if (u.side === side) u.rushT = Math.max(u.rushT, banner); this.say({ t: 'banner', side }); }
     }
+    this.fired = !SIDES.some((side) => this.fort[side]?.towers?.length);
   }
+  /** How many levels above the first a side's power-up is. */
+  private labOver(side: Side, p: PowerId) { return Math.max(0, (this.fort[side]?.lab?.[p] ?? 1) - 1); }
+  /** Times the usual health and harm for one creature of a side with a fortress. Leaders, Royals and Apex are as they are. */
+  private might(side: Side, kind: string) { const f = this.fort[side]; return f ? f.might?.[plainId(kind)] ?? (K(kind).hero || K(kind).royal || K(kind).apex ? 1 : f.all ?? 1) : 1; }
+  /** What is left of harm done to a creature that stands by its own gate. */
+  private shelter(u: Unit) { const g = this.fort[u.side]?.gate ?? 0; return g > 0 && (u.side === 'you' ? u.y > (FH * 2) / 3 : u.y < FH / 3) ? 1 - Math.min(FORT.gateMost, g) : 1; }
   /** Where everyone starts. Rows by themselves: shooters and healers at the back, leaders in the middle, fighters in front. A shape or drawn lines replace the rows. */
   lineUp() {
     this.units = [];
@@ -369,7 +396,7 @@ export class Match {
     }
   }
   private unit(r: Recruit, side: Side, x: number, y: number): Unit {
-    const k = K(r.kind), max = k.hp * (k.hero || k.royal || k.apex ? 1 : r.lead ? LEAD.hp : HELPER.hp) * (side === 'foe' ? this.strength : 1);
+    const k = K(r.kind), max = k.hp * (k.hero || k.royal || k.apex ? 1 : r.lead ? LEAD.hp : HELPER.hp) * (side === 'foe' ? this.strength : 1) * this.might(side, r.kind);
     return { id: r.rid, rid: r.rid, side, kind: r.kind, x, y, hp: max * (r.weak ? TUNE.weak : 1), max, cd: this.rnd() * 0.5, lead: !!r.lead, under: false, slowT: 0, stunT: 0, poisonT: 0, poison: 0, rushT: 0, swing: 0, moving: false, face: 1, target: null, think: 0 };
   }
   /** Spreads creatures evenly along a line, in more ranks behind it when the line is full. */
@@ -402,6 +429,25 @@ export class Match {
       if (this.selfOrders[side]) this.selfOrder(side);
       if (this.apex[side] && !this.apexCame[side] && this.charge[side] >= APEX.need && this.t > 1) this.arrive(side);
     }
+    // The fortress towers shoot once a round, after the prize has dropped. Their harm goes the way of all harm,
+    // and a tower never takes a side's last creature.
+    if (!this.fired && this.t >= FORT.fireAt) {
+      this.fired = true;
+      for (const side of SIDES) (this.fort[side]?.towers ?? []).forEach((tower, i) => {
+        const foes = U.filter((v) => v.side !== side && v.hp > 0 && !v.under); if (!foes.length) return;
+        const fx = i ? FW - 14 : 14, fy = side === 'you' ? FH - 4 : 4;
+        const strike = (tg: Unit) => {
+          const alone = U.filter((v) => v.side === tg.side && v.hp > 0).length < 2;
+          const harm = Math.min(alone ? tg.hp - 1 : tg.hp, tower.harm * (side === 'foe' ? this.strength : 1) * (this.order[tg.side] === 'hold' ? ROYAL.hold.harm : this.order[tg.side] === 'retreat' ? ROYAL.retreat.harm : 1) * (B[tg.side] === 'guard' && near(tg, R[tg.side]) ? ROYAL.guard : 1) * this.shelter(tg));
+          tg.hp -= harm; this.charge[tg.side] += harm; this.charge[side] += harm * 0.5;
+          if (tg.hp <= 0) this.say({ t: 'die', x: tg.x, y: tg.y, side: tg.side, kind: tg.kind, stays: this.stays(tg) });
+        };
+        if (tower.kind === 'thorn') { const tg = foes.reduce((a, b) => (b.hp > a.hp ? b : a)); this.say({ t: 'tower', side, kind: 'thorn', x: tg.x, y: tg.y, fx, fy }); strike(tg); return; }
+        const close = (a: Unit) => foes.filter((b) => Math.hypot(a.x - b.x, a.y - b.y) < FORT.splash), mid = foes.reduce((a, b) => (close(b).length > close(a).length ? b : a));
+        this.say({ t: 'tower', side, kind: 'acid', x: mid.x, y: mid.y, fx, fy });
+        for (const tg of close(mid).sort((a, b) => Math.hypot(a.x - mid.x, a.y - mid.y) - Math.hypot(b.x - mid.x, b.y - mid.y)).slice(0, FORT.most)) strike(tg);
+      });
+    }
     for (const p of this.pending) if ((p.t -= dt) <= 0) this.move(p.side, p.id);
     if (this.pending.length) this.pending = this.pending.filter((p) => p.t > 0);
     for (const u of U) {
@@ -424,7 +470,7 @@ export class Match {
       if (u.cd > 0) continue;
       u.cd = k.cd; u.swing = 0.4; if (Math.abs(dx) > 2) u.face = dx > 0 ? 1 : -1;
       if (k.heal) { tg.hp = Math.min(tg.max, tg.hp + k.heal); this.say({ t: 'heal', x: tg.x, y: tg.y }); continue; }
-      const harm = k.dmg * ramp * (u.lead ? LEAD.dmg : 1) * (u.side === 'foe' ? this.strength : 1) * (this.order[tg.side] === 'hold' ? ROYAL.hold.harm : this.order[tg.side] === 'retreat' ? ROYAL.retreat.harm : 1) * (B[tg.side] === 'guard' && near(tg, R[tg.side]) ? ROYAL.guard : 1);
+      const harm = k.dmg * ramp * (u.lead ? LEAD.dmg : 1) * (u.side === 'foe' ? this.strength : 1) * (this.order[tg.side] === 'hold' ? ROYAL.hold.harm : this.order[tg.side] === 'retreat' ? ROYAL.retreat.harm : 1) * (B[tg.side] === 'guard' && near(tg, R[tg.side]) ? ROYAL.guard : 1) * this.shelter(tg) * this.might(u.side, u.kind);
       tg.hp -= harm; this.charge[tg.side] += harm; this.charge[u.side] += harm * 0.5; if (k.slow) tg.slowT = k.slow;
       this.say({ t: k.shot ? 'shot' : 'hit', x: tg.x, y: tg.y, fx: u.x, fy: u.y, side: u.side, kind: u.kind, hero: !!k.hero });
       if (tg.hp <= 0) this.say({ t: 'die', x: tg.x, y: tg.y, side: tg.side, kind: tg.kind, stays: this.stays(tg) });

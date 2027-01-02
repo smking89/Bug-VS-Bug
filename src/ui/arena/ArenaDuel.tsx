@@ -9,7 +9,7 @@ import { pauseMusic, setMusic } from '../../../assets/music';
 import { CARDS, GUARDIAN_ART, WORDS } from '../../art';
 import type { GuardianId } from '../../game/data';
 import { playSfx } from '../../audio/sfx';
-import { type ArenaDeck, DECKS, type Order, ORDERS, type Formation, HEARTS, kindOf, plainId, POWER, type PowerId, type Rival, type Side, type Tally } from '../../game/arena';
+import { type ArenaDeck, DECKS, type Fort, type Order, ORDERS, type Formation, HEARTS, kindOf, plainId, POWER, type PowerId, type Rival, type Side, type Tally } from '../../game/arena';
 import { useBack } from '../back';
 import { type CanvasHandle, PackCanvas } from '../packs/PackCanvas';
 import type { Pen } from '../pen';
@@ -30,6 +30,8 @@ interface Props {
   rival?: ArenaRival;
   /** The player set a formation: null for rows, a ready shape, or three drawn lines. */
   onFormation?: (f: Formation) => void;
+  /** What each side's fortress brings: tower shots, the gate, the banner, made power-ups and creatures' strength. */
+  fort?: Partial<Record<Side, Fort>>;
   /** The match is over. Called once, before the end screen. */
   onResult?: (r: ArenaResult) => void;
 }
@@ -109,7 +111,7 @@ function Call({ call, k }: { call: NonNullable<Duel['call']>; k: number }) {
   );
 }
 
-export function ArenaDuel({ deck, rival, onQuit, onFormation, onResult }: Props) {
+export function ArenaDuel({ deck, rival, fort, onQuit, onFormation, onResult }: Props) {
   const stage = useStage(), W = stage.w * stage.u, H = stage.h * stage.u, k = Math.min(W / SCREEN.w, H / SCREEN.h);
   const [game, setGame] = useState<{ duel: Duel; n: number } | null>(null);
   const [cover, setCover] = useState<'pause' | Side | null>(null), [away, setAway] = useState(false);
@@ -119,10 +121,10 @@ export function ArenaDuel({ deck, rival, onQuit, onFormation, onResult }: Props)
   const duel = game?.duel ?? null, ended = !!duel?.ended;
 
   const start = useCallback((d: ArenaDeck | string) => {
-    const next = new Duel(d, ((Date.now() % 1e9) + 1) >>> 0, onFormation, rival);
+    const next = new Duel(d, ((Date.now() % 1e9) + 1) >>> 0, onFormation, rival, fort);
     (globalThis as { benchArena?: (d: Duel, fill: typeof pack) => void }).benchArena?.(next, pack);
     playSfx('match_found'); setCover(null); setGame((g) => ({ duel: next, n: (g?.n ?? 0) + 1 }));
-  }, [onFormation, rival]);
+  }, [onFormation, rival, fort]);
   // A built deck starts at once.
   useEffect(() => { if (deck && !game) start(deck); }, [deck, game, start]);
 

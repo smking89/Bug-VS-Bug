@@ -9,6 +9,7 @@ import { addGear, affordable, freshName, GEAR, type Gear, isGear, type Layout, L
 import { type Dressed, GEAR_SKINS, type GearSkinId } from './game/gearskins';
 import { battle as passBattle, claim as passClaim, cleanPass, freshPass, type PassReward, type PassState, type Quest } from './game/pass';
 import { cleanDecks, CRYSTALS_ON, type Deck, DECK_NAME_MAX, type Formation } from './game/decks';
+import { battled, cleanFort, craftFort, craftGear, evolve, type FortGear, type Fortress, type FortSlot, FRESH_FORT, type LabPower, makePower, mergeFort, mount, type Spoils } from './game/fortress';
 import { type BugId, GUARDIAN_IDS, type GuardianId, type Power, isSolo, POWER_SLOTS, POWERS, STARTER_GUARD, STARTER_TEAM, TEAM_SIZE, type UnitId, UNITS } from './game/data';
 
 export interface Settings {
@@ -60,6 +61,8 @@ export interface Save {
   journey: Journey;
   /** The Kingdom Pass: season points, levels collected, quests (game/pass.ts). */
   pass: PassState;
+  /** The fortress: materials, its own gear, the Lab's power-ups, creatures' XP and forms (game/fortress.ts). */
+  fortress: Fortress;
 }
 export const LAYOUT_NAME_MAX = 16;
 export const NAME_MAX = 14;
@@ -70,7 +73,7 @@ function cut(s: string, most: number) { let out = ''; for (const c of s) { if (o
 /** Is it one of ours? `in` would also say yes to "constructor". */
 const knows = <T extends object>(table: T, key: unknown): key is keyof T => typeof key === 'string' && Object.hasOwn(table, key);
 const KEY = 'bug-vs-bug-save';
-let save: Save = { settings: SETTINGS, team: STARTER_TEAM, name: '', lessons: 0, guard: STARTER_GUARD, coins: START_COINS, powers: [], skins: [], wearing: {}, gearSkins: [], dressed: {}, coats: [], coat: null, boards: [], board: null, effects: [], effect: null, gear: STARTER_GEAR, outfit: {}, campaign: [], layout: 0, layouts: [{ name: 'Layout 1', team: STARTER_TEAM, guard: STARTER_GUARD, outfit: {} }], decks: cleanDecks(null, () => ''), deck: 0, crystals: 0 , deckBefore: null, journey: FRESH, pass: freshPass(Date.now()) };
+let save: Save = { settings: SETTINGS, team: STARTER_TEAM, name: '', lessons: 0, guard: STARTER_GUARD, coins: START_COINS, powers: [], skins: [], wearing: {}, gearSkins: [], dressed: {}, coats: [], coat: null, boards: [], board: null, effects: [], effect: null, gear: STARTER_GEAR, outfit: {}, campaign: [], layout: 0, layouts: [{ name: 'Layout 1', team: STARTER_TEAM, guard: STARTER_GUARD, outfit: {} }], decks: cleanDecks(null, () => ''), deck: 0, crystals: 0 , deckBefore: null, journey: FRESH, pass: freshPass(Date.now()), fortress: FRESH_FORT };
 const listeners = new Set<() => void>();
 
 /** Drops anything a different version saved that no longer makes sense. */
@@ -104,7 +107,7 @@ export function clean(raw: unknown): Save {
   const was = from.deckBefore && typeof from.deckBefore === 'object' && Number.isInteger(from.deckBefore.i) && decks[from.deckBefore.i] && from.deckBefore.deck ? from.deckBefore : null;
   const one = (d: unknown) => cleanDecks([d], (n) => cleanName(n, DECK_NAME_MAX).trim())[0];
   const deckBefore = was ? { i: was.i, deck: one(was.deck), ...(was.made && typeof was.made === 'object' ? { made: one(was.made) } : null) } : null;
-  return { pass: cleanPass(from.pass, Date.now()), journey: cleanJourney(from.journey), deckBefore, decks, deck, crystals, settings, campaign, team, name: cleanName(from.name).trim(), lessons, guard, coins: coins + refund, powers, skins, wearing, gearSkins, dressed, coats, coat, boards, board, effects, effect, gear, layouts, layout, outfit };
+  return { fortress: cleanFort(from.fortress), pass: cleanPass(from.pass, Date.now()), journey: cleanJourney(from.journey), deckBefore, decks, deck, crystals, settings, campaign, team, name: cleanName(from.name).trim(), lessons, guard, coins: coins + refund, powers, skins, wearing, gearSkins, dressed, coats, coat, boards, board, effects, effect, gear, layouts, layout, outfit };
 }
 function sixOf(raw: unknown) {
   const team = [...new Set((Array.isArray(raw) ? raw : []).filter((id): id is UnitId => knows(UNITS, id)))].slice(0, TEAM_SIZE);
@@ -204,6 +207,21 @@ export function passCollect(level: number): PassReward[] | null {
   for (const x of r.rewards) { if (x.type === 'board' && !boards.includes(x.id)) boards.push(x.id); if (x.type === 'coat' && !coats.includes(x.id)) coats.push(x.id); }
   updateSave({ pass: r.pass, boards, coats });
   return r.rewards;
+}
+// The fortress. Each of these is one change with one reason, as the server will take them later.
+const fortTo = (f: Fortress | null, more?: Partial<Save>) => { if (f) updateSave({ fortress: f, ...more }); return !!f; };
+/** The Forge makes a weapon or a piece of armor for creatures. */
+export const forgeGear = (g: Gear) => fortTo(craftGear(save.fortress, g), { gear: addGear(save.gear, g) });
+export const forgeFort = (g: FortGear) => fortTo(craftFort(save.fortress, g));
+export const mergeFortGear = (g: FortGear) => fortTo(mergeFort(save.fortress, g));
+export const mountFort = (s: FortSlot, g: FortGear | null) => fortTo(mount(save.fortress, s, g));
+export const labMake = (p: LabPower) => fortTo(makePower(save.fortress, p));
+export const evolveCreature = (id: string, copies: number, forms?: number) => fortTo(evolve(save.fortress, id, copies, forms));
+/** A battle ended: materials, XP for the deck's creatures, and a win for the fortress. */
+export function fortBattled(how: { won: boolean; creatures: string[]; worth?: number }): Spoils {
+  const r = battled(save.fortress, { ...how, roll: Math.random() });
+  updateSave({ fortress: r.fort });
+  return r.spoils;
 }
 export const getSave = () => save;
 export const useSave = () => useSyncExternalStore((l) => { listeners.add(l); return () => { listeners.delete(l); }; }, getSave, getSave);
