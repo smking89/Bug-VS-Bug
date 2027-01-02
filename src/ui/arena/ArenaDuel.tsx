@@ -15,7 +15,7 @@ import { type CanvasHandle, PackCanvas } from '../packs/PackCanvas';
 import type { Pen } from '../pen';
 import { useStage } from '../stage';
 import { type ArenaId, ARENAS, CREAM, type FortId, FORTS, GOLD, GREEN, POWER_ART, SCREEN, STUMP, UI } from './art';
-import { Duel, pack, type ShapeName, stillOf, STONE } from './show';
+import { Duel, layFloor, pack, type ShapeName, stillOf, STONE } from './show';
 
 export type { ArenaDeck, Formation } from '../../game/arena';
 export interface ArenaResult extends Tally { /** Creature ids of the cards won from the middle. */ prizes: string[] }
@@ -130,7 +130,7 @@ export function ArenaDuel({ deck, rival, arena = 'stump', fort, rivalFort, onQui
 
   const start = useCallback((d: ArenaDeck | string) => {
     const next = new Duel(d, ((Date.now() % 1e9) + 1) >>> 0, onFormation, rival);
-    (globalThis as { benchArena?: (d: Duel, fill: typeof pack) => void }).benchArena?.(next, pack);
+    (globalThis as { benchArena?: (d: Duel, fill: typeof pack, lay: typeof layFloor) => void }).benchArena?.(next, pack, layFloor);
     playSfx('match_found'); setCover(null); setGame((g) => ({ duel: next, n: (g?.n ?? 0) + 1 }));
   }, [onFormation, rival]);
   // A built deck starts at once.

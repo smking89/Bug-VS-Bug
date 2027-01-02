@@ -269,7 +269,7 @@ export class Duel {
       if (lines) for (const l of lines) dots(l, 6, (x, y, i) => { const [sx, sy] = at(x, y), on = Math.floor(i - t * 2.4) % 2 === 0; pen.box((sx - 3) * k + ox, (sy - 3) * k + oy, 6 * k, 6 * k, 3 * k, '#140c0490'); if (on) pen.box((sx - 1.5) * k + ox, (sy - 1.5) * k + oy, 3 * k, 3 * k, 1.5 * k, '#ffd86a'); });
     }
     if (m.drop && m.phase === 'fight') { const [x, y] = at(m.drop.x, m.drop.y); pen.image(BACK, { x: x * k + ox, y: (y + Math.sin(t * 4) * 2) * k + oy }, -15 * k, -38 * k, 30 * k, 42.5 * k); }
-    const order = m.units.length > 1 ? [...m.units].sort((a, b) => a.y - b.y) : m.units;
+    const order = m.units.length > 1 ? [...m.units].sort(turned() ? (a, b) => at(a.x, a.y)[1] - at(b.x, b.y)[1] : (a, b) => a.y - b.y) : m.units;
     for (const u of order) this.paintUnit(pen, u, k, ox, oy, K, q);
     // An Apex still to come has its pictures made ready now, so its entrance does not stutter.
     for (const side of ['you', 'foe'] as const) if (m.apex[side] && !m.apexCame[side]) { const kind = APEX_ID + m.apex[side], a = artFor(kind), full = Math.round(this.look.body * kindOf(kind)!.size * K); for (const strip of [a.idle, a.walk]) if (strip) pen.ready(strip, Math.round(full / (strip.scale ?? 1)), Math.round(full / (strip.scale ?? 1))); }
@@ -289,7 +289,8 @@ export class Duel {
     const fancy = pen.cheapTint && !testing.plain, kind = kindOf(u.kind)!, [x, y] = at(u.x, u.y), t = this.clock, you = u.side === 'you';
     if (u.under) { const d = 0.65 * this.look.body * k, dust = BURST_ART.dust; pen.frame(dust, Math.floor((t + u.id) * dust.fps) % dust.frames, { x: x * k + ox, y: y * k + oy }, -d / 2, -d * 0.62, d, d); return; }
     const chief = !!(kind.hero || kind.royal || kind.apex), grow = chief ? 1 : u.lead ? this.look.lead : this.look.helper, scale = kind.size * grow, full = Math.round(this.look.body * scale * K), size = full * q, up = kind.move === 'fly' ? 7 + Math.sin(t * 3 + u.id) * 2 : 0;
-    const face = (u.moving || u.swing > 0 ? u.face : you ? 1 : -1) * (bossArt(u.kind) ? -1 : 1), place = { x: x * k + ox, y: (y - up) * k + oy, sx: face * q, sy: q };
+    const look = turned() ? (u.target && u.target.side !== u.side ? (at(u.target.x, u.target.y)[0] >= x ? 1 : -1) : you ? 1 : -1) : u.moving || u.swing > 0 ? u.face : you ? 1 : -1;
+    const face = look * (bossArt(u.kind) ? -1 : 1), place = { x: x * k + ox, y: (y - up) * k + oy, sx: face * q, sy: q };
     const once = u.swing > 0 || (!!kind.royal && t - this.ordered[u.side] < 1.5), since = kind.royal ? t - this.ordered[u.side] : 9, raise = since < 1.5;
     const art = raise ? { ...artFor(u.kind), attack: ROYAL_ART[u.kind].order } : artFor(u.kind), pose = raise || u.swing > 0 ? 'attack' : u.moving ? 'walk' : 'idle', clock = raise ? since / 1.5 : u.swing > 0 ? 1 - u.swing / 0.4 : t + u.id * 0.37;
     // Its shadow: on phones its own shape laid flat on the ground. A browser paints a shape in one color slowly, so there it is a soft painted one.
@@ -306,7 +307,12 @@ export class Duel {
 }
 
 /** A point of the floor on the screen's 360 by 780 points. */
-function at(x: number, y: number): [number, number] { return [X0 + (x / FW) * (X1 - X0), Y0 + (y / FH) * (Y1 - Y0)]; }
+function at(x: number, y: number): [number, number] { const fx = x / FW, fy = y / FH, [a, b, c, d, e, f] = LAY; return [X0 + (a * fx + b * fy + c) * (X1 - X0), Y0 + (d * fx + e * fy + f) * (Y1 - Y0)]; }
+/** How the floor lies on the screen: across = a*x + b*y + c, down = d*x + e*y + f, each from 0 to 1. Today the rival is at the top and you at the bottom. */
+let LAY = [1, 0, 0, 0, 1, 0];
+/** A trial only (koba has not chosen): 'slant' runs the fight from your bottom left to the rival's top right, 'sides' puts you left and the rival right. Drawing a formation by finger is not fitted to these. */
+export function layFloor(how: 'upright' | 'slant' | 'sides') { LAY = how === 'slant' ? [0.52, -0.48, 0.48, 0.2, 0.8, 0] : how === 'sides' ? [0, -1, 1, 1, 0, 0] : [1, 0, 0, 0, 1, 0]; }
+const turned = () => LAY[1] !== 0;
 /** Calls `put` every `gap` floor units along a line. */
 function dots(line: Line, gap: number, put: (x: number, y: number, i: number) => void) {
   let n = 0, left = 0;
