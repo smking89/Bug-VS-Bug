@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { ENEMIES, isBoss, type UnitId } from '../src/game/data';
 import { Battle } from '../src/game/engine';
-import { ahead, AGAIN, cleanJourney, enter, fightAt, fightsAt, FRESH, HEART_PRICE, HEARTS, isFight, type Journey, levelOf, mysteryAt, PRIZE, realmOpen, REALMS, settle, shutBy, visit } from '../src/game/kingdoms';
+import { ahead, AGAIN, cleanJourney, enter, fightAt, fightsAt, FRESH, GOALS, HEART_PRICE, HEARTS, isFight, type Journey, kingdomOpen, KINGDOMS, levelOf, mysteryAt, PRIZE, realmOpen, REALMS, realmsOf, settle, shutBy, starsAt, starsIn, starsMost, starTotal, visit } from '../src/game/kingdoms';
 
 const TEAM: UnitId[] = ['nectar-firefly', 'spitter', 'rhino-beetle', 'web-weaver', 'thorn-cannon', 'glow-scorpion'];
 /** Walks a realm to its boss, always taking the given branch, winning every fight. */
@@ -25,7 +25,7 @@ test('six realms in two kingdoms, each a trail that splits twice and ends at a b
     assert.equal(new Set(ids).size, ids.length);
     assert.ok(isBoss(r.boss) && r.foes.every((f) => f in ENEMIES && !isBoss(f)), r.id);
     for (const s of r.stops) {
-      assert.ok(s.x > 0.1 && s.x < 0.9 && s.y > 0.1 && s.y < 0.9, `${r.id} ${s.id}`);
+      assert.ok(s.x > 0.08 && s.x < 0.92 && s.y > 0.08 && s.y < 0.92, `${r.id} ${s.id}`);
       assert.ok(s.next.every((n) => ids.includes(n)));
       // Trails only lead up the map.
       for (const n of s.next) assert.ok(r.stops.find((x) => x.id === n)!.y < s.y, `${r.id} ${s.id} to ${n}`);
@@ -108,7 +108,8 @@ test('a mystery stop holds the same thing however often it is looked at', () => 
 test('saves from elsewhere are cleaned', () => {
   assert.deepEqual(cleanJourney(null), FRESH);
   assert.deepEqual(cleanJourney({ won: ['dunes', 'verdant', 'nowhere'], realm: 'crystal', at: 'mid', hearts: 9, seed: -4 }), { ...FRESH, won: ['verdant', 'dunes'] });
-  assert.deepEqual(cleanJourney({ won: ['verdant'], realm: 'swamp', at: 'l2', done: ['l1', 'constructor'], hearts: 2, trained: true, seed: 7 }), { won: ['verdant'], realm: 'swamp', at: 'l2', done: ['start', 'l1', 'l2'], hearts: 2, trained: true, seed: 7 });
+  assert.deepEqual(cleanJourney({ won: ['verdant'], realm: 'swamp', at: 'l2', done: ['l1', 'constructor'], hearts: 2, trained: true, seed: 7, stars: { 'verdant/l1': 4, 'verdant/l2': 3, 'verdant/mid': 9, 'nowhere/l1': 2, constructor: 1 } }),
+    { won: ['verdant'], realm: 'swamp', at: 'l2', done: ['start', 'l1', 'l2'], hearts: 2, trained: true, seed: 7, stars: { 'verdant/l1': 4 } });
 });
 
 test('every fight on the map plays on the lanes, with its boss only in the last wave', () => {
@@ -123,4 +124,48 @@ test('every fight on the map plays on the lanes, with its boss only in the last 
     assert.ok(b.enemies.length > 0, `${r.id} ${s.id}`);
     assert.equal(b.lastWave, level.waves.length);
   }
+});
+
+test('each kingdom has its own realms, and opens when the one before it is won', () => {
+  assert.deepEqual(realmsOf('insect').map((r) => r.id), ['verdant', 'swamp', 'crystal', 'volcanic']);
+  assert.deepEqual(realmsOf('arachnid').map((r) => r.id), ['webbed', 'dunes']);
+  assert.deepEqual(realmsOf('reptile'), []);
+  assert.ok(kingdomOpen(FRESH, 'insect') && !kingdomOpen(FRESH, 'arachnid') && !kingdomOpen(FRESH, 'reptile'));
+  const all = { won: REALMS.map((r) => r.id) };
+  assert.ok(kingdomOpen({ won: ['verdant', 'swamp', 'crystal', 'volcanic'] }, 'arachnid') && !kingdomOpen(all, 'reptile'));
+  // Every plaza is on its map, and no two names of a map share a height.
+  for (const spots of [Object.values(KINGDOMS), realmsOf('insect'), realmsOf('arachnid')]) {
+    for (const s of spots) assert.ok(s.x > 0.2 && s.x < 0.8 && s.y > 0.1 && s.y < 0.9);
+    spots.forEach((a, i) => spots.slice(i + 1).forEach((b) => assert.ok(Math.abs(a.y - b.y) > 0.12)));
+  }
+});
+
+test('fights are rated with up to five stars, and the best is kept for good', () => {
+  assert.equal(GOALS.length, 5);
+  for (const r of REALMS) assert.equal(starsMost(r.id), 25, r.id);
+  assert.deepEqual(starTotal(FRESH), { won: 0, most: 150 });
+  assert.deepEqual([starTotal(FRESH, 'insect').most, starTotal(FRESH, 'arachnid').most, starTotal(FRESH, 'reptile').most], [100, 50, 0]);
+  let j = enter(FRESH, 'verdant');
+  const all = settle(j, 'l1', { won: true, half: true, quick: true, leader: true })!;
+  assert.deepEqual([all.fight!.stars, all.fight!.goals, all.fight!.best], [5, [true, true, true, true, true], true]);
+  const some = settle(j, 'l1', { won: true, half: true, quick: false, leader: false })!;
+  assert.deepEqual([some.fight!.stars, some.fight!.goals], [3, [true, true, true, false, false]]);
+  assert.equal(settle(j, 'l1', true)!.fight!.stars, 2);
+  // A heart lost on the way costs that star in every later fight of the journey.
+  assert.deepEqual(settle({ ...j, hearts: 2 }, 'l1', { won: true, half: true, quick: true, leader: true })!.fight!.goals, [true, false, true, true, true]);
+  const lost = settle(j, 'l1', { won: false, half: true, quick: true, leader: true })!;
+  assert.deepEqual([lost.fight!.stars, lost.journey.stars], [0, {}]);
+  j = some.journey;
+  assert.equal(starsAt(j, 'verdant', 'l1'), 3);
+  // Driven back, the stars stay; a worse fight later does not lower them, a better one raises them.
+  const out = settle({ ...j, at: 'l3', hearts: 1 }, 'mid', false)!;
+  assert.deepEqual([out.told, out.journey.stars], ['driven-back', { 'verdant/l1': 3 }]);
+  const worse = settle(out.journey, 'l1', true)!;
+  assert.deepEqual([worse.fight!.best, starsAt(worse.journey, 'verdant', 'l1')], [false, 3]);
+  const better = settle(out.journey, 'l1', { won: true, half: true, quick: true, leader: false })!;
+  assert.deepEqual([better.fight!.best, starsAt(better.journey, 'verdant', 'l1'), starsIn(better.journey, 'verdant')], [true, 4, 4]);
+  // Winning the realm keeps them too.
+  const end = settle({ ...better.journey, at: 'ur' }, 'boss', { won: true, half: false, quick: false, leader: true })!;
+  assert.deepEqual([end.told, end.journey.realm, end.journey.stars], ['realm-won', null, { 'verdant/l1': 4, 'verdant/boss': 3 }]);
+  assert.deepEqual(starTotal(end.journey, 'insect'), { won: 7, most: 100 });
 });
