@@ -10,12 +10,22 @@ const BODIES = /assets\/art\/(units|enemies|hybrids|skins|guardians)\/|assets\/a
 for (const name of ['art', 'coats']) {
   let text = readFileSync(`src/${name}.generated.ts`, 'utf8');
   for (const [, path, frames, cols] of text.matchAll(/sheet: require\('\.\.\/([^']+)'\), frames: (\d+), fps: [\d.]+(?:, cols: (\d+))?/g)) if (BODIES.test(path)) jobs.set(path, { cols: +(cols ?? frames), rows: Math.ceil(frames / (cols ?? frames)) });
+  // Cards keep their size, so their words stay sharp; they are only packed tighter.
+  for (const [, path] of text.matchAll(/'\.\.\/(assets\/art\/cards\/[^']+\.webp)'/g)) jobs.set(path, { card: true });
   for (const [, path] of text.matchAll(/'\.\.\/(assets\/art\/board\/[^']+\.jpg)'/g)) if (!/small|icon/.test(path)) jobs.set(path, { max: path.includes('background') ? 2400 : 1800 });
 }
 const done = new Set();
 await Promise.all(Array.from({ length: 4 }, async () => {
   for (const [path, job] of jobs) {
     if (!jobs.delete(path)) continue;
+    if (job.card) {
+      const to = out(path);
+      done.add(path);
+      if (existsSync(to) && statSync(to).mtimeMs > statSync(path).mtimeMs) continue;
+      mkdirSync(dirname(to), { recursive: true });
+      await sharp(path).webp({ quality: 72, alphaQuality: 85, effort: 6 }).toFile(to);
+      continue;
+    }
     const { width, height } = await sharp(path).metadata();
     const w = job.max ? Math.min(width, job.max) : Math.round((width / job.cols) * 0.75) * job.cols;
     if (w >= width || (!job.max && width / job.cols < (path.includes('coats') ? 230 : 300))) continue;
@@ -25,7 +35,7 @@ await Promise.all(Array.from({ length: 4 }, async () => {
     if (existsSync(to) && statSync(to).mtimeMs > statSync(path).mtimeMs) continue;
     mkdirSync(dirname(to), { recursive: true });
     const small = sharp(path).resize(w, h, { fit: 'fill', kernel: 'lanczos3' });
-    await (job.max ? small.jpeg({ quality: 84, mozjpeg: true }) : small.webp({ quality: path.includes('coats') ? 62 : 82, alphaQuality: path.includes('coats') ? 40 : 90, effort: 5 })).toFile(to);
+    await (job.max ? small.jpeg({ quality: 84, mozjpeg: true }) : small.webp({ quality: path.includes('coats') ? 62 : 72, alphaQuality: path.includes('coats') ? 40 : 90, effort: 5 })).toFile(to);
   }
 }));
 for (const name of ['art', 'coats']) {

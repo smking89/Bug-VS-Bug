@@ -24,7 +24,7 @@ let lastStart = 0;
 export async function ready(_all?: Record<string, Sound>) {
   // Played even when a phone is silenced, like other games. The player has a sound button for quiet.
   setAudioModeAsync({ playsInSilentMode: true, interruptionMode: 'mixWithOthers', allowsRecording: false, shouldPlayInBackground: false }).catch(trouble);
-  const file = require('../../assets/sfx-phone/all.wav') as number;
+  const file = require('../../assets/sfx-phone/all.m4a') as number;
   let here: AudioSource = file;
   try {
     const got = await Asset.fromModule(file).downloadAsync();
