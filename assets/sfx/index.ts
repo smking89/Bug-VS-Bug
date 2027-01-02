@@ -723,6 +723,18 @@ export const sfx = {
   pack_ur_pull: { source: require('./pack_ur_pull.mp3'), volume: 0.9, loop: false }, // A UR card: the air is pulled in before the strike
   pack_ur_strike: { source: require('./pack_ur_strike.mp3'), volume: 1.0, loop: false }, // A UR card: crimson lightning strikes
   pack_ur_roar: { source: require('./pack_ur_roar.mp3'), volume: 1.0, loop: false }, // A UR card: the creature roars
+  crowd_cheer_small: { source: require('./crowd_cheer_small.mp3'), volume: 0.5, loop: false }, // The crowd cheers: a heart is won
+  crowd_cheer_small_2: { source: require('./crowd_cheer_small_2.mp3'), volume: 0.5, loop: false }, // The crowd cheers: a heart is won, version 2
+  crowd_cheer_small_3: { source: require('./crowd_cheer_small_3.mp3'), volume: 0.5, loop: false }, // The crowd cheers: a heart is won, version 3
+  crowd_boo_small: { source: require('./crowd_boo_small.mp3'), volume: 0.5, loop: false }, // The crowd boos: a heart is lost
+  crowd_boo_small_2: { source: require('./crowd_boo_small_2.mp3'), volume: 0.5, loop: false }, // The crowd boos: a heart is lost, version 2
+  crowd_boo_small_3: { source: require('./crowd_boo_small_3.mp3'), volume: 0.5, loop: false }, // The crowd boos: a heart is lost, version 3
+  crowd_cheer_big: { source: require('./crowd_cheer_big.mp3'), volume: 0.85, loop: false }, // The crowd roars: the match is won
+  crowd_cheer_big_2: { source: require('./crowd_cheer_big_2.mp3'), volume: 0.85, loop: false }, // The crowd roars: the match is won, version 2
+  crowd_boo_big: { source: require('./crowd_boo_big.mp3'), volume: 0.8, loop: false }, // The crowd boos and jeers: the match is lost
+  crowd_boo_big_2: { source: require('./crowd_boo_big_2.mp3'), volume: 0.8, loop: false }, // The crowd boos and jeers: the match is lost, version 2
+  heart_swell: { source: require('./heart_swell.wav'), volume: 0.7, loop: false }, // Arena duel: a lost heart swells
+  heart_pop: { source: require('./heart_pop.wav'), volume: 0.9, loop: false }, // Arena duel: the swollen heart pops
 } as const;
 
 export type SfxName = keyof typeof sfx;

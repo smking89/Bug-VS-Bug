@@ -1,0 +1,370 @@
+// Rules of the arena duel. No drawing in here, so matches can be played without a screen (tests/arena.test.ts).
+// The floor is 300 wide and 460 long. The rival starts at the top (small y), you at the bottom.
+// Each round both sides pick 1 of 3 cards three times, back and forth, the player sets a formation, and the fight plays itself.
+// The loser of a round drops a heart. The fallen go to a graveyard and stay there unless a card or power-up returns them.
+import { BUGS, type BugDef, type BugId } from './data';
+
+export const FW = 300, FH = 460, MID = FH / 2;
+export const FIGHT_TIME = 38, PICK_TIME = 30, FORM_TIME = 20, PICKS = 3, HEARTS = 3;
+export type Side = 'you' | 'foe';
+export type Rarity = 'N' | 'R' | 'SR' | 'SSR' | 'UR';
+export type PowerId = 'quake' | 'rush' | 'revive';
+/** A line on the floor, as points. */
+export type Line = [number, number][];
+/** How a side starts a fight: null for rows, or lines for the front, the middle and the back. */
+export type Lines = Line[] | null;
+/** A formation as a deck keeps it: a ready shape, or three drawn lines with x from 0 to 1 across and y from 0 at the middle line to 1 at the back edge. */
+export type Formation = null | 'wedge' | 'pincer' | Line[];
+/** A deck as the deck screen saves it. Only creatures, power-ups and the formation are used here. */
+export interface ArenaDeck { name: string; creatures: string[]; powerups?: string[]; formation?: Formation }
+
+export interface Kind {
+  name: string; rar: Rarity; /** How many one card adds. */ group: number; move: 'walk' | 'fly' | 'dig';
+  /** Where it lines up: 0 front, 1 middle, 2 back. */ row: 0 | 1 | 2;
+  hp: number; dmg: number; cd: number; range: number; speed: number; size: number; does: string;
+  /** Gets up once after falling. */ regen?: boolean; shot?: boolean; /** Seconds its hits slow a rival. */ slow?: number; heal?: number; hero?: boolean;
+}
+/** How many creatures a card puts on the floor, by rarity: one leader and its helpers. */
+export const GROUP: Record<Rarity, number> = { N: 3, R: 3, SR: 2, SSR: 2, UR: 1 };
+/** A card's leader is tougher and hits harder than its helpers. */
+export const LEAD = { hp: 1.6, dmg: 1.3 }, HELPER = { hp: 0.8 };
+/** The most creatures a side has on the floor at once. The rest wait behind and step in as others fall. */
+export const FLOOR = 12;
+/** The creatures the duel was balanced with. Every other creature of the game gets its numbers from kindOf. */
+const TUNED: Record<string, Kind> = {
+  'ant-swarm': { name: 'Ant Swarm', rar: 'N', group: 3, move: 'walk', row: 0, hp: 112, dmg: 9, cd: 0.7, range: 15, speed: 50, regen: true, size: 1, does: 'Regrows once' },
+  'rhino-beetle': { name: 'Rhino Beetle', rar: 'SR', group: 2, move: 'walk', row: 0, hp: 240, dmg: 15, cd: 1.1, range: 18, speed: 36, size: 1.25, does: 'Tough front line' },
+  'digger-cricket': { name: 'Digger Cricket', rar: 'SR', group: 2, move: 'dig', row: 1, hp: 104, dmg: 16, cd: 0.9, range: 16, speed: 62, size: 1, does: 'Digs to the back row' },
+  spitter: { name: 'Spitter', rar: 'R', group: 3, move: 'fly', row: 2, hp: 90, dmg: 15.5, cd: 1.0, range: 85, speed: 66, shot: true, size: 0.92, does: 'Flies and shoots' },
+  'web-weaver': { name: 'Web Weaver', rar: 'R', group: 3, move: 'walk', row: 2, hp: 86, dmg: 12, cd: 1.2, range: 105, speed: 36, shot: true, slow: 1.6, size: 1, does: 'Webs slow rivals' },
+  'nectar-firefly': { name: 'Nectar Firefly', rar: 'SSR', group: 2, move: 'fly', row: 2, hp: 75, dmg: 0, heal: 26, cd: 1.0, range: 80, speed: 60, size: 0.92, does: 'Heals your side' },
+  jadehorn: { name: 'Jadehorn', rar: 'UR', group: 1, move: 'walk', row: 1, hp: 520, dmg: 32, cd: 1.2, range: 22, speed: 40, hero: true, size: 1.8, does: 'Leads your army' },
+  emberfang: { name: 'Emberfang', rar: 'UR', group: 1, move: 'walk', row: 1, hp: 520, dmg: 32, cd: 1.2, range: 22, speed: 40, hero: true, size: 1.8, does: 'Leads the rival army' },
+};
+/** How rare the older creatures' cards are. Newer ones say so in bugs.json. */
+const RARE: Record<string, Rarity> = {};
+const rare = (r: Rarity, ids: string) => { for (const id of ids.split(' ')) RARE[id] = r; };
+rare('N', 'toxic-caterpillar needle-mosquito boulder-dung');
+rare('R', 'leaf-archer ladybug-medic bombardier tide-strider stick-sniper gale-cicada');
+rare('SR', 'glow-scorpion thorn-cannon frost-moth volt-dragonfly dune-antlion blade-centipede scorpwasp voltwasp crystal-scorpion spider-commander');
+rare('SSR', 'blade-mantis steel-stag magma-beetle steel-centistag magmafrost-beetle rhinomantis radiant-moth venom-tanker twin-bombard');
+rare('UR', 'dragon-emperor celestial-empress mantis-sovereign solaris-monarch cataclysm-worm tempest-archon crystalline-behemoth');
+const FLIES = /wasp|moth|firefly|mosquito|cicada|lacewing|dragonfly|hornet|archon|empress|monarch/, DIGS = /digger|antlion|trapdoor|worm/;
+const made: Record<string, Kind | null> = {};
+/** A creature's numbers in the arena, or null when the game has no such creature. */
+export function kindOf(id: string): Kind | null {
+  if (TUNED[id]) return TUNED[id];
+  if (id in made) return made[id];
+  const d = (BUGS as Record<string, BugDef | undefined>)[id];
+  if (!d) return (made[id] = null);
+  const rar = (d.rarity as Rarity | undefined) ?? RARE[id] ?? 'R', group = GROUP[rar] ?? 4;
+  const far = !!d.shot || d.range >= 5, heals = d.damage <= 0, move = FLIES.test(id) ? 'fly' : DIGS.test(id) ? 'dig' : 'walk';
+  const tank = /tank/i.test(d.role) || d.hp >= 1900, front = tank || /brawler|area/i.test(d.role);
+  const cd = Math.max(0.5, Math.min(1.6, d.every * 0.7));
+  // Every card is worth about the same: fewer creatures on a card are tougher and hit harder.
+  let hp = 40 + d.hp * 0.08, dps = Math.max(7, Math.min(24, 6 + (d.damage / Math.max(0.3, d.every)) * 0.35));
+  const worth = heals ? 0 : far || move !== 'walk' ? 3700 : 5400;
+  if (worth) { const k = Math.sqrt(worth / (group * hp * dps)); hp *= k * (tank ? 1.25 : 1); dps *= k / (tank ? 1.25 : 1); } else hp = 160 / group;
+  const does = heals ? 'Heals your side' : move === 'dig' ? 'Digs to the back row' : far && move === 'fly' ? 'Flies and shoots' : move === 'fly' ? 'Flies past the front' : far && d.slow ? 'Slows rivals from afar' : far ? 'Shoots from the back' : tank ? 'Tough front line' : d.regen ? 'Regrows once' : 'Fights up close';
+  return (made[id] = {
+    name: d.name, rar, group, move, row: far || heals ? 2 : front ? 0 : 1, hp: Math.round(hp), dmg: heals ? 0 : Math.round(dps * cd * 10) / 10, cd, range: far ? 95 : heals ? 80 : tank ? 18 : 16,
+    speed: move === 'fly' ? 64 : move === 'dig' ? 60 : tank ? 36 : far ? 38 : 48, size: rar === 'UR' ? 1.5 : tank ? 1.25 : move === 'fly' ? 0.92 : 1, does,
+    ...(heals ? { heal: 40 / group } : {}), ...(far ? { shot: true } : {}), ...(far && d.slow ? { slow: 1.6 } : {}), ...(d.regen ? { regen: true } : {}),
+  });
+}
+const K = (id: string) => kindOf(id)!;
+
+/** Decks to play with until the player has built one. */
+export const DECKS: Record<string, ArenaDeck & { does: string }> = {
+  stampede: { name: 'Stampede', does: 'A wall that walks', creatures: ['ant-swarm', 'rhino-beetle', 'digger-cricket', 'nectar-firefly'] },
+  sky: { name: 'Sky Swarm', does: 'Wings and webs', creatures: ['spitter', 'web-weaver', 'nectar-firefly', 'ant-swarm'] },
+  ambush: { name: 'Ambush', does: 'Strikes from below', creatures: ['digger-cricket', 'web-weaver', 'spitter', 'rhino-beetle'] },
+};
+/** Ready shapes for your half. Drawn lines use the same form. */
+export const SHAPES: Record<'rows' | 'wedge' | 'pincer', Lines> = {
+  rows: null,
+  wedge: [[[40, FH - 120], [150, FH - 195], [260, FH - 120]], [[95, FH - 95], [205, FH - 95]], [[50, FH - 40], [250, FH - 40]]],
+  pincer: [[[28, FH - 195], [48, FH - 125], [150, FH - 105], [252, FH - 125], [272, FH - 195]], [[110, FH - 72], [190, FH - 72]], [[60, FH - 30], [240, FH - 30]]],
+};
+/** Three straight lines, which drawn lines replace one by one. */
+export const PLAIN_LINES: Line[] = [[[40, FH - 110], [260, FH - 110]], [[90, FH - 70], [210, FH - 70]], [[50, FH - 30], [250, FH - 30]]];
+export const POWER: Record<PowerId, { name: string; does: string }> = { quake: { name: 'Quake', does: 'Shakes rival walkers' }, rush: { name: 'Rush', does: 'Your side starts faster' }, revive: { name: 'Revive', does: 'Returns 4 from your graveyard' } };
+/** What the deck screen's power-ups do in the arena. The rest have no arena rules yet and are skipped. */
+const DECK_POWER: Record<string, PowerId> = { earthquake: 'quake', 'nectar-rush': 'rush', 'grave-call': 'revive', 'last-stand': 'revive', quake: 'quake', rush: 'rush', revive: 'revive' };
+const PRIZES = ['glow-scorpion', 'thorn-cannon', 'blade-mantis', 'frost-moth', 'scorpwasp', 'voltwasp'];
+export const TUNE = { comebackCard: 1, comebackReturn: 0, comebackShare: 0.7, powerChance: 0.6, reviveCount: 4, weak: 0.5, ramp: 0.09, rampFrom: 12 };
+const other = (s: Side): Side => (s === 'you' ? 'foe' : 'you');
+const SIDES: Side[] = ['you', 'foe'];
+
+/** A deck's formation on the floor, and back. */
+export function linesOf(f: Formation | undefined): Lines {
+  if (!f) return null;
+  if (typeof f === 'string') return SHAPES[f] ?? null;
+  return f.length ? f.map((l) => l.map(([x, y]) => [x * FW, MID + y * (FH - MID)] as [number, number])) : null;
+}
+export const formationOf = (lines: Line[]): Line[] => lines.map((l) => l.map(([x, y]) => [Math.round((x / FW) * 1000) / 1000, Math.round(((y - MID) / (FH - MID)) * 1000) / 1000] as [number, number]));
+
+export interface Recruit { rid: number; kind: string; weak: boolean; regenUsed: boolean; fell?: boolean; /** The big one of its card; the rest are its helpers. */ lead?: boolean }
+export interface Unit {
+  id: number; rid: number; side: Side; kind: string; x: number; y: number; hp: number; max: number; cd: number;
+  /** Digging under the floor. */ lead: boolean; under: boolean; slowT: number; rushT: number; /** Counts down while it strikes. */ swing: number; moving: boolean; face: 1 | -1; target: Unit | null; think: number;
+}
+export interface Step { offers: string[]; /** Which pick of the round, from 1. */ n?: number; comeback?: boolean; prize?: boolean }
+export type ArenaEvent =
+  | { t: 'round' | 'formup' | 'fight' | 'drop' | 'over' }
+  | { t: 'join'; side: Side; kind: string; n: number }
+  | { t: 'power'; side: Side; power: PowerId }
+  | { t: 'back'; side: Side; n: number }
+  | { t: 'quake' | 'rush'; side: Side }
+  | { t: 'hit' | 'shot'; x: number; y: number; fx: number; fy: number; side: Side; kind: string; hero: boolean }
+  | { t: 'heal' | 'rise'; x: number; y: number }
+  | { t: 'enter'; x: number; y: number; side: Side }
+  | { t: 'die'; x: number; y: number; side: Side; kind: string; stays: boolean }
+  | { t: 'prize'; side: Side; card?: string }
+  | { t: 'end'; who: Side | 'draw' };
+
+export class Match {
+  seed: number;
+  readonly deck: Record<Side, ArenaDeck>;
+  private readonly cards: Record<Side, string[]>;
+  private readonly powers: Record<Side, PowerId[]>;
+  form: Record<Side, Lines>;
+  taken: { side: Side; card: string }[] = [];
+  round = 0;
+  phase: 'pick' | 'fight' | 'rest' | 'over' = 'pick';
+  hearts: Record<Side, number> = { you: HEARTS, foe: HEARTS };
+  roster: Record<Side, Recruit[]> = { you: [], foe: [] };
+  grave: Record<Side, Recruit[]> = { you: [], foe: [] };
+  units: Unit[] = [];
+  events: ArenaEvent[] = [];
+  /** Cards you won from the middle. */
+  prizes: string[] = [];
+  bonus: Record<Side, number> = { you: 0, foe: 0 };
+  power: Record<Side, PowerId[]> = { you: [], foe: [] };
+  lastLoser: Side | 'draw' | null = null;
+  over: { who: Side } | null = null;
+  /** Your picks still to make this round. */
+  steps: Step[] = [];
+  foeSteps: Step[] = [];
+  /** Seconds left to pick, to form up, to fight or to rest. */
+  left = 0;
+  /** Seconds into the fight. */
+  t = 0;
+  drop: { x: number; y: number; type: 'card' | 'pick' } | null = null;
+  log: { round: number; who: Side | 'draw'; t: number; you: number; foe: number }[] = [];
+  /** How much room a creature takes: creatures are drawn large, so they stand well apart. */
+  space = 3;
+  /** Those waiting behind each side for room on the floor. */
+  bench: Record<Side, Recruit[]> = { you: [], foe: [] };
+  private nextIn = 0;
+  private nextId = 1;
+  private dropped = false;
+
+  /** A deck is one of the ready decks by name, or one the player built. The rival gets a ready deck when none is given. */
+  constructor(seed = 1, decks: { you?: ArenaDeck | string; foe?: ArenaDeck | string } = {}) {
+    this.seed = seed >>> 0 || 1;
+    const deckOf = (d: ArenaDeck | string | undefined, or: string) => (typeof d === 'string' ? DECKS[d] : d) ?? DECKS[or];
+    this.deck = { you: deckOf(decks.you, 'stampede'), foe: deckOf(decks.foe, this.pick(Object.keys(DECKS))) };
+    const cardsOf = (d: ArenaDeck) => { const c = [...new Set(d.creatures.filter((id) => kindOf(id)))]; for (const id of DECKS.stampede.creatures) if (c.length < 3 && !c.includes(id)) c.push(id); return c; };
+    const powersOf = (d: ArenaDeck) => { const p = [...new Set((d.powerups ?? []).map((id) => DECK_POWER[id]).filter(Boolean))]; return p.length ? p : (Object.keys(POWER) as PowerId[]); };
+    this.cards = { you: cardsOf(this.deck.you), foe: cardsOf(this.deck.foe) };
+    this.powers = { you: powersOf(this.deck.you), foe: powersOf(this.deck.foe) };
+    this.form = { you: linesOf(this.deck.you.formation), foe: linesOf(this.deck.foe.formation) ?? SHAPES[this.pick(['rows', 'wedge', 'pincer'] as const)] };
+    this.add('you', 'jadehorn', 1); this.add('foe', 'emberfang', 1);
+    this.add('you', this.cards.you[0], K(this.cards.you[0]).group, false, true); this.add('foe', this.cards.foe[0], K(this.cards.foe[0]).group, false, true);
+    this.nextRound();
+  }
+  rnd() { let x = this.seed; x ^= x << 13; x ^= x >>> 17; x ^= x << 5; this.seed = x >>> 0; return this.seed / 4294967296; }
+  pick<T>(a: readonly T[]): T { return a[Math.floor(this.rnd() * a.length)]; }
+  private say(e: ArenaEvent) { this.events.push(e); }
+  add(side: Side, kind: string, n: number, weak = false, lead = false) { for (let i = 0; i < n; i++) this.roster[side].push({ rid: this.nextId++, kind, weak, regenUsed: false, lead: lead && i === 0 }); }
+  /** One heart left on either side: every card brings half as many again. */
+  get showdown() { return this.hearts.you === 1 || this.hearts.foe === 1; }
+  /** How many creatures a card adds right now. */
+  size(kind: string) { return Math.ceil(K(kind).group * (this.showdown ? 1.5 : 1)); }
+  /** Three cards drawn at random from the side's deck. Later picks of a round may hold one power-up. */
+  offers(side: Side, i = 0) {
+    const d = [...this.cards[side]], o: string[] = [];
+    while (o.length < 3) o.push(d.splice(Math.floor(this.rnd() * d.length), 1)[0]);
+    if (i > 0 && this.rnd() < TUNE.powerChance) o[2] = this.pick(this.powers[side]);
+    return o;
+  }
+  /** What one side picks this round: a comeback card for the last loser, three picks, then one for every prize pick it won. */
+  plan(side: Side) {
+    const s: Step[] = [];
+    if (this.lastLoser === side) for (let i = 0; i < TUNE.comebackCard; i++) s.push({ offers: this.offers(side), comeback: true });
+    for (let i = 0; i < PICKS; i++) s.push({ offers: this.offers(side, i), n: i + 1 });
+    for (let i = 0; i < this.bonus[side]; i++) s.push({ offers: this.offers(side), prize: true });
+    this.bonus[side] = 0;
+    return s;
+  }
+  private nextRound() {
+    this.round++; this.phase = 'pick'; this.left = PICK_TIME; this.power = { you: [], foe: [] }; this.taken = []; this.units = []; this.drop = null;
+    if (this.lastLoser && this.lastLoser !== 'draw') this.back(this.lastLoser, TUNE.comebackReturn + Math.round(this.grave[this.lastLoser].length * TUNE.comebackShare));
+    this.steps = this.plan('you'); this.foeSteps = this.plan('foe'); this.lineUp(); this.say({ t: 'round' });
+  }
+  /** Returns creatures from the graveyard, the toughest first. They start the next fight weak. */
+  back(side: Side, n: number) {
+    const got = this.grave[side].sort((a, b) => K(b.kind).hp - K(a.kind).hp).splice(0, n);
+    for (const r of got) { r.weak = true; this.roster[side].push(r); }
+    if (got.length) this.say({ t: 'back', side, n: got.length });
+    return got.length;
+  }
+  private take(side: Side, step: Step, i: number) {
+    const k = step.offers[i] ?? step.offers[0]; this.taken.push({ side, card: k });
+    if (kindOf(k)) { this.add(side, k, this.size(k), false, true); this.say({ t: 'join', side, kind: k, n: this.size(k) }); return; }
+    const p = k as PowerId;
+    if (p === 'revive') this.back(side, TUNE.reviveCount); else this.power[side].push(p);
+    this.say({ t: 'power', side, power: p });
+  }
+  /** Your pick, then the rival's: back and forth. When both are done, there is time left to set the formation. Returns false when there is nothing to pick. */
+  choose(i: number) {
+    if (this.phase !== 'pick' || !this.steps.length) return false;
+    this.take('you', this.steps.shift()!, i);
+    if (this.foeSteps.length) { const s = this.foeSteps.shift()!; this.take('foe', s, this.auto('foe', s)); }
+    if (!this.steps.length) { while (this.foeSteps.length) { const s = this.foeSteps.shift()!; this.take('foe', s, this.auto('foe', s)); } this.left = FORM_TIME; this.say({ t: 'formup' }); }
+    this.lineUp();
+    return true;
+  }
+  /** Sets your formation: null for rows, or three lines on your half. */
+  shape(lines: Lines) { if (this.phase !== 'pick') return; this.form.you = lines; this.lineUp(); }
+  /** The card a side takes when it picks by itself. */
+  auto(side: Side, step: Step) {
+    const R = this.roster[side], have = (k: string) => R.filter((r) => r.kind === k).length, need = R.filter((r) => K(r.kind).row === 0).length < R.length * 0.4;
+    const score = step.offers.map((k) => {
+      const kind = kindOf(k);
+      if (!kind) return (k === 'revive' ? (this.grave[side].length >= 4 ? 3 : -5) : this.power[side].includes(k as PowerId) ? -5 : 1.2) + this.rnd();
+      return (need === (kind.row === 0) ? 2 : 0) - (kind.heal && have(k) >= 4 ? 3 : 0) + this.rnd();
+    });
+    return score.indexOf(Math.max(...score));
+  }
+  /** Ends the picking and starts the fight. Picks not made are made for you. */
+  fight() {
+    if (this.phase !== 'pick') return;
+    while (this.steps.length) this.choose(this.auto('you', this.steps[0]));
+    this.lineUp(); this.phase = 'fight'; this.t = 0; this.nextIn = 1; this.dropped = false; this.left = FIGHT_TIME; this.drop = null; this.say({ t: 'fight' });
+    for (const side of SIDES) {
+      const p = this.power[side];
+      if (p.includes('quake')) { for (const u of this.units) if (u.side !== side && K(u.kind).move === 'walk') { u.hp -= Math.min(u.hp - 1, 28 + u.max * 0.12); u.slowT = 2.5; } this.say({ t: 'quake', side }); }
+      if (p.includes('rush')) { for (const u of this.units) if (u.side === side) u.rushT = 7; this.say({ t: 'rush', side }); }
+    }
+  }
+  /** Where everyone starts. Rows by themselves: shooters and healers at the back, leaders in the middle, fighters in front. A shape or drawn lines replace the rows. */
+  lineUp() {
+    this.units = [];
+    const spot = (r: Recruit, side: Side, x: number, y: number) => { x = Math.max(10, Math.min(FW - 10, x)); y = Math.max(MID + 24, Math.min(FH - 8, y)); this.units.push(this.unit(r, side, x, side === 'foe' ? FH - y : y)); };
+    for (const side of SIDES) {
+      // Leaders first, so a big army keeps its strongest on the floor and its helpers behind.
+      const all = [...this.roster[side]].sort((a, b) => Number(!!K(b.kind).hero) - Number(!!K(a.kind).hero) || Number(!!b.lead) - Number(!!a.lead) || a.rid - b.rid), on = all.slice(0, FLOOR);
+      this.bench[side] = all.slice(FLOOR);
+      const cats = [0, 1, 2].map((cat) => on.filter((x) => K(x.kind).row === cat).sort((a, b) => (a.kind < b.kind ? -1 : a.kind > b.kind ? 1 : a.rid - b.rid))), lines = this.form[side];
+      if (lines) { cats.forEach((list, cat) => { if (list.length) this.along(lines[cat] || lines[lines.length - 1], list, (r, x, y) => spot(r, side, x, y)); }); continue; }
+      const rows: Recruit[][] = [];
+      for (const cat of [2, 1, 0]) { const per = Math.max(2, Math.round((cat === 1 ? 5 : 9) / this.space)); for (let i = 0; i < cats[cat].length; i += per) rows.push(cats[cat].slice(i, i + per)); }
+      const gap = Math.min(25 * this.space, (MID - 40) / Math.max(1, rows.length));
+      rows.forEach((row, j) => row.forEach((r, i) => { const w = Math.min(32 * this.space * (K(r.kind).size > 1.2 ? 1.5 : 1), (FW - 30) / row.length); spot(r, side, FW / 2 + (i - (row.length - 1) / 2) * w + (j % 2 ? 6 : -6) * (row.length > 1 ? 1 : 0), FH - 16 - j * gap); }));
+    }
+  }
+  private unit(r: Recruit, side: Side, x: number, y: number): Unit {
+    const k = K(r.kind), max = k.hp * (k.hero ? 1 : r.lead ? LEAD.hp : HELPER.hp);
+    return { id: r.rid, rid: r.rid, side, kind: r.kind, x, y, hp: max * (r.weak ? TUNE.weak : 1), max, cd: this.rnd() * 0.5, lead: !!r.lead, under: false, slowT: 0, rushT: 0, swing: 0, moving: false, face: 1, target: null, think: 0 };
+  }
+  /** Spreads creatures evenly along a line, in more ranks behind it when the line is full. */
+  private along(line: Line, list: Recruit[], put: (r: Recruit, x: number, y: number) => void) {
+    const seg: number[] = [], n = list.length; let len = 0;
+    for (let i = 1; i < line.length; i++) { const d = Math.hypot(line[i][0] - line[i - 1][0], line[i][1] - line[i - 1][1]); seg.push(d); len += d; }
+    const at = (f: number): [number, number] => {
+      let d = f * len;
+      for (let i = 0; i < seg.length; i++) { if (d <= seg[i] || i === seg.length - 1) { const t = seg[i] ? Math.min(1, d / seg[i]) : 0; return [line[i][0] + (line[i + 1][0] - line[i][0]) * t, line[i][1] + (line[i + 1][1] - line[i][1]) * t]; } d -= seg[i]; }
+      return line[0];
+    };
+    const per = Math.max(1, Math.floor(len / (17 * this.space)) + 1), ranks = Math.ceil(n / per);
+    list.forEach((r, i) => { const rank = Math.floor(i / per), inRank = rank === ranks - 1 ? n - rank * per : per, j = i - rank * per, [x, y] = len < 1 ? line[0] : at(inRank === 1 ? 0.5 : j / (inRank - 1)); put(r, x + (rank % 2 ? 5 : 0), y + rank * 15 * this.space); });
+  }
+  step(dt: number) {
+    if (this.phase === 'pick') { this.left -= dt; if (this.left <= 0) this.fight(); return; }
+    if (this.phase === 'rest') {
+      this.left -= dt;
+      if (this.left <= 0) { if (this.hearts.you <= 0 || this.hearts.foe <= 0) { this.phase = 'over'; this.over = { who: this.hearts.you > 0 ? 'you' : 'foe' }; this.say({ t: 'over' }); } else this.nextRound(); }
+      return;
+    }
+    if (this.phase !== 'fight') return;
+    this.t += dt; this.left -= dt;
+    if (!this.drop && !this.dropped && this.t >= 2.5) { this.dropped = true; this.drop = { x: FW / 2, y: MID, type: this.round % 2 ? 'card' : 'pick' }; this.say({ t: 'drop' }); }
+    const ramp = 1 + Math.max(0, this.t - TUNE.rampFrom) * TUNE.ramp, U = this.units;
+    for (const u of U) {
+      if (u.hp <= 0) continue;
+      const k = K(u.kind); u.cd -= dt * (u.rushT > 0 ? 1.4 : 1); u.swing = Math.max(0, u.swing - dt); u.slowT -= dt; u.rushT -= dt; u.think -= dt;
+      if (u.think <= 0 || !u.target || u.target.hp <= 0 || (u.target.under && u.target.side !== u.side)) { u.think = 0.3 + this.rnd() * 0.2; u.target = this.aim(u, k); if (k.move === 'dig' && this.t < 0.2) u.under = true; }
+      const tg = u.target; if (!tg) { u.moving = false; continue; }
+      const dx = tg.x - u.x, dy = tg.y - u.y, d = Math.hypot(dx, dy) || 1, reach = k.range < 30 ? (k.range + (K(tg.kind).size > 1.2 ? 6 : 0)) * this.space : k.range;
+      if (d > reach) { const v = k.speed * (u.slowT > 0 ? 0.55 : 1) * (u.rushT > 0 ? 1.35 : 1) * (u.under ? 1.5 : 1) * dt; u.x += (dx / d) * v; u.y += (dy / d) * v; u.moving = true; if (Math.abs(dx) > 2) u.face = dx > 0 ? 1 : -1; continue; }
+      u.moving = false;
+      if (u.under) { u.under = false; u.cd = 0.25; this.say({ t: 'rise', x: u.x, y: u.y }); }
+      if (u.cd > 0) continue;
+      u.cd = k.cd; u.swing = 0.4; if (Math.abs(dx) > 2) u.face = dx > 0 ? 1 : -1;
+      if (k.heal) { tg.hp = Math.min(tg.max, tg.hp + k.heal); this.say({ t: 'heal', x: tg.x, y: tg.y }); continue; }
+      tg.hp -= k.dmg * ramp * (u.lead ? LEAD.dmg : 1); if (k.slow) tg.slowT = k.slow;
+      this.say({ t: k.shot ? 'shot' : 'hit', x: tg.x, y: tg.y, fx: u.x, fy: u.y, side: u.side, kind: u.kind, hero: !!k.hero });
+      if (tg.hp <= 0) this.say({ t: 'die', x: tg.x, y: tg.y, side: tg.side, kind: tg.kind, stays: this.stays(tg) });
+    }
+    // Keep creatures from standing inside each other.
+    for (let i = 0; i < U.length; i++) {
+      const a = U[i]; if (a.hp <= 0 || a.under) continue; const sa = K(a.kind).size;
+      for (let j = i + 1; j < U.length; j++) {
+        const b = U[j]; if (b.hp <= 0 || b.under) continue;
+        const dx = b.x - a.x, dy = b.y - a.y, min = 4.5 * (sa + K(b.kind).size) * this.space;
+        if (Math.abs(dx) >= min || Math.abs(dy) >= min) continue;
+        const d = Math.hypot(dx, dy) || 0.01; if (d >= min) continue;
+        const p = ((min - d) / d) * 0.25; a.x -= dx * p; a.y -= dy * p; b.x += dx * p; b.y += dy * p;
+      }
+    }
+    for (const u of U) { u.x = Math.max(8, Math.min(FW - 8, u.x)); u.y = Math.max(8, Math.min(FH - 8, u.y)); }
+    if (this.drop) for (const u of U) if (u.hp > 0 && !u.under && Math.hypot(u.x - this.drop.x, u.y - this.drop.y) < 14) {
+      const d = this.drop; this.drop = null;
+      if (d.type === 'card') { const c = this.pick(PRIZES); if (u.side === 'you') this.prizes.push(c); this.say({ t: 'prize', side: u.side, card: c }); } else { this.bonus[u.side]++; this.say({ t: 'prize', side: u.side }); }
+      break;
+    }
+    const dead = U.filter((u) => u.hp <= 0);
+    if (dead.length) { this.units = U.filter((u) => u.hp > 0); for (const u of dead) this.bury(u); }
+    // Those waiting step in from the back edge as room opens on the floor.
+    this.nextIn -= dt;
+    if (this.nextIn <= 0) for (const side of SIDES) if (this.bench[side].length && this.units.filter((u) => u.side === side).length < FLOOR) {
+      const r = this.bench[side].shift()!, u = this.unit(r, side, 30 + this.rnd() * (FW - 60), side === 'you' ? FH - 10 : 10);
+      this.units.push(u); this.nextIn = 0.5; this.say({ t: 'enter', x: u.x, y: u.y, side });
+    }
+    const a = this.units.some((u) => u.side === 'you'), b = this.units.some((u) => u.side === 'foe');
+    if (!a || !b || this.left <= 0) this.finish(a && !b ? 'you' : b && !a ? 'foe' : null);
+  }
+  private aim(u: Unit, k: Kind) {
+    let best: Unit | null = null, far = 1e9;
+    if (k.heal) {
+      for (const v of this.units) if (v.side === u.side && v !== u && v.hp > 0 && v.hp < v.max) { const s = v.hp / v.max + Math.hypot(v.x - u.x, v.y - u.y) / 400; if (s < far) { far = s; best = v; } }
+      if (best) return best;
+      for (const v of this.units) if (v.side === u.side && v !== u && v.hp > 0 && !K(v.kind).heal) { const d = Math.hypot(v.x - u.x, v.y - u.y); if (d < far) { far = d; best = v; } }
+      return best;
+    }
+    const base = u.side === 'you' ? 0 : FH;
+    for (const v of this.units) if (v.side !== u.side && v.hp > 0 && !v.under) {
+      // Diggers go for whoever stands furthest back, flyers for the back row.
+      const d = u.under ? Math.abs(v.y - base) + Math.abs(v.x - u.x) * 0.3 : Math.hypot(v.x - u.x, v.y - u.y) + (k.move === 'fly' && K(v.kind).row !== 2 ? 110 : 0);
+      if (d < far) { far = d; best = v; }
+    }
+    return best;
+  }
+  private stays(u: Unit) { const r = this.roster[u.side].find((x) => x.rid === u.rid); return !!(r && K(r.kind).regen && !r.regenUsed); }
+  /** A fallen creature goes to its side's graveyard, unless it can still regenerate. */
+  private bury(u: Unit) {
+    const R = this.roster[u.side], i = R.findIndex((r) => r.rid === u.rid); if (i < 0) return;
+    const r = R[i];
+    if (K(r.kind).regen && !r.regenUsed) { r.regenUsed = true; r.weak = true; r.fell = true; return; }
+    R.splice(i, 1); r.weak = false; this.grave[u.side].push(r);
+  }
+  private finish(who: Side | 'draw' | null) {
+    if (!who) { const sum = (s: Side) => this.units.filter((u) => u.side === s).reduce((n, u) => n + u.hp, 0), a = sum('you'), b = sum('foe'); who = a > b * 1.03 ? 'you' : b > a * 1.03 ? 'foe' : 'draw'; }
+    for (const s of SIDES) for (const r of this.roster[s]) { if (!r.fell) r.weak = false; r.fell = false; }
+    this.phase = 'rest'; this.left = 3.2; this.lastLoser = who === 'draw' ? 'draw' : other(who);
+    if (who !== 'draw') this.hearts[other(who)]--;
+    this.log.push({ round: this.round, who, t: this.t, you: this.roster.you.length, foe: this.roster.foe.length }); this.say({ t: 'end', who });
+  }
+}

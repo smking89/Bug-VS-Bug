@@ -1,0 +1,311 @@
+// The arena duel as it is shown: it runs the rules (game/arena.ts), turns what they report into sounds and effects,
+// and paints the floor with the battlefield's pen. The bars, cards and buttons around it are in ArenaDuel.tsx.
+import { type Art, artOf, CARDS, LOADING_BAR, BURST_ART, type BurstId, burstOf, shotOf, type Strip } from '../../art';
+import { attackSound, playSfx } from '../../audio/sfx';
+import {
+  type ArenaDeck, type ArenaEvent, FH, FIGHT_TIME, FORM_TIME, type Formation, formationOf, FW, HEARTS, kindOf, type Line, linesOf, Match, MID, PICK_TIME, PLAIN_LINES, POWER,
+  SHAPES, type Side, type Step, type Unit,
+} from '../../game/arena';
+import type { BugId } from '../../game/data';
+import { BACK } from '../packs/art';
+import type { Pen } from '../pen';
+import { GREEN, RED, STUMP, UI } from './art';
+
+export type ShapeName = 'rows' | 'wedge' | 'pincer' | 'draw';
+const GROUND = 0.94; // how far down its frame a creature's feet are, as in Sprite.tsx
+/** How large a creature of size 1 is drawn, in screen points of the 360 wide screen. */
+const BODY = 46;
+/** Creatures are shown close up: this large, with a card's leader larger than its helpers. */
+const CLOSE = { body: 80, lead: 1.2, helper: 0.85 };
+/** How far the camera moves in once the armies clash. */
+const ZOOM = 1.3;
+const STEP = 1 / 30;
+const [X0, X1, Y0, Y1] = STUMP.floor;
+/** Where the graveyard stones stand: the fallen fly there. */
+export const STONE = { you: { x: 0, y: Y1 + 14 }, foe: { x: 296, y: Y0 - 64 } };
+const hex = (a: number) => Math.round(Math.max(0, Math.min(1, a)) * 255).toString(16).padStart(2, '0');
+/** The soft shadow painted for the cards. */
+const SOFT_SHADOW = CARDS[0].layers.find((l) => l.k === 'shadow')!.image;
+const arts: Record<string, Art> = {};
+const artFor = (kind: string) => (arts[kind] ??= artOf(kind as BugId, 1));
+
+interface Fx { art: Strip; x: number; y: number; size: number; t: number }
+interface Shot { ax: number; ay: number; bx: number; by: number; t: number; kind: string }
+interface Bit { x: number; y: number; vx: number; vy: number; r: number; vr: number; s: number; c: string; t: number; life: number }
+interface Ghost { x: number; y: number; t: number; side: Side }
+interface Fan { team: Side; kind: string; x: number; y: number; p: number; flag: boolean }
+type Mood = 'idle' | 'cheer' | 'boo' | 'gasp' | 'stomp';
+
+export class Duel {
+  readonly m: Match;
+  /** Seconds since the duel began, for everything that moves. */
+  clock = 0;
+  /** The cards are hidden so the player can look at the armies. */
+  hide = false;
+  shapeName: ShapeName = 'rows';
+  /** Lines drawn so far, and the one under the finger. */
+  drawn: Line[] = [];
+  drawing: Line | null = null;
+  note = ''; private noteUntil = 0;
+  /** The big word in the middle: a painted word or plain letters. */
+  call: { word?: 'fight'; text?: string; at: number; ms: number } | null = null;
+  /** The match is over and the crowd has had its moment. */
+  ended = false;
+  private busy = 0; private picks = 0; private endAt = 0; private ticked = 0; private chanted = false;
+  private fx: Fx[] = []; private shots: Shot[] = []; private bits: Bit[] = []; private ghosts: Ghost[] = []; private fans: Fan[] = [];
+  private shake = 0; private mood: Record<Side, Mood> = { you: 'idle', foe: 'idle' }; private moodUntil = 0;
+  /** How large creatures are drawn: a size 1 creature in screen points, and how much a card's leader and its helpers differ from it. */
+  look = { ...CLOSE };
+  /** The camera: how far it has moved in, and the point of the screen it looks at. */
+  cam = { zoom: 1, x: 180, y: (Y0 + Y1) / 2 };
+  private owed = 0; private flash = new Map<number, number>(); private mended = new Map<number, number>(); private heard: Record<string, number> = {};
+
+  constructor(deck: ArenaDeck | string, seed: number, private readonly saveFormation?: (f: Formation) => void) {
+    this.m = new Match(seed, { you: deck });
+    const f = this.m.deck.you.formation;
+    if (f) { this.shapeName = typeof f === 'string' ? f : 'draw'; if (typeof f !== 'string') this.drawn = linesOf(f) ?? []; }
+    this.seat();
+    this.react();
+  }
+
+  // ---------- what the bars show ----------
+  get picking() { return this.m.phase === 'pick' && this.m.steps.length > 0; }
+  get forming() { return this.m.phase === 'pick' && !this.m.steps.length; }
+  /** The rival is taking its card. */
+  get waiting() { return this.clock < this.busy; }
+  /** The three cards on offer right now. */
+  get step(): Step | null { return this.picking && !this.waiting ? this.m.steps[0] : null; }
+  /** How much of the time for this part is left, from 0 to 1. */
+  get timeLeft() { const m = this.m, all = this.picking ? PICK_TIME : this.forming ? FORM_TIME : m.phase === 'fight' ? FIGHT_TIME : 1; return m.phase === 'rest' || m.phase === 'over' ? 0 : Math.max(0, Math.min(1, m.left / all)); }
+  get ask() {
+    const s = this.m.steps[0];
+    if (this.picking) return this.waiting ? 'RIVAL PICKS' : s.comeback ? 'COMEBACK CARD' : s.prize ? 'PRIZE PICK' : `PICK A CARD  ${s.n} OF 3`;
+    if (this.forming) return this.shapeName === 'draw' ? `DRAW THE ${['FRONT', 'MIDDLE', 'BACK'][this.drawn.length % 3]} LINE` : 'SET YOUR FORMATION';
+    return this.m.phase === 'fight' ? 'THE FIGHT PLAYS BY ITSELF' : '';
+  }
+  /** The graveyard's count, without those still on their way there. */
+  buried(side: Side) { return Math.max(0, this.m.grave[side].length - this.ghosts.filter((g) => g.side === side).length); }
+  get shownNote() { return this.clock < this.noteUntil ? this.note : ''; }
+  /** Everything the bars show. They are redrawn only when this changes. */
+  hudKey() {
+    const m = this.m;
+    return [m.phase, m.round, m.steps.length, this.picks, this.waiting, this.hide, this.shapeName, this.drawn.length, Math.ceil(this.timeLeft * 100), m.hearts.you, m.hearts.foe, this.buried('you'), this.buried('foe'), this.shownNote, this.call?.at, this.ended].join('|');
+  }
+  cardName(k: string) { const kind = kindOf(k); return kind ? `+${this.m.size(k)} ${kind.name}` : POWER[k as keyof typeof POWER].name; }
+
+  // ---------- what the player does ----------
+  choose(i: number) {
+    if (!this.step || !this.m.choose(i)) return;
+    playSfx('card_select'); this.picks++; this.busy = this.clock + (this.m.steps.length ? 1.1 : 0.5); this.react();
+  }
+  toggleHide() { this.hide = !this.hide; playSfx('ui_tap'); }
+  setShape(n: ShapeName) {
+    if (this.m.phase !== 'pick') return;
+    playSfx('ui_tap'); this.shapeName = n; this.drawn = []; this.drawing = null;
+    this.m.shape(n === 'draw' ? PLAIN_LINES : SHAPES[n]);
+    this.saveFormation?.(n === 'rows' ? null : n === 'draw' ? formationOf(PLAIN_LINES) : n);
+  }
+  fight() { if (this.m.phase !== 'pick') return; this.m.fight(); this.react(); }
+  /** A finger on the screen, in its 360 by 780 points, while a line is drawn. */
+  private mine(px: number, py: number): [number, number] { const x = ((px - X0) / (X1 - X0)) * FW, y = ((py - Y0) / (Y1 - Y0)) * FH; return [Math.max(10, Math.min(FW - 10, x)), Math.max(MID + 24, Math.min(FH - 8, y))]; }
+  strokeStart(px: number, py: number) { if (!this.forming || this.shapeName !== 'draw') return; if (this.drawn.length >= 3) this.drawn = []; this.drawing = [this.mine(px, py)]; }
+  strokeMove(px: number, py: number) { if (!this.drawing) return; const p = this.mine(px, py), l = this.drawing[this.drawing.length - 1]; if (Math.hypot(p[0] - l[0], p[1] - l[1]) > 7) this.drawing.push(p); }
+  strokeEnd() {
+    const line = this.drawing; this.drawing = null;
+    if (!line || line.length < 2 || !this.forming) return;
+    this.drawn.push(line);
+    const lines = [0, 1, 2].map((i) => this.drawn[i] ?? PLAIN_LINES[i]);
+    this.m.shape(lines); playSfx('place_bug'); this.saveFormation?.(formationOf(lines));
+  }
+
+  // ---------- time ----------
+  /** Moves everything on. While `held`, the rules wait and only the pictures move. */
+  tick(dt: number, held = false) {
+    this.clock += dt;
+    const m = this.m;
+    if (!held && m.phase !== 'over') {
+      this.owed += dt;
+      while (this.owed >= STEP) { m.step(STEP); this.owed -= STEP; }
+      this.react();
+      if (m.phase === 'pick' && m.left < 5.05 && Math.ceil(m.left) !== this.ticked) { this.ticked = Math.ceil(m.left); playSfx('countdown_tick'); }
+    }
+    if (this.endAt && this.clock >= this.endAt) this.ended = true;
+    // The camera shows the whole arena for the picks and the formation, and moves in on the fight once the armies meet.
+    const close = m.phase === 'fight' && m.t > 0.9 && m.units.length > 0, c = this.cam, ease = Math.min(1, dt * 2.2);
+    let aim = (Y0 + Y1) / 2;
+    if (close) { let sum = 0; for (const u of m.units) sum += u.y; aim = Math.max(Y0 + 110, Math.min(Y1 - 110, Y0 + (sum / m.units.length / FH) * (Y1 - Y0))); }
+    c.zoom += ((close ? ZOOM : 1) - c.zoom) * ease; c.y += (aim - c.y) * ease * (close ? 0.6 : 1);
+    if (Math.abs(c.zoom - 1) < 0.002 && !close) { c.zoom = 1; c.y = aim; }
+    if (this.shake > 0) this.shake -= dt;
+    for (const e of this.fx) e.t += dt;
+    this.fx = this.fx.filter((e) => e.t * e.art.fps < e.art.frames);
+    for (const s of this.shots) s.t += dt / 0.16;
+    this.shots = this.shots.filter((s) => s.t < 1);
+    for (const g of this.ghosts) g.t += dt / 0.7;
+    this.ghosts = this.ghosts.filter((g) => g.t < 1);
+    for (const b of this.bits) { b.t += dt; if (b.t < 0) continue; b.vy += 90 * dt; b.x += b.vx * dt; b.y += b.vy * dt; b.r += b.vr * dt; }
+    this.bits = this.bits.filter((b) => b.t < b.life);
+  }
+  /** A sound that many creatures make at once, at most this often. */
+  private sound(name: string, gap: number) { if (this.clock - (this.heard[name] ?? -9) < gap) return; this.heard[name] = this.clock; playSfx(name); }
+  private say(text: string, seconds = 1.5) { this.note = text; this.noteUntil = this.clock + seconds; }
+  private shout(call: { word?: 'fight'; text?: string }, ms: number) { this.call = { ...call, at: this.clock, ms }; }
+  private burst(art: BurstId, x: number, y: number, size: number) { if (this.fx.length < 40) this.fx.push({ art: BURST_ART[art], x, y, size: (size * this.look.body) / BODY, t: 0 }); }
+  /** The crowd is heard only now: it cheers when you win and boos when you lose. */
+  private crowd(won: boolean, big: boolean) {
+    playSfx(`crowd_${won ? 'cheer' : 'boo'}_${big ? 'big' : 'small'}`);
+    this.mood = { you: won ? 'cheer' : 'boo', foe: won ? 'boo' : 'cheer' }; this.moodUntil = this.clock + (big ? 3.8 : 2);
+    // Petals from your fans when you win, dry leaves from the rival's when you lose.
+    for (let i = 0, many = big ? 90 : 46; i < many; i++) this.bits.push({
+      x: won ? -6 : 366, y: 150 + Math.random() * 420, vx: (won ? 1 : -1) * (60 + Math.random() * 150), vy: -70 - Math.random() * 90, r: Math.random() * 6, vr: (Math.random() - 0.5) * 9, s: 3 + Math.random() * 3,
+      c: won ? ['#9be04a', '#ffe07a', '#ffffff', '#5fc02a'][i % 4] : ['#5a3a1c', '#7a5428', '#3c2a14'][i % 3], t: -Math.random() * 0.5, life: 1.6 + Math.random(),
+    });
+  }
+  private react() {
+    const m = this.m;
+    let hits = 0;
+    for (const e of m.events.splice(0) as ArenaEvent[]) switch (e.t) {
+      case 'hit': case 'shot': {
+        const [x, y] = at(e.x, e.y), u = m.units.find((v) => Math.abs(v.x - e.x) < 1 && Math.abs(v.y - e.y) < 1);
+        if (u) this.flash.set(u.id, this.clock + 0.1);
+        if (e.t === 'shot') { const [ax, ay] = at(e.fx, e.fy); if (this.shots.length < 60) this.shots.push({ ax, ay: ay - 12, bx: x, by: y - 10, t: 0, kind: e.kind }); this.sound(attackSound(e.kind as BugId) || 'attack_spitter', 0.14); }
+        else if (hits++ < 3) { this.burst(burstOf('impact', e.kind as BugId), x + (Math.random() - 0.5) * 8, y - 8, e.hero ? 58 : 26); this.sound(e.hero ? 'weapon_cannon_hit' : 'enemy_bite', e.hero ? 0.3 : 0.11); }
+        break;
+      }
+      case 'die': {
+        const [x, y] = at(e.x, e.y), hero = !!kindOf(e.kind)?.hero;
+        this.burst(e.side === 'you' ? 'death-unit' : 'death-enemy', x, y - 6, hero ? 90 : 38); this.sound('bug_lost', 0.12);
+        if (!e.stays) this.ghosts.push({ x, y: y - 8, t: 0, side: e.side });
+        // A fallen leader: the fans flinch, without a sound.
+        if (hero) { this.shake = 0.4; this.mood = { you: 'gasp', foe: 'gasp' }; this.moodUntil = this.clock + 0.6; }
+        break;
+      }
+      // A healed creature glows green for a moment, in its own shape.
+      case 'heal': { const u = m.units.find((v) => Math.abs(v.x - e.x) < 1 && Math.abs(v.y - e.y) < 1); if (u) this.mended.set(u.id, this.clock + 0.35); this.sound('status_heal', 0.5); break; }
+      case 'enter': { const [x, y] = at(e.x, e.y); this.burst('land', x, y, 40); break; }
+      case 'rise': { const [x, y] = at(e.x, e.y); this.burst('land', x, y, 46); this.sound('trapdoor_open', 0.15); break; }
+      case 'quake': { this.shake = 0.7; playSfx('earthquake'); const [x, y] = at(FW / 2, e.side === 'you' ? FH * 0.25 : FH * 0.75); this.burst('earthquake', x, y + 40, 240); break; }
+      case 'rush': playSfx('buff_up'); break;
+      case 'drop': { const [x, y] = at(FW / 2, MID); this.burst('merge-vortex', x, y + 6, 70); playSfx('card_ready'); break; }
+      case 'fight': this.shout({ word: 'fight' }, 1000); playSfx('countdown_go'); this.hide = false; break;
+      case 'join': if (e.side === 'foe') this.say(`RIVAL TOOK +${e.n} ${kindOf(e.kind)!.name.toUpperCase()}`); break;
+      case 'power': if (e.side === 'foe') this.say(`RIVAL TOOK ${POWER[e.power].name.toUpperCase()}`); break;
+      case 'back': this.say(`${e.side === 'you' ? 'YOUR' : 'RIVAL'} GRAVEYARD GIVES BACK ${e.n}`, 1.8); playSfx('zombie_rise'); break;
+      case 'prize': playSfx('token_gain'); this.say(e.side === 'you' ? (e.card ? 'YOU WON A CARD!' : 'EXTRA PICK NEXT ROUND!') : 'RIVAL TOOK THE PRIZE', 1.8); break;
+      case 'end': {
+        const won = e.who === 'you';
+        this.shout({ text: e.who === 'draw' ? 'DRAW' : won ? 'ROUND WON' : 'ROUND LOST' }, 1700);
+        // The last heart of a match is cheered at the end instead.
+        if (e.who !== 'draw' && m.hearts.you > 0 && m.hearts.foe > 0) { this.crowd(won, false); playSfx(won ? 'wave_clear' : 'streak_break'); }
+        break;
+      }
+      case 'round':
+        this.hide = false; this.drawing = null; playSfx('card_ready');
+        if (m.showdown && !this.chanted) { this.chanted = true; this.mood = { you: 'stomp', foe: 'stomp' }; this.moodUntil = this.clock + 4.2; this.shout({ text: 'SHOWDOWN' }, 1700); }
+        break;
+      case 'over': { const won = m.over!.who === 'you'; this.crowd(won, true); playSfx(won ? 'victory' : 'defeat'); this.endAt = this.clock + 1.5; break; }
+      default:
+    }
+  }
+
+  // ---------- the crowd: your fans on the left, the rival's on the right ----------
+  private seat() {
+    const kinds = (s: Side) => { const c = this.m.deck[s].creatures.filter((k) => kindOf(k)); return c.length ? c : ['ant-swarm']; };
+    for (const team of ['you', 'foe'] as const) for (let i = 0, k = kinds(team); i < 14; i++) {
+      const second = i % 2;
+      this.fans.push({ team, kind: k[(i * 5) % k.length], x: team === 'you' ? 7 + second * 9 : 353 - second * 9, y: Y0 + 26 + (i / 13) * (Y1 - Y0 - 44), p: i * 1.7 + (team === 'you' ? 0 : 0.9), flag: i % 3 === 1 });
+    }
+  }
+  private paintFans(pen: Pen, k: number, ox: number, oy: number, K: number, q: number) {
+    const live = this.clock < this.moodUntil, t = this.clock;
+    for (const f of this.fans) {
+      const mood = live ? this.mood[f.team] : 'idle', home = f.team === 'you' ? 1 : -1;
+      let dx = 0, dy = Math.sin(t * 2 + f.p) * 0.8, pose: 'idle' | 'attack' = 'idle', face = home, wave = 2.5, lift = 0;
+      if (mood === 'cheer') { dy = -Math.abs(Math.sin(t * 9 + f.p)) * 7; pose = 'attack'; wave = 11; lift = 6; }
+      else if (mood === 'boo') { dx = Math.sin(t * 24 + f.p) * 1.2; dy = 1.5; face = -home; wave = 1; lift = -5; }
+      else if (mood === 'gasp') dy = -4;
+      else if (mood === 'stomp') { dy = -Math.abs(Math.sin(t * 7.85)) * 4; wave = 8; lift = 3; }
+      const x = f.x + dx, y = f.y + dy;
+      if (f.flag) {
+        const color = f.team === 'you' ? GREEN : RED, px = x - home * 5, top = y - 28 - lift;
+        pen.box((px - 0.8) * k + ox, top * k + oy, 1.6 * k, (y - 6 - top) * k, 0, '#1a1208');
+        for (let i = 0; i < 4; i++) { const w = Math.sin(t * wave + f.p + i * 0.9) * 1.6; pen.box((home > 0 ? px + i * 3.2 : px - (i + 1) * 3.2) * k + ox, (top + 1 + w + i * 0.5) * k + oy, 3.4 * k, (7 - i) * k, 0, color); }
+      }
+      body(pen, artFor(f.kind), pose, t + f.p, Math.round(30 * K), { x: x * k + ox, y: y * k + oy, sx: face * q, sy: q, alpha: mood === 'boo' ? 0.8 : 1 });
+    }
+  }
+
+  // ---------- painting ----------
+  /** Paints the floor and everything on it. `k` is the size of one of the screen's 360 points. */
+  paint(pen: Pen, real: number) {
+    const m = this.m, t = this.clock, k = real * this.cam.zoom, jolt = this.shake > 0 ? 7 * this.shake * k : 0;
+    const ox = (180 - this.cam.x * this.cam.zoom) * real + (Math.random() - 0.5) * jolt, oy = ((Y0 + Y1) / 2 - this.cam.y * this.cam.zoom) * real + (Math.random() - 0.5) * jolt;
+    // Pictures are made for the closest view and drawn smaller until the camera is there: a browser copies them fastest at their own size.
+    const K = real * ZOOM, q = Math.abs(k / K - 1) < 0.004 ? 1 : k / K;
+    this.paintFans(pen, k, ox, oy, K, q);
+    // Your formation lines, while you set them.
+    if (this.forming) {
+      const lines = this.drawing ? [...this.drawn, this.drawing] : m.form.you;
+      if (lines) for (const l of lines) dots(l, 6, (x, y, i) => { const [sx, sy] = at(x, y), on = Math.floor(i - t * 2.4) % 2 === 0; pen.box((sx - 3) * k + ox, (sy - 3) * k + oy, 6 * k, 6 * k, 3 * k, '#140c0490'); if (on) pen.box((sx - 1.5) * k + ox, (sy - 1.5) * k + oy, 3 * k, 3 * k, 1.5 * k, '#ffd86a'); });
+    }
+    if (m.drop && m.phase === 'fight') { const [x, y] = at(m.drop.x, m.drop.y); pen.image(BACK, { x: x * k + ox, y: (y + Math.sin(t * 4) * 2) * k + oy }, -15 * k, -38 * k, 30 * k, 42.5 * k); }
+    const order = m.units.length > 1 ? [...m.units].sort((a, b) => a.y - b.y) : m.units;
+    for (const u of order) this.paintUnit(pen, u, k, ox, oy, K, q);
+    for (const s of this.shots) {
+      const x = s.ax + (s.bx - s.ax) * s.t, y = s.ay + (s.by - s.ay) * s.t - Math.sin(s.t * Math.PI) * 10;
+      pen.image(shotOf(s.kind as BugId), { x: x * k + ox, y: y * k + oy, rot: Math.atan2(s.by - s.ay, s.bx - s.ax) }, -8 * k, -8 * k, 16 * k, 16 * k);
+    }
+    for (const e of this.fx) { const d = e.size * k; pen.frame(e.art, Math.min(e.art.frames - 1, Math.floor(e.t * e.art.fps)), { x: e.x * k + ox, y: e.y * k + oy }, -d / 2, -d * 0.62, d, d); }
+    // The fallen fly to their graveyard as small stones.
+    for (const g of this.ghosts) {
+      const to = STONE[g.side], q = g.t * g.t, x = g.x + (to.x + 32 - g.x) * q, y = g.y + (to.y + 30 - g.y) * q - Math.sin(g.t * Math.PI) * 26, d = (16 - q * 6) * k;
+      pen.image(UI.grave, { x: x * k + ox, y: y * k + oy, alpha: 0.85 * (1 - q * 0.5) }, -d / 2, -d / 2, d, d, g.side === 'you' ? '#b8ffb0' : '#ffc0b0');
+    }
+    for (const b of this.bits) if (b.t >= 0) { const w = (Math.abs(Math.cos(b.r)) * 1.6 + 0.5) * b.s * k, h = b.s * 0.75 * k; pen.oval(b.x * k + ox - w / 2, b.y * k + oy - h / 2, w, h, b.c + hex((b.life - b.t) * 2)); }
+  }
+  private paintUnit(pen: Pen, u: Unit, k: number, ox: number, oy: number, K: number, q: number) {
+    const kind = kindOf(u.kind)!, [x, y] = at(u.x, u.y), t = this.clock, you = u.side === 'you';
+    if (u.under) { const d = 0.65 * this.look.body * k, dust = BURST_ART.dust; pen.frame(dust, Math.floor((t + u.id) * dust.fps) % dust.frames, { x: x * k + ox, y: y * k + oy }, -d / 2, -d * 0.62, d, d); return; }
+    const grow = kind.hero ? 1 : u.lead ? this.look.lead : this.look.helper, scale = kind.size * grow, full = Math.round(this.look.body * scale * K), size = full * q, up = kind.move === 'fly' ? 7 + Math.sin(t * 3 + u.id) * 2 : 0;
+    const face = u.moving || u.swing > 0 ? u.face : you ? 1 : -1, place = { x: x * k + ox, y: (y - up) * k + oy, sx: face * q, sy: q };
+    const art = artFor(u.kind), pose = u.swing > 0 ? 'attack' : u.moving ? 'walk' : 'idle', clock = u.swing > 0 ? 1 - u.swing / 0.4 : t + u.id * 0.37;
+    // Its shadow: on phones its own shape laid flat on the ground. A browser paints a shape in one color slowly, so there it is a soft painted one.
+    if (pen.cheapTint) body(pen, art, pose, clock, full, { x: place.x + size * 0.04, y: y * k + oy + size * 0.015, sx: face * q, sy: 0.26 * q, alpha: 0.3 }, '#140a02', 1, u.swing > 0);
+    else { const w = Math.round(full * 0.78); pen.image(SOFT_SHADOW, { x: place.x, y: y * k + oy - size * 0.06, sx: q, sy: q, alpha: 0.8 }, -w / 2, -w * 0.09, w, Math.round(w * 0.18)); }
+    if (pen.cheapTint) body(pen, art, pose, clock, full, place, you ? GREEN : RED, 1.07, u.swing > 0);
+    body(pen, art, pose, clock, full, place, undefined, 1, u.swing > 0);
+    const glow = (this.mended.get(u.id) ?? 0) - t;
+    if (glow > 0 && (pen.cheapTint || u.lead || kind.hero)) body(pen, art, pose, clock, full, { ...place, alpha: Math.min(0.55, glow * 2) }, '#8dff4a', 1, u.swing > 0);
+    if (pen.cheapTint && (this.flash.get(u.id) ?? 0) > t) body(pen, art, pose, clock, full, { ...place, alpha: 0.3 }, '#ffffff', 1, u.swing > 0);
+    // A leader's health, in the horned bar the timer uses.
+    if (kind.hero && u.hp < u.max) { const w = size * 0.62, h = (w * 230) / 1200, left = place.x - w / 2, top = place.y - size * 0.86; pen.image(LOADING_BAR.frame, { x: left, y: top }, 0, 0, w, h); pen.box(left + w * 0.127, top + h * 0.405, w * 0.735 * Math.max(0, u.hp / u.max), h * 0.2, 0, you ? '#6fdc2a' : '#ee4a38'); }
+  }
+}
+
+/** A point of the floor on the screen's 360 by 780 points. */
+function at(x: number, y: number): [number, number] { return [X0 + (x / FW) * (X1 - X0), Y0 + (y / FH) * (Y1 - Y0)]; }
+/** Calls `put` every `gap` floor units along a line. */
+function dots(line: Line, gap: number, put: (x: number, y: number, i: number) => void) {
+  let n = 0, left = 0;
+  for (let i = 1; i < line.length; i++) {
+    const [ax, ay] = line[i - 1], [bx, by] = line[i], d = Math.hypot(bx - ax, by - ay);
+    for (let s = left; s <= d; s += gap) put(ax + ((bx - ax) * s) / (d || 1), ay + ((by - ay) * s) / (d || 1), n++);
+    left = gap - ((d - left) % gap);
+  }
+}
+/** One creature, standing on the place. With `tint` only its shape is painted, in that color and a little larger. */
+function body(pen: Pen, art: Art, pose: 'idle' | 'walk' | 'attack', clock: number, size: number, place: { x: number; y: number; sx?: number; sy?: number; alpha?: number }, tint?: string, grow = 1, once = false) {
+  const strip = art[pose] ?? art.idle, d = Math.round(size / (strip?.scale ?? 1));
+  if (!strip || !pen.ready(strip, d, d)) { const w = size * grow; pen.image(art.still, place, -w / 2, -size * GROUND - (w - size) / 2, w, w, tint); return; }
+  // A strike starts near the frame where it lands, since the rules have just dealt it.
+  const n = once ? Math.min(strip.frames - 1, Math.floor(((strip.hit ?? 0) * 0.6 + clock * strip.frames) % strip.frames)) : Math.floor(clock * strip.fps) % strip.frames, w = d * grow;
+  pen.frame(strip, n, place, -w / 2, -d * GROUND - (w - d) / 2, w, w, tint);
+}
+
+/** For the speed check: fills both sides far past what a match reaches. */
+export function pack(duel: Duel, each = 60) {
+  const m = duel.m;
+  for (const s of ['you', 'foe'] as const) { const c = m.deck[s].creatures.filter((k) => kindOf(k)); for (let i = m.roster[s].length; i < each; i += 3) m.add(s, c[(i / 3) % c.length | 0], 3); }
+  m.lineUp();
+}
+export { HEARTS };
