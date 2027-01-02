@@ -10,6 +10,7 @@ import { playSfx } from '../../audio/sfx';
 import { dailyQuests, daysLeft, freeReward, intoLevel, LEVEL_POINTS, levelAt, PASS_LEVELS, type PassReward, premiumReward, type PremiumReward, progress, type Quest, SEASON, waiting, WEEKLY } from '../../game/pass';
 import { useSave } from '../../save';
 import { useBack } from '../back';
+import { PASS_ICON } from '../home/art';
 import { Counter, MainButton, Plate, PlateWord, QuietTab } from '../home/Plate';
 import { T } from '../kit';
 import { PACKS } from '../packs/art';
@@ -64,7 +65,10 @@ export function PassScreen({ onBack }: { onBack: () => void }) {
           <Image source={ART.season} resizeMode="cover" fadeDuration={0} style={{ position: 'absolute', left: 0, top: 0, width: '100%', height: '100%' }} />
           <View style={{ position: 'absolute', left: 0, top: 0, width: '100%', height: '100%', backgroundColor: '#000000a8' }} />
           <View style={{ flex: 1, paddingLeft: 16 * u }}>
-            <T size={SIZE.normal} fit lines={1} color={GOLD_WORD} shade>{`Season 1: ${SEASON.name}`}</T>
+            <View style={{ flexDirection: 'row', alignItems: 'center' }}>
+              <Image source={PASS_ICON} resizeMode="contain" fadeDuration={0} style={{ width: 78 * u, height: 42 * u, marginRight: 12 * u }} />
+              <View style={{ flex: 1 }}><T size={SIZE.normal} fit lines={1} color={GOLD_WORD} shade>{`Season 1: ${SEASON.name}`}</T></View>
+            </View>
             <View accessibilityLabel={`Level ${level}, ${into} of ${LEVEL_POINTS} points`} style={{ height: 30 * u, marginVertical: 6 * u, borderRadius: 6 * u, backgroundColor: '#0c0b0a', borderWidth: 2 * u, borderColor: '#a07a24', overflow: 'hidden' }}>
               <View style={{ width: `${(into / LEVEL_POINTS) * 100}%`, height: '100%', backgroundColor: '#e0a11c' }} />
             </View>
