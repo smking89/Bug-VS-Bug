@@ -34,7 +34,7 @@ export function SettingsScreen({ battle, onClose, onSound }: { battle?: boolean;
         <Row title="Graphics" note={`${settings.quality === 'auto' ? 'Picks what your device can keep up with. ' : ''}Now: ${DRAWN[qualityOf(settings)]}.`}>
           {pick([['auto', 'Auto'], ['high', 'High'], ['medium', 'Medium'], ['low', 'Low']] as const, settings.quality, (quality) => set({ quality, reached: 'high' }), 'graphics')}
         </Row>
-        {CAN_STAND ? <Row title="Screen" note={settings.layout === 'upright' ? 'Hold the phone upright. Enemies come from the top.' : 'Hold the phone sideways. Enemies come from the right.'}>{pick([['wide', 'Sideways'], ['upright', 'Upright']] as const, settings.layout, (layout) => set({ layout }), 'layout')}</Row> : null}
+        {false ? <Row title="Screen" note={settings.layout === 'upright' ? 'Hold the phone upright. Enemies come from the top.' : 'Hold the phone sideways. Enemies come from the right.'}>{pick([['wide', 'Sideways'], ['upright', 'Upright']] as const, settings.layout, (layout) => set({ layout }), 'layout')}</Row> : null}
         <Row title="Fight button">{pick([['right', 'Right hand'], ['left', 'Left hand']] as const, settings.hand, (hand) => set({ hand }), 'hand')}</Row>
         <Row title="Drag bugs" note={settings.drag ? 'Hold a bug and slide it to another tile.' : 'Bugs stay put. Tap one, then its partner, to merge.'}>{pick([[true, 'On'], [false, 'Off']] as const, settings.drag, (drag) => set({ drag }), 'drag')}</Row>
         {Platform.OS === 'web' ? null : <Row title="Vibration">{pick([[true, 'On'], [false, 'Off']] as const, settings.vibration, (vibration) => set({ vibration }), 'vibration')}</Row>}

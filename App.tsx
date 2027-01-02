@@ -36,6 +36,14 @@ import { TitleScreen } from './src/ui/TitleScreen';
 import { connect } from './src/online/account';
 import { GiftNotice } from './src/ui/online/Gifts';
 import { OnlineScreen } from './src/ui/online/OnlineScreen';
+import { ArenaDuel } from './src/ui/arena/ArenaDuel';
+import { deckReady } from './src/game/decks';
+import { chosenDeck, getSave, setFormation } from './src/save';
+import { giveRewards } from './src/ui/rewards/give';
+import { wonBattle } from './src/online/account';
+
+/** Coins for an arena duel. Claude's numbers. */
+const DUEL_COINS = { won: 120, lost: 25 };
 
 export default function App() {
   const [fonts, fontError] = useFonts({ SairaCondensed_600SemiBold, SairaCondensed_800ExtraBold });
@@ -51,6 +59,8 @@ export default function App() {
   const [online, setOnline] = useState<'packs' | 'friends' | null>(null);
   /** Deck building for the arena duel. */
   const [decks, setDecks] = useState(false);
+  /** The arena duel against the computer: the main way to play. */
+  const [duel, setDuel] = useState(false);
   /** Open to pick bugs, and for which battle, if one was chosen. */
   const [picking, setPicking] = useState<{ mode?: Mode; level?: number; clash?: boolean } | null>(null);
   /** Team deathmatch: which match this is, counted from the first. */
@@ -64,8 +74,7 @@ export default function App() {
   const [mute, setMute] = useState(false);
 
   useEffect(() => {
-    // Best effort: where the system ignores the lock, StageView turns the game itself.
-    if (Platform.OS !== 'web' && saved) ScreenOrientation.lockAsync(ScreenOrientation.OrientationLock[settings.layout === 'upright' ? 'PORTRAIT_UP' : 'LANDSCAPE']).catch(() => {});
+    if (Platform.OS !== 'web' && saved) ScreenOrientation.lockAsync(ScreenOrientation.OrientationLock.PORTRAIT_UP).catch(() => {});
   }, [settings.layout, saved]);
 
   useEffect(() => {
@@ -102,7 +111,14 @@ export default function App() {
           return <Image source={game && dark ? SKIN.night : (ground && BOARD_ART[ground].background) || SKIN.background} resizeMode="stretch" style={{ position: 'absolute', height: bh, width: bw, left: (w * u - bw) / 2, top: up ? 160 * u - bh * 0.1875 : -44 * u }} />;
         }}
       >
-        {!ready || !saved ? <LoadingScreen onDone={loaded} /> : game ? (
+        {!ready || !saved ? <LoadingScreen onDone={loaded} /> : duel ? (
+          <ArenaDuel
+            deck={deckReady(chosenDeck()) ? chosenDeck() : undefined}
+            onQuit={() => { playSfx('ui_close'); setDuel(false); }}
+            onFormation={(f) => setFormation(getSave().deck, f)}
+            onResult={({ won }) => { giveRewards([{ type: 'coins', n: won ? DUEL_COINS.won : DUEL_COINS.lost }], { big: won }); if (won) void wonBattle('win'); }}
+          />
+        ) : game ? (
           <BattleScreen
             lesson={game.lesson === undefined ? undefined : LESSONS[game.lesson]}
             name={name}
@@ -153,6 +169,7 @@ export default function App() {
           <CardsScreen onBack={() => { playSfx('ui_close'); setCards(false); }} />
         ) : (
           <TitleScreen
+            onDuel={() => { playSfx('ui_confirm'); setDuel(true); }}
             onDecks={() => { playSfx('ui_open'); setDecks(true); }}
             onCampaign={() => { playSfx('ui_confirm'); setLevels(true); }}
             name={name} lesson={lessons < LESSONS.length ? lessons : undefined}

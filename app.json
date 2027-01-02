@@ -3,7 +3,7 @@
     "name": "Rumble Kingdom",
     "slug": "bug-vs-bug-infinite-warfare",
     "version": "1.0.0",
-    "orientation": "default",
+    "orientation": "portrait",
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "light",
     "ios": {
@@ -31,11 +31,10 @@
       "favicon": "./assets/favicon.png"
     },
     "plugins": [
-      "./plugins/start-sideways.js",
       [
         "expo-screen-orientation",
         {
-          "initialOrientation": "LANDSCAPE"
+          "initialOrientation": "PORTRAIT_UP"
         }
       ],
       "expo-font",

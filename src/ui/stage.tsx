@@ -1,12 +1,10 @@
-// Fits the game to any screen. The game is drawn wide inside the safe area; on a phone held upright
-// it is turned on its side, and in a tall desktop window it is centered. In the phone apps the player can
-// choose an upright game instead: lanes run up the screen and enemies come from the top.
+// Fits the game to any screen. The game is upright everywhere (koba, 2027-01-02): lanes run up the screen and
+// enemies come from the top. In a wide window the upright game stands in the middle, with the painted
+// background running on at both sides under a shade.
 import { createContext, ReactNode, useContext, useMemo } from 'react';
-import { Platform, useWindowDimensions, View } from 'react-native';
+import { useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { COLS, LANES } from '../game/data';
-import { TEST_TOOLS } from '../testing';
-import { useSave } from '../save';
 
 export interface Stage {
   /** Size of one design unit in real pixels. Every size in the UI is multiplied by this. */
@@ -21,8 +19,8 @@ export interface Stage {
   lawn: { x: number; y: number; cell: number; row: number; w: number; h: number };
 }
 
-/** The upright game is for the phone apps. The website stays wide; #upright shows it in test builds. */
-export const CAN_STAND = Platform.OS !== 'web' || (TEST_TOOLS && typeof location !== 'undefined' && location.hash === '#upright');
+/** The sideways game is gone; what is left of it in the screens is never reached. */
+export const CAN_STAND = true;
 
 /** The upright game, in design units: 720 wide on phones. Bars at the top, cards and buttons at the bottom. */
 export function tall(width: number, height: number): Stage {
@@ -67,14 +65,10 @@ export const useStage = () => useContext(Ctx);
 /** How far a finger has moved, in design units along the stage's own axes. */
 export const dragOf = (s: Stage, g: { dx: number; dy: number }) => (s.turned ? { x: g.dy / s.u, y: -g.dx / s.u } : { x: g.dx / s.u, y: g.dy / s.u });
 
-const coarse = () => Platform.OS !== 'web' || (typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches);
-
 export function StageView({ children, backdrop }: { children: ReactNode; backdrop: (s: Stage) => ReactNode }) {
   const win = useWindowDimensions();
   const inset = useSafeAreaInsets();
-  const { settings } = useSave();
-  const up = CAN_STAND && settings.layout === 'upright';
-  const turned = !up && win.height > win.width && win.width < 600 && coarse();
+  const up = true, turned = false;
   const [fullW, fullH] = turned ? [win.height, win.width] : [win.width, win.height];
   // Turned a quarter clockwise, the stage's left edge sits at the top of the phone.
   const safe = turned
@@ -102,6 +96,8 @@ export function StageView({ children, backdrop }: { children: ReactNode; backdro
           {backdrop(stage)}
           <Ctx.Provider value={stage}>{children}</Ctx.Provider>
         </View>
+        {/* Beside the game in a wide window: the background, shaded, so the game reads as the middle. */}
+        {availW - pxW > 2 ? [0, 1].map((side) => <View key={side} pointerEvents="none" style={{ position: 'absolute', top: 0, bottom: 0, width: safe.l + (availW - pxW) / 2, [side ? 'right' : 'left']: 0, backgroundColor: '#04050399', [side ? 'borderLeftWidth' : 'borderRightWidth']: 3, borderColor: '#d9a520' }} />) : null}
       </View>
     </View>
   );

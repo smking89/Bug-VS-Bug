@@ -16,9 +16,9 @@ export interface Settings {
   /** The side of the Fight button. */ hand: 'right' | 'left';
   /** Whether a bug can be carried to another tile. */ drag: boolean;
   vibration: boolean;
-  /** How the phone is held. Only the phone apps ask. */ layout: 'wide' | 'upright';
+  /** Always upright now; kept so older saves still read. */ layout: 'wide' | 'upright';
 }
-const SETTINGS: Settings = { music: 1, effects: 1, quality: 'auto', reached: 'high', hand: 'right', drag: true, vibration: true, layout: 'wide' };
+const SETTINGS: Settings = { music: 1, effects: 1, quality: 'auto', reached: 'high', hand: 'right', drag: true, vibration: true, layout: 'upright' };
 export interface Save {
   settings: Settings;
   team: UnitId[];
@@ -90,7 +90,7 @@ export function clean(raw: unknown): Save {
   const s = { ...SETTINGS, ...(from.settings && typeof from.settings === 'object' ? from.settings : {}) }, part = (n: unknown) => (typeof n === 'number' && n >= 0 && n <= 1 ? n : 1);
   const settings: Settings = {
     music: part(s.music), effects: part(s.effects), quality: ['auto', 'high', 'medium', 'low'].includes(s.quality) ? s.quality : 'auto', reached: ['high', 'medium', 'low'].includes(s.reached) ? s.reached : 'high',
-    hand: s.hand === 'left' ? 'left' : 'right', drag: s.drag !== false, vibration: s.vibration !== false, layout: s.layout === 'upright' ? 'upright' : 'wide',
+    hand: s.hand === 'left' ? 'left' : 'right', drag: s.drag !== false, vibration: s.vibration !== false, layout: 'upright',
   };
   const campaign = (Array.isArray(from.campaign) ? from.campaign : []).slice(0, LEVELS.length).map((n) => ([1, 2, 3].includes(n) ? n : 0));
   const decks = cleanDecks(from.decks, (n) => cleanName(n, DECK_NAME_MAX).trim()), deck = Number.isInteger(from.deck) && decks[from.deck!] ? from.deck! : 0;

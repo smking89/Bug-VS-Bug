@@ -6,8 +6,9 @@ import { LiveLogo } from './LiveLogo';
 import { Live } from './Live';
 import { useStage } from './stage';
 
-export function TitleScreen({ onDecks, onPacks, name, lesson, onName, onLesson, onPlay, onClash, onCampaign, onTeam, onCards, onShop, onSettings, onTools, onOnline }: {
+export function TitleScreen({ onDuel, onDecks, onPacks, name, lesson, onName, onLesson, onPlay, onClash, onCampaign, onTeam, onCards, onShop, onSettings, onTools, onOnline }: {
   /** Deck building for the arena duel. */ onDecks: () => void;
+  /** The arena duel, the main way to play. */ onDuel: () => void;
   /** Opening packs. */ onPacks: () => void;
   /** Friends, trading and the account. */ onOnline: () => void;
   onShop: () => void; onSettings: () => void; /** Only when the test tools are on. */ onTools?: () => void;
@@ -30,6 +31,8 @@ export function TitleScreen({ onDecks, onPacks, name, lesson, onName, onLesson, 
         {lesson === undefined ? null : <Button label={`Training ${lesson + 1} of 3`} onPress={onLesson} w={270}>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 * u }}><Word word="training" text="Training" h={44} maxW={130} /><T size={30} color={GOLD} shade>{`${lesson + 1}/3`}</T></View>
         </Button>}
+        <Button label="Arena duel" testID="duel" onPress={onDuel} w={Math.min(520, plate * 2)} art={SKIN['btn-wide-green']} />
+        <T size={26} shade style={{ marginBottom: 6 * u }}>Your deck against a rival. Three hearts each</T>
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', width: (plate * 2 + 6) * u, justifyContent: 'space-between', rowGap: 8 * u, marginBottom: 8 * u }}>
           <Plate w={plate} mode="mode-campaign" label="Campaign" note="Win levels, stars and gear" onPress={onCampaign} />
           <Plate w={plate} mode="mode-battle" label="Battle" note="Hold five lanes for 12 waves" onPress={() => onPlay('campaign')} />
