@@ -23,7 +23,7 @@ import { DeckScreen } from './src/ui/deck/DeckScreen';
 import { Rewards } from './src/ui/rewards/Rewards';
 import { NameScreen } from './src/ui/Guide';
 import { LEVELS } from './src/game/campaign';
-import { levelOf, type MapFight, type Outcome, type Report } from './src/game/kingdoms';
+import { type MapFight, type Outcome, type Report, reportOf } from './src/game/kingdoms';
 import { KingdomScreen } from './src/ui/kingdom/KingdomScreen';
 import { settleFight } from './src/ui/kingdom/travel';
 import { LevelScreen } from './src/ui/LevelScreen';
@@ -41,6 +41,7 @@ import { connect } from './src/online/account';
 import { GiftNotice } from './src/ui/online/Gifts';
 import { OnlineScreen } from './src/ui/online/OnlineScreen';
 import { ArenaDuel } from './src/ui/arena/ArenaDuel';
+import { kindOf } from './src/game/arena';
 import { deckReady } from './src/game/decks';
 import { chosenDeck, getSave, passBattled, setFormation } from './src/save';
 import { giveRewards } from './src/ui/rewards/give';
@@ -76,8 +77,8 @@ export default function App() {
   const [kingdom, setKingdom] = useState(false);
   const [fight, setFight] = useState<{ at: MapFight; round: number } | null>(null);
   const [mapNews, setMapNews] = useState<Outcome | null>(null);
-  // Map fights play on the lanes until the stump arena takes them: swap the screen below, keep endFight.
-  const mapLevel = useMemo(() => (fight ? levelOf(fight.at) : undefined), [fight?.at]);
+  // A map fight is a duel in the stump arena against the stop's own army.
+  const mapRival = useMemo(() => (fight ? { deck: { name: fight.at.name, creatures: fight.at.army }, leader: fight.at.leader, strength: fight.at.strength, name: kindOf(fight.at.leader)?.name.replace(/^The /, '') } : undefined), [fight?.at]);
   const endFight = useCallback((how: boolean | Report) => { if (fight) { passBattled({ won: typeof how === 'boolean' ? how : how.won, map: true }); setMapNews(settleFight(fight.at, how)); } setFight(null); }, [fight]);
   const { team, name, lessons, board, settings } = useSave();
   useEffect(() => setVolumes(settings.music, settings.effects), [settings.music, settings.effects]);
@@ -120,7 +121,7 @@ export default function App() {
           // Its fence ends just above the lawn.
           const bh = up ? ((h - 60) * u) / 0.8125 : h * u * 1.08, bw = Math.max((bh * 1600) / 720, w * u * 1.2);
           if (!ready) return <View style={{ position: 'absolute', left: -w * u, top: -h * u, width: w * u * 3, height: h * u * 3, backgroundColor: '#0a0c08' }} />;
-          const ground = board ?? fight?.at.board ?? (fight ? null : game?.level || picking?.level || levels ? LEVELS[0].board : null);
+          const ground = board ?? (fight ? null : game?.level || picking?.level || levels ? LEVELS[0].board : null);
           return <Image source={(game || fight) && dark ? SKIN.night : (ground && BOARD_ART[ground].background) || SKIN.background} resizeMode="stretch" style={{ position: 'absolute', height: bh, width: bw, left: (w * u - bw) / 2, top: up ? 160 * u - bh * 0.1875 : -44 * u }} />;
         }}
       >
@@ -131,13 +132,13 @@ export default function App() {
             onFormation={(f) => setFormation(getSave().deck, f)}
             onResult={({ won }) => { passBattled({ won, duel: true }); giveRewards([{ type: 'coins', n: won ? DUEL_COINS.won : DUEL_COINS.lost }], { big: won }); if (won) void wonBattle('win'); }}
           />
-        ) : fight && mapLevel ? (
-          <BattleScreen
-            key={`map-${fight.round}`} mode="campaign" level={mapLevel} name={name} team={team} onTeam={setTeam}
-            muted={mute} onMute={() => { setMuted(!mute); setMute(!mute); }} onNight={setDark}
-            onLevels={() => endFight(false)} onNext={() => {}} onSkip={() => {}}
-            onRestart={() => setFight({ ...fight, round: fight.round + 1 })}
-            onQuit={() => endFight(false)} onMap={endFight}
+        ) : fight && mapRival ? (
+          <ArenaDuel
+            key={`map-${fight.round}`} rival={mapRival}
+            deck={deckReady(chosenDeck()) ? chosenDeck() : undefined}
+            onQuit={(playing) => { playSfx('ui_close'); if (playing) endFight(false); else setFight(null); }}
+            onFormation={(f) => setFormation(getSave().deck, f)}
+            onResult={(r) => { if (r.won) void wonBattle('win'); endFight(reportOf(r)); }}
           />
         ) : game ? (
           <BattleScreen

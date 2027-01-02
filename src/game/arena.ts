@@ -41,6 +41,19 @@ const TUNED: Record<string, Kind> = {
   jadehorn: { name: 'Jadehorn', rar: 'UR', group: 1, move: 'walk', row: 1, hp: 520, dmg: 32, cd: 1.2, range: 22, speed: 40, hero: true, size: 1.8, does: 'Leads your army' },
   emberfang: { name: 'Emberfang', rar: 'UR', group: 1, move: 'walk', row: 1, hp: 520, dmg: 32, cd: 1.2, range: 22, speed: 40, hero: true, size: 1.8, does: 'Leads the rival army' },
 };
+/** The realm bosses of the travel map, as the rival's leader. Their pictures are the enemies' own. */
+const BOSSES: Record<string, Kind> = {
+  'boss-hornet-queen': { name: 'Hornet Queen', rar: 'UR', group: 1, move: 'walk', row: 1, hp: 600, dmg: 30, cd: 1.0, range: 24, speed: 44, hero: true, size: 2, does: 'Leads the rival army' },
+  'boss-tyrant': { name: 'The Tyrant', rar: 'UR', group: 1, move: 'walk', row: 1, hp: 760, dmg: 38, cd: 1.5, range: 24, speed: 32, hero: true, size: 2.1, does: 'Leads the rival army' },
+  'boss-goliath-stag': { name: 'Goliath Stag', rar: 'UR', group: 1, move: 'walk', row: 1, hp: 680, dmg: 36, cd: 1.3, range: 24, speed: 38, hero: true, size: 2.1, does: 'Leads the rival army' },
+};
+/** A creature that leads a rival army on the map is named `chief:` and its own id. */
+export const CHIEF = 'chief:';
+export const plainId = (id: string) => (id.startsWith(CHIEF) ? id.slice(CHIEF.length) : id);
+/** Who leads the rival, and how strong its army is: times the usual health and damage. */
+export interface Rival { leader?: string; strength?: number }
+/** How a match went for you, for the map's stars. */
+export interface Tally { won: boolean; rounds: number; hearts: number; alive: number; fallen: number; leader: boolean; seconds: number }
 /** How rare the older creatures' cards are. Newer ones say so in bugs.json. */
 const RARE: Record<string, Rarity> = {};
 const rare = (r: Rarity, ids: string) => { for (const id of ids.split(' ')) RARE[id] = r; };
@@ -55,6 +68,12 @@ const made: Record<string, Kind | null> = {};
 export function kindOf(id: string): Kind | null {
   if (TUNED[id]) return TUNED[id];
   if (id in made) return made[id];
+  if (BOSSES[id]) return (made[id] = BOSSES[id]);
+  if (id.startsWith(CHIEF)) {
+    // A chief is a smaller leader than the heroes: its own creature, grown.
+    const own = kindOf(id.slice(CHIEF.length));
+    return (made[id] = own && { ...TUNED.emberfang, name: `${own.name} Chief`, hp: 400, dmg: 26, size: 1.55, move: 'walk', row: 1 });
+  }
   const d = (BUGS as Record<string, BugDef | undefined>)[id];
   if (!d) return (made[id] = null);
   const rar = (d.rarity as Rarity | undefined) ?? RARE[id] ?? 'R', group = GROUP[rar] ?? 4;
@@ -154,6 +173,8 @@ export class Match {
   log: { round: number; who: Side | 'draw'; t: number; you: number; foe: number }[] = [];
   /** How much room a creature takes: creatures are drawn large, so they stand well apart. */
   space = 3;
+  /** Times the usual health and damage, for the rival's side. */
+  strength = 1;
   /** Those waiting behind each side for room on the floor. */
   bench: Record<Side, Recruit[]> = { you: [], foe: [] };
   private nextIn = 0;
@@ -161,7 +182,7 @@ export class Match {
   private dropped = false;
 
   /** A deck is one of the ready decks by name, or one the player built. The rival gets a ready deck when none is given. */
-  constructor(seed = 1, decks: { you?: ArenaDeck | string; foe?: ArenaDeck | string } = {}) {
+  constructor(seed = 1, decks: { you?: ArenaDeck | string; foe?: ArenaDeck | string; rival?: Rival } = {}) {
     this.seed = seed >>> 0 || 1;
     const deckOf = (d: ArenaDeck | string | undefined, or: string) => (typeof d === 'string' ? DECKS[d] : d) ?? DECKS[or];
     this.deck = { you: deckOf(decks.you, 'stampede'), foe: deckOf(decks.foe, this.pick(Object.keys(DECKS))) };
@@ -170,7 +191,8 @@ export class Match {
     this.cards = { you: cardsOf(this.deck.you), foe: cardsOf(this.deck.foe) };
     this.powers = { you: powersOf(this.deck.you), foe: powersOf(this.deck.foe) };
     this.form = { you: linesOf(this.deck.you.formation), foe: linesOf(this.deck.foe.formation) ?? SHAPES[this.pick(['rows', 'wedge', 'pincer'] as const)] };
-    this.add('you', 'jadehorn', 1); this.add('foe', 'emberfang', 1);
+    this.strength = decks.rival?.strength ?? 1;
+    this.add('you', 'jadehorn', 1); this.add('foe', decks.rival?.leader && kindOf(decks.rival.leader)?.hero ? decks.rival.leader : 'emberfang', 1);
     this.add('you', this.cards.you[0], K(this.cards.you[0]).group, false, true); this.add('foe', this.cards.foe[0], K(this.cards.foe[0]).group, false, true);
     this.nextRound();
   }
@@ -266,7 +288,7 @@ export class Match {
     }
   }
   private unit(r: Recruit, side: Side, x: number, y: number): Unit {
-    const k = K(r.kind), max = k.hp * (k.hero ? 1 : r.lead ? LEAD.hp : HELPER.hp);
+    const k = K(r.kind), max = k.hp * (k.hero ? 1 : r.lead ? LEAD.hp : HELPER.hp) * (side === 'foe' ? this.strength : 1);
     return { id: r.rid, rid: r.rid, side, kind: r.kind, x, y, hp: max * (r.weak ? TUNE.weak : 1), max, cd: this.rnd() * 0.5, lead: !!r.lead, under: false, slowT: 0, rushT: 0, swing: 0, moving: false, face: 1, target: null, think: 0 };
   }
   /** Spreads creatures evenly along a line, in more ranks behind it when the line is full. */
@@ -304,7 +326,7 @@ export class Match {
       if (u.cd > 0) continue;
       u.cd = k.cd; u.swing = 0.4; if (Math.abs(dx) > 2) u.face = dx > 0 ? 1 : -1;
       if (k.heal) { tg.hp = Math.min(tg.max, tg.hp + k.heal); this.say({ t: 'heal', x: tg.x, y: tg.y }); continue; }
-      tg.hp -= k.dmg * ramp * (u.lead ? LEAD.dmg : 1); if (k.slow) tg.slowT = k.slow;
+      tg.hp -= k.dmg * ramp * (u.lead ? LEAD.dmg : 1) * (u.side === 'foe' ? this.strength : 1); if (k.slow) tg.slowT = k.slow;
       this.say({ t: k.shot ? 'shot' : 'hit', x: tg.x, y: tg.y, fx: u.x, fy: u.y, side: u.side, kind: u.kind, hero: !!k.hero });
       if (tg.hp <= 0) this.say({ t: 'die', x: tg.x, y: tg.y, side: tg.side, kind: tg.kind, stays: this.stays(tg) });
     }
@@ -335,6 +357,10 @@ export class Match {
     }
     const a = this.units.some((u) => u.side === 'you'), b = this.units.some((u) => u.side === 'foe');
     if (!a || !b || this.left <= 0) this.finish(a && !b ? 'you' : b && !a ? 'foe' : null);
+  }
+  /** How the match stands for you: hearts kept, who is still with you, and the seconds fought. */
+  tally(): Tally {
+    return { won: this.over?.who === 'you', rounds: this.round, hearts: this.hearts.you, alive: this.roster.you.length, fallen: this.grave.you.length, leader: this.roster.you.some((r) => K(r.kind).hero), seconds: this.log.reduce((n, l) => n + l.t, 0) };
   }
   private aim(u: Unit, k: Kind) {
     let best: Unit | null = null, far = 1e9;

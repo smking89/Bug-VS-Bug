@@ -1,10 +1,11 @@
 // The arena duel as it is shown: it runs the rules (game/arena.ts), turns what they report into sounds and effects,
 // and paints the floor with the battlefield's pen. The bars, cards and buttons around it are in ArenaDuel.tsx.
-import { type Art, artOf, CARDS, BURST_ART, type BurstId, burstOf, shotOf, type Strip } from '../../art';
+import { type Art, artOf, CARDS, ENEMY_ART, BURST_ART, type BurstId, burstOf, shotOf, type Strip } from '../../art';
 import { attackSound, playSfx } from '../../audio/sfx';
 import {
   type ArenaDeck, type ArenaEvent, FH, FIGHT_TIME, FORM_TIME, type Formation, formationOf, FW, HEARTS, kindOf, type Line, linesOf, Match, MID, PICK_TIME, PLAIN_LINES, POWER,
   SHAPES, type Side, type Step, type Unit,
+  plainId, type Rival,
 } from '../../game/arena';
 import type { BugId } from '../../game/data';
 import { BACK } from '../packs/art';
@@ -27,7 +28,12 @@ const hex = (a: number) => Math.round(Math.max(0, Math.min(1, a)) * 255).toStrin
 /** The soft shadow painted for the cards. */
 const SOFT_SHADOW = CARDS[0].layers.find((l) => l.k === 'shadow')!.image;
 const arts: Record<string, Art> = {};
-const artFor = (kind: string) => (arts[kind] ??= artOf(kind as BugId, 1));
+/** A map boss wears its enemy pictures, which look left; a chief wears its own creature's. */
+const bossArt = (kind: string) => (ENEMY_ART as Record<string, Art | undefined>)[kind];
+const artFor = (kind: string) => (arts[kind] ??= bossArt(kind) ?? artOf(plainId(kind) as BugId, 1));
+/** The creature whose sparks and sounds a kind uses. */
+const actor = (kind: string) => (bossArt(kind) ? 'emberfang' : plainId(kind)) as BugId;
+export const stillOf = (kind: string) => artFor(kind).still;
 
 interface Fx { art: Strip; x: number; y: number; size: number; t: number }
 interface Shot { ax: number; ay: number; bx: number; by: number; t: number; kind: string }
@@ -60,8 +66,8 @@ export class Duel {
   cam = { zoom: 1, x: 180, y: (Y0 + Y1) / 2 };
   private owed = 0; private flash = new Map<number, number>(); private mended = new Map<number, number>(); private heard: Record<string, number> = {};
 
-  constructor(deck: ArenaDeck | string, seed: number, private readonly saveFormation?: (f: Formation) => void) {
-    this.m = new Match(seed, { you: deck });
+  constructor(deck: ArenaDeck | string, seed: number, private readonly saveFormation?: (f: Formation) => void, rival?: { deck: ArenaDeck } & Rival) {
+    this.m = new Match(seed, rival ? { you: deck, foe: rival.deck, rival } : { you: deck });
     const f = this.m.deck.you.formation;
     if (f) { this.shapeName = typeof f === 'string' ? f : 'draw'; if (typeof f !== 'string') this.drawn = linesOf(f) ?? []; }
     this.seat();
@@ -168,8 +174,8 @@ export class Duel {
       case 'hit': case 'shot': {
         const [x, y] = at(e.x, e.y), u = m.units.find((v) => Math.abs(v.x - e.x) < 1 && Math.abs(v.y - e.y) < 1);
         if (u) this.flash.set(u.id, this.clock + 0.1);
-        if (e.t === 'shot') { const [ax, ay] = at(e.fx, e.fy); if (this.shots.length < 60) this.shots.push({ ax, ay: ay - 12, bx: x, by: y - 10, t: 0, kind: e.kind }); this.sound(attackSound(e.kind as BugId) || 'attack_spitter', 0.14); }
-        else if (hits++ < 3) { this.burst(burstOf('impact', e.kind as BugId), x + (Math.random() - 0.5) * 8, y - 8, e.hero ? 58 : 26); this.sound(e.hero ? 'weapon_cannon_hit' : 'enemy_bite', e.hero ? 0.3 : 0.11); }
+        if (e.t === 'shot') { const [ax, ay] = at(e.fx, e.fy); if (this.shots.length < 60) this.shots.push({ ax, ay: ay - 12, bx: x, by: y - 10, t: 0, kind: actor(e.kind) }); this.sound(attackSound(actor(e.kind)) || 'attack_spitter', 0.14); }
+        else if (hits++ < 3) { this.burst(burstOf('impact', actor(e.kind)), x + (Math.random() - 0.5) * 8, y - 8, e.hero ? 58 : 26); this.sound(e.hero ? 'weapon_cannon_hit' : 'enemy_bite', e.hero ? 0.3 : 0.11); }
         break;
       }
       case 'die': {
@@ -267,7 +273,7 @@ export class Duel {
     const kind = kindOf(u.kind)!, [x, y] = at(u.x, u.y), t = this.clock, you = u.side === 'you';
     if (u.under) { const d = 0.65 * this.look.body * k, dust = BURST_ART.dust; pen.frame(dust, Math.floor((t + u.id) * dust.fps) % dust.frames, { x: x * k + ox, y: y * k + oy }, -d / 2, -d * 0.62, d, d); return; }
     const grow = kind.hero ? 1 : u.lead ? this.look.lead : this.look.helper, scale = kind.size * grow, full = Math.round(this.look.body * scale * K), size = full * q, up = kind.move === 'fly' ? 7 + Math.sin(t * 3 + u.id) * 2 : 0;
-    const face = u.moving || u.swing > 0 ? u.face : you ? 1 : -1, place = { x: x * k + ox, y: (y - up) * k + oy, sx: face * q, sy: q };
+    const face = (u.moving || u.swing > 0 ? u.face : you ? 1 : -1) * (bossArt(u.kind) ? -1 : 1), place = { x: x * k + ox, y: (y - up) * k + oy, sx: face * q, sy: q };
     const art = artFor(u.kind), pose = u.swing > 0 ? 'attack' : u.moving ? 'walk' : 'idle', clock = u.swing > 0 ? 1 - u.swing / 0.4 : t + u.id * 0.37;
     // Its shadow: on phones its own shape laid flat on the ground. A browser paints a shape in one color slowly, so there it is a soft painted one.
     if (pen.cheapTint) body(pen, art, pose, clock, full, { x: place.x + size * 0.04, y: y * k + oy + size * 0.015, sx: face * q, sy: 0.26 * q, alpha: 0.3 }, '#140a02', 1, u.swing > 0);
@@ -295,7 +301,7 @@ function dots(line: Line, gap: number, put: (x: number, y: number, i: number) =>
 }
 /** One creature, standing on the place. With `tint` only its shape is painted, in that color and a little larger. */
 function body(pen: Pen, art: Art, pose: 'idle' | 'walk' | 'attack', clock: number, size: number, place: { x: number; y: number; sx?: number; sy?: number; alpha?: number }, tint?: string, grow = 1, once = false) {
-  const strip = art[pose] ?? art.idle, d = Math.round(size / (strip?.scale ?? 1));
+  const strip = art[pose] ?? art.idle ?? art.walk, d = Math.round(size / (strip?.scale ?? 1));
   if (!strip || !pen.ready(strip, d, d)) { const w = size * grow; pen.image(art.still, place, -w / 2, -size * GROUND - (w - size) / 2, w, w, tint); return; }
   // A strike starts near the frame where it lands, since the rules have just dealt it.
   const n = once ? Math.min(strip.frames - 1, Math.floor(((strip.hit ?? 0) * 0.6 + clock * strip.frames) % strip.frames)) : Math.floor(clock * strip.fps) % strip.frames, w = d * grow;
