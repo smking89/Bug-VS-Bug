@@ -41,7 +41,7 @@ import { GiftNotice } from './src/ui/online/Gifts';
 import { OnlineScreen } from './src/ui/online/OnlineScreen';
 import { ArenaDuel } from './src/ui/arena/ArenaDuel';
 import { deckReady } from './src/game/decks';
-import { chosenDeck, getSave, setFormation } from './src/save';
+import { chosenDeck, getSave, passBattled, setFormation } from './src/save';
 import { giveRewards } from './src/ui/rewards/give';
 import { wonBattle } from './src/online/account';
 
@@ -75,7 +75,7 @@ export default function App() {
   const [mapNews, setMapNews] = useState<Outcome | null>(null);
   // Map fights play on the lanes until the stump arena takes them: swap the screen below, keep endFight.
   const mapLevel = useMemo(() => (fight ? levelOf(fight.at) : undefined), [fight?.at]);
-  const endFight = useCallback((how: boolean | Report) => { if (fight) setMapNews(settleFight(fight.at, how)); setFight(null); }, [fight]);
+  const endFight = useCallback((how: boolean | Report) => { if (fight) { passBattled({ won: typeof how === 'boolean' ? how : how.won, map: true }); setMapNews(settleFight(fight.at, how)); } setFight(null); }, [fight]);
   const { team, name, lessons, board, settings } = useSave();
   useEffect(() => setVolumes(settings.music, settings.effects), [settings.music, settings.effects]);
   const setTeam = useCallback((t: UnitId[]) => updateSave({ team: t }), []);
@@ -126,7 +126,7 @@ export default function App() {
             deck={deckReady(chosenDeck()) ? chosenDeck() : undefined}
             onQuit={() => { playSfx('ui_close'); setDuel(false); }}
             onFormation={(f) => setFormation(getSave().deck, f)}
-            onResult={({ won }) => { giveRewards([{ type: 'coins', n: won ? DUEL_COINS.won : DUEL_COINS.lost }], { big: won }); if (won) void wonBattle('win'); }}
+            onResult={({ won }) => { passBattled({ won, duel: true }); giveRewards([{ type: 'coins', n: won ? DUEL_COINS.won : DUEL_COINS.lost }], { big: won }); if (won) void wonBattle('win'); }}
           />
         ) : fight && mapLevel ? (
           <BattleScreen

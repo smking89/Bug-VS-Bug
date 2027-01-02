@@ -7,6 +7,7 @@ import { cleanJourney, FRESH, type Journey } from './game/kingdoms';
 import { type BoardId, BOARDS, type CoatId, COATS, type EffectId, EFFECTS, EFFECTS_ON_SALE, type SkinId, SKINS, START_COINS } from './game/shop';
 import { addGear, affordable, freshName, GEAR, type Gear, isGear, type Layout, LAYOUTS_MAX, mergeGear, type Outfit, type Owned, refit, STARTER_GEAR } from './game/gear';
 import { type Dressed, GEAR_SKINS, type GearSkinId } from './game/gearskins';
+import { battle as passBattle, claim as passClaim, cleanPass, freshPass, type PassReward, type PassState, type Quest } from './game/pass';
 import { cleanDecks, CRYSTALS_ON, type Deck, DECK_NAME_MAX, type Formation } from './game/decks';
 import { type BugId, GUARDIAN_IDS, type GuardianId, type Power, isSolo, POWER_SLOTS, POWERS, STARTER_GUARD, STARTER_TEAM, TEAM_SIZE, type UnitId, UNITS } from './game/data';
 
@@ -57,6 +58,8 @@ export interface Save {
   crystals: number;
   /** Where the player is on the travel map (game/kingdoms.ts). */
   journey: Journey;
+  /** The Kingdom Pass: season points, levels collected, quests (game/pass.ts). */
+  pass: PassState;
 }
 export const LAYOUT_NAME_MAX = 16;
 export const NAME_MAX = 14;
@@ -67,7 +70,7 @@ function cut(s: string, most: number) { let out = ''; for (const c of s) { if (o
 /** Is it one of ours? `in` would also say yes to "constructor". */
 const knows = <T extends object>(table: T, key: unknown): key is keyof T => typeof key === 'string' && Object.hasOwn(table, key);
 const KEY = 'bug-vs-bug-save';
-let save: Save = { settings: SETTINGS, team: STARTER_TEAM, name: '', lessons: 0, guard: STARTER_GUARD, coins: START_COINS, powers: [], skins: [], wearing: {}, gearSkins: [], dressed: {}, coats: [], coat: null, boards: [], board: null, effects: [], effect: null, gear: STARTER_GEAR, outfit: {}, campaign: [], layout: 0, layouts: [{ name: 'Layout 1', team: STARTER_TEAM, guard: STARTER_GUARD, outfit: {} }], decks: cleanDecks(null, () => ''), deck: 0, crystals: 0 , deckBefore: null, journey: FRESH };
+let save: Save = { settings: SETTINGS, team: STARTER_TEAM, name: '', lessons: 0, guard: STARTER_GUARD, coins: START_COINS, powers: [], skins: [], wearing: {}, gearSkins: [], dressed: {}, coats: [], coat: null, boards: [], board: null, effects: [], effect: null, gear: STARTER_GEAR, outfit: {}, campaign: [], layout: 0, layouts: [{ name: 'Layout 1', team: STARTER_TEAM, guard: STARTER_GUARD, outfit: {} }], decks: cleanDecks(null, () => ''), deck: 0, crystals: 0 , deckBefore: null, journey: FRESH, pass: freshPass(Date.now()) };
 const listeners = new Set<() => void>();
 
 /** Drops anything a different version saved that no longer makes sense. */
@@ -101,7 +104,7 @@ export function clean(raw: unknown): Save {
   const was = from.deckBefore && typeof from.deckBefore === 'object' && Number.isInteger(from.deckBefore.i) && decks[from.deckBefore.i] && from.deckBefore.deck ? from.deckBefore : null;
   const one = (d: unknown) => cleanDecks([d], (n) => cleanName(n, DECK_NAME_MAX).trim())[0];
   const deckBefore = was ? { i: was.i, deck: one(was.deck), ...(was.made && typeof was.made === 'object' ? { made: one(was.made) } : null) } : null;
-  return { journey: cleanJourney(from.journey), deckBefore, decks, deck, crystals, settings, campaign, team, name: cleanName(from.name).trim(), lessons, guard, coins: coins + refund, powers, skins, wearing, gearSkins, dressed, coats, coat, boards, board, effects, effect, gear, layouts, layout, outfit };
+  return { pass: cleanPass(from.pass, Date.now()), journey: cleanJourney(from.journey), deckBefore, decks, deck, crystals, settings, campaign, team, name: cleanName(from.name).trim(), lessons, guard, coins: coins + refund, powers, skins, wearing, gearSkins, dressed, coats, coat, boards, board, effects, effect, gear, layouts, layout, outfit };
 }
 function sixOf(raw: unknown) {
   const team = [...new Set((Array.isArray(raw) ? raw : []).filter((id): id is UnitId => knows(UNITS, id)))].slice(0, TEAM_SIZE);
@@ -186,6 +189,22 @@ export function autoDeckInto(i: number, deck: Deck) {
 export function undoAutoDeck() { const was = save.deckBefore; if (was && save.decks[was.i]) { setDeck(was.i, was.deck); updateSave({ deckBefore: null }); } }
 /** The arena keeps the formation a player drew with the deck it was drawn for. */
 export const setFormation = (i: number, formation: Formation) => { if (save.decks[i]) setDeck(i, { ...save.decks[i], formation }); };
+/** A battle of any kind ended: the Kingdom Pass counts it. Says what it earned, for whoever wants to show it. */
+export function passBattled(how: { won: boolean; duel?: boolean; map?: boolean }): { gained: number; finished: Quest[]; levels: number } {
+  const was = save.pass, r = passBattle(was, how, Date.now());
+  updateSave({ pass: r.pass });
+  return { gained: r.gained, finished: r.finished, levels: Math.floor(r.pass.points / 200) - Math.floor((was.season === r.pass.season && was.start === r.pass.start ? was.points : 0) / 200) };
+}
+/** Collects a reached level of the pass. Boards and coats are owned at once; coins and Crystals are paid by
+ *  whoever shows them (ui/pass/collect.ts), packs stay owed until the server hands them out. */
+export function passCollect(level: number): PassReward[] | null {
+  const r = passClaim(save.pass, level, Date.now());
+  if (!r) return null;
+  const boards = [...save.boards], coats = [...save.coats];
+  for (const x of r.rewards) { if (x.type === 'board' && !boards.includes(x.id)) boards.push(x.id); if (x.type === 'coat' && !coats.includes(x.id)) coats.push(x.id); }
+  updateSave({ pass: r.pass, boards, coats });
+  return r.rewards;
+}
 export const getSave = () => save;
 export const useSave = () => useSyncExternalStore((l) => { listeners.add(l); return () => { listeners.delete(l); }; }, getSave, getSave);
 /** For the player's account: hears every change, and puts back a save that the server kept. */
