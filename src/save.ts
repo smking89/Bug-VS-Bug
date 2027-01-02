@@ -6,6 +6,7 @@ import { AGAIN, type Level, LEVELS } from './game/campaign';
 import { type BoardId, BOARDS, type CoatId, COATS, type EffectId, EFFECTS, EFFECTS_ON_SALE, type SkinId, SKINS, START_COINS } from './game/shop';
 import { addGear, affordable, freshName, GEAR, type Gear, isGear, type Layout, LAYOUTS_MAX, mergeGear, type Outfit, type Owned, refit, STARTER_GEAR } from './game/gear';
 import { type Dressed, GEAR_SKINS, type GearSkinId } from './game/gearskins';
+import { cleanDecks, CRYSTALS_ON, type Deck, DECK_NAME_MAX, type Formation } from './game/decks';
 import { type BugId, GUARDIAN_IDS, type GuardianId, type Power, isSolo, POWER_SLOTS, POWERS, STARTER_GUARD, STARTER_TEAM, TEAM_SIZE, type UnitId, UNITS } from './game/data';
 
 export interface Settings {
@@ -47,6 +48,10 @@ export interface Save {
   outfit: Outfit;
   /** The most stars won in each campaign level, in order. */
   campaign: number[];
+  /** Decks for the arena duel (game/decks.ts), and the one chosen for the next fight. */
+  decks: Deck[]; deck: number;
+  /** A rare earned currency. Stays 0 while game/decks.ts has it switched off. */
+  crystals: number;
 }
 export const LAYOUT_NAME_MAX = 16;
 export const NAME_MAX = 14;
@@ -57,7 +62,7 @@ function cut(s: string, most: number) { let out = ''; for (const c of s) { if (o
 /** Is it one of ours? `in` would also say yes to "constructor". */
 const knows = <T extends object>(table: T, key: unknown): key is keyof T => typeof key === 'string' && Object.hasOwn(table, key);
 const KEY = 'bug-vs-bug-save';
-let save: Save = { settings: SETTINGS, team: STARTER_TEAM, name: '', lessons: 0, guard: STARTER_GUARD, coins: START_COINS, powers: [], skins: [], wearing: {}, gearSkins: [], dressed: {}, coats: [], coat: null, boards: [], board: null, effects: [], effect: null, gear: STARTER_GEAR, outfit: {}, campaign: [], layout: 0, layouts: [{ name: 'Layout 1', team: STARTER_TEAM, guard: STARTER_GUARD, outfit: {} }] };
+let save: Save = { settings: SETTINGS, team: STARTER_TEAM, name: '', lessons: 0, guard: STARTER_GUARD, coins: START_COINS, powers: [], skins: [], wearing: {}, gearSkins: [], dressed: {}, coats: [], coat: null, boards: [], board: null, effects: [], effect: null, gear: STARTER_GEAR, outfit: {}, campaign: [], layout: 0, layouts: [{ name: 'Layout 1', team: STARTER_TEAM, guard: STARTER_GUARD, outfit: {} }], decks: cleanDecks(null, () => ''), deck: 0, crystals: 0 };
 const listeners = new Set<() => void>();
 
 /** Drops anything a different version saved that no longer makes sense. */
@@ -86,7 +91,9 @@ export function clean(raw: unknown): Save {
     hand: s.hand === 'left' ? 'left' : 'right', drag: s.drag !== false, vibration: s.vibration !== false, layout: s.layout === 'upright' ? 'upright' : 'wide',
   };
   const campaign = (Array.isArray(from.campaign) ? from.campaign : []).slice(0, LEVELS.length).map((n) => ([1, 2, 3].includes(n) ? n : 0));
-  return { settings, campaign, team, name: cleanName(from.name).trim(), lessons, guard, coins: coins + refund, powers, skins, wearing, gearSkins, dressed, coats, coat, boards, board, effects, effect, gear, layouts, layout, outfit };
+  const decks = cleanDecks(from.decks, (n) => cleanName(n, DECK_NAME_MAX).trim()), deck = Number.isInteger(from.deck) && decks[from.deck!] ? from.deck! : 0;
+  const crystals = CRYSTALS_ON && typeof from.crystals === 'number' && from.crystals >= 0 ? Math.floor(Math.min(from.crystals, 1e9)) : 0;
+  return { decks, deck, crystals, settings, campaign, team, name: cleanName(from.name).trim(), lessons, guard, coins: coins + refund, powers, skins, wearing, gearSkins, dressed, coats, coat, boards, board, effects, effect, gear, layouts, layout, outfit };
 }
 function sixOf(raw: unknown) {
   const team = [...new Set((Array.isArray(raw) ? raw : []).filter((id): id is UnitId => knows(UNITS, id)))].slice(0, TEAM_SIZE);
@@ -154,6 +161,13 @@ export function mergeOwned(g: Gear) {
   return true;
 }
 export const addCoins = (n: number) => updateSave({ coins: Math.max(0, save.coins + n) });
+export const addCrystals = (n: number) => { if (CRYSTALS_ON) updateSave({ crystals: Math.max(0, save.crystals + n) }); };
+/** The deck the player takes into the next duel. */
+export const chosenDeck = () => save.decks[save.deck];
+export const pickDeck = (i: number) => { if (save.decks[i]) updateSave({ deck: i }); };
+export const setDeck = (i: number, deck: Deck) => { if (save.decks[i]) updateSave({ decks: cleanDecks(save.decks.map((d, k) => (k === i ? deck : d)), (n) => cleanName(n, DECK_NAME_MAX).trim()) }); };
+/** The arena keeps the formation a player drew with the deck it was drawn for. */
+export const setFormation = (i: number, formation: Formation) => { if (save.decks[i]) setDeck(i, { ...save.decks[i], formation }); };
 export const getSave = () => save;
 export const useSave = () => useSyncExternalStore((l) => { listeners.add(l); return () => { listeners.delete(l); }; }, getSave, getSave);
 /** For the player's account: hears every change, and puts back a save that the server kept. */

@@ -14,6 +14,7 @@ import { ALL_GEAR, STARTER_GEAR } from '../game/gear';
 import { BOARD_IDS, COAT_IDS, POWER_STOCK, SKIN_IDS } from '../game/shop';
 import { WEATHER, WEATHERS } from '../game/types';
 import { addCoins, updateSave, useSave } from '../save';
+import { giveRewards } from './rewards/give';
 import { testing } from '../testing';
 import { iconOf, LiveIcon } from './Live';
 import { Button, GOLD, Skin, T } from './kit';
@@ -48,6 +49,13 @@ export function TestTools({ battle, clash, onClose }: { battle?: Battle; /** A t
         <View style={{ width: (up ? 220 : 300) * u, alignItems: 'flex-end' }}><T size={20} bold={false} lines={2}>{said}</T></View>
       </View>
       <ScrollView showsVerticalScrollIndicator={false} style={{ height: (h - 92) * u }} contentContainerStyle={{ paddingHorizontal: 20 * u, paddingBottom: 30 * u }}>
+        <Part title="Reward shows">
+          <B label="Coins" does={() => { onClose(); giveRewards([{ type: 'coins', n: 250 }]); }} />
+          <B label="Nectar" does={() => { onClose(); giveRewards([{ type: 'nectar', n: 120 }]); }} />
+          <B label="Crystals" does={() => { onClose(); giveRewards([{ type: 'crystals', n: 8 }]); }} />
+          <B label="Pack and card" does={() => { onClose(); giveRewards([{ type: 'pack', kind: 'booster' }, { type: 'card', id: 'rhino-beetle' }]); }} />
+          <B label="Battle win" does={() => { onClose(); giveRewards([{ type: 'coins', n: 900 }, { type: 'nectar', n: 300 }, { type: 'crystals', n: 12 }, { type: 'pack', kind: 'booster' }], { big: true }); }} />
+        </Part>
         <Part title={`Player: ${save.coins.toLocaleString('en-US')} coins`}>
           <B label="+10,000 coins" does={() => addCoins(10000)} />
           <B label="No coins" does={() => updateSave({ coins: 0 })} />

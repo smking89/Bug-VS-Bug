@@ -6,7 +6,8 @@ import { LiveLogo } from './LiveLogo';
 import { Live } from './Live';
 import { useStage } from './stage';
 
-export function TitleScreen({ name, lesson, onName, onLesson, onPlay, onClash, onCampaign, onTeam, onCards, onShop, onSettings, onTools, onOnline }: {
+export function TitleScreen({ onDecks, name, lesson, onName, onLesson, onPlay, onClash, onCampaign, onTeam, onCards, onShop, onSettings, onTools, onOnline }: {
+  /** Deck building for the arena duel. */ onDecks?: () => void;
   /** Packs, friends and trading. */ onOnline: () => void;
   onShop: () => void; onSettings: () => void; /** Only when the test tools are on. */ onTools?: () => void;
   name: string; /** The next lesson, while there is one. */ lesson?: number; onName: () => void; onLesson: () => void; onPlay: (mode: Mode) => void; onClash: () => void; onCampaign: () => void; onTeam: () => void; onCards: () => void }) {
@@ -24,6 +25,7 @@ export function TitleScreen({ name, lesson, onName, onLesson, onPlay, onClash, o
       </Pressable>
       <Button label="Settings" onPress={onSettings} w={92} h={92 / SHAPE.square} art={SKIN['btn-settings']} style={{ position: 'absolute', left: 14 * u, bottom: 10 * u }}><View /></Button>
       {onTools ? <Button label="Test tools" onPress={onTools} w={210} art={SKIN['btn-wide-blue']} style={{ position: 'absolute', left: 114 * u, bottom: 8 * u }} /> : null}
+      {onDecks ? <Button label="Decks" testID="decks" onPress={onDecks} w={210} art={SKIN['btn-wide-blue']} style={{ position: 'absolute', right: 14 * u, bottom: 8 * u }} /> : null}
       <View style={{ gap: 4 * u, alignItems: 'center' }}>
         {lesson === undefined ? null : <Button label={`Training ${lesson + 1} of 3`} onPress={onLesson} w={270}>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 * u }}><Word word="training" text="Training" h={44} maxW={130} /><T size={30} color={GOLD} shade>{`${lesson + 1}/3`}</T></View>

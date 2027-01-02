@@ -19,6 +19,8 @@ import { BagScreen } from './src/ui/BagScreen';
 import { ClashScreen } from './src/ui/ClashScreen';
 import { BattleScreen } from './src/ui/BattleScreen';
 import { CardsScreen } from './src/ui/CardsScreen';
+import { DeckScreen } from './src/ui/deck/DeckScreen';
+import { Rewards } from './src/ui/rewards/Rewards';
 import { NameScreen } from './src/ui/Guide';
 import { LEVELS } from './src/game/campaign';
 import { LevelScreen } from './src/ui/LevelScreen';
@@ -47,6 +49,8 @@ export default function App() {
   const [ready, setReady] = useState(false);
   const [cards, setCards] = useState(false);
   const [online, setOnline] = useState(false);
+  /** Deck building for the arena duel. */
+  const [decks, setDecks] = useState(false);
   /** Open to pick bugs, and for which battle, if one was chosen. */
   const [picking, setPicking] = useState<{ mode?: Mode; level?: number; clash?: boolean } | null>(null);
   /** Team deathmatch: which match this is, counted from the first. */
@@ -143,10 +147,13 @@ export default function App() {
           <ShopScreen onClose={() => { playSfx('ui_close'); setShop(false); }} />
         ) : online ? (
           <OnlineScreen onClose={() => { playSfx('ui_close'); setOnline(false); }} />
+        ) : decks ? (
+          <DeckScreen onBack={() => { playSfx('ui_close'); setDecks(false); }} />
         ) : cards ? (
           <CardsScreen onBack={() => { playSfx('ui_close'); setCards(false); }} />
         ) : (
           <TitleScreen
+            onDecks={() => { playSfx('ui_open'); setDecks(true); }}
             onCampaign={() => { playSfx('ui_confirm'); setLevels(true); }}
             name={name} lesson={lessons < LESSONS.length ? lessons : undefined}
             onName={() => { playSfx('ui_open'); setNaming(true); }}
@@ -154,6 +161,7 @@ export default function App() {
             onTools={TEST_TOOLS ? () => { playSfx('ui_open'); setTools(true); } : undefined} onSettings={() => { playSfx('ui_open'); setTuning(true); }} onShop={() => { playSfx('ui_open'); setShop(true); }} onCards={() => { playSfx('ui_open'); setCards(true); }} onOnline={() => { playSfx('ui_open'); setOnline(true); }} onTeam={() => { playSfx('ui_open'); setPicking({}); }} onClash={() => { playSfx('ui_confirm'); setPicking({ clash: true }); }} onPlay={(mode) => { playSfx('ui_confirm'); setPicking({ mode }); }} />
         )}
         {ready && saved && !game && match === null ? <GiftNotice /> : null}
+        {ready && saved ? <Rewards /> : null}
       </StageView>
     </SafeAreaProvider>
   );
