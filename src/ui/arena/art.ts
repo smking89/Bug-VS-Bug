@@ -13,7 +13,11 @@ export const UI = {
   grave: require('../../../assets/arena/grave.webp'),
   eye: require('../../../assets/arena/eye.webp'),
   green: require('../../../assets/arena/btn-green.webp'),
-  gold: require('../../../assets/arena/btn-gold.webp'),
+  /** The second button: black stone, so gold words read well on it. (Named gold from its first, horned picture.) */
+  gold: require('../../../assets/arena/btn-dark.webp'),
+  /** The plate the timer and a leader's health sit in, and the pause button. */
+  bar: require('../../../assets/arena/bar.webp'),
+  pause: require('../../../assets/arena/pause.webp'),
   deck: require('../../../assets/arena/deck.webp'),
   powerFrame: require('../../../assets/arena/frame-power.webp'),
   powerScene: require('../../../assets/arena/scene-power.jpg'),

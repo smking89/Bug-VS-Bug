@@ -1,6 +1,6 @@
 // The arena duel as it is shown: it runs the rules (game/arena.ts), turns what they report into sounds and effects,
 // and paints the floor with the battlefield's pen. The bars, cards and buttons around it are in ArenaDuel.tsx.
-import { type Art, artOf, CARDS, LOADING_BAR, BURST_ART, type BurstId, burstOf, shotOf, type Strip } from '../../art';
+import { type Art, artOf, CARDS, BURST_ART, type BurstId, burstOf, shotOf, type Strip } from '../../art';
 import { attackSound, playSfx } from '../../audio/sfx';
 import {
   type ArenaDeck, type ArenaEvent, FH, FIGHT_TIME, FORM_TIME, type Formation, formationOf, FW, HEARTS, kindOf, type Line, linesOf, Match, MID, PICK_TIME, PLAIN_LINES, POWER,
@@ -277,8 +277,8 @@ export class Duel {
     const glow = (this.mended.get(u.id) ?? 0) - t;
     if (glow > 0 && (pen.cheapTint || u.lead || kind.hero)) body(pen, art, pose, clock, full, { ...place, alpha: Math.min(0.55, glow * 2) }, '#8dff4a', 1, u.swing > 0);
     if (pen.cheapTint && (this.flash.get(u.id) ?? 0) > t) body(pen, art, pose, clock, full, { ...place, alpha: 0.3 }, '#ffffff', 1, u.swing > 0);
-    // A leader's health, in the horned bar the timer uses.
-    if (kind.hero && u.hp < u.max) { const w = size * 0.62, h = (w * 230) / 1200, left = place.x - w / 2, top = place.y - size * 0.86; pen.image(LOADING_BAR.frame, { x: left, y: top }, 0, 0, w, h); pen.box(left + w * 0.127, top + h * 0.405, w * 0.735 * Math.max(0, u.hp / u.max), h * 0.2, 0, you ? '#6fdc2a' : '#ee4a38'); }
+    // A leader's health, in the same stone plate as the timer.
+    if (kind.hero && u.hp < u.max) { const w = size * 0.56, h = (w * 60) / 544, left = place.x - w / 2, top = place.y - size * 0.8; pen.image(UI.bar, { x: left, y: top }, 0, 0, w, h); pen.box(left + w * 0.035, top + h * 0.3, w * 0.93 * Math.max(0, u.hp / u.max), h * 0.4, 0, you ? '#6fdc2a' : '#ee4a38'); }
   }
 }
 
