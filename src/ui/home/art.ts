@@ -9,6 +9,10 @@ export const PLATE: Record<PlateColor, number> = {
   black: require('../../../assets/home/plate-black.webp'),
   gold: require('../../../assets/home/plate-gold.webp'),
 };
+/** The light in the cracks of the gold plate and of the chosen tab: see-through pictures cut like their plates. */
+export const GLOW_GOLD: number = require('../../../assets/home/glow-gold.webp');
+export const GLOW_CHOSEN: number = require('../../../assets/home/glow-chosen.webp');
+
 export const NAV_BAR: number = require('../../../assets/home/nav-bar.webp');
 export const NAV_CHOSEN: number = require('../../../assets/home/nav-chosen.webp');
 /** Icons with their width divided by their height. */

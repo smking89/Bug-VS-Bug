@@ -13,8 +13,9 @@ import { T } from '../kit';
 import { CARD_RATIO } from '../LivingCard';
 import { CREAM, GOLD_WORD, GOOD, navOf, short, SIZE, widthOf } from '../plates';
 import { dragOf, useStage } from '../stage';
-import { ARROW, GEAR, MODE_ART, NAV_BAR, NAV_CHOSEN, NAV_ICON, PASS_ICON } from './art';
-import { Counter, MainButton, PlainButton, Plate, PlateWord, QuietTab } from './Plate';
+import { useQuality } from '../../quality';
+import { ARROW, GEAR, GLOW_CHOSEN, MODE_ART, NAV_BAR, NAV_CHOSEN, NAV_ICON, PASS_ICON } from './art';
+import { Counter, MainButton, PlainButton, Plate, PlateWord, QuietTab, useSweep } from './Plate';
 
 export interface HomeProps {
   /** The arena duel, the main way to play. */ onDuel: () => void;
@@ -202,11 +203,14 @@ const TAB_NAME = { shop: 'Shop', cards: 'Cards', home: 'Home', packs: 'Packs', f
 function NavBar({ tab, onTab, onShop, onPacks, onOnline }: { tab: Tab; onTab: (t: Tab) => void; onShop: () => void; onPacks: () => void; onOnline: () => void }) {
   const { u, w, h } = useStage();
   const n = navOf(w), top = h - n.height, chosen = TABS.indexOf(tab);
+  const moving = useQuality() !== 'low', light = useSweep(moving, 1500, 1700);
   const press = (t: (typeof TABS)[number]) => (t === 'shop' ? onShop() : t === 'packs' ? onPacks() : t === 'friends' ? onOnline() : onTab(t));
   return (
     <View style={{ position: 'absolute', left: 0, top: top * u, width: w * u, height: n.height * u, overflow: 'hidden' }}>
       <Image source={NAV_BAR} resizeMode="stretch" fadeDuration={0} style={{ position: 'absolute', left: 0, top: (n.height - n.shown) * u, width: w * u, height: n.barH * u }} />
       <Image source={NAV_CHOSEN} resizeMode="stretch" fadeDuration={0} style={{ position: 'absolute', left: (chosen * n.tab + n.tab / 2 - n.chosenW / 2) * u, top: (n.height - n.chosenH) * u, width: n.chosenW * u, height: n.chosenH * u }} />
+      {/* The chosen tab's cracks breathe with light; on low graphics they only glow faintly. */}
+      <Animated.Image source={GLOW_CHOSEN} resizeMode="stretch" fadeDuration={0} style={{ position: 'absolute', left: (chosen * n.tab + n.tab / 2 - n.chosenW / 2) * u, top: (n.height - n.chosenH) * u, width: n.chosenW * u, height: n.chosenH * u, opacity: moving ? light.interpolate({ inputRange: [0, 0.5, 1], outputRange: [0.35, 1, 0.35] }) : 0.4 }} />
       {TABS.map((t, i) => {
         const on = i === chosen, icon = NAV_ICON[t], boxH = on ? 84 : 76, ih = Math.min(boxH, 96 / icon.ratio), iw = ih * icon.ratio;
         return (
