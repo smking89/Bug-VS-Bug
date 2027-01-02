@@ -5,7 +5,7 @@
 import sharp from 'sharp';
 import { readdirSync, writeFileSync } from 'node:fs';
 const DIR = 'assets/art/ui-art/';
-const PLATES = process.env.PLATES?.split(',') ?? ['btn-wide-green', 'btn-wide-blue', 'btn-wide-red', 'text-field', 'name-plate', 'btn-small-red', 'plaque-title', 'btn-ready-green', 'btn-ready-red', 'panel-info', 'tab', 'tab-selected'];
+const PLATES = process.env.PLATES?.split(',') ?? ['btn-wide-green', 'btn-wide-blue', 'btn-wide-red', 'text-field', 'name-plate', 'btn-small-red', 'plaque-title', 'btn-ready-green', 'btn-ready-red', 'panel-info', 'panel-dialog', 'panel-menu', 'speech-bubble', 'tab', 'tab-selected'];
 const out = {}, tiles = [];
 for (const name of PLATES) {
   const file = DIR + name + '.webp';
