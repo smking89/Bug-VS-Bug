@@ -14,6 +14,8 @@ import { Button, GOLD, Head, headOf, STEEL, T } from '../kit';
 import { CARD_RATIO } from '../LivingCard';
 import { useStage } from '../stage';
 import { TestCards } from './TestCards';
+import { PackOpening } from '../packs/PackOpening';
+import type { PackId } from '../../game/packs';
 
 const ART = new Map<string, CardArt>(CARDS.map((c) => [`${c.id}:${c.stage}`, c]));
 const PACKS = [['mini', 'Mini Pack', '3 cards'], ['booster', 'Booster Pack', '5 cards'], ['jumbo', 'Jumbo Pack', '10 cards'], ['box', 'Booster Box', '10 boosters']] as const;
@@ -56,6 +58,8 @@ export function OnlineScreen({ onClose }: { onClose: () => void }) {
   const [busy, setBusy] = useState(false);
   const [trade, setTrade] = useState<Trade | null>(null);
   const [testing, setTesting] = useState(false);
+  /** A pack the server has just opened, while its cards are being turned. */
+  const [show, setShow] = useState<{ size: PackId; opened: Opened } | null>(null);
   useBack(trade ? () => setTrade(null) : onClose);
   useEffect(() => { void refresh(); }, []);
   /** Asks the server, and says in the bottom line what came of it. */
@@ -74,7 +78,7 @@ export function OnlineScreen({ onClose }: { onClose: () => void }) {
       <T size={24} bold={false} color={STEEL}>Battles work without a connection.</T>
     </View>
   ) : trade ? <TradeView trade={trade} cards={cards} onTrade={setTrade} ask={ask} busy={busy} h={bodyH} left={account.tradesLeft} />
-    : tab === 'packs' ? <Packs col={col} h={bodyH} ask={ask} busy={busy} />
+    : tab === 'packs' ? <Packs col={col} h={bodyH} ask={ask} busy={busy} onOpened={(size, opened) => setShow({ size, opened })} />
     : tab === 'friends' ? <Friends col={col} h={bodyH} ask={ask} busy={busy} onTrade={setTrade} />
     : <AccountTab h={bodyH} ask={ask} busy={busy} />;
 
@@ -92,6 +96,7 @@ export function OnlineScreen({ onClose }: { onClose: () => void }) {
       />
       {body}
       <View style={{ height: FOOT * u, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 20 * u }}><T size={27} shade lines={2} style={{ textAlign: 'center' }}>{note}</T></View>
+      {show ? <PackOpening size={show.size} packs={show.opened.packs} onDone={() => setShow(null)} /> : null}
       {testing ? <TestCards onClose={() => { playSfx('ui_close'); setTesting(false); }} /> : null}
     </View>
   );
@@ -101,13 +106,14 @@ type Ask = (does: () => Promise<string | void>, sound?: string) => Promise<void>
 const Title = ({ children }: { children: ReactNode }) => <T size={30} color={GOLD} shade>{children}</T>;
 const Small = ({ children }: { children: ReactNode }) => <T size={23} bold={false} color={STEEL}>{children}</T>;
 
-function Packs({ col, h, ask, busy }: { col: number; h: number; ask: Ask; busy: boolean }) {
+function Packs({ col, h, ask, busy, onOpened }: { col: number; h: number; ask: Ask; busy: boolean; onOpened: (size: PackId, opened: Opened) => void }) {
   const { u, w, up } = useStage(), { account } = useOnline();
   const [opened, setOpened] = useState<Opened | null>(null);
   const [odds, setOdds] = useState<string[] | null>(null);
-  const open = (pack: string) => ask(async () => {
+  const open = (pack: PackId) => ask(async () => {
     const got = await openPack(pack);
     setOpened(got);
+    onOpened(pack, got);
     const best = got.packs.reduce((a, p) => (['N', 'R', 'SR', 'SSR', 'UR'].indexOf(p.best) > ['N', 'R', 'SR', 'SSR', 'UR'].indexOf(a) ? p.best : a), 'N' as string);
     return got.packs.some((p) => p.god) ? 'A God Pack!' : `Your best card: ${best}.`;
   }, 'card_select');
