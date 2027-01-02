@@ -229,7 +229,8 @@ export function ArenaDuel({ deck, rival, arena = 'stump', fort, rivalFort, onQui
               ))}
             </View>
           ) : null}
-          {duel.shownNote ? <View pointerEvents="none" style={at(0, FLOOR_Y + 112, 360)}><Tx k={k} size={19} color={GOLD} lines={1}>{duel.shownNote}</Tx></View> : null}
+          {/* What just happened, on a stone plate so it reads over creatures */}
+          {duel.shownNote ? <View pointerEvents="none" style={[at(0, FLOOR_Y + 106, 360), { alignItems: 'center' }]}><View style={{ paddingHorizontal: 16 * k, paddingVertical: 5 * k }}><Image source={UI.gold} fadeDuration={0} resizeMode="stretch" style={{ position: 'absolute', left: 0, top: 0, width: '100%', height: '100%', opacity: 0.92 }} /><Tx k={k} size={duel.shownNote.length > 30 ? 16 : 19} color={GOLD} lines={1}>{duel.shownNote}</Tx></View></View> : null}
           {duel.call && duel.clock - duel.call.at < duel.call.ms / 1000 ? <Call key={duel.call.at} call={duel.call} k={k} /> : null}
 
           {/* Bottom: look at the armies, the formation, Fight, and the time left */}
@@ -253,7 +254,7 @@ export function ArenaDuel({ deck, rival, arena = 'stump', fort, rivalFort, onQui
           ) : null}
           {/* Each side's Apex: its picture fills with the charge, and it is gone once it has come */}
           {SIDES.map((s) => (m.apex[s] && !m.apexCame[s] && m.phase !== 'over' ? (
-            <View key={s} pointerEvents="none" accessibilityLabel={`${s === 'you' ? 'Your' : 'The rival'} Apex, ${duel.apexShare(s) * 5} percent charged`} style={s === 'you' ? at(306, 572, 50, 62) : at(306, 150, 50, 62)}>
+            <View key={s} pointerEvents="none" accessibilityLabel={`${s === 'you' ? 'Your' : 'The rival'} Apex, ${duel.apexShare(s) * 5} percent charged`} style={s === 'you' ? at(306, 572, 50, 62) : at(306, 178, 50, 62)}>
               <Image source={GUARDIAN_ART[m.apex[s] as GuardianId].still} fadeDuration={0} style={{ width: 46 * k, height: 46 * k, marginLeft: 2 * k, opacity: 0.45 + duel.apexShare(s) * 0.0275, transform: [{ scaleX: s === 'you' ? 1 : -1 }] }} />
               <Image source={UI.bar} fadeDuration={0} resizeMode="stretch" style={{ position: 'absolute', left: 0, top: 48 * k, width: 50 * k, height: 12 * k }} />
               <View style={{ position: 'absolute', left: 3 * k, top: 51.5 * k, width: 44 * k * (duel.apexShare(s) / 20), height: 5 * k, backgroundColor: s === 'you' ? '#6fdc2a' : '#ee4a38' }} />

@@ -24,7 +24,7 @@ const ZOOM = 1.3;
 const STEP = 1 / 30;
 const [X0, X1, Y0, Y1] = STUMP.floor;
 /** Where the graveyard stones stand: the fallen fly there. */
-export const STONE = { you: { x: 0, y: Y1 + 14 }, foe: { x: 296, y: Y0 - 64 } };
+export const STONE = { you: { x: 0, y: Y1 + 14 }, foe: { x: 296, y: Y0 - 36 } };
 const hex = (a: number) => Math.round(Math.max(0, Math.min(1, a)) * 255).toString(16).padStart(2, '0');
 /** The soft shadow painted for the cards. */
 const SOFT_SHADOW = CARDS[0].layers.find((l) => l.k === 'shadow')!.image;
@@ -255,7 +255,9 @@ export class Duel {
 
   // ---------- painting ----------
   /** Paints the floor and everything on it. `k` is the size of one of the screen's 360 points. */
+  private real = 1;
   paint(pen: Pen, real: number) {
+    this.real = real;
     const m = this.m, t = this.clock, k = real * this.cam.zoom, jolt = this.shake > 0 ? 7 * this.shake * k : 0;
     const ox = (180 - this.cam.x * this.cam.zoom) * real + (Math.random() - 0.5) * jolt, oy = ((Y0 + Y1) / 2 - this.cam.y * this.cam.zoom) * real + (Math.random() - 0.5) * jolt;
     // Pictures are made for the closest view and drawn smaller until the camera is there: a browser copies them fastest at their own size.
@@ -299,7 +301,7 @@ export class Duel {
     if (glow > 0 && (fancy || u.lead || kind.hero)) body(pen, art, pose, clock, full, { ...place, alpha: Math.min(0.55, glow * 2) }, '#8dff4a', 1, once);
     if (fancy && (this.flash.get(u.id) ?? 0) > t) body(pen, art, pose, clock, full, { ...place, alpha: 0.3 }, '#ffffff', 1, once);
     // A leader's health, in the same stone plate as the timer.
-    if (chief && u.hp < u.max) { const w = size * 0.56, h = (w * 60) / 544, left = place.x - w / 2, top = place.y - size * 0.8; pen.image(UI.bar, { x: left, y: top }, 0, 0, w, h); pen.box(left + w * 0.035, top + h * 0.3, w * 0.93 * Math.max(0, u.hp / u.max), h * 0.4, 0, you ? '#6fdc2a' : '#ee4a38'); }
+    if (chief && u.hp < u.max) { const w = size * 0.56, h = (w * 60) / 544, left = place.x - w / 2, top = Math.max(96 * this.real, place.y - size * 0.8); pen.image(UI.bar, { x: left, y: top }, 0, 0, w, h); pen.box(left + w * 0.035, top + h * 0.3, w * 0.93 * Math.max(0, u.hp / u.max), h * 0.4, 0, you ? '#6fdc2a' : '#ee4a38'); }
   }
 }
 
