@@ -15,7 +15,7 @@ import { coinsForWave, LESSON_COINS, WIN_COINS } from '../game/shop';
 import { EFFECTS } from '../game/shop';
 import { wonBattle } from '../online/account';
 import { giveRewards } from './rewards/give';
-import { addCoins, winLevel, gainGear, getSave, updateSave, useSave } from '../save';
+import { addCoins, winLevel, gainGear, getSave, passBattled, updateSave, useSave } from '../save';
 import { BagScreen } from './BagScreen';
 import { Coach, type Spot } from './Guide';
 import { Sky, Tiles } from './Field';
@@ -252,6 +252,7 @@ export function BattleScreen({ mode, level, onLevels, onMap, lesson, name, onNex
         // The server decides whether the win earns a pack: each level once, and a few other wins a day.
         if (!lesson) void wonBattle(level && !onMap ? 'campaign' : 'win', level && !onMap ? `level-${level.n}` : undefined);
         if (onMap) break;
+        if (!lesson) passBattled({ won: true });
         if (!level) { const n = lesson ? LESSON_COINS : WIN_COINS; won.current += n; giveRewards([{ type: 'coins', n }], { big: true }); break; }
         const prize = winLevel(level, starsFor(battle.guardians.filter((g) => g.state === 'ready').length));
         won.current += prize.coins;
@@ -259,6 +260,8 @@ export function BattleScreen({ mode, level, onLevels, onMap, lesson, name, onNex
         for (let i = 0; i < prize.stars; i++) later(() => playSfx('reveal_r'), 500 + i * 350);
         break;
       }
+      // Map fights are counted where they are settled (App.tsx).
+      case 'lost': if (!lesson && !onMap) passBattled({ won: false }); break;
       case 'combo': {
         const name = COMBOS.find((c) => c.id === e.combo)!.name.toUpperCase();
         if (e.hits) {
