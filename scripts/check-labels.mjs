@@ -51,16 +51,25 @@ async function check(screen) {
   }
 }
 try {
-  await page.waitForSelector('[data-testid="duel"]', { timeout: 30000 }); await nap(1500);
-  await check('title');
-  for (const [name, sel] of [['kingdom map', '[data-testid="kingdoms"]'], ['decks', '[data-testid="decks"]'], ['packs', '[data-testid="packs"]'], ['friends', '[data-testid="online"]'], ['team', '[aria-label="Team"]'], ['cards', '[aria-label="Cards"]'], ['shop', '[aria-label="Shop"]'], ['settings', '[aria-label="Settings"]'], ['test tools', '[aria-label="Test tools"]']]) {
-    if (!(await page.$(sel))) continue;
-    await tap(sel); await check(name);
-    if (name === 'kingdom map') { const realm = await page.$('[data-testid^="realm-"]'); if (realm) { await realm.click(); await nap(900); await check('realm'); await back().catch(() => {}); } }
-    await back().catch(() => page.keyboard.press('Escape')); await nap(400);
-    if (!(await page.$('[data-testid="duel"]'))) await back().catch(() => {});
+  const id = (s) => `[data-testid="${s}"]`;
+  const home = async () => { for (let i = 0; i < 3 && !(await page.$(id('nav-home'))); i++) await back().catch(() => page.keyboard.press('Escape')); await tap(id('nav-home')).catch(() => {}); };
+  const mode = async (want) => { for (let i = 0; i < 8 && !(await page.$(id(want))); i++) await tap('[aria-label="Next mode"]'); };
+  await page.waitForSelector(id('nav-home'), { timeout: 30000 }); await nap(1500);
+  await check('home');
+  await tap(id('nav-cards')); await check('cards');
+  for (const [part, open] of [['part-collection', 'all-cards'], ['part-decks', 'edit-decks'], ['part-team', 'change-team']]) {
+    await tap(id(part)); await check(part); await tap(id(open)); await check(open); await back(); await nap(400);
+    if (!(await page.$(id(part)))) await tap(id('nav-cards'));
   }
-  await tap('[aria-label="Battle"]'); await check('before battle');
+  await home();
+  for (const name of ['shop', 'packs', 'online', 'pass', 'settings', 'tools']) {
+    if (!(await page.$(id(name)))) continue;
+    await tap(id(name)); await check(name); await home();
+  }
+  await mode('kingdoms'); await tap(id('kingdoms')); await check('kingdom map');
+  const realm = await page.$('[data-testid^="realm-"]'); if (realm) { await realm.click(); await nap(900); await check('realm'); }
+  await home();
+  await mode('lawn'); await tap(id('lawn')); await check('lawn chooser'); await tap(id('battle')); await check('before battle');
 } catch (e) { bad.push(`The walk through the screens stopped: ${e.message}`); }
 await browser.close(); server.close();
 console.log(`${seen} labels measured, ${bad.length} wrong`);
