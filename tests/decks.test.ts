@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { GUARDIAN_IDS, UNITS } from '../src/game/data';
-import { cleanDecks, cleanFormation, DECK_POWERS, deckFrom, deckNotes, deckPower, deckReady, emptyDeck, firstEmpty, GROUP, groupOf, inSlot, put, REGROWS, ROYAL_IDS, STARTER_DECKS } from '../src/game/decks';
+import { autoDeck, cleanDecks, cleanFormation, DECK_POWERS, deckFrom, deckNotes, deckPower, deckReady, emptyDeck, firstEmpty, GROUP, groupOf, inSlot, put, REGROWS, ROYAL_IDS, STARTER_DECKS } from '../src/game/decks';
 
 const name = (n: unknown) => (typeof n === 'string' ? n.trim().slice(0, 16) : '');
 
@@ -64,4 +64,36 @@ test('a drawn formation is three lines of points inside the player half', () => 
   assert.equal(cleanFormation([[], [], []]), null);
   assert.deepEqual(cleanFormation([[[0.1, 0.2], [2, 0], ['a', 1]], [], [[1, 1]]]), [[[0.1, 0.2]], [], [[1, 1]]]);
   assert.equal(cleanFormation('pincer'), 'pincer');
+});
+
+test('AutoDeck builds a full, balanced deck from owned cards and differs on a second press', () => {
+  const all = Object.keys(UNITS), rarity = (id: string) => (UNITS as Record<string, { rarity?: string }>)[id]?.rarity ?? 'R';
+  const own = { creatures: all, apex: ['gold', 'frost', 'moss'], rarity };
+  let d = deckFrom(STARTER_DECKS[0], 'Mine');
+  d.formation = 'wedge';
+  for (let i = 0; i < 40; i++) {
+    const next = autoDeck(own, d);
+    assert.ok(deckReady(next));
+    assert.equal(new Set(next.creatures).size, 6);
+    assert.ok(own.apex.includes(next.apex));
+    assert.ok(ROYAL_IDS.includes(next.royal));
+    assert.equal(new Set(next.powerups).size, 3);
+    const notes = deckNotes(next);
+    for (const n of ['No shield in front', 'No shooter', 'No healer', 'Nothing comes back']) assert.ok(!notes.includes(n), `${n}: ${next.creatures}`);
+    assert.notDeepEqual([...next.creatures].sort(), [...d.creatures].sort());
+    assert.equal(next.name, 'Mine');
+    assert.equal(next.formation, 'wedge');
+    d = next;
+  }
+});
+
+test('AutoDeck works with too few cards and never invents one', () => {
+  const rarity = () => 'N';
+  const few = autoDeck({ creatures: ['spitter', 'spitter', 'ant-swarm', 'no-such-bug'], apex: [], rarity }, emptyDeck('x'));
+  assert.deepEqual([...few.creatures].sort(), ['', '', '', '', 'ant-swarm', 'spitter']);
+  assert.equal(few.apex, '');
+  assert.ok(!deckReady(few));
+  const none = autoDeck({ creatures: [], apex: [], rarity }, emptyDeck('x'));
+  assert.deepEqual(none.creatures, ['', '', '', '', '', '']);
+  assert.equal(none.powerups.filter(Boolean).length, 3);
 });

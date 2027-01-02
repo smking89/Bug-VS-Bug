@@ -50,6 +50,8 @@ export interface Save {
   campaign: number[];
   /** Decks for the arena duel (game/decks.ts), and the one chosen for the next fight. */
   decks: Deck[]; deck: number;
+  /** The deck AutoDeck last replaced, and its place, so the player can have it back. */
+  deckBefore: { i: number; deck: Deck; /** What AutoDeck made of it: pressed again on that, the first deck is still the one kept. */ made?: Deck } | null;
   /** A rare earned currency. Stays 0 while game/decks.ts has it switched off. */
   crystals: number;
 }
@@ -62,7 +64,7 @@ function cut(s: string, most: number) { let out = ''; for (const c of s) { if (o
 /** Is it one of ours? `in` would also say yes to "constructor". */
 const knows = <T extends object>(table: T, key: unknown): key is keyof T => typeof key === 'string' && Object.hasOwn(table, key);
 const KEY = 'bug-vs-bug-save';
-let save: Save = { settings: SETTINGS, team: STARTER_TEAM, name: '', lessons: 0, guard: STARTER_GUARD, coins: START_COINS, powers: [], skins: [], wearing: {}, gearSkins: [], dressed: {}, coats: [], coat: null, boards: [], board: null, effects: [], effect: null, gear: STARTER_GEAR, outfit: {}, campaign: [], layout: 0, layouts: [{ name: 'Layout 1', team: STARTER_TEAM, guard: STARTER_GUARD, outfit: {} }], decks: cleanDecks(null, () => ''), deck: 0, crystals: 0 };
+let save: Save = { settings: SETTINGS, team: STARTER_TEAM, name: '', lessons: 0, guard: STARTER_GUARD, coins: START_COINS, powers: [], skins: [], wearing: {}, gearSkins: [], dressed: {}, coats: [], coat: null, boards: [], board: null, effects: [], effect: null, gear: STARTER_GEAR, outfit: {}, campaign: [], layout: 0, layouts: [{ name: 'Layout 1', team: STARTER_TEAM, guard: STARTER_GUARD, outfit: {} }], decks: cleanDecks(null, () => ''), deck: 0, crystals: 0 , deckBefore: null };
 const listeners = new Set<() => void>();
 
 /** Drops anything a different version saved that no longer makes sense. */
@@ -93,7 +95,10 @@ export function clean(raw: unknown): Save {
   const campaign = (Array.isArray(from.campaign) ? from.campaign : []).slice(0, LEVELS.length).map((n) => ([1, 2, 3].includes(n) ? n : 0));
   const decks = cleanDecks(from.decks, (n) => cleanName(n, DECK_NAME_MAX).trim()), deck = Number.isInteger(from.deck) && decks[from.deck!] ? from.deck! : 0;
   const crystals = CRYSTALS_ON && typeof from.crystals === 'number' && from.crystals >= 0 ? Math.floor(Math.min(from.crystals, 1e9)) : 0;
-  return { decks, deck, crystals, settings, campaign, team, name: cleanName(from.name).trim(), lessons, guard, coins: coins + refund, powers, skins, wearing, gearSkins, dressed, coats, coat, boards, board, effects, effect, gear, layouts, layout, outfit };
+  const was = from.deckBefore && typeof from.deckBefore === 'object' && Number.isInteger(from.deckBefore.i) && decks[from.deckBefore.i] && from.deckBefore.deck ? from.deckBefore : null;
+  const one = (d: unknown) => cleanDecks([d], (n) => cleanName(n, DECK_NAME_MAX).trim())[0];
+  const deckBefore = was ? { i: was.i, deck: one(was.deck), ...(was.made && typeof was.made === 'object' ? { made: one(was.made) } : null) } : null;
+  return { deckBefore, decks, deck, crystals, settings, campaign, team, name: cleanName(from.name).trim(), lessons, guard, coins: coins + refund, powers, skins, wearing, gearSkins, dressed, coats, coat, boards, board, effects, effect, gear, layouts, layout, outfit };
 }
 function sixOf(raw: unknown) {
   const team = [...new Set((Array.isArray(raw) ? raw : []).filter((id): id is UnitId => knows(UNITS, id)))].slice(0, TEAM_SIZE);
@@ -166,6 +171,16 @@ export const addCrystals = (n: number) => { if (CRYSTALS_ON) updateSave({ crysta
 export const chosenDeck = () => save.decks[save.deck];
 export const pickDeck = (i: number) => { if (save.decks[i]) updateSave({ deck: i }); };
 export const setDeck = (i: number, deck: Deck) => { if (save.decks[i]) updateSave({ decks: cleanDecks(save.decks.map((d, k) => (k === i ? deck : d)), (n) => cleanName(n, DECK_NAME_MAX).trim()) }); };
+/** AutoDeck: puts a built deck in place and keeps the one it replaced, which undoAutoDeck brings back. */
+export function autoDeckInto(i: number, deck: Deck) {
+  const was = save.decks[i], kept = save.deckBefore;
+  if (!was) return;
+  // Several presses in a row keep the deck from before the first one.
+  const again = kept && kept.i === i && JSON.stringify(kept.made) === JSON.stringify(was);
+  setDeck(i, deck);
+  updateSave({ deckBefore: { i, deck: again ? kept.deck : was, made: save.decks[i] } });
+}
+export function undoAutoDeck() { const was = save.deckBefore; if (was && save.decks[was.i]) { setDeck(was.i, was.deck); updateSave({ deckBefore: null }); } }
 /** The arena keeps the formation a player drew with the deck it was drawn for. */
 export const setFormation = (i: number, formation: Formation) => { if (save.decks[i]) setDeck(i, { ...save.decks[i], formation }); };
 export const getSave = () => save;

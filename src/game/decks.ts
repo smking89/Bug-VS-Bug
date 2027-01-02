@@ -127,3 +127,38 @@ export function cleanDecks(raw: unknown, name: (raw: unknown) => string): Deck[]
   // A new player starts with the first starter deck and two empty ones to build in.
   return decks.length ? decks : [deckFrom(STARTER_DECKS[0]), emptyDeck('Deck 2'), emptyDeck('Deck 3')];
 }
+
+/** What AutoDeck may use: the creatures and Apex Guardians a player has cards of, and how rare each is. */
+export interface Owned { creatures: string[]; apex: string[]; rarity: (id: string) => string }
+const LINE: Record<string, 'front' | 'fight' | 'shoot' | 'heal' | 'help'> = {
+  Tank: 'front', Brawler: 'fight', Poison: 'fight', Ambusher: 'fight', Area: 'fight', Shooter: 'shoot', Artillery: 'shoot', Sniper: 'shoot', Healer: 'heal',
+};
+const WORTH: Record<string, number> = { N: 1, R: 2, SR: 3.5, SSR: 5.5, UR: 8 };
+/** AutoDeck: a full deck from owned cards. The shape comes first (a shield, a fighter, a shooter, a healer, then two more
+ *  of the fighting kinds), rarity second, and chance makes a second press come out differently from `now`.
+ *  With too few cards it fills what it can and leaves the rest empty. Name and formation are kept. */
+export function autoDeck(own: Owned, now: Deck, dice: () => number = Math.random): Deck {
+  const have = [...new Set(own.creatures)].filter(isCreature), apex = [...new Set(own.apex)].filter(isApex);
+  // The rarer, the likelier, but never certain.
+  const draw = (from: string[]) => {
+    if (!from.length) return '';
+    let at = dice() * from.reduce((n, id) => n + (WORTH[own.rarity(id)] ?? 1), 0);
+    for (const id of from) { at -= WORTH[own.rarity(id)] ?? 1; if (at <= 0) return id; }
+    return from[from.length - 1];
+  };
+  const any = <T,>(from: T[]) => from[Math.min(from.length - 1, Math.floor(dice() * from.length))];
+  const roll = (): Deck => {
+    const left = new Set<string>(have), creatures: string[] = [];
+    const take = (line?: string) => { const id = draw([...left].filter((c) => !line || (LINE[UNITS[c as UnitId].role] ?? 'help') === line)); if (id) { left.delete(id); creatures.push(id); } return !!id; };
+    for (const line of ['front', 'fight', 'shoot', 'heal', any(['front', 'fight', 'shoot']), any(['fight', 'shoot', 'help'])]) take(line);
+    // Whatever the collection lacked is made up from the rest of it.
+    while (creatures.length < DECK_CREATURES && take());
+    // Something should come back from the graveyard: always one return power-up, and two others.
+    const others = DECK_POWERS.filter((p) => !Object.hasOwn(RETURNS, p)), first = any(others), second = any(others.filter((p) => p !== first));
+    return { name: now.name, formation: now.formation, creatures: [...creatures, ...Array(DECK_CREATURES).fill('')].slice(0, DECK_CREATURES), royal: any(ROYAL_IDS), apex: draw(apex), powerups: [first, second, any(Object.keys(RETURNS))] };
+  };
+  const same = (d: Deck) => [...d.creatures].sort().join() === [...now.creatures].sort().join() && d.apex === now.apex;
+  let deck = roll();
+  for (let i = 0; i < 12 && same(deck); i++) deck = roll();
+  return deck;
+}

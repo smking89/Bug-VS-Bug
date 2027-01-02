@@ -1,13 +1,16 @@
 // Deck building for the arena duel: six creatures, a Royal, an Apex and three power-ups, saved with the game.
 // Tap a slot, then a card to put it there; tap a card with no slot chosen and it takes the first empty one.
 // Hold a card to read it. The rules are in game/decks.ts; the duel takes chosenDeck() from save.ts.
-import { memo, useCallback, useMemo, useState } from 'react';
-import { FlatList, Image, type ImageSourcePropType, Pressable, View } from 'react-native';
+import { memo, type ReactNode, useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { Animated, Easing, FlatList, Image, type ImageSourcePropType, Platform, Pressable, View } from 'react-native';
 import { type CardArt, CARDS, POWER_ICON, SKIN } from '../../art';
-import { playSfx } from '../../audio/sfx';
+import { playQuiet, playSfx } from '../../audio/sfx';
 import { GUARDIANS, type GuardianId, type PowerId, UNITS, type UnitId } from '../../game/data';
-import { type Deck, DECK_POWERS, deckFrom, deckNotes, deckPower, deckReady, firstEmpty, groupOf, GROUPS_SHOWN, inSlot, put, regrows, RETURNS, ROYAL_IDS, ROYALS, type Slot, STARTER_DECKS } from '../../game/decks';
-import { pickDeck, setDeck, useSave } from '../../save';
+import { autoDeck, type Deck, DECK_POWERS, deckFrom, deckNotes, deckPower, deckReady, firstEmpty, groupOf, GROUPS_SHOWN, inSlot, put, regrows, RETURNS, ROYAL_IDS, ROYALS, type Slot, STARTER_DECKS } from '../../game/decks';
+import { useOnline } from '../../online/account';
+import { autoDeckInto, pickDeck, setDeck, undoAutoDeck, useSave } from '../../save';
+import { TEST_TOOLS } from '../../testing';
+import { useThings } from '../../testkit';
 import { useBack } from '../back';
 import { Button, CardName, fitSize, GOLD, Head, headOf, SHAPE, Skin, STEEL, T } from '../kit';
 import { CARD_RATIO } from '../LivingCard';
@@ -39,7 +42,11 @@ const same = (a: Slot | null, b: Slot) => !!a && a.kind === b.kind && a.i === b.
 
 export function DeckScreen({ onBack }: { onBack: () => void }) {
   const stage = useStage(), { u, w, h, up } = stage;
-  const { decks, deck: chosen } = useSave();
+  const { decks, deck: chosen, deckBefore } = useSave();
+  const online = useOnline(), things = useThings();
+  /** Counts the AutoDecks, so each one deals its cards in. */
+  const [dealt, setDealt] = useState(0);
+  const [said, setSaid] = useState('');
   const [at, setAt] = useState(chosen);
   const [slot, setSlot] = useState<Slot | null>(null);
   const [kind, setKind] = useState<Kind>('creature');
@@ -47,13 +54,13 @@ export function DeckScreen({ onBack }: { onBack: () => void }) {
   const [starters, setStarters] = useState(false);
   useBack(onBack);
   const deck = decks[at] ?? decks[0];
-  const change = useCallback((next: Deck) => setDeck(at, next), [at]);
+  const change = useCallback((next: Deck) => { setSaid(''); setDeck(at, next); }, [at]);
 
   // The deck takes the left side when the phone is held wide, the top when upright.
   const deckW = up ? w : Math.min(780, w * 0.48), pad = 12;
   const cardW = Math.min(122, (deckW - pad * 2 - 5 * 6) / 6), cardH = cardW / CARD_RATIO;
   const listW = up ? w : w - deckW, cols = Math.max(3, Math.floor((listW - 20) / 150)), cellW = (listW - 20) / cols;
-  const deckH = 52 + cardH * 2 + 86, listH = up ? h - headOf(stage) - deckH - 74 : h - headOf(stage) - 74;
+  const deckH = 52 + cardH * 2 + 112, listH = up ? h - headOf(stage) - deckH - 74 : h - headOf(stage) - 74;
 
   const tapSlot = (s: Slot) => {
     playSfx('ui_tap');
@@ -69,17 +76,33 @@ export function DeckScreen({ onBack }: { onBack: () => void }) {
     const next = put(deck, into, e.id), i = e.kind === 'creature' || e.kind === 'powerup' ? firstEmpty(next, e.kind) : -1;
     setSlot(slot && i >= 0 ? { kind: e.kind, i } : null);
   }, [slot, deck, change]);
+  const auto = () => {
+    // Every card the player has: the account's, and on koba's own builds the test cards.
+    const ids = new Set([...online.cards, ...(TEST_TOOLS ? things.cards : [])].map((c) => c.creature));
+    const mine = ENTRIES.creature.filter((e) => ids.has(e.id)), guards = ENTRIES.apex.filter((e) => ids.has(e.id));
+    // Until cards limit what a player may use, someone without any still gets a deck, from every creature.
+    const all = !mine.length, from = all ? ENTRIES.creature : mine;
+    const rarity = (id: string) => entryOf('creature', id)?.rarity ?? entryOf('apex', id)?.rarity ?? 'N';
+    const next = autoDeck({ creatures: from.map((e) => e.id), apex: (guards.length ? guards : all ? ENTRIES.apex : []).map((e) => e.id), rarity }, deck);
+    autoDeckInto(at, next);
+    playSfx('powerup_earned');
+    setSlot(null); setDealt((n) => n + 1);
+    setSaid(all ? 'You have no cards yet, so AutoDeck chose from every creature.' : mine.length < 6 ? `You own ${mine.length} creature${mine.length > 1 ? 's' : ''}. Open packs to fill the rest.` : !guards.length ? 'You own no Apex yet, so that slot stays empty.' : '');
+  };
+  const undo = () => { playSfx('ui_back'); undoAutoDeck(); setSlot(null); setSaid(''); };
+  const canUndo = deckBefore?.i === at;
   const remove = () => { if (!slot) return; playSfx('ui_back'); change(put(deck, slot, '')); };
   const inDeck = useMemo(() => new Set([...deck.creatures, deck.royal, deck.apex, ...deck.powerups].filter(Boolean)), [deck]);
   const notes = deckNotes(deck), held = slot ? inSlot(deck, slot) : '';
 
+  const order = (s: Slot) => (s.kind === 'creature' ? s.i : s.kind === 'royal' ? 6 : s.kind === 'apex' ? 7 : 8 + s.i);
   const slotView = (s: Slot, size: number) => {
     const id = inSlot(deck, s), e = id ? entryOf(s.kind, id) : undefined, on = same(slot, s), tall = s.kind === 'powerup' ? size : size / CARD_RATIO;
     const label = s.kind === 'creature' ? `Creature slot ${s.i + 1}` : s.kind === 'powerup' ? `Power-up slot ${s.i + 1}` : s.kind === 'royal' ? 'Royal slot' : 'Apex slot';
     return (
       <Pressable key={`${s.kind}${s.i}`} testID={`slot-${s.kind}-${s.i}`} accessibilityRole="button" accessibilityLabel={`${label}, ${e ? e.name : 'empty'}`} onPress={() => tapSlot(s)} onLongPress={e ? () => setOpen(e) : undefined}
         style={{ width: size * u, height: tall * u, opacity: slot && !on ? 0.5 : 1, transform: [{ scale: on ? 1.1 : 1 }, { translateY: on ? -4 * u : 0 }] }}>
-        {e ? <Face e={e} w={size * u} /> : s.kind === 'powerup'
+        {e ? <Deal run={dealt} n={order(s)} from={tall * u}><Face e={e} w={size * u} /></Deal> : s.kind === 'powerup'
           ? <Skin art={SKIN['team-slot-empty']}><View style={{ flex: 1, alignItems: 'center', justifyContent: 'center' }}><T size={20} color={STEEL} bold={false}>Empty</T></View></Skin>
           : <View style={{ flex: 1 }}>
               <Image source={ART.slot[s.kind]} resizeMode="stretch" fadeDuration={0} style={{ width: '100%', height: '100%', opacity: 0.8 }} />
@@ -105,8 +128,12 @@ export function DeckScreen({ onBack }: { onBack: () => void }) {
           {held ? <Button testID="deck-remove" label="Remove" onPress={remove} w={Math.min(170, deckW - pad * 2 - cardW * 5 - 40)} art={SKIN['btn-wide-red']} /> : null}
         </View>
       </View>
-      <View style={{ height: 70 * u, justifyContent: 'center' }}>
-        <T size={24} bold={false} lines={2} color={notes.length ? '#ffcf8a' : '#9fe08a'}>{notes.length ? notes.join('  ·  ') : 'A sound deck: shield, shooter, healer and something that comes back.'}</T>
+      <View style={{ height: 96 * u, flexDirection: 'row', alignItems: 'center', gap: 6 * u }}>
+        <View style={{ flex: 1 }}>
+          <T size={24} bold={false} lines={2} color={said ? GOLD : notes.length ? '#ffcf8a' : '#9fe08a'}>{said || (notes.length ? notes.join('  ·  ') : 'A sound deck: shield, shooter, healer and something that comes back.')}</T>
+        </View>
+        {canUndo ? <Button testID="deck-undo" label="Undo" onPress={undo} w={150} art={SKIN['btn-wide-blue']} /> : null}
+        <Button testID="deck-auto" label="AutoDeck" onPress={auto} w={200} />
       </View>
     </View>
   );
@@ -151,6 +178,23 @@ export function DeckScreen({ onBack }: { onBack: () => void }) {
       {open ? <Detail e={open} onClose={() => { playSfx('ui_close'); setOpen(null); }} /> : null}
       {starters ? <Starters onClose={() => { playSfx('ui_close'); setStarters(false); }} onPick={(i) => { playSfx('ui_confirm'); change({ ...deckFrom(STARTER_DECKS[i], deck.name), formation: deck.formation }); setSlot(null); setStarters(false); }} /> : null}
     </View>
+  );
+}
+
+/** AutoDeck's cards are dealt: each drops into its slot a moment after the one before, with a tap of sound. */
+function Deal({ run, n, from, children }: { run: number; n: number; from: number; children: ReactNode }) {
+  const [a] = useState(() => new Animated.Value(1)), seen = useRef(run);
+  useEffect(() => {
+    if (run === seen.current) return;
+    seen.current = run;
+    a.setValue(0);
+    const move = Animated.timing(a, { toValue: 1, duration: 320, delay: n * 70, easing: Easing.out(Easing.back(1.6)), useNativeDriver: Platform.OS !== 'web' });
+    const tick = setTimeout(() => playQuiet('card_select'), n * 70 + 200);
+    move.start();
+    return () => { clearTimeout(tick); move.stop(); a.setValue(1); };
+  }, [run, n, a]);
+  return (
+    <Animated.View style={{ flex: 1, opacity: a.interpolate({ inputRange: [0, 0.3, 1], outputRange: [0, 1, 1] }), transform: [{ translateY: a.interpolate({ inputRange: [0, 1], outputRange: [-from * 1.2, 0] }) }, { scale: a.interpolate({ inputRange: [0, 1], outputRange: [1.5, 1] }) }] }}>{children}</Animated.View>
   );
 }
 
