@@ -35,10 +35,10 @@ export const groupFor = (id: string, rarity: string) => kindOf(id)?.group ?? gro
 
 /** Royals are painted as creatures but have no cards or rules yet, so the slot stays optional. */
 export const ROYALS: Record<string, { name: string; blurb: string }> = {
-  'royal-ant': { name: 'Ant Queen', blurb: 'Your first card each round brings one more. One order a fight.' },
-  'royal-bee': { name: 'Bee Queen', blurb: 'Flyers near her strike faster. One order a fight.' },
-  'royal-beetle': { name: 'Beetle King', blurb: 'Those near him take less harm. One order a fight.' },
-  'royal-spider': { name: 'Spider Queen', blurb: 'Rivals near her are slowed. One order a fight.' },
+  'royal-ant': { name: 'Ant Queen', blurb: 'Your first card each round brings one more. One order at a time.' },
+  'royal-bee': { name: 'Bee Queen', blurb: 'Flyers near her strike faster. One order at a time.' },
+  'royal-beetle': { name: 'Beetle King', blurb: 'Those near him take less harm. One order at a time.' },
+  'royal-spider': { name: 'Spider Queen', blurb: 'Rivals near her are slowed. One order at a time.' },
 };
 export const ROYAL_IDS = Object.keys(ROYALS);
 
