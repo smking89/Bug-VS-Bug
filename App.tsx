@@ -36,6 +36,7 @@ import { TEST_TOOLS } from './src/testing';
 import { loadThings } from './src/testkit';
 import { TestTools } from './src/ui/TestTools';
 import { HomeScreen } from './src/ui/home/HomeScreen';
+import { PassScreen } from './src/ui/pass/PassScreen';
 import { connect } from './src/online/account';
 import { GiftNotice } from './src/ui/online/Gifts';
 import { OnlineScreen } from './src/ui/online/OnlineScreen';
@@ -62,6 +63,8 @@ export default function App() {
   const [online, setOnline] = useState<'packs' | 'friends' | null>(null);
   /** Deck building for the arena duel. */
   const [decks, setDecks] = useState(false);
+  /** The Kingdom Pass. */
+  const [passOpen, setPassOpen] = useState(false);
   /** The arena duel against the computer: the main way to play. */
   const [duel, setDuel] = useState(false);
   /** Open to pick bugs, and for which battle, if one was chosen. */
@@ -183,12 +186,15 @@ export default function App() {
           <ShopScreen onClose={() => { playSfx('ui_close'); setShop(false); }} />
         ) : online ? (
           <OnlineScreen part={online} onClose={() => { playSfx('ui_close'); setOnline(null); }} />
+        ) : passOpen ? (
+          <PassScreen onBack={() => { playSfx('ui_close'); setPassOpen(false); }} />
         ) : decks ? (
           <DeckScreen onBack={() => { playSfx('ui_close'); setDecks(false); }} />
         ) : cards ? (
           <CardsScreen onBack={() => { playSfx('ui_close'); setCards(false); }} />
         ) : (
           <HomeScreen
+            onPass={() => { playSfx('ui_open'); setPassOpen(true); }}
             onDuel={() => { playSfx('ui_confirm'); setDuel(true); }}
             onDecks={() => { playSfx('ui_open'); setDecks(true); }}
             onKingdoms={() => { playSfx('ui_confirm'); setKingdom(true); }}
