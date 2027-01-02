@@ -23,7 +23,9 @@ export const NAV_ICON = {
 export const GEAR: number = require('../../../assets/home/gear.webp');
 export const ARROW: number = require('../../../assets/home/arrow.webp');
 export const GOLD_LINE: number = require('../../../assets/home/goldline.webp');
+/** The Kingdom Pass tickets: the free one, and the premium one for players who have bought the pass. */
 export const PASS_ICON: number = require('../../../assets/home/pass-ticket.webp');
+export const PASS_ICON_PREMIUM: number = require('../../../assets/home/pass-ticket-premium.webp');
 
 /** A mode's picture and its name in the logo's letters (width divided by height). */
 export const MODE_ART = {

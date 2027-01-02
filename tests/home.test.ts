@@ -28,7 +28,7 @@ test('every button word fits its plate at a readable size', () => {
     ['Infinite war', 520, 100, SIZE.button], ['Close', 280, 84, SIZE.normal], ['All 136 cards', 400, 92, SIZE.button], ['Edit decks', 320, 92, SIZE.button], ['AutoDeck', 320, 92, SIZE.button], ['Change team', 400, 92, SIZE.button],
   ];
   for (const [text, w, h, most] of words) assert.ok(fits(text, w, h, most) >= SIZE.small, `${text} is drawn too small`);
-  assert.ok(fits('Kingdom Pass', 336, 100, SIZE.normal, 'normal', 116) >= SIZE.small * 0.8);
+  assert.ok(fits('Kingdom Pass', 336, 100, SIZE.normal, 'normal', 124) >= SIZE.small * 0.8);
 });
 
 test('the longest name a player can choose still fits', () => {
