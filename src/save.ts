@@ -6,7 +6,7 @@ import { AGAIN, type Level, LEVELS } from './game/campaign';
 import { type BoardId, BOARDS, type CoatId, COATS, type EffectId, EFFECTS, EFFECTS_ON_SALE, type SkinId, SKINS, START_COINS } from './game/shop';
 import { addGear, affordable, freshName, GEAR, type Gear, isGear, type Layout, LAYOUTS_MAX, mergeGear, type Outfit, type Owned, refit, STARTER_GEAR } from './game/gear';
 import { type Dressed, GEAR_SKINS, type GearSkinId } from './game/gearskins';
-import { GUARDIAN_IDS, type GuardianId, type Power, isSolo, POWER_SLOTS, POWERS, STARTER_GUARD, STARTER_TEAM, TEAM_SIZE, type UnitId, UNITS } from './game/data';
+import { type BugId, GUARDIAN_IDS, type GuardianId, type Power, isSolo, POWER_SLOTS, POWERS, STARTER_GUARD, STARTER_TEAM, TEAM_SIZE, type UnitId, UNITS } from './game/data';
 
 export interface Settings {
   /** How loud, from 0 to 1. */
@@ -32,7 +32,7 @@ export interface Save {
   powers: Power[];
   skins: SkinId[];
   /** The skin each bug wears, if any. */
-  wearing: Partial<Record<UnitId, SkinId>>;
+  wearing: Partial<Record<BugId, SkinId>>;
   /** Skins for weapons and armor owned, and the one on each kind of item, if any. */
   gearSkins: GearSkinId[]; dressed: Dressed;
   /** Coats for the whole team, and the one worn, if any. */
@@ -73,7 +73,7 @@ export function clean(raw: unknown): Save {
   const coins = typeof from.coins === 'number' && from.coins >= 0 ? Math.floor(Math.min(from.coins, 1e9)) : START_COINS;
   const powers = (Array.isArray(from.powers) ? from.powers : []).filter((p) => p && knows(POWERS, p.id) && [1, 2, 3].includes(p.tier)).slice(0, POWER_SLOTS).map(({ id, tier, with: other }) => ({ id, tier: isSolo(id) ? 1 as const : tier, ...(knows(POWERS, other) && other !== id && !isSolo(other) && !isSolo(id) ? { with: other } : null), bought: true }));
   const skins = [...new Set(Array.isArray(from.skins) ? from.skins : [])].filter((s) => knows(SKINS, s));
-  const wearing = Object.fromEntries(Object.entries(from.wearing && typeof from.wearing === 'object' ? from.wearing : {}).filter(([bug, s]) => skins.includes(s) && SKINS[s].bug === bug));
+  const wearing = Object.fromEntries(Object.entries((from.wearing && typeof from.wearing === 'object' ? from.wearing : {}) as Record<string, SkinId>).filter(([bug, s]) => skins.includes(s) && SKINS[s].bug === bug));
   const gearSkins = [...new Set(Array.isArray(from.gearSkins) ? from.gearSkins : [])].filter((s) => knows(GEAR_SKINS, s));
   const dressed = Object.fromEntries(Object.entries(from.dressed && typeof from.dressed === 'object' ? from.dressed : {}).filter(([k, s]) => knows(GEAR, k) && gearSkins.includes(s)));
   const coats = [...new Set(Array.isArray(from.coats) ? from.coats : [])].filter((c) => knows(COATS, c)), coat = coats.find((c) => c === from.coat) ?? null;

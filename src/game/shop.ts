@@ -1,10 +1,16 @@
 // What the shop sells. Everything is paid with coins earned by playing.
-import { type Power, POWER_GIFTS, type UnitId } from './data';
+import { type BugId, type Power, POWER_GIFTS } from './data';
 
 export type SkinId = 'spitter-samurai' | 'spitter-cyber' | 'rhino-knight' | 'rhino-pirate' | 'weaver-pumpkin' | 'weaver-holiday'
-  | 'scorpion-pharaoh' | 'scorpion-galaxy' | 'thorn-cowboy' | 'ant-legion' | 'mantis-ninja' | 'mantis-blossom';
+  | 'scorpion-pharaoh' | 'scorpion-galaxy' | 'thorn-cowboy' | 'ant-legion' | 'mantis-ninja' | 'mantis-blossom'
+  // koba's 25 bugs, one skin each: whole repaints, worn by the first form.
+  | 'glow-grub-neon-slime' | 'pebble-pillbug-runic-boulder' | 'dewdrop-aphid-golden-honeydew' | 'cinder-flea-molten-ember' | 'leafhopper-scout-cyber-camo'
+  | 'mirage-scarab-pharaoh-gold' | 'blight-roach-biohazard-hazmat' | 'lantern-beetle-astral-beacon' | 'frostbite-weevil-glacial-crystal' | 'static-cricket-tesla-coil'
+  | 'trapdoor-spider-obsidian-vault' | 'solstice-cicada-solar-flare' | 'mire-leech-crimson-abyss' | 'whirlwind-lacewing-tempest-gale' | 'permafrost-earwig-aurora-frost'
+  | 'eclipse-moth-blood-moon' | 'sunburst-wasp-radiant-valkyrie' | 'acid-bombardier-plasma-reactor' | 'glacier-mammoth-yeti-titan' | 'storm-termite-queen-lightning-empress'
+  | 'mantis-sovereign-shogun-mecha' | 'solaris-monarch-cosmic-phoenix' | 'cataclysm-worm-void-leviathan' | 'tempest-archon-zeus-overlord' | 'crystalline-behemoth-prism-inferno';
 /** `burst` and `sounds` are what its hits add. */
-export const SKINS: Record<SkinId, { name: string; bug: UnitId; price: number; burst?: string; sounds?: string[] }> = {
+export const SKINS: Record<SkinId, { name: string; bug: BugId; price: number; burst?: string; sounds?: string[] }> = {
   'ant-legion': { name: 'Legion Ants', bug: 'ant-swarm', price: 300 },
   'rhino-knight': { name: 'Knight Rhino', bug: 'rhino-beetle', price: 350 },
   'thorn-cowboy': { name: 'Outlaw Cannon', bug: 'thorn-cannon', price: 400 },
@@ -17,6 +23,31 @@ export const SKINS: Record<SkinId, { name: string; bug: UnitId; price: number; b
   'mantis-blossom': { name: 'Blossom Mantis', bug: 'blade-mantis', price: 800 },
   'mantis-ninja': { name: 'Shadow Mantis', bug: 'blade-mantis', price: 900, burst: 'impact-slash' },
   'scorpion-galaxy': { name: 'Galaxy Scorpion', bug: 'glow-scorpion', price: 1200, burst: 'impact-crystal-scorpion', sounds: ['hit_crystal'] },
+  'glow-grub-neon-slime': { name: 'Neon Slime Grub', bug: 'glow-grub', price: 300 },
+  'pebble-pillbug-runic-boulder': { name: 'Runic Pillbug', bug: 'pebble-pillbug', price: 300 },
+  'dewdrop-aphid-golden-honeydew': { name: 'Golden Honeydew Aphid', bug: 'dewdrop-aphid', price: 300 },
+  'cinder-flea-molten-ember': { name: 'Molten Flea', bug: 'cinder-flea', price: 300 },
+  'leafhopper-scout-cyber-camo': { name: 'Cyber Camo Scout', bug: 'leafhopper-scout', price: 300 },
+  'mirage-scarab-pharaoh-gold': { name: 'Pharaoh Gold Scarab', bug: 'mirage-scarab', price: 450 },
+  'blight-roach-biohazard-hazmat': { name: 'Hazmat Roach', bug: 'blight-roach', price: 450 },
+  'lantern-beetle-astral-beacon': { name: 'Astral Beacon Beetle', bug: 'lantern-beetle', price: 450 },
+  'frostbite-weevil-glacial-crystal': { name: 'Glacial Crystal Weevil', bug: 'frostbite-weevil', price: 450 },
+  'static-cricket-tesla-coil': { name: 'Tesla Coil Cricket', bug: 'static-cricket', price: 450 },
+  'trapdoor-spider-obsidian-vault': { name: 'Obsidian Vault Spider', bug: 'trapdoor-spider', price: 650 },
+  'solstice-cicada-solar-flare': { name: 'Solar Flare Cicada', bug: 'solstice-cicada', price: 650 },
+  'mire-leech-crimson-abyss': { name: 'Crimson Abyss Leech', bug: 'mire-leech', price: 650 },
+  'whirlwind-lacewing-tempest-gale': { name: 'Tempest Gale Lacewing', bug: 'whirlwind-lacewing', price: 650 },
+  'permafrost-earwig-aurora-frost': { name: 'Aurora Frost Earwig', bug: 'permafrost-earwig', price: 650 },
+  'eclipse-moth-blood-moon': { name: 'Blood Moon Moth', bug: 'eclipse-moth', price: 900 },
+  'sunburst-wasp-radiant-valkyrie': { name: 'Radiant Valkyrie Wasp', bug: 'sunburst-wasp', price: 900 },
+  'acid-bombardier-plasma-reactor': { name: 'Plasma Reactor Bombardier', bug: 'acid-bombardier', price: 900 },
+  'glacier-mammoth-yeti-titan': { name: 'Yeti Titan Mammoth', bug: 'glacier-mammoth', price: 900 },
+  'storm-termite-queen-lightning-empress': { name: 'Lightning Empress', bug: 'storm-termite-queen', price: 900 },
+  'mantis-sovereign-shogun-mecha': { name: 'Shogun Mecha Sovereign', bug: 'mantis-sovereign', price: 1500 },
+  'solaris-monarch-cosmic-phoenix': { name: 'Cosmic Phoenix Monarch', bug: 'solaris-monarch', price: 1500 },
+  'cataclysm-worm-void-leviathan': { name: 'Void Leviathan Worm', bug: 'cataclysm-worm', price: 1500 },
+  'tempest-archon-zeus-overlord': { name: 'Zeus Overlord Archon', bug: 'tempest-archon', price: 1500 },
+  'crystalline-behemoth-prism-inferno': { name: 'Prism Inferno Behemoth', bug: 'crystalline-behemoth', price: 1500 },
 };
 export const SKIN_IDS = Object.keys(SKINS) as SkinId[];
 /** Coats dress the whole team at once. A bug wearing a skin of its own keeps that on. Glass cracks as the bug is hurt. */

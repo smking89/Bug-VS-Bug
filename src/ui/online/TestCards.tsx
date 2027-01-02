@@ -10,6 +10,7 @@ import { useBack } from '../back';
 import { Button, GOLD, Head, headOf, STEEL, T } from '../kit';
 import { useStage } from '../stage';
 import { Mini } from './OnlineScreen';
+import { PackOpening } from '../packs/PackOpening';
 
 const NAMES: Record<PackId, string> = { mini: 'Mini Pack', booster: 'Booster Pack', jumbo: 'Jumbo Pack', box: 'Booster Box' };
 const RARITIES: Rarity[] = ['N', 'R', 'SR', 'SSR', 'UR'];
@@ -17,12 +18,13 @@ const FINISHES: Finish[] = ['normal', 'foil', 'full', 'glass'];
 const VIEWS = [['opened', 'Opened'], ['cards', 'Test cards'], ['give', 'Give a card']] as const;
 type ViewId = (typeof VIEWS)[number][0];
 
-export function TestCards({ onClose, onOpened }: { onClose: () => void; /** Plays the opening, when the screen for it is there. */ onOpened?: (pack: PackId, opened: Opened) => void }) {
+export function TestCards({ onClose }: { onClose: () => void }) {
   const stage = useStage(), { u, w, h, up } = stage;
   const things = useThings();
   useBack(onClose);
   const [view, setView] = useState<ViewId>('opened');
   const [opened, setOpened] = useState<Card[]>([]);
+  const [show, setShow] = useState<{ size: PackId; opened: Opened } | null>(null);
   const [next, setNext] = useState<'god' | 'UR' | undefined>();
   const [rarity, setRarity] = useState<Rarity>('N');
   const [finish, setFinish] = useState<Finish>('normal');
@@ -36,7 +38,7 @@ export function TestCards({ onClose, onOpened }: { onClose: () => void; /** Play
     setOpened(got.packs.flatMap((p) => p.cards));
     setView('opened');
     setNote(got.packs.some((p) => p.god) ? 'A God Pack!' : `Best card: ${got.packs.map((p) => p.best).sort((a, b) => RARITIES.indexOf(b) - RARITIES.indexOf(a))[0]}.`);
-    onOpened?.(pack, got);
+    setShow({ size: pack, opened: got });
   };
   const give = (pack: PackId, n: number) => { playSfx('ui_confirm'); givePacks(pack, n); setNote(`${n} ${NAMES[pack]}${n > 1 ? 's' : ''} added.`); };
   const shown = view === 'opened' ? opened : view === 'cards' ? [...things.cards].reverse().slice(0, 300) : [];
@@ -81,6 +83,7 @@ export function TestCards({ onClose, onOpened }: { onClose: () => void; /** Play
         </ScrollView>
       </View>
       <View style={{ height: 58 * u, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 20 * u }}><T size={27} shade lines={2} style={{ textAlign: 'center' }}>{note}</T></View>
+      {show ? <PackOpening size={show.size} packs={show.opened.packs} onDone={() => setShow(null)} /> : null}
     </View>
   );
 }

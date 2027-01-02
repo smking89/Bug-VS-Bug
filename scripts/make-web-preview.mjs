@@ -35,7 +35,8 @@ for (const [, path, hash, ext] of code.matchAll(/"\/(assets\/[^"]+?)\.([0-9a-f]{
   // A bug falls apart in under a second, so those sheets can be smaller.
   else if (path.endsWith('_death')) todo.push(async () => { const from = sharp(file), { width } = await from.metadata(); keep(await from.resize(Math.round(width * 0.7)).webp({ quality: 78, alphaQuality: 90, effort: 4 }).toBuffer()); });
   // koba judges the art on the dev server; here the moving sheets are a little smaller so that everything fits.
-  else if (/_(idle|attack|walk|charge)$/.test(path)) todo.push(async () => { const from = sharp(file), { width } = await from.metadata(); keep(await from.resize(Math.round(width * 0.85)).webp({ quality: 76, alphaQuality: 90, effort: 4 }).toBuffer()); });
+  // Skins for single bugs are many and seldom worn: smaller still.
+  else if (/_(idle|attack|walk|charge)$/.test(path)) todo.push(async () => { const from = sharp(file), { width } = await from.metadata(), skin = path.includes('/skins/'); keep(await from.resize(Math.round(width * (skin ? 0.6 : 0.75))).webp({ quality: skin ? 72 : 76, alphaQuality: 90, effort: 4 }).toBuffer()); });
   else todo.push(async () => keep(await sharp(file).webp({ quality: path.includes('/cards/') ? 70 : 74, alphaQuality: 90, effort: 4 }).toBuffer()));
 }
 for (let i = 0; i < todo.length; i += 8) await Promise.all(todo.slice(i, i + 8).map((f) => f()));

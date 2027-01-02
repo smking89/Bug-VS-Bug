@@ -3,7 +3,7 @@ import { useMemo, useState } from 'react';
 import { FlatList, Image, Pressable, View } from 'react-native';
 import { BOARD_ART, COAT_ICON, COIN, EFFECT_ICON, POWER_ICON, SKIN, SKIN_ART } from '../art';
 import { playSfx } from '../audio/sfx';
-import { type Power, POWER_SLOTS, POWERS, UNITS } from '../game/data';
+import { type Power, POWER_SLOTS, POWERS, UNITS, BUGS } from '../game/data';
 import type { Battle } from '../game/engine';
 import { addGear, type Gear, GEAR_STOCK, gearName, gearNote, gearPrice } from '../game/gear';
 import { GEAR_KINDS } from '../game/gear';
@@ -27,7 +27,7 @@ const { LATER: here } = globalThis as { LATER?: Record<string, unknown> };
 const GOODS: Record<Tab, Item[]> = {
   power: POWER_STOCK.map((p) => ({ key: `${p.id}-${p.tier}`, name: p.id === 'nuke' ? 'Nuke' : `${POWERS[p.id].name} ${ROMAN[p.tier - 1]}`, note: POWERS[p.id].blurb[p.tier - 1], price: priceOf(p), image: POWER_ICON[p.id][p.tier - 1], power: p })),
   gear: GEAR_STOCK.map((g) => ({ key: g, name: gearName(g), note: gearNote(g), price: gearPrice(g), image: GEAR_ART[g].image, gear: g })),
-  skin: [...GEAR_SKIN_IDS.map((id): Item => ({ key: `look-${id}`, name: GEAR_SKINS[id].name, note: `${GEAR_SKINS[id].note} For all your weapons and armor.`, price: GEAR_SKINS[id].price, image: GEAR_ART['cannon-3'].image, look: id, kind: GEAR_SKINS[id].kind })), ...COAT_IDS.filter((id) => !here || here[id]).map((id): Item => ({ key: `coat-${id}`, ...COATS[id], image: COAT_ICON[id], coat: id, kind: id === 'jelly' ? 'see-through' : 'reactive' })), ...SKIN_IDS.map((id) => ({ key: id, name: SKINS[id].name, kind: SKINS[id].burst ? ('sound' as const) : ('standard' as const), note: `A new look for the first form of your ${UNITS[SKINS[id].bug].name}${SKINS[id].burst ? ', with hits of its own' : ''}.`, price: SKINS[id].price, image: SKIN_ART[id].still as number, skin: id }))],
+  skin: [...GEAR_SKIN_IDS.map((id): Item => ({ key: `look-${id}`, name: GEAR_SKINS[id].name, note: `${GEAR_SKINS[id].note} For all your weapons and armor.`, price: GEAR_SKINS[id].price, image: GEAR_ART['cannon-3'].image, look: id, kind: GEAR_SKINS[id].kind })), ...COAT_IDS.filter((id) => !here || here[id]).map((id): Item => ({ key: `coat-${id}`, ...COATS[id], image: COAT_ICON[id], coat: id, kind: id === 'jelly' ? 'see-through' : 'reactive' })), ...SKIN_IDS.map((id) => ({ key: id, name: SKINS[id].name, kind: SKINS[id].burst ? ('sound' as const) : ('standard' as const), note: `A new look for the first form of your ${BUGS[SKINS[id].bug].name}${SKINS[id].burst ? ', with hits of its own' : ''}.`, price: SKINS[id].price, image: SKIN_ART[id].still as number, skin: id }))],
   board: BOARD_IDS.map((id) => ({ key: `board-${id}`, ...BOARDS[id], image: BOARD_ART[id].small, board: id })),
   effect: EFFECT_IDS.map((id) => ({ key: `effect-${id}`, ...EFFECTS[id], image: EFFECT_ICON[id], effect: id })),
 };

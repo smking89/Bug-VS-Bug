@@ -200,7 +200,7 @@ ${await table(WEATHER, async (n) => `  '${n}': [${(await Promise.all(SKY[n].map(
 };
 /** Skins for a bug's first form. */
 export const SKIN_ART: Record<SkinId, Art> = {
-${await table(['spitter-samurai', 'spitter-cyber', 'rhino-knight', 'rhino-pirate', 'weaver-pumpkin', 'weaver-holiday', 'scorpion-pharaoh', 'scorpion-galaxy', 'thorn-cowboy', 'ant-legion', 'mantis-ninja', 'mantis-blossom'], (n) => body('skins', n, ['idle', 'attack', 'death']))}
+${await table(['spitter-samurai', 'spitter-cyber', 'rhino-knight', 'rhino-pirate', 'weaver-pumpkin', 'weaver-holiday', 'scorpion-pharaoh', 'scorpion-galaxy', 'thorn-cowboy', 'ant-legion', 'mantis-ninja', 'mantis-blossom', 'glow-grub-neon-slime', 'pebble-pillbug-runic-boulder', 'dewdrop-aphid-golden-honeydew', 'cinder-flea-molten-ember', 'leafhopper-scout-cyber-camo', 'mirage-scarab-pharaoh-gold', 'blight-roach-biohazard-hazmat', 'lantern-beetle-astral-beacon', 'frostbite-weevil-glacial-crystal', 'static-cricket-tesla-coil', 'trapdoor-spider-obsidian-vault', 'solstice-cicada-solar-flare', 'mire-leech-crimson-abyss', 'whirlwind-lacewing-tempest-gale', 'permafrost-earwig-aurora-frost', 'eclipse-moth-blood-moon', 'sunburst-wasp-radiant-valkyrie', 'acid-bombardier-plasma-reactor', 'glacier-mammoth-yeti-titan', 'storm-termite-queen-lightning-empress', 'mantis-sovereign-shogun-mecha', 'solaris-monarch-cosmic-phoenix', 'cataclysm-worm-void-leviathan', 'tempest-archon-zeus-overlord', 'crystalline-behemoth-prism-inferno'], (n) => body('skins', n, ['idle', 'attack', 'death']))}
 };
 /** Buttons and banners put together from layers, some of them moving. Places are x, y, width, height in a picture of that size. */
 export const LIVE = {
