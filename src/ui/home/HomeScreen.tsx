@@ -84,14 +84,18 @@ function Play({ bottom, ...p }: HomeProps & { bottom: number }) {
     now.current = n; lastMode = n; setAt(n);
     Animated.spring(pos, { toValue: n, useNativeDriver: false, speed: 18, bounciness: 4 }).start();
   };
-  const pan = useMemo(() => PanResponder.create({
-    onMoveShouldSetPanResponder: (_, g) => Math.abs(dragOf(stage, g).x) > 8 && Math.abs(dragOf(stage, g).x) > Math.abs(dragOf(stage, g).y),
+  // One responder for the whole life of the screen: making a new one while a finger is down would drop the swipe.
+  const live = useRef({ stage, step, go }); live.current = { stage, step, go };
+  const pan = useRef(PanResponder.create({
+    onMoveShouldSetPanResponder: (_, g) => { const d = dragOf(live.current.stage, g); return Math.abs(d.x) > 6 && Math.abs(d.x) > Math.abs(d.y); },
+    onMoveShouldSetPanResponderCapture: (_, g) => { const d = dragOf(live.current.stage, g); return Math.abs(d.x) > 12 && Math.abs(d.x) > Math.abs(d.y) * 1.5; },
+    onPanResponderTerminationRequest: () => false,
     onPanResponderGrant: () => { pos.stopAnimation(); from.current = now.current; },
-    onPanResponderMove: (_, g) => { let v = from.current - dragOf(stage, g).x / step; if (v < 0) v *= 0.35; if (v > MODES.length - 1) v = MODES.length - 1 + (v - MODES.length + 1) * 0.35; pos.setValue(v); },
-    onPanResponderRelease: (_, g) => { const d = dragOf(stage, g).x / step; go(from.current + (d < -0.18 ? 1 : d > 0.18 ? -1 : 0)); },
-    onPanResponderTerminate: () => go(from.current),
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }), [stage, step]);
+    onPanResponderMove: (_, g) => { let v = from.current - dragOf(live.current.stage, g).x / live.current.step; if (v < 0) v *= 0.35; if (v > MODES.length - 1) v = MODES.length - 1 + (v - MODES.length + 1) * 0.35; pos.setValue(v); },
+    // A short quick flick counts too, so a slow phone does not swallow the swipe.
+    onPanResponderRelease: (_, g) => { const { stage: st, step: sp } = live.current, d = dragOf(st, g).x / sp, v = dragOf(st, { dx: g.vx, dy: g.vy }).x * st.u; live.current.go(from.current + (d < -0.15 || v < -0.35 ? 1 : d > 0.15 || v > 0.35 ? -1 : 0)); },
+    onPanResponderTerminate: () => live.current.go(from.current),
+  })).current;
   const mode = MODES[at];
   const fight = () => {
     if (mode.soon) return;
@@ -119,7 +123,7 @@ function Play({ bottom, ...p }: HomeProps & { bottom: number }) {
       {p.onTools ? <PlainButton label="Test tools" testID="tools" onPress={p.onTools} w={304} h={84} color="blue" most={SIZE.normal} style={{ position: 'absolute', right: 16 * u, top: 216 * u }} /> : null}
 
       {/* The modes: one picture in the middle, the next one peeking in at the edge. */}
-      <View {...pan.panHandlers} style={{ position: 'absolute', left: 0, top: picY * u, width: w * u, height: size * u, overflow: 'hidden' }}>
+      <View style={{ position: 'absolute', left: 0, top: picY * u, width: w * u, height: size * u, overflow: 'hidden' }}>
         {MODES.map((m, i) => {
           const x = pos.interpolate({ inputRange: [i - 1, i, i + 1], outputRange: [step * u, 0, -step * u] });
           const scale = pos.interpolate({ inputRange: [i - 1, i, i + 1], outputRange: [0.88, 1, 0.88], extrapolate: 'clamp' });
@@ -143,9 +147,9 @@ function Play({ bottom, ...p }: HomeProps & { bottom: number }) {
 
       {/* The mode's name in the logo's letters, with plain gold arrows for those who don't swipe. */}
       <View style={{ position: 'absolute', left: 0, top: nameY * u, width: w * u, height: 76 * u, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 20 * u }}>
-        <Arrow back onPress={() => go(at - 1)} off={at === 0} />
+        <View style={{ width: 72 * u }} />
         {word ? <Image source={word.image} accessibilityLabel={mode.name} resizeMode="contain" fadeDuration={0} style={{ width: wordH * word.ratio * u, height: wordH * u }} /> : <T size={SIZE.title} color={GOLD_WORD} shade>{mode.name.toUpperCase()}</T>}
-        <Arrow onPress={() => go(at + 1)} off={at === MODES.length - 1} />
+        <View style={{ width: 72 * u }} />
       </View>
       <View style={{ position: 'absolute', left: 0, top: noteY * u, width: w * u, height: 44 * u, alignItems: 'center', justifyContent: 'center' }}>
         <T size={Math.min(SIZE.normal, (w - 40) / widthOf(mode.note))} fit lines={1} color={CREAM} shade>{mode.note}</T>
@@ -153,6 +157,11 @@ function Play({ bottom, ...p }: HomeProps & { bottom: number }) {
       <View pointerEvents="none" style={{ position: 'absolute', left: 0, top: gemsY * u, width: w * u, height: 28 * u, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 20 * u }}>
         {MODES.map((m, i) => <View key={m.id} style={{ width: 22 * u, height: 22 * u, transform: [{ rotate: '45deg' }], borderWidth: 3 * u, borderColor: i === at ? GOLD_WORD : '#8a6a22', backgroundColor: i === at ? '#2fc24a' : '#1a1c16' }} />)}
       </View>
+
+      {/* Swipe anywhere from the picture down to the gems. The browser must not drag the picture or scroll instead. */}
+      <View {...pan.panHandlers} style={[{ position: 'absolute', left: 0, top: picY * u, width: w * u, height: (fightY - 12 - picY) * u }, { userSelect: 'none', touchAction: 'pan-y' } as object]} />
+      <View style={{ position: 'absolute', left: 20 * u, top: nameY * u }}><Arrow back onPress={() => go(at - 1)} off={at === 0} /></View>
+      <View style={{ position: 'absolute', left: (w - 20 - 72) * u, top: nameY * u }}><Arrow onPress={() => go(at + 1)} off={at === MODES.length - 1} /></View>
 
       <MainButton label="Fight" testID={FIGHT_ID[mode.id]} onPress={fight} disabled={mode.soon} w={560} h={168} style={{ position: 'absolute', left: ((w - 560) / 2) * u, top: fightY * u }}>
         {WORDS.fight ? <Image source={WORDS.fight.image} resizeMode="contain" fadeDuration={0} style={{ height: 96 * u, width: 96 * WORDS.fight.ratio * u }} /> : undefined}
