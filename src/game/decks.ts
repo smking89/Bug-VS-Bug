@@ -2,7 +2,8 @@
 // No screen code here. The deck screen is src/ui/deck/DeckScreen.tsx; the duel (src/ui/arena) takes a Deck as it is.
 //
 // NOT CONFIRMED by koba, so each is one line to change: the deck size (6 + Royal + Apex + 3), the group sizes,
-// which creatures regrow, the two return power-ups, the starter decks, and Crystals (CRYSTALS_ON).
+// the two return power-ups, the starter decks, and Crystals (CRYSTALS_ON).
+import { kindOf } from './arena';
 import { GUARDIAN_IDS, type GuardianId, POWER_IDS, type PowerId, POWERS, UNITS, type UnitId } from './data';
 
 export type Rarity = 'N' | 'R' | 'SR' | 'SSR' | 'UR';
@@ -29,18 +30,15 @@ export const GROUP: Record<Rarity, number> = { N: 3, R: 3, SR: 2, SSR: 2, UR: 1 
 /** Whether the deck screen shows how many helpers a card brings. */
 export const GROUPS_SHOWN = true;
 export const groupOf = (rarity: string) => GROUP[rarity as Rarity] ?? 1;
-/** Creatures whose group differs from their rarity's. Until the arena is in main these copy kindOf(id).group in
- *  game/arena.ts; after that, read the number from there. */
-export const OWN_GROUP: Record<string, number> = { 'rhino-beetle': 2, 'digger-cricket': 2, 'nectar-firefly': 2, jadehorn: 1, emberfang: 1 };
-/** Everyone a creature's card puts on the floor, leader included. */
-export const groupFor = (id: string, rarity: string) => OWN_GROUP[id] ?? groupOf(rarity);
+/** Everyone a creature's card puts on the floor, leader included: the arena's own number (game/arena.ts). */
+export const groupFor = (id: string, rarity: string) => kindOf(id)?.group ?? groupOf(rarity);
 
 /** Royals are painted as creatures but have no cards or rules yet, so the slot stays optional. */
 export const ROYALS: Record<string, { name: string; blurb: string }> = {
-  'royal-ant': { name: 'Ant Queen', blurb: 'Leads from the back. Her groups arrive one larger.' },
-  'royal-bee': { name: 'Bee Queen', blurb: 'Leads from the back. Flyers near her strike faster.' },
-  'royal-beetle': { name: 'Beetle King', blurb: 'Leads from the back. Shields near him take less harm.' },
-  'royal-spider': { name: 'Spider Queen', blurb: 'Leads from the back. Rivals near her are slowed.' },
+  'royal-ant': { name: 'Ant Queen', blurb: 'Your first card each round brings one more. One order a fight.' },
+  'royal-bee': { name: 'Bee Queen', blurb: 'Flyers near her strike faster. One order a fight.' },
+  'royal-beetle': { name: 'Beetle King', blurb: 'Those near him take less harm. One order a fight.' },
+  'royal-spider': { name: 'Spider Queen', blurb: 'Rivals near her are slowed. One order a fight.' },
 };
 export const ROYAL_IDS = Object.keys(ROYALS);
 
@@ -53,9 +51,8 @@ export const RETURNS: Record<string, { name: string; blurb: string }> = {
 export const DECK_POWERS: string[] = [...POWER_IDS.filter((id) => id !== 'wizard'), ...Object.keys(RETURNS)];
 export const deckPower = (id: string) => RETURNS[id] ?? (Object.hasOwn(POWERS, id) ? { name: POWERS[id as PowerId].name, blurb: POWERS[id as PowerId].blurb[0] } : null);
 
-/** Creatures that come back from the graveyard by themselves, once a match. */
-export const REGROWS: string[] = ['toxic-caterpillar', 'glow-grub', 'pebble-pillbug', 'blight-roach', 'mire-leech', 'eclipse-moth'];
-export const regrows = (id: string) => REGROWS.includes(id);
+/** Whether a creature gets up once from the graveyard by itself: the arena's own rule (game/arena.ts). */
+export const regrows = (id: string) => !!kindOf(id)?.regen;
 
 /** A rare earned currency. Off: nothing shows it, nothing pays it, and saves keep 0. */
 export const CRYSTALS_ON = true;
