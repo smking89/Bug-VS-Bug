@@ -31,7 +31,7 @@ import { SettingsScreen } from './SettingsScreen';
 import { gearName } from '../game/gear';
 import { mergeShow, rarityOf } from './merges';
 import { crackStage } from './cracks';
-import { Button, GOLD, Panel, SHAPE, SILVER, Skin, STEEL, T, Word, CardWords, fitSize } from './kit';
+import { Button, Face, Label, GOLD, Panel, SHAPE, SILVER, Skin, STEEL, T, Word, CardWords, fitSize } from './kit';
 import { PowerTray, trayOf } from './Powers';
 import { carriedOver, Coins, ShopScreen } from './ShopScreen';
 import { LiveIcon } from './Live';
@@ -527,7 +527,7 @@ export function BattleScreen({ mode, level, onLevels, onMap, lesson, name, onNex
         </View>
       </Panel>
       {lesson && lesson.open < LANES ? null : <PowerTray battle={battle} />}
-      <Panel x={up ? pill * 2 + 10 : w - nut * 2 - 220} y={up ? 2 : 6} w={up ? 214 : 214} h={214 / SHAPE.plaque} art={SKIN['plaque-title']} style={{ alignItems: 'center', justifyContent: 'center', paddingTop: (up ? 27 : 30) * u, paddingBottom: 5 * u }}>
+      <Panel x={up ? pill * 2 + 10 : w - nut * 2 - 220} y={up ? 2 : 6} w={up ? 214 : 214} h={214 / SHAPE.plaque} art={SKIN['plaque-title']} style={{ alignItems: 'center', justifyContent: 'center', paddingTop: 214 / SHAPE.plaque * 0.24 * u }}>
         <T size={28} color={GOLD} shade>{waveText.toUpperCase()}</T>
         <View style={{ width: 130 * u, height: 6 * u, borderRadius: 3 * u, backgroundColor: '#000' }}>
           <View style={{ width: `${battle.waveProgress * 100}%`, height: '100%', borderRadius: 3 * u, backgroundColor: '#d8261a' }} />
@@ -583,11 +583,9 @@ export function BattleScreen({ mode, level, onLevels, onMap, lesson, name, onNex
         <View pointerEvents="none" style={{ position: 'absolute', left: lawn.x * u, width: lawn.w * u, top: (banner.current.low ? lawn.y + (up ? lawn.h * 0.42 : lawn.row * 3.1) : lawn.y + (up ? 4 : -60)) * u, alignItems: 'center' }}>
           <View style={{ width: 460 * u, height: (460 / SHAPE.plaque) * u }}>
             <Skin art={SKIN['plaque-title']}>
-              <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', paddingTop: 66 * u, paddingBottom: 14 * u }}>
-                {banner.current.word
-                  ? <Word word={banner.current.word} text={banner.current.text} h={74} maxW={330} />
-                  : <T size={banner.current.text.length > 15 ? 34 : 44} color={GOLD} shade lines={1}>{banner.current.text.toUpperCase()}</T>}
-              </View>
+              {banner.current.word
+                ? <Face plate="plaque-title"><Word word={banner.current.word} text={banner.current.text} h={74} maxW={330} /></Face>
+                : <Label text={banner.current.text} plate="plaque-title" w={460} h={460 / SHAPE.plaque} most={46} color={GOLD} />}
             </Skin>
           </View>
         </View>

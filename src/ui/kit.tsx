@@ -3,6 +3,7 @@ import { ReactNode } from 'react';
 import { Image, ImageSourcePropType, Pressable, StyleProp, Text, TextStyle, View, ViewStyle } from 'react-native';
 import { SKIN, WordId, WORDS } from '../art';
 import { useStage } from './stage';
+import { PLATE_AREA } from './plates.generated';
 
 // Taken from the logo: its silver, its gold, the black plate.
 export const SILVER = '#eceae4';
@@ -76,6 +77,27 @@ export function Panel({ x, y, w, h, art, style, children }: {
   );
 }
 
+export type PlateId = keyof typeof PLATE_AREA;
+/** Which plate a picture is, so a button knows its own face. */
+const PLATE_OF = new Map<unknown, PlateId>((Object.keys(PLATE_AREA) as PlateId[]).map((id) => [SKIN[id as keyof typeof SKIN], id]));
+export const plateOf = (art: unknown): PlateId => PLATE_OF.get(art) ?? 'btn-wide-green';
+/** The inner face of a painted plate, measured from its picture (scripts/measure-plates.mjs). Whatever goes
+ *  in is centered both ways inside it, so words never sit on the frame. Put it straight inside the plate. */
+export function Face({ plate, children }: { plate: PlateId; children: ReactNode }) {
+  const a = PLATE_AREA[plate];
+  return <View pointerEvents="box-none" style={{ position: 'absolute', left: `${a.x * 100}%`, top: `${a.y * 100}%`, width: `${a.w * 100}%`, height: `${a.h * 100}%`, alignItems: 'center', justifyContent: 'center' }}>{children}</View>;
+}
+/** How large a label may be on a plate `w` by `h`: it fills at most 84% of the face's width, and its capitals about 60% of the face's height. */
+/** How wide a line is, in letter sizes: the game's font is narrow, but W and M are not. */
+export const lineWidth = (text: string) => [...text].reduce((n, c) => n + (/[WM@]/.test(c) ? 0.82 : /[wm]/.test(c) ? 0.74 : /[Iil1.,:;'! ]/.test(c) ? 0.27 : /[A-Z0-9]/.test(c) ? 0.52 : 0.47), 0);
+export const labelSize = (text: string, plate: PlateId, w: number, h: number, most = 99) => Math.min(most, PLATE_AREA[plate].h * h * 0.88, (PLATE_AREA[plate].w * w * 0.84) / Math.max(1.5, lineWidth(text)));
+/** The one way to put words on a painted plate: centered on the face, shrunk until they fit, on one line.
+ *  The game's font has its capitals in the middle of a line 1.1 times the size, so centering the line centers the letters. */
+export function Label({ text, plate, w, h, most, color = '#fff', caps = true }: { text: string; plate: PlateId; /** The plate's size in design units. */ w: number; h: number; most?: number; color?: string; caps?: boolean }) {
+  const shown = caps ? text.toUpperCase() : text;
+  return <Face plate={plate}><View {...({ dataSet: { label: plate } } as object)}><T size={labelSize(shown, plate, w, h, most)} fit lines={1} color={color} shade style={{ textAlign: 'center' }}>{shown}</T></View></Face>;
+}
+
 export function Button({ label, onPress, w, h = w / SHAPE.wide, art = SKIN['btn-wide-green'], disabled, style, children, word, testID }: {
   /** The label in the logo's lettering. */ word?: WordId; label: string; onPress: () => void; w: number; h?: number; art?: ImageSourcePropType;
   disabled?: boolean; style?: StyleProp<ViewStyle>; children?: ReactNode; testID?: string;
@@ -91,10 +113,7 @@ export function Button({ label, onPress, w, h = w / SHAPE.wide, art = SKIN['btn-
       style={({ pressed }) => [{ width: w * u, height: h * u, transform: [{ scale: pressed ? 0.96 : 1 }] }, style]}
     >
       <Skin art={art}>
-        {/* The painted face sits below the crest: from 22% to 85% of the height. */}
-        <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', paddingTop: h * 0.07 * u }}>
-          {children ?? (word ? <Word word={word} text={label} h={h * 0.52} maxW={w * 0.7} /> : <T size={fitSize(label, w * 0.74, Math.min(42, h * 0.42))} lines={1} fit color="#fff" shade>{label.toUpperCase()}</T>)}
-        </View>
+        {children ? <Face plate={plateOf(art)}>{children}</Face> : word ? <Face plate={plateOf(art)}><Word word={word} text={label} h={h * 0.5} maxW={w * 0.68} /></Face> : <Label text={label} plate={plateOf(art)} w={w} h={h} most={46} />}
       </Skin>
     </Pressable>
   );
@@ -116,10 +135,10 @@ export function CardWords({ name, w, h, color }: { name: string; w: number; h: n
 
 /** A card's name, large enough to read on a phone, over the small one painted on the card. `w` is the card's width in pixels. */
 export function CardName({ name, w }: { name: string; w: number }) {
-  const { u } = useStage(), wide = w / u, h = Math.max(38, wide * 0.18);
+  const { u } = useStage(), wide = w / u, h = Math.max(48, wide * 0.21);
   return (
     <View pointerEvents="none" style={{ position: 'absolute', left: -w * 0.02, right: -w * 0.02, top: (w / 0.706) * 0.885 - (h / 2) * u, height: h * u }}>
-      <Skin art={SKIN['text-field']}><View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', paddingTop: h * 0.1 * u }}><T size={fitSize(name, wide * 0.88, Math.min(34, h * 0.66))} fit lines={1} shade>{name.toUpperCase()}</T></View></Skin>
+      <Skin art={SKIN['text-field']}><Label text={name} plate="text-field" w={wide * 1.04} h={h} most={34} color={SILVER} /></Skin>
     </View>
   );
 }

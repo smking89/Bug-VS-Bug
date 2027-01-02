@@ -1,7 +1,7 @@
 import { Pressable, View } from 'react-native';
 import { SKIN } from '../art';
 import type { Mode } from '../game/engine';
-import { Button, GOLD, SHAPE, Skin, T, Word } from './kit';
+import { Button, Label, GOLD, SHAPE, Skin, T, Word } from './kit';
 import { LiveLogo } from './LiveLogo';
 import { Live } from './Live';
 import { useStage } from './stage';
@@ -24,7 +24,7 @@ export function TitleScreen({ onDuel, onKingdoms, onDecks, onPacks, name, lesson
       <View style={{ position: 'absolute', left: -600 * u, right: -600 * u, top: -200 * u, bottom: -200 * u, backgroundColor: '#05060455' }} />
       <LiveLogo size={logo} />
       <Pressable accessibilityRole="button" accessibilityLabel={`${name}. Change your name`} onPress={onName} style={{ position: 'absolute', left: 8 * u, top: -4 * u, width: 290 * u, height: 126 * u }}>
-        <Skin art={SKIN['name-plate']}><View style={{ position: 'absolute', left: 40 * u, right: 40 * u, top: 60 * u, height: 48 * u, alignItems: 'center', justifyContent: 'center' }}><T size={name.length > 10 ? 25 : 31} color={GOLD} shade lines={1}>{name}</T></View></Skin>
+        <Skin art={SKIN['name-plate']}><Label text={name} plate="name-plate" w={290} h={126} most={34} color={GOLD} caps={false} /></Skin>
       </Pressable>
       <Button label="Settings" onPress={onSettings} w={92} h={92 / SHAPE.square} art={SKIN['btn-settings']} style={{ position: 'absolute', left: 14 * u, bottom: 10 * u }}><View /></Button>
       {onTools ? <Button label="Test tools" onPress={onTools} w={210} art={SKIN['btn-wide-blue']} style={{ position: 'absolute', left: 114 * u, bottom: 8 * u }} /> : null}

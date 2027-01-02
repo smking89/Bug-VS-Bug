@@ -13,7 +13,7 @@ import {
 } from '../../game/kingdoms';
 import { useSave } from '../../save';
 import { useBack } from '../back';
-import { Button, fitSize, GOLD, Skin, STEEL, T } from '../kit';
+import { Button, Face, labelSize, fitSize, GOLD, Skin, STEEL, T } from '../kit';
 import { Coins } from '../ShopScreen';
 import { useStage } from '../stage';
 import { enterRealm, visitStop } from './travel';
@@ -58,9 +58,7 @@ function Plate({ text, x, y, h = 72, k, color, lines = 1, w: given }: { text: st
   return (
     <View pointerEvents="none" style={{ position: 'absolute', left, top: y - (h / 2) * k, width: w * k, height: h * k }}>
       <Skin art={SKIN['text-field']}>
-        <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', paddingTop: h * 0.06 * k, paddingHorizontal: w * 0.06 * k }}>
-          <MapText size={lines > 1 ? size : fitSize(text, w * 0.8, size)} k={k} color={color} lines={lines}>{lines > 1 ? text : text.toUpperCase()}</MapText>
-        </View>
+        <Face plate="text-field"><View {...({ dataSet: { label: 'text-field' } } as object)}><MapText size={lines > 1 ? size : labelSize(text, 'text-field', w, h, size)} k={k} color={color} lines={lines}>{lines > 1 ? text : text.toUpperCase()}</MapText></View></Face>
       </Skin>
     </View>
   );

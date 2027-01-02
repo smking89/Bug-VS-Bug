@@ -16,7 +16,7 @@ import { Card, HEAVY, IMPACT_SIZE, Overlay, SLOW, Types } from './BattleScreen';
 import { buzz } from './buzz';
 import { Tiles } from './Field';
 import { type Fx, lifeOf } from './fx';
-import { Button, fitSize, GOLD, Panel, SHAPE, SILVER, Skin, T, Word } from './kit';
+import { Button, Label, fitSize, GOLD, Panel, SHAPE, SILVER, Skin, T, Word } from './kit';
 import { groundKey, Lawn } from './Lawn';
 import { iconOf, Live, LiveIcon } from './Live';
 import { mergeShow, rarityOf } from './merges';
@@ -284,7 +284,7 @@ function Match({ level, team, onRestart, onQuit }: { level: Difficulty; team: Un
       {banner.current && now < banner.current.until && !clash.over ? (
         <View pointerEvents="none" style={{ position: 'absolute', left: lawn.x * u, width: lawn.w * u, top: (up ? lawn.y + 4 : lawn.y - 4) * u, alignItems: 'center' }}>
           <View style={{ width: 380 * u, height: (380 / SHAPE.plaque) * u }}>
-            <Skin art={SKIN['plaque-title']}><View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', paddingTop: 54 * u, paddingBottom: 12 * u }}><T size={banner.current.text.length > 14 ? 27 : 37} color={GOLD} shade lines={1}>{banner.current.text.toUpperCase()}</T></View></Skin>
+            <Skin art={SKIN['plaque-title']}><Label text={banner.current.text} plate="plaque-title" w={380} h={380 / SHAPE.plaque} most={40} color={GOLD} /></Skin>
           </View>
         </View>
       ) : null}
