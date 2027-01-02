@@ -48,7 +48,7 @@ export default function App() {
   const [saved, setSaved] = useState(false);
   const [ready, setReady] = useState(false);
   const [cards, setCards] = useState(false);
-  const [online, setOnline] = useState(false);
+  const [online, setOnline] = useState<'packs' | 'friends' | null>(null);
   /** Deck building for the arena duel. */
   const [decks, setDecks] = useState(false);
   /** Open to pick bugs, and for which battle, if one was chosen. */
@@ -146,7 +146,7 @@ export default function App() {
         ) : shop ? (
           <ShopScreen onClose={() => { playSfx('ui_close'); setShop(false); }} />
         ) : online ? (
-          <OnlineScreen onClose={() => { playSfx('ui_close'); setOnline(false); }} />
+          <OnlineScreen part={online} onClose={() => { playSfx('ui_close'); setOnline(null); }} />
         ) : decks ? (
           <DeckScreen onBack={() => { playSfx('ui_close'); setDecks(false); }} />
         ) : cards ? (
@@ -158,7 +158,7 @@ export default function App() {
             name={name} lesson={lessons < LESSONS.length ? lessons : undefined}
             onName={() => { playSfx('ui_open'); setNaming(true); }}
             onLesson={() => { playSfx('ui_confirm'); setGame({ mode: 'lesson', round: 0, lesson: lessons }); }}
-            onTools={TEST_TOOLS ? () => { playSfx('ui_open'); setTools(true); } : undefined} onSettings={() => { playSfx('ui_open'); setTuning(true); }} onShop={() => { playSfx('ui_open'); setShop(true); }} onCards={() => { playSfx('ui_open'); setCards(true); }} onOnline={() => { playSfx('ui_open'); setOnline(true); }} onTeam={() => { playSfx('ui_open'); setPicking({}); }} onClash={() => { playSfx('ui_confirm'); setPicking({ clash: true }); }} onPlay={(mode) => { playSfx('ui_confirm'); setPicking({ mode }); }} />
+            onTools={TEST_TOOLS ? () => { playSfx('ui_open'); setTools(true); } : undefined} onSettings={() => { playSfx('ui_open'); setTuning(true); }} onShop={() => { playSfx('ui_open'); setShop(true); }} onCards={() => { playSfx('ui_open'); setCards(true); }} onOnline={() => { playSfx('ui_open'); setOnline('friends'); }} onPacks={() => { playSfx('ui_open'); setOnline('packs'); }} onTeam={() => { playSfx('ui_open'); setPicking({}); }} onClash={() => { playSfx('ui_confirm'); setPicking({ clash: true }); }} onPlay={(mode) => { playSfx('ui_confirm'); setPicking({ mode }); }} />
         )}
         {ready && saved && !game && match === null ? <GiftNotice /> : null}
         {ready && saved ? <Rewards /> : null}

@@ -6,16 +6,17 @@ import { LiveLogo } from './LiveLogo';
 import { Live } from './Live';
 import { useStage } from './stage';
 
-export function TitleScreen({ onDecks, name, lesson, onName, onLesson, onPlay, onClash, onCampaign, onTeam, onCards, onShop, onSettings, onTools, onOnline }: {
-  /** Deck building for the arena duel. */ onDecks?: () => void;
-  /** Packs, friends and trading. */ onOnline: () => void;
+export function TitleScreen({ onDecks, onPacks, name, lesson, onName, onLesson, onPlay, onClash, onCampaign, onTeam, onCards, onShop, onSettings, onTools, onOnline }: {
+  /** Deck building for the arena duel. */ onDecks: () => void;
+  /** Opening packs. */ onPacks: () => void;
+  /** Friends, trading and the account. */ onOnline: () => void;
   onShop: () => void; onSettings: () => void; /** Only when the test tools are on. */ onTools?: () => void;
   name: string; /** The next lesson, while there is one. */ lesson?: number; onName: () => void; onLesson: () => void; onPlay: (mode: Mode) => void; onClash: () => void; onCampaign: () => void; onTeam: () => void; onCards: () => void }) {
   const { u, w, h, up } = useStage();
   const logo = (up ? Math.min(w - 20, 700, h - 910) : Math.min(660, h - 30)) * u;
   const plate = Math.min(lesson === undefined ? 400 : 345, up ? (w - 30) / 2 : (w - logo / u - 50) / 2);
-  /** Four buttons under the modes, as wide as the modes above them. */
-  const four = Math.min(228, (up ? w - 16 : plate * 2 + 6) / 4);
+  /** Two rows of three buttons under the modes, as wide as the modes above them. */
+  const three = Math.min(290, (up ? w - 16 : plate * 2 + 6) / 3);
   return (
     <View style={{ position: 'absolute', left: 0, top: 0, right: 0, bottom: 0, flexDirection: up ? 'column' : 'row', alignItems: 'center', justifyContent: 'center', gap: (up ? 0 : 24) * u }}>
       <View style={{ position: 'absolute', left: -600 * u, right: -600 * u, top: -200 * u, bottom: -200 * u, backgroundColor: '#05060455' }} />
@@ -25,7 +26,6 @@ export function TitleScreen({ onDecks, name, lesson, onName, onLesson, onPlay, o
       </Pressable>
       <Button label="Settings" onPress={onSettings} w={92} h={92 / SHAPE.square} art={SKIN['btn-settings']} style={{ position: 'absolute', left: 14 * u, bottom: 10 * u }}><View /></Button>
       {onTools ? <Button label="Test tools" onPress={onTools} w={210} art={SKIN['btn-wide-blue']} style={{ position: 'absolute', left: 114 * u, bottom: 8 * u }} /> : null}
-      {onDecks ? <Button label="Decks" testID="decks" onPress={onDecks} w={210} art={SKIN['btn-wide-blue']} style={{ position: 'absolute', right: 14 * u, bottom: 8 * u }} /> : null}
       <View style={{ gap: 4 * u, alignItems: 'center' }}>
         {lesson === undefined ? null : <Button label={`Training ${lesson + 1} of 3`} onPress={onLesson} w={270}>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 * u }}><Word word="training" text="Training" h={44} maxW={130} /><T size={30} color={GOLD} shade>{`${lesson + 1}/3`}</T></View>
@@ -38,10 +38,14 @@ export function TitleScreen({ onDecks, name, lesson, onName, onLesson, onPlay, o
           <View style={{ width: '100%', alignItems: 'center' }}><Plate w={plate} mode="mode-team-deathmatch" label="Team deathmatch" note="Green against red. First to 50" onPress={onClash} /></View>
         </View>
         <View style={{ flexDirection: 'row', gap: 2 * u }}>
-          <Button label="Team" word="team" onPress={onTeam} w={four} />
-          <Button label="Cards" word="cards" onPress={onCards} w={four} art={SKIN['btn-wide-blue']} />
-          <Button label="Friends" testID="online" onPress={onOnline} w={four} />
-          <Button label="Shop" word="shop" onPress={onShop} w={four} art={SKIN['btn-wide-red']} />
+          <Button label="Team" word="team" onPress={onTeam} w={three} />
+          <Button label="Cards" word="cards" onPress={onCards} w={three} art={SKIN['btn-wide-blue']} />
+          <Button label="Decks" testID="decks" onPress={onDecks} w={three} />
+        </View>
+        <View style={{ flexDirection: 'row', gap: 2 * u }}>
+          <Button label="Packs" testID="packs" onPress={onPacks} w={three} art={SKIN['btn-wide-blue']} />
+          <Button label="Friends" testID="online" onPress={onOnline} w={three} />
+          <Button label="Shop" word="shop" onPress={onShop} w={three} art={SKIN['btn-wide-red']} />
         </View>
       </View>
     </View>

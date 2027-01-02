@@ -8,7 +8,8 @@ import { Clash, CLASH, type ClashEvent, DIFFICULTIES, DIFFICULTY, type Difficult
 import { COLS, formOf, LANES, POWER_IDS, POWERS, UNITS, type UnitId } from '../game/data';
 import type { GameEvent } from '../game/engine';
 import { wonBattle } from '../online/account';
-import { addCoins, getSave, useSave } from '../save';
+import { getSave, useSave } from '../save';
+import { giveRewards } from './rewards/give';
 import { quality, qualityOf } from '../quality';
 import { TEST_TOOLS, testing } from '../testing';
 import { Card, HEAVY, IMPACT_SIZE, Overlay, SLOW, Types } from './BattleScreen';
@@ -96,7 +97,7 @@ function Match({ level, team, onRestart, onQuit }: { level: Difficulty; team: Un
       case 'clash-over': {
         const won = e.winner === 'blue';
         playSfx(won ? 'victory' : 'defeat');
-        addCoins(won ? DIFFICULTY[level].coins : LOST_COINS);
+        giveRewards([{ type: 'coins', n: won ? DIFFICULTY[level].coins : LOST_COINS }], { big: won });
         if (won) { later(() => playSfx('coin_gain'), 900); void wonBattle('win'); }
         return;
       }

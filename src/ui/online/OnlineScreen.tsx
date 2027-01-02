@@ -51,10 +51,10 @@ function Field({ value, onChange, onDone, label, w, most }: { value: string; onC
   );
 }
 
-export function OnlineScreen({ onClose }: { onClose: () => void }) {
+export function OnlineScreen({ onClose, part }: { onClose: () => void; /** Which title button opened it: packs alone, or friends with trading and the account. */ part: 'packs' | 'friends' }) {
   const stage = useStage(), { u, w, h, up } = stage;
   const online = useOnline(), { account, cards } = online;
-  const [tab, setTab] = useState<Tab>('packs');
+  const [tab, setTab] = useState<Tab>(part);
   const [note, setNote] = useState('');
   const [busy, setBusy] = useState(false);
   const [trade, setTrade] = useState<Trade | null>(null);
@@ -89,8 +89,8 @@ export function OnlineScreen({ onClose }: { onClose: () => void }) {
       <View style={{ position: 'absolute', left: -600 * u, right: -600 * u, top: -300 * u, bottom: -300 * u, backgroundColor: '#050604d8' }} />
       <Head
         left={<Button label="Back" onPress={trade ? () => { playSfx('ui_close'); setTrade(null); } : onClose} w={200} art={SKIN['btn-wide-red']} />}
-        title={trade ? <T size={40} color={GOLD} shade lines={1}>{`TRADE WITH ${trade.friend.name.toUpperCase()}`}</T> : undefined}
-        tabs={trade ? undefined : (account?.owner ? [...TABS, ['give', 'Give'] as const] : TABS).map(([id, label]) => (
+        title={trade ? <T size={40} color={GOLD} shade lines={1}>{`TRADE WITH ${trade.friend.name.toUpperCase()}`}</T> : part === 'packs' ? <T size={44} color={GOLD} shade lines={1}>PACKS</T> : undefined}
+        tabs={trade || part === 'packs' ? undefined : (account?.owner ? [...TABS, ['give', 'Give'] as const] : TABS).filter(([id]) => id !== 'packs').map(([id, label]) => (
           <Button key={id} label={id === 'friends' && account && account.requests + account.trades ? `${label} (${account.requests + account.trades})` : label} testID={`tab-${id}`}
             onPress={() => { playSfx('ui_confirm'); setTab(id); setNote(''); }} w={account?.owner ? (up ? 170 : 200) : up ? 216 : 236} art={SKIN[tab === id ? 'btn-wide-green' : 'btn-wide-blue']} style={{ opacity: tab === id ? 1 : 0.75 }} />
         ))}
