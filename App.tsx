@@ -35,7 +35,7 @@ import { StageView } from './src/ui/stage';
 import { TEST_TOOLS } from './src/testing';
 import { loadThings } from './src/testkit';
 import { TestTools } from './src/ui/TestTools';
-import { TitleScreen } from './src/ui/TitleScreen';
+import { HomeScreen } from './src/ui/home/HomeScreen';
 import { connect } from './src/online/account';
 import { GiftNotice } from './src/ui/online/Gifts';
 import { OnlineScreen } from './src/ui/online/OnlineScreen';
@@ -188,7 +188,7 @@ export default function App() {
         ) : cards ? (
           <CardsScreen onBack={() => { playSfx('ui_close'); setCards(false); }} />
         ) : (
-          <TitleScreen
+          <HomeScreen
             onDuel={() => { playSfx('ui_confirm'); setDuel(true); }}
             onDecks={() => { playSfx('ui_open'); setDecks(true); }}
             onKingdoms={() => { playSfx('ui_confirm'); setKingdom(true); }}
