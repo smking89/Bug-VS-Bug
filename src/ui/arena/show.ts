@@ -18,7 +18,7 @@ const GROUND = 0.94; // how far down its frame a creature's feet are, as in Spri
 /** How large a creature of size 1 is drawn, in screen points of the 360 wide screen. */
 const BODY = 46;
 /** Creatures are shown close up: this large, with a card's leader larger than its helpers. */
-const CLOSE = { body: 80, lead: 1.2, helper: 0.85 };
+const CLOSE = { body: 70, lead: 1.2, helper: 0.85 };
 /** How far the camera moves in once the armies clash. */
 const ZOOM = 1.3;
 const STEP = 1 / 30;
@@ -122,7 +122,7 @@ export class Duel {
   }
   fight() { if (this.m.phase !== 'pick') return; this.m.fight(); this.react(); }
   /** A finger on the screen, in its 360 by 780 points, while a line is drawn. */
-  private mine(px: number, py: number): [number, number] { const x = ((px - X0) / (X1 - X0)) * FW, y = ((py - Y0) / (Y1 - Y0)) * FH; return [Math.max(10, Math.min(FW - 10, x)), Math.max(MID + 24, Math.min(FH - 8, y))]; }
+  private mine(px: number, py: number): [number, number] { const [a, b, c, d, e, f] = LAY, u = (px - X0) / (X1 - X0) - c, v = (py - Y0) / (Y1 - Y0) - f, det = a * e - b * d, x = ((e * u - b * v) / det) * FW, y = ((a * v - d * u) / det) * FH; return [Math.max(10, Math.min(FW - 10, x)), Math.max(MID + 24, Math.min(FH - 8, y))]; }
   strokeStart(px: number, py: number) { if (!this.forming || this.shapeName !== 'draw') return; if (this.drawn.length >= 3) this.drawn = []; this.drawing = [this.mine(px, py)]; }
   strokeMove(px: number, py: number) { if (!this.drawing) return; const p = this.mine(px, py), l = this.drawing[this.drawing.length - 1]; if (Math.hypot(p[0] - l[0], p[1] - l[1]) > 7) this.drawing.push(p); }
   strokeEnd() {
@@ -147,10 +147,10 @@ export class Duel {
     if (this.endAt && this.clock >= this.endAt) this.ended = true;
     // The camera shows the whole arena for the picks and the formation, and moves in on the fight once the armies meet.
     const close = m.phase === 'fight' && m.t > 0.9 && m.units.length > 0, c = this.cam, ease = Math.min(1, dt * 2.2);
-    let aim = (Y0 + Y1) / 2;
-    if (close) { let sum = 0; for (const u of m.units) sum += u.y; aim = Math.max(Y0 + 110, Math.min(Y1 - 110, Y0 + (sum / m.units.length / FH) * (Y1 - Y0))); }
-    c.zoom += ((close ? ZOOM : 1) - c.zoom) * ease; c.y += (aim - c.y) * ease * (close ? 0.6 : 1);
-    if (Math.abs(c.zoom - 1) < 0.002 && !close) { c.zoom = 1; c.y = aim; }
+    let aim = (Y0 + Y1) / 2, across = 180;
+    if (close) { let sx = 0, sy = 0; for (const u of m.units) { sx += u.x; sy += u.y; } const [x, y] = at(sx / m.units.length, sy / m.units.length); aim = Math.max(Y0 + 110, Math.min(Y1 - 110, y)); across = Math.max(180 - 40, Math.min(180 + 40, x)); }
+    c.zoom += ((close ? ZOOM : 1) - c.zoom) * ease; c.y += (aim - c.y) * ease * (close ? 0.6 : 1); c.x += (across - c.x) * ease * (close ? 0.6 : 1);
+    if (Math.abs(c.zoom - 1) < 0.002 && !close) { c.zoom = 1; c.y = aim; c.x = across; }
     if (this.shake > 0) this.shake -= dt;
     for (const e of this.fx) e.t += dt;
     this.fx = this.fx.filter((e) => e.t * e.art.fps < e.art.frames);
@@ -308,10 +308,11 @@ export class Duel {
 
 /** A point of the floor on the screen's 360 by 780 points. */
 function at(x: number, y: number): [number, number] { const fx = x / FW, fy = y / FH, [a, b, c, d, e, f] = LAY; return [X0 + (a * fx + b * fy + c) * (X1 - X0), Y0 + (d * fx + e * fy + f) * (Y1 - Y0)]; }
-/** How the floor lies on the screen: across = a*x + b*y + c, down = d*x + e*y + f, each from 0 to 1. Today the rival is at the top and you at the bottom. */
-let LAY = [1, 0, 0, 0, 1, 0];
-/** A trial only (koba has not chosen): 'slant' runs the fight from your bottom left to the rival's top right, 'sides' puts you left and the rival right. Drawing a formation by finger is not fitted to these. */
-export function layFloor(how: 'upright' | 'slant' | 'sides') { LAY = how === 'slant' ? [0.52, -0.48, 0.48, 0.2, 0.8, 0] : how === 'sides' ? [0, -1, 1, 1, 0, 0] : [1, 0, 0, 0, 1, 0]; }
+/** How the floor lies on the screen: across = a*x + b*y + c, down = d*x + e*y + f, each from 0 to 1.
+ *  The fight runs diagonally (koba's choice, 2027-01-02): you start at the bottom left and the rival at the top right, so creatures painted from the side face each other. */
+let LAY = [0.62, -0.38, 0.38, 0.2, 0.8, 0];
+/** For comparisons only: 'upright' is the first layout, rival above and you below; 'sides' puts you left and the rival right. */
+export function layFloor(how: 'upright' | 'slant' | 'sides') { LAY = how === 'slant' ? [0.62, -0.38, 0.38, 0.2, 0.8, 0] : how === 'sides' ? [0, -1, 1, 1, 0, 0] : [1, 0, 0, 0, 1, 0]; }
 const turned = () => LAY[1] !== 0;
 /** Calls `put` every `gap` floor units along a line. */
 function dots(line: Line, gap: number, put: (x: number, y: number, i: number) => void) {
