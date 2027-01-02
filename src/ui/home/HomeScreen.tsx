@@ -106,9 +106,9 @@ function Play({ bottom, ...p }: HomeProps & { bottom: number }) {
       </Pressable>
       <Pressable accessibilityRole="button" accessibilityLabel={p.onPass ? 'Kingdom Pass' : 'Kingdom Pass, coming soon'} testID="pass" disabled={!p.onPass} onPress={p.onPass} style={({ pressed }) => ({ position: 'absolute', right: 16 * u, top: 100 * u, transform: [{ scale: pressed ? 0.96 : 1 }] })}>
         <Plate w={336} h={100} color="purple">
-          <Image source={PASS_ICON} resizeMode="contain" fadeDuration={0} style={{ width: 104 * u, height: 56 * u, marginRight: 12 * u }} />
+          <Image source={PASS_ICON} resizeMode="contain" fadeDuration={0} style={{ width: 116 * u, height: 62 * u, marginRight: 8 * u }} />
           <View style={{ alignItems: 'center' }}>
-            <PlateWord text="Kingdom Pass" w={336} h={100} most={SIZE.normal} taken={116} />
+            <PlateWord text="Kingdom Pass" w={336} h={100} most={SIZE.normal} taken={124} />
             {p.onPass ? null : <T size={SIZE.small * 0.8} fit lines={1} color={GOLD_WORD} shade>Soon</T>}
           </View>
         </Plate>
