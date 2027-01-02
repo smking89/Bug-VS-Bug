@@ -22,8 +22,8 @@ test('starter decks are complete and hold only things the game knows', () => {
   for (const id of REGROWS) assert.ok(id in UNITS, id);
 });
 
-test('group sizes go down as cards get rarer', () => {
-  assert.deepEqual([groupOf('N'), groupOf('R'), groupOf('SR'), groupOf('SSR'), groupOf('UR')], [5, 4, 3, 2, 1]);
+test('group sizes: a leader with two helpers, one helper, or alone', () => {
+  assert.deepEqual([groupOf('N'), groupOf('R'), groupOf('SR'), groupOf('SSR'), groupOf('UR')], [3, 3, 2, 2, 1]);
   assert.equal(groupOf('?'), 1);
   assert.equal(Object.keys(GROUP).length, 5);
 });
