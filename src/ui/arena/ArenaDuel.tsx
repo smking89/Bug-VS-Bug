@@ -15,7 +15,7 @@ import { type CanvasHandle, PackCanvas } from '../packs/PackCanvas';
 import type { Pen } from '../pen';
 import { useStage } from '../stage';
 import { type ArenaId, ARENAS, CREAM, type FortId, FORTS, GOLD, GREEN, POWER_ART, SCREEN, STUMP, UI } from './art';
-import { Duel, layFloor, pack, type ShapeName, stillOf, STONE } from './show';
+import { clearCorners, Duel, layFloor, METER, pack, type ShapeName, stillOf, STONE } from './show';
 
 export type { ArenaDeck, Formation } from '../../game/arena';
 export interface ArenaResult extends Tally { /** Creature ids of the cards won from the middle. */ prizes: string[] }
@@ -30,6 +30,8 @@ interface Props {
   rival?: ArenaRival;
   /** The arena skin, and the fortress at each end. Left out: the stump, whose gates are painted in. A fortress shows only on arenas without painted gates. */
   arena?: ArenaId; fort?: FortId; rivalFort?: FortId;
+  /** A trial: 'corners' stands each fortress behind its own army, yours at the bottom left and the rival's at the top right, turned towards the fight. */
+  gates?: 'ends' | 'corners';
   /** The player set a formation: null for rows, a ready shape, or three drawn lines. */
   onFormation?: (f: Formation) => void;
   /** The match is over. Called once, before the end screen. */
@@ -111,11 +113,12 @@ function Call({ call, k }: { call: NonNullable<Duel['call']>; k: number }) {
   );
 }
 
-export function ArenaDuel({ deck, rival, arena = 'stump', fort, rivalFort, onQuit, onFormation, onResult }: Props) {
+export function ArenaDuel({ deck, rival, arena = 'stump', fort, rivalFort, gates = 'ends', onQuit, onFormation, onResult }: Props) {
   const stage = useStage(), W = stage.w * stage.u, H = stage.h * stage.u, k = Math.min(W / SCREEN.w, H / SCREEN.h);
   const [game, setGame] = useState<{ duel: Duel; n: number } | null>(null);
   const [cover, setCover] = useState<'pause' | Side | null>(null), [away, setAway] = useState(false);
   const [, redraw] = useState(0);
+  clearCorners(gates === 'corners' && !ARENAS[arena].gates);
   const [view] = useState(() => ({ x: new Animated.Value(0), y: new Animated.Value(0), zoom: new Animated.Value(1), was: '' }));
   // An arena's layer of light breathes slowly.
   const [glow] = useState(() => new Animated.Value(0.35));
@@ -192,7 +195,13 @@ export function ArenaDuel({ deck, rival, arena = 'stump', fort, rivalFort, onQui
       <Animated.View pointerEvents="none" style={[at(STUMP.at[0], STUMP.at[1], STUMP.at[2], STUMP.at[3]), { transform: [{ translateX: view.x }, { translateY: view.y }, { scale: view.zoom }] }]}>
         <Image source={ARENAS[arena].image} fadeDuration={0} resizeMode="stretch" style={{ position: 'absolute', left: 0, top: 0, width: '100%', height: '100%' }} />
         {ARENAS[arena].glow ? <Animated.Image source={ARENAS[arena].glow!} fadeDuration={0} resizeMode="stretch" style={{ position: 'absolute', left: 0, top: 0, width: '100%', height: '100%', opacity: glow }} /> : null}
-        {ARENAS[arena].gates ? null : ([[rivalFort && FORTS[rivalFort].foe, 'foe'], [fort && FORTS[fort].you, 'you']] as const).map(([g, s]) => (g ? <Image key={s} source={g.image} fadeDuration={0} resizeMode="stretch" style={{ position: 'absolute', left: `${(g.box[0] / 1152) * 100}%`, top: `${(g.box[1] / 2048) * 100}%`, width: `${(g.box[2] / 1152) * 100}%`, height: `${(g.box[3] / 2048) * 100}%` }} /> : null))}
+        {ARENAS[arena].gates ? null : ([[rivalFort && FORTS[rivalFort].foe, 'foe'], [fort && FORTS[fort].you, 'you']] as const).map(([g, s]) => {
+          if (!g) return null;
+          // In its corner a gate is a little smaller, slid across behind its army and turned to face the fight.
+          const corner = gates === 'corners', k2 = corner ? 0.78 : 1, w = (g.box[2] / 1152) * k2, h = (g.box[3] / 2048) * k2;
+          const cx = corner ? (s === 'you' ? 0.255 : 0.745) : (g.box[0] + g.box[2] / 2) / 1152, cy = (g.box[1] + g.box[3] / 2) / 2048 + (corner ? (s === 'you' ? -0.012 : 0.075) : 0);
+          return <Image key={s} source={g.image} fadeDuration={0} resizeMode="stretch" style={{ position: 'absolute', left: `${(cx - w / 2) * 100}%`, top: `${(cy - h / 2) * 100}%`, width: `${w * 100}%`, height: `${h * 100}%`, transform: corner ? [{ rotate: '17deg' }] : [] }} />;
+        })}
       </Animated.View>
       {duel && m ? (
         <>
@@ -254,7 +263,7 @@ export function ArenaDuel({ deck, rival, arena = 'stump', fort, rivalFort, onQui
           ) : null}
           {/* Each side's Apex: its picture fills with the charge, and it is gone once it has come */}
           {SIDES.map((s) => (m.apex[s] && !m.apexCame[s] && m.phase !== 'over' ? (
-            <View key={s} pointerEvents="none" accessibilityLabel={`${s === 'you' ? 'Your' : 'The rival'} Apex, ${duel.apexShare(s) * 5} percent charged`} style={s === 'you' ? at(306, 572, 50, 62) : at(306, 178, 50, 62)}>
+            <View key={s} pointerEvents="none" accessibilityLabel={`${s === 'you' ? 'Your' : 'The rival'} Apex, ${duel.apexShare(s) * 5} percent charged`} style={at(METER[s].x, METER[s].y, 50, 62)}>
               <Image source={GUARDIAN_ART[m.apex[s] as GuardianId].still} fadeDuration={0} style={{ width: 46 * k, height: 46 * k, marginLeft: 2 * k, opacity: 0.45 + duel.apexShare(s) * 0.0275, transform: [{ scaleX: s === 'you' ? 1 : -1 }] }} />
               <Image source={UI.bar} fadeDuration={0} resizeMode="stretch" style={{ position: 'absolute', left: 0, top: 48 * k, width: 50 * k, height: 12 * k }} />
               <View style={{ position: 'absolute', left: 3 * k, top: 51.5 * k, width: 44 * k * (duel.apexShare(s) / 20), height: 5 * k, backgroundColor: s === 'you' ? '#6fdc2a' : '#ee4a38' }} />

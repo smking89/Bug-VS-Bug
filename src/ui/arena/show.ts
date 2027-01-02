@@ -25,6 +25,13 @@ const STEP = 1 / 30;
 const [X0, X1, Y0, Y1] = STUMP.floor;
 /** Where the graveyard stones stand: the fallen fly there. */
 export const STONE = { you: { x: 0, y: Y1 + 14 }, foe: { x: 296, y: Y0 - 36 } };
+/** Where each side's Apex meter sits. */
+export const METER = { you: { x: 306, y: 572 }, foe: { x: 306, y: 178 } };
+/** A trial (koba has not judged it): with a fortress in each army's own corner, the graveyards and meters move to the other corners. */
+export function clearCorners(on: boolean) {
+  Object.assign(STONE.you, on ? { x: 296, y: Y1 + 14 } : { x: 0, y: Y1 + 14 }); Object.assign(STONE.foe, on ? { x: 0, y: 150 } : { x: 296, y: Y0 - 36 });
+  Object.assign(METER.you, on ? { x: 306, y: 496 } : { x: 306, y: 572 }); Object.assign(METER.foe, on ? { x: 4, y: 212 } : { x: 306, y: 178 });
+}
 const hex = (a: number) => Math.round(Math.max(0, Math.min(1, a)) * 255).toString(16).padStart(2, '0');
 /** The soft shadow painted for the cards. */
 const SOFT_SHADOW = CARDS[0].layers.find((l) => l.k === 'shadow')!.image;
