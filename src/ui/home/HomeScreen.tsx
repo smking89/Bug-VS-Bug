@@ -72,7 +72,7 @@ function Play({ bottom, ...p }: HomeProps & { bottom: number }) {
   const stage = useStage();
   const [at, setAt] = useState(lastMode);
   const [lawn, setLawn] = useState(false);
-  const fightY = h - bottom - 40 - 168, gemsY = fightY - 52, noteY = gemsY - 56, nameY = noteY - 84, top = 316;
+  const fightY = h - bottom - 40 - 168, gemsY = fightY - 52, noteY = gemsY - 56, nameY = noteY - 84, top = p.lesson === undefined && !p.onTools ? 216 : 316;
   const size = Math.max(240, Math.min(600, nameY - top - 24)), step = size + 16, picY = top + (nameY - top - size) / 2;
   // The swipe: `pos` is the mode in the middle, and may sit between two while a finger drags.
   const pos = useRef(new Animated.Value(lastMode)).current, from = useRef(lastMode), now = useRef(lastMode);
